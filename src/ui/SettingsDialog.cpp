@@ -104,7 +104,7 @@ void AppSettings::addRecentProject(const QString& path) {
 
 SettingsDialog::SettingsDialog(const AppSettings& current, QWidget* parent)
     : QDialog(parent), m_base(current) {
-    setWindowTitle(T("Settings - UTAU-RT"));
+    setWindowTitle(T("Settings - UTAU FLOSS"));
     setMinimumWidth(560);
 
     auto* root = new QVBoxLayout(this);

@@ -38,7 +38,7 @@ namespace utau::ui {
 void MainWindow::loadDemoProject() {
     m_currentUstPath.clear();
     m_project = core::Project{};
-    m_project.name = "Demo UTAU-RT";
+    m_project.name = "Demo UTAU FLOSS";
     m_project.tempo = m_settings.defaultTempo;
     m_project.globalFlags = m_settings.defaultFlags.toStdString();
 
@@ -79,7 +79,7 @@ void MainWindow::updateWindowTitle() {
     const QString fileLabel = m_currentUstPath.isEmpty()
         ? "Untitled"
         : QFileInfo(m_currentUstPath).fileName();
-    setWindowTitle(T("%1%2 - UTAU-RT").arg(m_isDirty ? "*" : "").arg(fileLabel));
+    setWindowTitle(T("%1%2 - UTAU FLOSS").arg(m_isDirty ? "*" : "").arg(fileLabel));
 }
 
 void MainWindow::refreshRecentMenu() {

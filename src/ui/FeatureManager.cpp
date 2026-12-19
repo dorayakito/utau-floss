@@ -307,7 +307,7 @@ bool FeatureManager::uninstall(const QString& id, QString& error) {
     }
     const QString dir = installDir(id);
     if (!QFile::exists(dir + "/" + kManifest)) {
-        error = T("Not installed by UTAU-RT.");
+        error = T("Not installed by UTAU FLOSS.");
         return false;
     }
     if (!QDir(dir).removeRecursively()) {

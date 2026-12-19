@@ -1,6 +1,8 @@
 # UTAU FLOSS
 
-**UTAU FLOSS** is a Free/Libre and Open Source Software (FLOSS) vocal synthesizer built natively for Linux/macOS and any Linux distro in **C++20** and **Qt 6**, paying homage to the classic [legacy UTAU interface](https://utau2008.xrea.jp/) and workflow.
+**English** | [Português (Brasil)](README.pt-BR.md)
+
+**UTAU FLOSS** is a Free/Libre and Open Source Software (FLOSS) vocal synthesizer built natively for Linux and macOS in **C++20** and **Qt 6**, paying homage to the classic [legacy UTAU interface](https://utau2008.xrea.jp/) and workflow.
 
 > Originally started back in **2018** and left frozen in time for years, this project is now being revived and rebuilt from scratch with modern Linux tooling while keeping its classic UTAU roots.
 
@@ -11,7 +13,7 @@
   - **Pitch & Expression:** Mode1 freehand pitch drawing, Mode2 pitch control points (`PBS`/`PBW`/`PBY`/`PBM`) with automatic note-to-note portamento connections, Volume Envelope (`p1..p5`, `v1..v5`) rendered directly on notes, and the classic envelope buttons: `ACPT` (writes the preutterance, overlap and STP in use into the notes), `P2P3` and `P1P4` (crossfades), `OPT` (crossfade lengths in proportion to the notes, within what the `oto.ini` allows) and `RESET` (everything back to automatic). The `Crossfade` menu sets lengths (longer, shorter, fixed, percentage) and envelope shapes, and the `Crossfade` lane shows the envelope points of each transition. The buttons and the menu act on the selected notes when two or more are selected, and on the whole layer otherwise.
   - **Vibrato:** OpenUtau-style vibrato (length, period, depth, fade in/out, phase shift, drift) plus **Volume Link**, which makes the volume follow the vibrato. The vibrato is drawn on the pitch curve exactly as it is rendered.
   - **Parameter Lanes (footer):** Intensity, Velocity, Modulation, Envelope, PitchBend (smooth freehand strokes), **Crossfade** (drag each transition's length, shown in ms, so the notes stay uncluttered) and Resampler Flags (`g`, `B`, `T`, `A`, `W`, `F`, `C`, etc.). The lane selector sits in the footer, next to the lanes.
-  - **Phonemes lane:** UTAU-RT finds the vowels and consonants of each sample (from its audio, the alias and the `oto.ini`) and shows them under the notes. Drag the end of a consonant or of the start of a vowel to make that sound longer or shorter (25% to 400%) without stretching the others, as consonant velocity does. The vowel stays on the beat. With several notes selected they all change; right-click for fixed values, and the `Consonant` and `Vowel` knobs of the inspector hold the same numbers. External resamplers have a single speed for the whole fixed region, so they get the total length only.
+  - **Phonemes lane:** UTAU FLOSS finds the vowels and consonants of each sample (from its audio, the alias and the `oto.ini`) and shows them under the notes. Drag the end of a consonant or of the start of a vowel to make that sound longer or shorter (25% to 400%) without stretching the others, as consonant velocity does. The vowel stays on the beat. With several notes selected they all change; right-click for fixed values, and the `Consonant` and `Vowel` knobs of the inspector hold the same numbers. External resamplers have a single speed for the whole fixed region, so they get the total length only.
   - **Navigation:** `Ctrl` + wheel (or pinch) zooms horizontally, `Alt` + wheel changes the row height of the notes and keyboard, `Shift` + wheel scrolls sideways.
   - **Minimap:** an overview above the piano roll with the notes of every visible layer, the part on screen and the playhead. Click or drag to move, drag the sides of the box to zoom (`View -> Minimap` hides it).
   - **Lyrics from the keyboard:** `Enter` edits the selected note, `Tab` / `Shift+Tab` go on to the next / previous one, and the `Lyric` field shows the lyrics of the whole selection for batch editing. Typing a lyric suggests aliases from the `oto.ini` (kana or romaji); `V` lists every alias related to the selected note.
@@ -30,7 +32,7 @@
   - Discovers `plugin.txt` plugins and exchanges `#SETTING`, `#PREV`, `#0000`.., `#NEXT`, `#DELETE`, and `#INSERT` sections (supporting Linux scripts/binaries and Windows `.exe` plugins via Wine). Every run asks for confirmation first.
 - **Real-Time Linux Audio & Pluggable Engines:**
   - Stereo playback via `miniaudio` (PulseAudio / PipeWire / ALSA) and 16-bit mono/stereo WAV export.
-  - The **Tainah** resampler (WORLD-based) is built into UTAU-RT and runs in-process, with no external binary or library. The classic **world4utau (w4u)** and **macres** resamplers are built in the same way: they run in memory, in parallel, and write no analysis files next to the voicebank. A built-in **TD-PSOLA** resampler is also available. **wavtool-yawu** is the default wavtool. External classic UTAU resamplers and wavtools are also supported. Tainah evens out the volume between samples; the `P` flag sets how much (0 to 100, 86 by default, as in world4utau).
+  - The **Tainah** resampler (WORLD-based) is built into UTAU FLOSS and runs in-process, with no external binary or library. The classic **world4utau (w4u)** and **macres** resamplers are built in the same way: they run in memory, in parallel, and write no analysis files next to the voicebank. A built-in **TD-PSOLA** resampler is also available. **wavtool-yawu** is the default wavtool. External classic UTAU resamplers and wavtools are also supported. Tainah evens out the volume between samples; the `P` flag sets how much (0 to 100, 86 by default, as in world4utau).
   - Rendered notes are cached in memory (LRU with a size budget) and voice analysis is cached on disk under `~/.cache/utau-rt`, with a size cap.
   - Recordings at other sample rates are converted with **r8brain** (band-limited, no aliasing).
 - **Tools and optional features:**
@@ -67,9 +69,9 @@ The first layer is written as a classic UTAU track, so classic UTAU can still op
 
 ## License
 
-UTAU-RT is free software: its own code is under the **GNU General Public License, version 3 or (at your option) any later version** (`GPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE). It comes with absolutely no warranty.
+UTAU FLOSS is free software: its own code is under the **GNU General Public License, version 3 or (at your option) any later version** (`GPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE). It comes with absolutely no warranty.
 
-The program as a whole is distributed under the **GPL, version 3**, because it includes world4utau and macres. Third-party parts keep their own licenses, listed below; each source file names its license in an SPDX line or in its own header. Songs you make with UTAU-RT are yours: the license does not apply to them. Voicebanks have their own terms.
+The program as a whole is distributed under the **GPL, version 3**, because it includes world4utau and macres. Third-party parts keep their own licenses, listed below; each source file names its license in an SPDX line or in its own header. Songs you make with UTAU FLOSS are yours: the license does not apply to them. Voicebanks have their own terms.
 
 ## Credits & Third-Party Licenses
 

@@ -184,7 +184,7 @@ void FeaturesDialog::onAction(const QString& id) {
                      .arg(s->name.toHtmlEscaped(), s->version.toHtmlEscaped(), s->author.toHtmlEscaped(),
                           T("License: %1").arg(s->license.toHtmlEscaped()), s->url.toHtmlEscaped());
     }
-    QString text = T("UTAU-RT will download and install:") + "<br><br>" + lines.join("<br>") + "<br><br>" +
+    QString text = T("UTAU FLOSS will download and install:") + "<br><br>" + lines.join("<br>") + "<br><br>" +
                    T("Total: %1").arg(sizeText(total));
     if (f->kind == "utau-plugin") {
         text += "<br><br>" + T("A plugin is a program that runs on your computer with your permissions when you "

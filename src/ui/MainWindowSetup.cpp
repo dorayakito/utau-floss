@@ -267,7 +267,7 @@ void MainWindow::buildToolsMenu() {
 void MainWindow::buildHelpMenu() {
     auto* helpMenu = menuBar()->addMenu(T("&Help"));
     helpMenu->addAction(T("Keyboard &Shortcuts"), QKeySequence::HelpContents, this, [this]() {
-        QMessageBox::information(this, T("Keyboard Shortcuts - UTAU-RT"),
+        QMessageBox::information(this, T("Keyboard Shortcuts - UTAU FLOSS"),
             T("<b>Transport & Navigation</b><br>"
             "• <b>Space</b>: Play / Stop<br>"
             "• <b>Home</b>: Move playhead to start<br>"
@@ -293,11 +293,11 @@ void MainWindow::buildHelpMenu() {
             "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>"
             "• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected"));
     });
-    helpMenu->addAction(T("About UTAU-RT"), [this]() {
+    helpMenu->addAction(T("About UTAU FLOSS"), [this]() {
         QMessageBox::about(
-            this, T("About UTAU-RT"),
-            T("<p><b>UTAU-RT 0.1.0</b></p>"
-            "<p>A Free and Open Source (FOSS) version of UTAU built natively for Linux, "
+            this, T("About UTAU FLOSS"),
+            T("<p><b>UTAU FLOSS 0.1.0</b></p>"
+            "<p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, "
             "faithful to the classic legacy UTAU workflow and interface.</p>"
             "<p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the "
             "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License, version 3</a>, "
@@ -320,7 +320,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): "
             "<a href=\"https://www.qt.io/\">qt.io</a><br>"
             "• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P "
-            "(color theme format; UTAU-RT reads and writes its theme lists): "
+            "(color theme format; UTAU FLOSS reads and writes its theme lists): "
             "<a href=\"https://github.com/HowlingFoxRouko/UtauColours2023\">github.com/HowlingFoxRouko/UtauColours2023</a><br>"
             "• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): "
             "<a href=\"https://github.com/jbeder/yaml-cpp\">github.com/jbeder/yaml-cpp</a><br>"

@@ -66,7 +66,7 @@ public:
 /// Built-in fallback TD-PSOLA resampler using .frq frequency tables.
 class BuiltinResampler final : public IResampler {
 public:
-    std::string name() const override { return "UTAU-RT Built-in (TD-PSOLA)"; }
+    std::string name() const override { return "UTAU FLOSS Built-in (TD-PSOLA)"; }
     std::vector<float> resample(const ResampleRequest& req) const override;
     bool supportsParallel() const override { return true; }
 };
