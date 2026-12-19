@@ -47,6 +47,24 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
             return;
         }
     }
+    if (const int idx = hitTestPhonemeHandle(pos); idx >= 0) {
+        if (event->button() == Qt::RightButton) {
+            showPhonemeMenu(idx, pos);
+            return;
+        }
+        if (leftButton) {
+            m_dragPhoneme = m_phonemeHandles[static_cast<size_t>(idx)];
+            m_dragMode = DragMode::Phoneme;
+            m_dragStartPos = pos;
+            if (!m_selectedIds.count(m_dragPhoneme.noteId)) {
+                m_selectedNoteId = m_dragPhoneme.noteId;
+                m_selectedIds = {m_dragPhoneme.noteId};
+                emit noteSelected(m_selectedNoteId);
+            }
+            update();
+            return;
+        }
+    }
     if (leftButton && pos.x() >= kKeyWidth && pos.y() >= gridBottom && pos.y() < viewportHeight()) {
         pressParamLane(event);
         return;
@@ -81,7 +99,7 @@ void PianoRollWidget::pressRuler(const QPoint& pos) {
 
 void PianoRollWidget::pressParamLane(QMouseEvent* event) {
     const QPoint pos = event->pos();
-    if (m_paramMode == ParamMode::Crossfade) return; // only its handles are editable (see mousePressEvent)
+    if (m_paramMode == ParamMode::Crossfade || m_paramMode == ParamMode::Phonemes) return; // only its handles are editable (see mousePressEvent)
     if (m_paramMode != ParamMode::Envelope) {
         m_dragMode = DragMode::ParamEdit;
         m_lastParamTick = -1;
@@ -329,6 +347,11 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
         return;
     }
 
+    if (m_dragMode == DragMode::Phoneme) {
+        dragPhoneme(pos);
+        return;
+    }
+
     if (m_dragMode == DragMode::EnvelopePoint) {
         if (auto* n = findNoteById(m_dragNoteId)) {
             setEnvelopePointFromPos(*n, m_dragPointIdx, pos);
@@ -378,7 +401,7 @@ void PianoRollWidget::updateHoverCursor(const QPoint& pos) {
     bool onRightEdge = false;
     const int hitId = hitTestNote(pos, onRightEdge);
     int envId = -1, envIdx = -1;
-    if (hitTestCrossfadeHandle(pos) >= 0) {
+    if (hitTestCrossfadeHandle(pos) >= 0 || hitTestPhonemeHandle(pos) >= 0) {
         setCursor(Qt::SizeHorCursor);
     } else if (pos.y() >= gridBottom && m_paramMode == ParamMode::Envelope &&
                hitTestEnvelopePoint(pos, envId, envIdx)) {

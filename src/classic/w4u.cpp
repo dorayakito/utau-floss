@@ -231,7 +231,7 @@ std::vector<double> render(const Analysis& a, std::span<const float> x, const Op
     const double fixed = std::clamp(o.consonantMs, 0.0, recordingMs - offset - blank);
     const double vowel = recordingMs - offset - blank - fixed;
     const double velocity = std::pow(2.0, o.velocity / 100.0 - 1.0);
-    const double fixedOut = fixed / velocity;
+    const double fixedOut = o.consonantSource ? o.consonantOutMs : fixed / velocity;
     const double vowelOut = o.durationMs - fixedOut;
     const double stretch = vowelOut > 0.0 ? std::min(1.0, vowel / vowelOut) : 1.0;
 
@@ -243,7 +243,7 @@ std::vector<double> render(const Analysis& a, std::span<const float> x, const Op
     struct SourcePoint { int frame; double fraction; };
     const auto sourceAt = [&](int outFrame) -> SourcePoint {
         const double out = kFramePeriodMs * outFrame;
-        double in = out < fixedOut ? offset + out * velocity : offset + fixed + (out - fixedOut) * stretch;
+        double in = out < fixedOut ? offset + (o.consonantSource ? o.consonantSource(out) : out * velocity) : offset + fixed + (out - fixedOut) * stretch;
         in = std::min(in, recordingMs - blank);
         const double v = in / kFramePeriodMs;
         const int n = static_cast<int>(v);

@@ -526,7 +526,10 @@ void MainWindow::refreshCrossfades() {
     std::unordered_map<int, PianoRollWidget::NoteAlias> aliases;
     const bool hasVoice = !m_vbCache.isEmpty();
     m_noteTimings.clear();
-    for (const auto& t : m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache)) {
+    const bool phonemes = m_pianoRoll->paramMode() == PianoRollWidget::ParamMode::Phonemes;
+    const auto timings = m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, phonemes);
+    if (phonemes) showPhonemes(timings);
+    for (const auto& t : timings) {
         if (hasVoice) {
             // A note with a VC transition comes twice: the transition, then the note itself.
             auto& a = aliases[t.noteId];
@@ -559,6 +562,22 @@ void MainWindow::refreshCrossfades() {
     m_pianoRoll->setNoteAliases(std::move(aliases));
     syncAliasLabel();
     syncTimingFields();
+}
+
+void MainWindow::showPhonemes(const std::vector<audio::NoteTiming>& timings) {
+    const double ticksPerSec = std::max(20.0, m_project.tempo) / 60.0 * core::kTicksPerBeat;
+    std::vector<PianoRollWidget::Phoneme> sounds;
+    std::vector<PianoRollWidget::PhonemeHandle> handles;
+    for (const auto& t : timings) {
+        for (const auto& s : t.phonemes) {
+            sounds.push_back({t.noteId, s.kind, QString::fromStdString(s.label), s.lead,
+                              s.startSec * ticksPerSec, s.endSec * ticksPerSec});
+        }
+        for (const auto& h : t.handles) {
+            handles.push_back({t.noteId, h.kind, h.timeSec * ticksPerSec, h.edgeSec * ticksPerSec, h.naturalMs});
+        }
+    }
+    m_pianoRoll->setPhonemes(std::move(sounds), std::move(handles));
 }
 
 void MainWindow::syncAliasLabel() {
@@ -604,6 +623,8 @@ void MainWindow::syncInspectorFromNote(int noteId) {
     m_lengthSpin->setEnabled(hasNote);
     m_intensitySpin->setEnabled(hasNote);
     m_velocitySpin->setEnabled(hasNote);
+    m_consonantSpin->setEnabled(hasNote);
+    m_vowelSpin->setEnabled(hasNote);
     m_modulationSpin->setEnabled(hasNote);
     m_portamentoSpin->setEnabled(hasNote);
     for (QDoubleSpinBox* box : {m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
@@ -618,6 +639,8 @@ void MainWindow::syncInspectorFromNote(int noteId) {
         m_lengthSpin->setValue(note->lengthTicks);
         m_intensitySpin->setValue(note->intensity);
         m_velocitySpin->setValue(note->velocity);
+        m_consonantSpin->setValue(note->consonantStretch);
+        m_vowelSpin->setValue(note->vowelStretch);
         m_modulationSpin->setValue(note->modulation);
         m_portamentoSpin->setValue(note->portamentoMs);
         m_vibratoSpin->setValue(note->vibratoLengthPct);
@@ -633,7 +656,8 @@ void MainWindow::syncInspectorFromNote(int noteId) {
         m_lyricEdit->clear();
         m_noteFlagsEdit->clear();
     }
-    for (const QSpinBox* box : {m_noteNumSpin, m_lengthSpin, m_intensitySpin, m_velocitySpin, m_modulationSpin}) {
+    for (const QSpinBox* box : {m_noteNumSpin, m_lengthSpin, m_intensitySpin, m_velocitySpin, m_modulationSpin,
+                                m_consonantSpin, m_vowelSpin}) {
         m_inspectorShown[box] = box->value();
     }
     for (const QDoubleSpinBox* box : {m_portamentoSpin, m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
@@ -682,6 +706,8 @@ void MainWindow::onInspectorEdited() {
         }
         store(m_intensitySpin, n.intensity);
         store(m_velocitySpin, n.velocity);
+        store(m_consonantSpin, n.consonantStretch);
+        store(m_vowelSpin, n.vowelStretch);
         store(m_modulationSpin, n.modulation);
         if (edited(m_portamentoSpin)) {
             const double port = m_portamentoSpin->value();

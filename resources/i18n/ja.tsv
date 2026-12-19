@@ -503,3 +503,12 @@ Fade in	フェードイン
 Fade out	フェードアウト
 Offset	オフセット
 Vol link	音量連動
+Phonemes	音素
+Consonant	子音
+Vowel	母音
+Consonant length	子音の長さ
+Vowel length	母音の長さ
+As recorded (100%)	録音のまま (100%)
+No voicebank samples here: load a voicebank to see its vowels and consonants	音源のサンプルがありません。音源を読み込むと母音と子音が表示されます
+Length of the consonant, without changing the vowel (Phonemes lane)	母音を変えずに子音の長さを変えます（音素レーン）
+Length of the start of the vowel, before its held part (Phonemes lane)	母音の伸ばす部分より前の長さ（音素レーン）

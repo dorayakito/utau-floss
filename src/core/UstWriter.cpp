@@ -151,6 +151,8 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         }
         if (note.portamentoMs != 80.0) os << "UtauRtPortamento=" << note.portamentoMs << "\n";
         if (note.vibratoVolLinkPct != 0.0) os << "UtauRtVolLink=" << note.vibratoVolLinkPct << "\n";
+        if (note.consonantStretch != 100) os << "UtauRtConsonantStretch=" << note.consonantStretch << "\n";
+        if (note.vowelStretch != 100) os << "UtauRtVowelStretch=" << note.vowelStretch << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);
         previousStart = note.startTick;

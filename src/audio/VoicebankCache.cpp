@@ -84,6 +84,7 @@ void VoicebankCache::setVoicebank(const core::Voicebank& vb) {
     m_otoByAlias.clear();
     m_wavCache.clear();
     m_frqCache.clear();
+    m_phonemeCache.clear();
     m_prefixMap.clear();
 
     if (!m_rootDir.empty()) {
@@ -231,6 +232,7 @@ void VoicebankCache::clear() {
     m_otoByAlias.clear();
     m_wavCache.clear();
     m_frqCache.clear();
+    m_phonemeCache.clear();
 }
 
 const core::OtoEntry* VoicebankCache::findExact(const std::string& alias) const {
@@ -415,6 +417,20 @@ std::shared_ptr<const core::FrqData> VoicebankCache::getFrq(const std::string& r
     std::lock_guard<std::mutex> lock(m_mutex);
     const auto [it, _] = m_frqCache.try_emplace(relativeWavPath, std::move(frq));
     return it->second;
+}
+
+std::shared_ptr<const std::vector<core::PhonemeSegment>> VoicebankCache::getPhonemes(const core::OtoEntry& oto) {
+    std::string key = oto.wavFile + '\n' + oto.alias;
+    for (double v : {oto.offsetMs, oto.cutoffMs, oto.preutteranceMs}) key += '\n' + std::to_string(v);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (const auto it = m_phonemeCache.find(key); it != m_phonemeCache.end()) return it->second;
+    }
+    const auto wav = getWav(oto.wavFile);
+    auto found = std::make_shared<const std::vector<core::PhonemeSegment>>(
+        wav ? core::detectPhonemes(*wav, oto) : std::vector<core::PhonemeSegment>{});
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_phonemeCache.try_emplace(std::move(key), std::move(found)).first->second;
 }
 
 } // namespace utau::audio

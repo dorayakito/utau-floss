@@ -66,7 +66,7 @@ int applyAutoParameters(std::vector<core::Note>& notes, const std::vector<NoteTi
         if (!done.insert(t->noteId).second) continue;
         core::Note& n = *it->second;
         const NoteTiming& head = *first.at(t->noteId);
-        n.preUtteranceOverrideMs = t->preutterSec * 1000.0;
+        n.preUtteranceOverrideMs = t->preutterSec * 1000.0 - t->stretchedLeadMs; // added back when scheduling
         n.voiceOverlapOverrideMs = (head.crossfadeInSec > 0.0 ? head.crossfadeInSec : head.overlapSec) * 1000.0;
         n.stpMs += t->stpExtraMs;
     }

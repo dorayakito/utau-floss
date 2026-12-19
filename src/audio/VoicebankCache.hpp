@@ -4,6 +4,7 @@
 
 #include "core/FrqFile.hpp"
 #include "core/Models.hpp"
+#include "core/Phonemes.hpp"
 #include "core/PrefixMap.hpp"
 #include "core/WavFile.hpp"
 
@@ -48,6 +49,8 @@ public:
     std::shared_ptr<const core::WavData> getWav(const std::string& relativeWavPath);
     std::shared_ptr<const core::FrqData> getFrq(const std::string& relativeWavPath,
                                                 const core::WavData& wav);
+    /// Vowels and consonants of an entry, located in its recording the first time they are needed.
+    std::shared_ptr<const std::vector<core::PhonemeSegment>> getPhonemes(const core::OtoEntry& oto);
     std::string resolveWavPath(const std::string& relativeWavPath) const;
 
     const std::string& rootDir() const { return m_rootDir; }
@@ -81,6 +84,7 @@ private:
     std::vector<std::string> m_bankPrefixes;
     std::unordered_map<std::string, std::shared_ptr<core::WavData>> m_wavCache;
     std::unordered_map<std::string, std::shared_ptr<core::FrqData>> m_frqCache;
+    std::unordered_map<std::string, std::shared_ptr<const std::vector<core::PhonemeSegment>>> m_phonemeCache;
 };
 
 } // namespace utau::audio

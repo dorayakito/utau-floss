@@ -124,6 +124,8 @@ add_library(utau_core STATIC
     src/core/Models.hpp
     src/core/OtoParser.cpp
     src/core/OtoParser.hpp
+    src/core/Phonemes.cpp
+    src/core/Phonemes.hpp
     src/core/PitchCurve.cpp
     src/core/PitchCurve.hpp
     src/core/PrefixMap.cpp
@@ -240,6 +242,7 @@ add_executable(utau-rt
     src/ui/PianoRollEnvelope.cpp
     src/ui/PianoRollInput.cpp
     src/ui/PianoRollPaint.cpp
+    src/ui/PianoRollPhonemes.cpp
     src/ui/PianoRollWidget.cpp
     src/ui/RenderProgressOverlay.cpp
     src/ui/RenderProgressOverlay.hpp

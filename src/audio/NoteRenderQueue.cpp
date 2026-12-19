@@ -24,6 +24,11 @@ std::string keyFor(const ResampleRequest& req) {
     number(req.levelVoice);
     number(std::llround(req.durationMs * 1e6));
     number(std::llround(req.curveOffsetMs * 1e6));
+    number(req.phonemeMap.size());
+    for (const auto& pt : req.phonemeMap) {
+        number(pt.outMs);
+        number(pt.sourceMs);
+    }
     for (const auto* curve : {&req.intensityCurve, &req.modulationCurve}) {
         number(curve->size());
         for (const auto& pt : *curve) {

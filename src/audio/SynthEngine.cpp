@@ -287,6 +287,7 @@ RenderResult SynthEngine::renderTrack(
         req.targetNoteNum = note.noteNum;
         req.durationMs = neededDurSec * 1000.0 + phaseMarginMs;
         req.velocity = note.velocity;
+        if (s.phonemes) req.phonemeMap = s.phonemes->points();
         req.intensity = note.intensity;
         req.modulation = note.modulation;
         req.intensityCurve = itemCurve(sorted, s, &core::Note::intensityCurve, &core::Note::intensity);
@@ -468,9 +469,52 @@ RenderResult SynthEngine::renderTrack(
     return res;
 }
 
+namespace {
+
+/// Places the sounds of an item on the project timeline, with the ends the user can move.
+void addPhonemes(NoteTiming& t, const core::Note& note, const ScheduledNote& s, VoicebankCache& cache) {
+    const auto sounds = cache.getPhonemes(*s.oto);
+    const double velocity = velocityStretch(note);
+    const core::PhonemeTiming plain({}, s.oto->consonantMs, velocity, 1.0, 1.0);
+    const core::PhonemeTiming& timing = s.phonemes ? *s.phonemes : plain;
+    if (sounds->empty()) return;
+
+    const double fixedMs = s.oto->consonantMs;
+    const double regionMs = std::max(fixedMs, sounds->back().endMs);
+    const double skippedOut = timing.outAt(note.stpMs + s.stpExtraMs);
+    const double fixedSec = s.actualStartSec + (timing.outAt(fixedMs) - skippedOut) / 1000.0;
+    // After the fixed region the sample plays as recorded, slower if the note needs more.
+    const double slow = std::max(1.0, (s.actualEndSec - fixedSec) * 1000.0 / std::max(1.0, regionMs - fixedMs));
+    const auto at = [&](double sourceMs) {
+        if (sourceMs > fixedMs) return fixedSec + (sourceMs - fixedMs) * slow / 1000.0;
+        return s.actualStartSec + (timing.outAt(sourceMs) - skippedOut) / 1000.0;
+    };
+    const auto shown = [&](double sec) { return std::clamp(sec, s.actualStartSec, s.actualEndSec); };
+
+    const double onset = s.oto->preutteranceMs;
+    for (const core::PhonemeSegment& sound : *sounds) {
+        const PhonemeSpan span{sound.kind, sound.label, sound.lead, shown(at(sound.startMs)), shown(at(sound.endMs))};
+        if (span.endSec - span.startSec > 1e-4) t.phonemes.push_back(span);
+
+        if (sound.lead || sound.kind == core::PhonemeKind::Silence) continue;
+        // The onset stays on the beat, so a sound grows away from it: what comes before starts
+        // earlier, what comes after ends later.
+        const double from = sound.startMs, to = std::min(sound.endMs, fixedMs);
+        const bool before = onset - from >= to - onset;
+        const double edge = before ? std::min(to, onset) : std::max(from, onset);
+        const double moving = before ? from : to;
+        const double natural = std::abs(moving - edge) * velocity;
+        const double where = at(moving);
+        if (natural < 8.0 || where > s.actualEndSec || shown(at(edge)) <= s.actualStartSec + 1e-4) continue;
+        t.handles.push_back({sound.kind, shown(where), at(edge), natural});
+    }
+}
+
+} // namespace
+
 std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& project,
                                                         const std::vector<core::Note>& trackNotes,
-                                                        VoicebankCache& cache) const {
+                                                        VoicebankCache& cache, bool withPhonemes) const {
     std::vector<core::Note> copy;
     const auto& sorted = orderedNotes(trackNotes, copy);
     const std::vector<ScheduledNote> sched = buildSchedule(project, sorted, cache, 0, 0.0, m_minCrossfadeSec);
@@ -488,6 +532,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         t.explicitOverlap = s.overlapExplicit;
         t.overlapSec = s.overlapSec;
         t.stpExtraMs = s.stpExtraMs;
+        t.stretchedLeadMs = s.stretchedLeadMs;
         t.sampled = !s.isFallback;
         if (s.oto) {
             t.alias = s.oto->alias;
@@ -500,7 +545,8 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
             const ScheduledNote& p = sched[k - 1];
             t.prevNoteId = sorted[p.tied.empty() ? p.origIdx : p.tied.back().origIdx].id;
         }
-        out.push_back(t);
+        if (withPhonemes && t.sampled) addPhonemes(t, sorted[s.origIdx], s, cache);
+        out.push_back(std::move(t));
     }
     return out;
 }
@@ -527,6 +573,7 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
             req.targetNoteNum = note.noteNum;
             req.durationMs = durSec * 1000.0;
             req.velocity = note.velocity;
+            if (const auto timing = phonemeTiming(note, *oto, cache)) req.phonemeMap = timing->points();
             req.intensity = note.intensity;
             req.modulation = note.modulation;
             req.intensityCurve = note.intensityCurve;

@@ -45,14 +45,23 @@ struct ScheduledNote {
     double overlapSec = 0.0;
     double effOverlapSec = 0.0;
     double stpExtraMs = 0.0;
+    double stretchedLeadMs = 0.0; ///< Preutterance added (or removed) by stretching the sounds
     double actualStartSec = 0.0;
     double actualEndSec = 0.0;
     bool hasNextOverlap = false;
     const core::OtoEntry* oto = nullptr;
     std::shared_ptr<const core::WavData> wav;
+    /// Set when the note stretches its consonants or vowel; velocity alone otherwise.
+    std::shared_ptr<const core::PhonemeTiming> phonemes;
     bool isFallback = false;
     bool overlapExplicit = false; ///< VoiceOverlap set on the note (user-defined crossfade)
 };
+
+/// Speed of the fixed region from the consonant velocity (2 = twice as long).
+double velocityStretch(const core::Note& note);
+/// Timing of an entry sung by `note`. Null when the note leaves the sounds at their own length.
+std::shared_ptr<const core::PhonemeTiming> phonemeTiming(const core::Note& note, const core::OtoEntry& oto,
+                                                         VoicebankCache& cache);
 
 /// Pass 1 + 2 of rendering: resolves aliases, preutterance/overlap and the actual
 /// start/end of every audible note. Shared by rendering and the UI's transition view.

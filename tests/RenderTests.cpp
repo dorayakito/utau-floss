@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio/CrossfadeTools.hpp"
 #include "audio/SynthEngine.hpp"
 #include "core/UtauPitchCodec.hpp"
 #include "core/WavFile.hpp"
@@ -216,6 +217,156 @@ void layerMix(Bank& bank) {
     check(peak > 0.9f && peak <= 0.98f, "final limit");
 }
 
+bool near(double a, double b, double tolerance) { return std::abs(a - b) <= tolerance; }
+
+void aliasSounds() {
+    const auto spell = [](const char* alias) {
+        std::string out;
+        for (const auto& p : core::phonemesOfAlias(alias)) {
+            out += p.kind == core::PhonemeKind::Vowel ? "V:" : p.kind == core::PhonemeKind::Consonant ? "C:" : "S:";
+            out += p.label + " ";
+        }
+        return out;
+    };
+    const std::pair<const char*, const char*> cases[] = {
+        {"a か", "V:a C:k V:a "}, {"か", "C:k V:a "}, {"カF4", "C:k V:a "}, {"F4_きゃ", "C:ky V:a "}, {"- ka", "C:k V:a "},
+        {"n か", "V:n C:k V:a "}, {"s an", "C:s V:an "}, {"a s", "V:a C:s "}, {"n a", "C:n V:a "}, {"g eh", "C:g V:eh "},
+        {"dja", "C:dj V:a "}, {"a -", "V:a S:- "}, {"s pl", "C:spl "}, {"u い", "V:u V:i "}, {"_l e", "C:l V:e "},
+        {"kaC#4", "C:k V:a "}, {"ん", "V:n "}, {"ção", "C:ç V:ão "}, {"", ""}};
+    for (const auto& [alias, want] : cases) {
+        if (spell(alias) != want) std::cerr << alias << " -> " << spell(alias) << '\n';
+        check(spell(alias) == want, "sounds of an alias");
+    }
+}
+
+/// "a sa": 200 ms of vowel, 120 ms of hiss, 480 ms of vowel.
+core::WavData vowelHissVowel() {
+    core::WavData wav;
+    wav.samples.resize(44100 * 8 / 10);
+    uint32_t seed = 1;
+    float last = 0;
+    for (size_t i = 0; i < wav.samples.size(); ++i) {
+        const double t = i / 44100.0;
+        if (t >= 0.2 && t < 0.32) {
+            seed = seed * 1664525u + 1013904223u;
+            const float white = static_cast<float>(seed >> 8) / 8388608.0f - 1.0f;
+            wav.samples[i] = 0.08f * (white - last);
+            last = white;
+        } else {
+            double v = 0;
+            for (int h = 1; h <= 14; ++h) v += std::sin(2 * std::numbers::pi * 200 * h * t) / h;
+            wav.samples[i] = static_cast<float>(0.2 * v);
+        }
+    }
+    return wav;
+}
+
+void phonemeLengths() {
+    const core::WavData wav = vowelHissVowel();
+    core::OtoEntry oto;
+    oto.alias = "a sa";
+    oto.consonantMs = 400;
+    oto.preutteranceMs = 320;
+    oto.overlapMs = 60;
+    for (const char* alias : {"a sa", "?"}) { // with the spelling, and from the audio alone
+        oto.alias = alias;
+        const auto s = core::detectPhonemes(wav, oto, false);
+        check(s.size() == 3 && s[0].lead && !s[2].lead && s[1].kind == core::PhonemeKind::Consonant, "order of the sounds");
+        check(near(s[1].startMs, 200, 15) && near(s[1].endMs, 320, 15), "consonant found in the audio");
+    }
+
+    const std::vector<core::PhonemeSegment> sounds{{core::PhonemeKind::Vowel, "a", 0, 200, true},
+        {core::PhonemeKind::Consonant, "s", 200, 320, false}, {core::PhonemeKind::Vowel, "a", 320, 800, false}};
+    const core::PhonemeTiming timing(sounds, 400, 1.0, 2.0, 0.5);
+    check(near(timing.outAt(200), 200, 1e-9) && near(timing.outAt(320), 440, 1e-9) && near(timing.outAt(400), 480, 1e-9),
+          "only the consonant doubles and only the vowel halves");
+    for (double ms : {0.0, 90.0, 260.0, 350.0, 400.0, 470.0}) check(near(timing.sourceAt(timing.outAt(ms)), ms, 1e-9), "inverse");
+    const core::PhonemeTiming plain(sounds, 400, 1.5, 1.0, 1.0);
+    for (double ms : {50.0, 250.0, 500.0}) check(near(plain.outAt(ms), ms * 1.5, 1e-9), "100% is velocity alone");
+
+    // Every built-in engine plays the hiss for as long as asked, at the place asked.
+    ResampleRequest req;
+    req.wav = std::make_shared<core::WavData>(wav);
+    req.frq = std::make_shared<core::FrqData>(core::generateFrq(wav));
+    req.oto = oto;
+    req.targetNoteNum = 55;
+    req.durationMs = 800;
+    const auto hiss = [&](const IResampler& engine) {
+        // First and last 5 ms block where the sound changes sign as fast as noise does.
+        const auto out = engine.resample(req);
+        double first = -1, last = -1;
+        for (size_t i = 0; i + 221 < out.size(); i += 220) {
+            int flips = 0;
+            for (size_t k = i + 1; k < i + 220; ++k) flips += (out[k] > 0) != (out[k - 1] > 0);
+            if (flips < 50) continue;
+            if (first < 0) first = i / 44.1;
+            last = (i + 220) / 44.1;
+        }
+        return std::pair(first, last);
+    };
+    const TainahResampler tainah;
+    const BuiltinResampler psola;
+    const W4uResampler w4u;
+    const MacresResampler macres;
+    for (const IResampler* engine : {static_cast<const IResampler*>(&tainah), static_cast<const IResampler*>(&psola),
+                                     static_cast<const IResampler*>(&w4u), static_cast<const IResampler*>(&macres)}) {
+        for (const double scale : {0.5, 1.0, 2.0}) {
+            req.phonemeMap = core::PhonemeTiming(sounds, 400, 1.0, scale, 1.0).points();
+            const auto [from, to] = hiss(*engine);
+            if (!near(from, 200, 25) || !near(to, 200 + 120 * scale, 25)) {
+                std::cerr << engine->name() << " x" << scale << ": " << from << " - " << to << '\n';
+            }
+            check(near(from, 200, 25) && near(to, 200 + 120 * scale, 25), "consonant length in the engine");
+        }
+        req.stpMs = 100; // the skipped head moves everything, the consonant keeps its length
+        req.phonemeMap = core::PhonemeTiming(sounds, 400, 1.0, 2.0, 1.0).points();
+        const auto [from, to] = hiss(*engine);
+        check(near(from, 100, 25) && near(to, 340, 25), "consonant length after STP");
+        req.stpMs = 0;
+    }
+}
+
+void phonemeSchedule() {
+    auto name = (fs::temp_directory_path() / "render-tests-XXXXXX").string();
+    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
+    check(core::saveWavFile16((cleanup.dir / "asa.wav").string(), 44100, vowelHissVowel().samples), "sample");
+    std::ofstream(cleanup.dir / "oto.ini") << "asa.wav=a sa,0,400,-800,320,60\n";
+    VoicebankCache cache;
+    core::Voicebank vb;
+    check(cache.loadDirectory(cleanup.dir.string(), vb), "voicebank");
+    SynthEngine engine;
+    core::Note a, b;
+    a.id = 1; a.lyric = "a sa"; a.lengthTicks = 1920;
+    b = a; b.id = 2; b.startTick = 1920;
+    const auto second = [&](const core::Note& n) {
+        return engine.computeNoteTimings({}, {a, n}, cache, true).back();
+    };
+    const auto consonant = [](const NoteTiming& t) {
+        for (const auto& p : t.phonemes) if (p.kind == core::PhonemeKind::Consonant) return p;
+        return PhonemeSpan{};
+    };
+    const double beat = 2.0;
+    const auto plain = second(b);
+    const double length = consonant(plain).endSec - consonant(plain).startSec;
+    check(near(length, 0.12, 0.03) && near(consonant(plain).endSec, beat, 0.02) && plain.handles.size() == 2, "sounds on the timeline");
+
+    b.consonantStretch = 200;
+    const auto longer = second(b);
+    check(near(consonant(longer).endSec - consonant(longer).startSec, 2 * length, 1e-6), "twice the consonant");
+    check(near(longer.preutterSec - plain.preutterSec, longer.stretchedLeadMs / 1000, 1e-9) &&
+          near(consonant(longer).endSec, consonant(plain).endSec, 0.012), "it grows backwards, the vowel stays on the beat");
+    // What the lane does: dragging the handle to a length gives back the same percentage.
+    const auto& h = longer.handles.front();
+    check(h.kind == core::PhonemeKind::Consonant && near((h.edgeSec - h.timeSec) * 1000 / h.naturalMs, 2.0, 1e-6), "handle");
+
+    // ACPT writes the timing in use: it must not be stretched twice.
+    std::vector<core::Note> notes{a, b};
+    applyAutoParameters(notes, engine.computeNoteTimings({}, notes, cache));
+    const auto accepted = engine.computeNoteTimings({}, notes, cache).back();
+    check(near(accepted.preutterSec, longer.preutterSec, 1e-9) && near(accepted.actualStartSec, longer.actualStartSec, 1e-9), "ACPT keeps the sound");
+}
+
 // This executable re-entered as a classic resampler: checks the 13 arguments of the CLI.
 int mockResampler(char** argv) {
     const auto bend = core::decodeUtauPitchBend(argv[13]);
@@ -249,4 +400,7 @@ int main(int argc, char** argv) {
     crossfadeFromOto(bank);
     layerMix(bank);
     externalProtocol(argv[0]);
+    aliasSounds();
+    phonemeLengths();
+    phonemeSchedule();
 }

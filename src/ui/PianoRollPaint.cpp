@@ -102,6 +102,10 @@ void PianoRollWidget::paintEvent(QPaintEvent* /*event*/) {
     else if (m_paramMode == ParamMode::Envelope) { modeLabel = T("Envelope"); rangeLabel = T("volume · p1–p5"); }
     else if (m_paramMode == ParamMode::PitchBend) { modeLabel = T("PitchBend"); rangeLabel = "±1200 ct"; }
     else if (m_paramMode == ParamMode::Crossfade) { modeLabel = T("Crossfade"); rangeLabel = "ms"; }
+    else if (m_paramMode == ParamMode::Phonemes) {
+        modeLabel = T("Phonemes");
+        rangeLabel = QString("%1–%2%").arg(core::kMinPhonemeStretch).arg(core::kMaxPhonemeStretch);
+    }
     else if (m_paramMode == ParamMode::Flag) {
         modeLabel = m_flagLabel;
         rangeLabel = QString("%1 … %2").arg(m_flagMin).arg(m_flagMax);
@@ -775,6 +779,8 @@ void PianoRollWidget::drawParamLane(QPainter& p, const QRect& area) {
         drawFlagLane(p, area);
     } else if (m_paramMode == ParamMode::Crossfade) {
         drawCrossfadeLane(p, area);
+    } else if (m_paramMode == ParamMode::Phonemes) {
+        drawPhonemeLane(p, area);
     } else {
         drawAutomationLane(p, area);
     }

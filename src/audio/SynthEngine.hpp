@@ -46,6 +46,21 @@ struct RenderProgress {
     }
 };
 
+/// Vowels and consonants of one item (NoteTiming) as they sound, in project seconds.
+struct PhonemeSpan {
+    core::PhonemeKind kind = core::PhonemeKind::Vowel;
+    std::string label;
+    bool lead = false; ///< Tail of the previous note's vowel
+    double startSec = 0.0, endSec = 0.0;
+};
+
+/// A movable end of a sound. Its length is |timeSec - edgeSec|; `edgeSec` stays where it is.
+struct PhonemeHandle {
+    core::PhonemeKind kind = core::PhonemeKind::Vowel;
+    double timeSec = 0.0, edgeSec = 0.0;
+    double naturalMs = 0.0; ///< Length between the two at 100%
+};
+
 /// Where a note really sounds once preutterance and overlap are resolved (project seconds).
 struct NoteTiming {
     int noteId = 0;
@@ -57,11 +72,14 @@ struct NoteTiming {
     int prevNoteId = -1;          ///< Note it crossfades from (-1 = none)
     bool explicitOverlap = false; ///< Crossfade length set by the user (VoiceOverlap)
     double overlapSec = 0.0;      ///< Overlap asked for, whether or not there is a note to fade from
+    double stretchedLeadMs = 0.0; ///< Part of preutterSec that comes from stretching the sounds
     double stpExtraMs = 0.0;      ///< Head of the sample skipped because the preutterance did not fit
     bool sampled = false;         ///< Sung from a voicebank sample (not the built-in vowel)
     std::string alias;            ///< oto.ini entry used. A note with a VC transition has two timings
     std::string wavFile;          ///< Sample of that entry
     std::vector<int> tiedNoteIds; ///< "+" notes that hold this one
+    std::vector<PhonemeSpan> phonemes;   ///< Only when asked for
+    std::vector<PhonemeHandle> handles;  ///< Only when asked for
 };
 
 struct RenderResult {
@@ -115,10 +133,11 @@ public:
         RenderProgress* progress = nullptr) const;
 
     /// Resolved timing of every audible note of a track, using exactly the same rules as
-    /// rendering. Used by the UI to draw crossfades.
+    /// rendering. Used by the UI to draw crossfades. `withPhonemes` also locates the vowels and
+    /// consonants, which analyzes each sample the first time.
     std::vector<NoteTiming> computeNoteTimings(const core::Project& project,
                                                const std::vector<core::Note>& trackNotes,
-                                               VoicebankCache& cache) const;
+                                               VoicebankCache& cache, bool withPhonemes = false) const;
 
     /// Renders a short preview of a single note for interactive Piano Roll auditioning.
     RenderResult renderNotePreview(const core::Note& note, const core::Project& project,

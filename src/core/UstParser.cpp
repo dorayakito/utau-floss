@@ -129,6 +129,10 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         currentNote.portamentoMs = std::clamp(number(val, 80.0), 0.0, 500.0);
     } else if (key == "UtauRtVolLink") {
         currentNote.vibratoVolLinkPct = std::clamp(number(val, 0.0), -100.0, 100.0);
+    } else if (key == "UtauRtConsonantStretch") {
+        currentNote.consonantStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
+    } else if (key == "UtauRtVowelStretch") {
+        currentNote.vowelStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
     } else if (key == "UtauRtIntensityCurve") {
         readCurve(val, currentNote.intensityCurve);
     } else if (key == "UtauRtModulationCurve") {

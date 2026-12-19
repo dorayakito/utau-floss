@@ -482,3 +482,12 @@ Fade in	Fade in
 Fade out	Fade out
 Offset	Offset
 Vol link	Vol link
+Phonemes	Fonemas
+Consonant	Consoante
+Vowel	Vogal
+Consonant length	Duração da consoante
+Vowel length	Duração da vogal
+As recorded (100%)	Como gravado (100%)
+No voicebank samples here: load a voicebank to see its vowels and consonants	Sem amostras do voicebank aqui: carregue um voicebank para ver as vogais e consoantes
+Length of the consonant, without changing the vowel (Phonemes lane)	Duração da consoante, sem mexer na vogal (lane Fonemas)
+Length of the start of the vowel, before its held part (Phonemes lane)	Duração do começo da vogal, antes da parte sustentada (lane Fonemas)

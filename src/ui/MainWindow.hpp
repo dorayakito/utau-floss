@@ -153,6 +153,7 @@ private:
     void syncAliasLabel();
     void syncTimingFields(); ///< Preutterance, overlap and STP of the selected note
     void refreshCrossfades();
+    void showPhonemes(const std::vector<audio::NoteTiming>& timings); ///< Fills the Phonemes lane
     void showVoicebankProfile();
     void refreshPluginsMenu();
     void buildFeaturesMenu();
@@ -228,6 +229,8 @@ private:
     QSpinBox* m_lengthSpin = nullptr;
     QSpinBox* m_intensitySpin = nullptr;
     QSpinBox* m_velocitySpin = nullptr;
+    QSpinBox* m_consonantSpin = nullptr;
+    QSpinBox* m_vowelSpin = nullptr;
     QSpinBox* m_modulationSpin = nullptr;
     QDoubleSpinBox* m_portamentoSpin = nullptr;
     QDoubleSpinBox* m_vibratoSpin = nullptr;      ///< Length (% of the note tail)

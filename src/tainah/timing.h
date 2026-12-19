@@ -41,6 +41,13 @@ inline double source_time(const lt_render_options *o, double time, double source
         attack = o->consonant_ms > 0 ? begin * attack / o->consonant_ms : begin;
     }
     attack *= has_adjustment ? 1.0 + o->consonant_adjustment / 100.0 : 1.0;
+    if (time < attack && !valid_loop && TAINAH_HAS_FIELD(o, attack_map_count) && o->attack_map_count >= 2) {
+        const double at = time * o->attack_map[o->attack_map_count - 1].time_ms / attack; // flag C scales it all
+        uint32_t i = 1;
+        while (i + 1 < o->attack_map_count && at > o->attack_map[i].time_ms) ++i;
+        const lt_curve_point &a = o->attack_map[i - 1], &b = o->attack_map[i];
+        return std::clamp(a.value + (at - a.time_ms) * (b.value - a.value) / (b.time_ms - a.time_ms), 0.0, source_duration);
+    }
     if (time < attack) return std::clamp(time * begin / attack, 0.0, source_duration);
     const double tail_begin = std::isfinite(tail) && tail >= end && tail <= source_duration ? tail : source_duration;
     const double release = source_duration - tail_begin;

@@ -4,6 +4,7 @@
 
 #include "core/FrqFile.hpp"
 #include "core/Models.hpp"
+#include "core/Phonemes.hpp"
 #include "core/WavFile.hpp"
 
 #include <memory>
@@ -23,6 +24,9 @@ struct ResampleRequest {
     int targetNoteNum = 60;
     double durationMs = 500.0;
     int velocity = 100;
+    /// Fixed region stretched sound by sound: output time of points of the sample, from the oto.ini
+    /// offset (before stpMs). Velocity is already in it. Empty = velocity alone.
+    std::vector<core::PhonemeTiming::Point> phonemeMap;
     int intensity = 100;
     int modulation = 0;
     /// Automation from the note: points are on the note timeline. `curveOffsetMs` maps the

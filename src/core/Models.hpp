@@ -20,6 +20,10 @@ enum class PitchCurveType {
     J       ///< Ease-in J-curve ("j")
 };
 
+/// Limits of Note::consonantStretch and Note::vowelStretch (%).
+inline constexpr int kMinPhonemeStretch = 25;
+inline constexpr int kMaxPhonemeStretch = 400;
+
 /// Single Mode2 pitch control point.
 struct PitchControlPoint {
     double widthMs = 40.0;
@@ -73,6 +77,8 @@ struct Note {
     int intensity = 100;      ///< 0..200 (base value; the curve below takes over when present)
     int modulation = 0;       ///< 0..200 (base value; the curve below takes over when present)
     int velocity = 100;       ///< Consonant velocity (0..200)
+    int consonantStretch = 100; ///< Length of the consonant sounds, % of the recording (see Phonemes.hpp)
+    int vowelStretch = 100;     ///< Length of the note's vowel up to the end of the fixed region, %
     std::string flags;        ///< Note-level resampler flags
 
     // Mode1 freehand pitchbend (values in cents, ~5ms step from pbStartMs)

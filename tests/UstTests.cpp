@@ -65,6 +65,8 @@ void rtProperties() {
     first.preUtteranceOverrideMs = 83.456;
     first.voiceOverlapOverrideMs = -10.75;
     first.stpMs = 23.5678;
+    first.consonantStretch = 175;
+    first.vowelStretch = 60;
     Note second;
     second.id = 2;
     second.startTick = 470;

@@ -142,6 +142,12 @@ std::vector<float> W4uResampler::resample(const ResampleRequest& req) const {
     o.cutoffMs = eff.effCutoffMs;
     o.durationMs = std::max(10.0, req.durationMs);
     o.velocity = std::clamp(req.velocity, 0, 200);
+    const FixedRegion fixed = fixedRegion(req, eff);
+    if (!fixed.map.empty()) {
+        o.consonantMs = fixed.sourceMs;
+        o.consonantOutMs = fixed.outMs();
+        o.consonantSource = [&fixed](double ms) { return fixed.sourceAt(ms); };
+    }
     o.targetHz = targetHz(req);
     o.gender = flagOr(req.flags, 'g', 0.0, -100.0, 100.0);
     o.peakCompressor = flagOr(req.flags, 'P', 86.0, 0.0, 100.0);
@@ -187,6 +193,12 @@ std::vector<float> MacresResampler::resample(const ResampleRequest& req) const {
     o.consonantMs = eff.effConsonantMs;
     o.durationMs = std::max(10.0, req.durationMs);
     o.velocity = std::clamp(req.velocity, 0, 200);
+    const FixedRegion fixed = fixedRegion(req, eff);
+    if (!fixed.map.empty()) {
+        o.consonantMs = fixed.sourceMs;
+        o.consonantOutMs = fixed.outMs();
+        o.consonantSource = [&fixed](double ms) { return fixed.sourceAt(ms); };
+    }
     o.targetHz = targetHz(req);
     o.gender = flagOr(req.flags, 'g', 0.0, -100.0, 100.0);
     o.breath = flagOr(req.flags, 'B', 50.0, 0.0, 100.0);

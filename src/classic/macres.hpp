@@ -42,6 +42,10 @@ struct Options {
     double consonantMs = 0.0;
     double durationMs = 500.0;
     double velocity = 100.0;
+    /// Optional, instead of the velocity: length of the consonant region in the output, and the
+    /// position in it (ms from its start) by output ms.
+    double consonantOutMs = 0.0;
+    std::function<double(double)> consonantSource;
     double targetHz = 440.0;
     double gender = 0.0;     ///< g, -100..100
     double breath = 50.0;    ///< B, 0..100; only above 50 does it add noise

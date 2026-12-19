@@ -5,6 +5,7 @@
 #include "core/PitchCurve.hpp"
 #include "core/ColorTheme.hpp"
 #include "core/Models.hpp"
+#include "core/Phonemes.hpp"
 
 #include <QOpenGLWidget>
 #include <cstdint>
@@ -25,7 +26,7 @@ class PianoRollWidget : public QOpenGLWidget {
 
 public:
     enum class EditTool { Select, DrawNote, DrawPitch };
-    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade };
+    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes };
 
     struct GhostTrack {
         std::vector<core::Note> notes;
@@ -42,6 +43,23 @@ public:
         double endTick = 0.0;
         bool explicitLength = false; ///< Length set by the user (VoiceOverlap)
     };
+
+    /// A vowel or consonant as it sounds, for the Phonemes lane.
+    struct Phoneme {
+        int noteId = -1;
+        core::PhonemeKind kind = core::PhonemeKind::Vowel;
+        QString label;
+        bool lead = false; ///< Tail of the previous vowel: shown, not edited
+        double startTick = 0.0, endTick = 0.0;
+    };
+    /// End of a sound that can be dragged; the other end (edgeTick) stays.
+    struct PhonemeHandle {
+        int noteId = -1;
+        core::PhonemeKind kind = core::PhonemeKind::Vowel;
+        double tick = 0.0, edgeTick = 0.0;
+        double naturalMs = 0.0; ///< Length at 100%
+    };
+    void setPhonemes(std::vector<Phoneme> phonemes, std::vector<PhonemeHandle> handles);
 
     explicit PianoRollWidget(QWidget* parent = nullptr);
 
@@ -147,6 +165,7 @@ signals:
     void keyAuditionRequested(int midiNote);
     void playheadMoved(int tick);
     void crossfadeMenuRequested(int nextNoteId, const QPoint& globalPos); ///< Right click in the Crossfade lane
+    void phonemesDragged(); ///< A sound is being stretched: its new place can be shown
     void viewPainted(); ///< After every repaint: scroll, zoom, notes or playhead may have changed
 
 protected:
@@ -163,7 +182,7 @@ protected:
 
 private:
     enum class DragMode { None, Move, ResizeRight, RubberBand, PitchPoint, DrawPitch, DrawNewNote, ParamEdit,
-                          Crossfade, EnvelopePoint };
+                          Crossfade, EnvelopePoint, Phoneme };
 
     static constexpr int kKeyWidth = 68;
     static constexpr int kRulerHeight = 24;
@@ -267,11 +286,20 @@ private:
     Ties findTies() const;
     void setEnvelopePointFromPos(core::Note& note, int pointIdx, const QPoint& pos);
     void linkEnvelopeNeighbors(const core::Note& edited, int pointIdx);
+    int hitTestPhonemeHandle(const QPoint& pos) const;
+    void dragPhoneme(const QPoint& pos);
+    void showPhonemeMenu(int handleIdx, const QPoint& pos);
+    void drawPhonemeLane(QPainter& p, const QRect& area);
+    /// The notes a lane edit on `noteId` applies to: the selection when it is part of one.
+    std::vector<core::Note*> phonemeTargets(int noteId);
     void setCrossfadeLength(int crossfadeIdx, double lengthMs);
 
     std::vector<core::Note> m_notes;
     std::vector<GhostTrack> m_ghostTracks;
     std::vector<Crossfade> m_crossfades;
+    std::vector<Phoneme> m_phonemes;
+    std::vector<PhonemeHandle> m_phonemeHandles;
+    PhonemeHandle m_dragPhoneme; ///< As it was when the drag began
     bool m_envelopeLink = true;
     bool m_solidNotes = false;
     int m_dragCrossfadeIdx = -1;

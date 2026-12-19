@@ -602,6 +602,13 @@ QWidget* MainWindow::buildSidePanel() {
     m_intensitySpin->setRange(0, 200);
     m_velocitySpin = new QSpinBox(notePage);
     m_velocitySpin->setRange(0, 200);
+    for (QSpinBox** box : {&m_consonantSpin, &m_vowelSpin}) {
+        *box = new QSpinBox(notePage);
+        (*box)->setRange(core::kMinPhonemeStretch, core::kMaxPhonemeStretch);
+        (*box)->setSuffix("%");
+    }
+    m_consonantSpin->setToolTip(T("Length of the consonant, without changing the vowel (Phonemes lane)"));
+    m_vowelSpin->setToolTip(T("Length of the start of the vowel, before its held part (Phonemes lane)"));
     m_modulationSpin = new QSpinBox(notePage);
     m_modulationSpin->setRange(0, 200);
     m_portamentoSpin = new QDoubleSpinBox(notePage);
@@ -645,6 +652,8 @@ QWidget* MainWindow::buildSidePanel() {
     form->addRow(makeKnobGrid(notePage, {
         makeKnob(T("Intensity"), m_intensitySpin, defaults.intensity, notePage, commit),
         makeKnob(T("Velocity"), m_velocitySpin, defaults.velocity, notePage, commit),
+        makeKnob(T("Consonant"), m_consonantSpin, defaults.consonantStretch, notePage, commit),
+        makeKnob(T("Vowel"), m_vowelSpin, defaults.vowelStretch, notePage, commit),
         makeKnob(T("Modulation"), m_modulationSpin, defaults.modulation, notePage, commit),
         makeKnob(T("Portamento"), m_portamentoSpin, static_cast<int>(defaults.portamentoMs), notePage, commit)}));
     const auto makeTiming = [&](const QString& tip) {
@@ -685,6 +694,8 @@ QWidget* MainWindow::buildSidePanel() {
     connect(m_lengthSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_intensitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_velocitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
+    connect(m_consonantSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
+    connect(m_vowelSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_modulationSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_portamentoSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     for (QDoubleSpinBox* box : {m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
@@ -819,6 +830,7 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
     m_paramCombo->addItem(T("Envelope"), "BUILTIN:3");
     m_paramCombo->addItem(T("PitchBend"), "BUILTIN:4");
     m_paramCombo->addItem(T("Crossfade"), "BUILTIN:6");
+    m_paramCombo->addItem(T("Phonemes"), "BUILTIN:7");
 
     rebuildFlagLanes();
 
@@ -827,6 +839,8 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
         if (tag.startsWith("BUILTIN:")) {
             const int mode = tag.mid(8).toInt();
             m_pianoRoll->setParamMode(static_cast<PianoRollWidget::ParamMode>(mode));
+            // The samples are only analyzed once the lane is open.
+            if (m_pianoRoll->paramMode() == PianoRollWidget::ParamMode::Phonemes) refreshCrossfades();
         } else if (tag.startsWith("FLAG:")) {
             m_pianoRoll->setFlagLane(tag.at(5).toLatin1(),
                                      m_paramCombo->itemData(idx, kLaneLabelRole).toString(),
@@ -868,6 +882,9 @@ void MainWindow::setupCentralUi() {
         m_settings.save();
     });
     connect(m_minimap, &MinimapWidget::hideRequested, this, [this]() { m_minimapAct->setChecked(false); });
+    connect(m_pianoRoll, &PianoRollWidget::phonemesDragged, this, [this]() {
+        showPhonemes(m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, true));
+    });
     connect(m_pianoRoll, &PianoRollWidget::crossfadeMenuRequested, this, [this](int noteId, const QPoint& pos) {
         QMenu menu(this);
         fillCrossfadeMenu(&menu, noteId);
