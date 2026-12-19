@@ -1,6 +1,6 @@
-# UTAU-RT
+# UTAU FLOSS
 
-**UTAU-RT** is a Free and Open Source (FOSS) vocal synthesizer built natively for Linux in **C++20** and **Qt 6**, paying homage to the classic legacy UTAU interface and workflow.
+**UTAU FLOSS** is a Free/Libre and Open Source Software (FLOSS) vocal synthesizer built natively for Linux/macOS and any Linux distro in **C++20** and **Qt 6**, paying homage to the classic [legacy UTAU interface](https://utau2008.xrea.jp/) and workflow.
 
 > Originally started back in **2018** and left frozen in time for years, this project is now being revived and rebuilt from scratch with modern Linux tooling while keeping its classic UTAU roots.
 
