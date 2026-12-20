@@ -15,8 +15,6 @@ permissions:
 
 env:
   QT_VERSION: "6.8.*"
-  # Qt 6 modules used by the project (Core, Gui, Widgets, Network, OpenGL, OpenGLWidgets, Test).
-  QT_MODULES: "qtbase"
 
 jobs:
   linux:
@@ -41,7 +39,6 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          modules: ${{ env.QT_MODULES }}
           cache: true
 
       - name: Configure and build
@@ -78,7 +75,6 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          modules: ${{ env.QT_MODULES }}
           cache: true
 
       - name: Configure and build
@@ -119,7 +115,6 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: ${{ env.QT_MODULES }}
           cache: true
 
       - name: Set up MSVC
