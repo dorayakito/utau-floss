@@ -46,8 +46,8 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build build --parallel
 
-      - name: Test (the RU phonemizer bank is still in progress and is skipped)
-        run: ctest --test-dir build --output-on-failure -E PhonemizerTests
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
 
       - name: Package
         run: |
@@ -83,8 +83,8 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64
           cmake --build build --parallel
 
-      - name: Test (the RU phonemizer bank is still in progress and is skipped)
-        run: ctest --test-dir build --output-on-failure -E PhonemizerTests
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
 
       - name: Package
         run: |
@@ -125,12 +125,15 @@ jobs:
       - name: Configure and build
         shell: pwsh
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install zlib:x64-windows libiconv:x64-windows
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows
           cmake --build build --parallel
 
-      - name: Test (the RU phonemizer bank is still in progress and is skipped)
+      - name: Test
         shell: pwsh
-        run: ctest --test-dir build --output-on-failure -C Release -E PhonemizerTests
+        run: ctest --test-dir build --output-on-failure -C Release
 
       - name: Package
         shell: pwsh

@@ -287,7 +287,12 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(suite Render Wavtool Pitch Ust Phonemizer)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust)
+    # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
+        list(APPEND UTAU_TEST_SUITES Phonemizer)
+    endif()
+    foreach(suite ${UTAU_TEST_SUITES})
         add_executable(utau_${suite}_tests tests/${suite}Tests.cpp)
         target_link_libraries(utau_${suite}_tests PRIVATE utau_audio)
         add_test(NAME ${suite}Tests COMMAND utau_${suite}_tests)
