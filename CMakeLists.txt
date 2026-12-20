@@ -104,7 +104,7 @@ add_library(classic_engines STATIC
 )
 target_include_directories(classic_engines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(classic_engines PRIVATE world_core pyin)
-target_compile_options(classic_engines PRIVATE -Wall -Wextra $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(classic_engines PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra> $<$<NOT:$<CONFIG:Debug>>:-O3>)
 
 add_library(utau_core STATIC
     src/core/AtomicFile.cpp
@@ -163,7 +163,7 @@ target_include_directories(utau_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_p
 target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Iconv ${CMAKE_DL_LIBS})
 
 target_compile_options(utau_core PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
@@ -212,7 +212,7 @@ if(NOT WIN32)
 endif()
 
 target_compile_options(utau_audio PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
@@ -278,7 +278,7 @@ target_link_libraries(utau-rt PRIVATE
 
 
 target_compile_options(utau-rt PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
