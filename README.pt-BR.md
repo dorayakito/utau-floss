@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-windows-x64.zip">Windows x64</a> ·
   <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-macos-arm64.tar.gz">macOS (Apple Silicon)</a> ·
   <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-linux-x64.tar.gz">Linux x64</a> ·
   <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a>
