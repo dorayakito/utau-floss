@@ -3,12 +3,16 @@
 #include "audio/DspUtils.hpp"
 #include "audio/SynthInternal.hpp"
 #include "core/JapanesePhonemizer.hpp"
+#include "core/Phonemizer.hpp"
 #include "core/PitchCurve.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <optional>
+#include <utility>
 
 namespace utau::audio::detail {
 
@@ -98,7 +102,7 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
             }
             if (key.empty()) key = "- " + consonant;
 
-            const core::OtoEntry* vo = cache.findAlias(key, curNote.noteNum);
+            const core::OtoEntry* vo = cache.findAlias(key, curNote.noteNum, curNote.voiceColor);
             std::shared_ptr<const core::WavData> vwav = vo ? cache.getWav(vo->wavFile) : nullptr;
             if (vo && vwav) {
                 const double stretch = velocityStretch(curNote);
@@ -140,6 +144,175 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
     sched = std::move(out);
 }
 
+/// What a phonemizer adds around the main sample of a note.
+struct NoteSounds {
+    core::Phonemizer::Syllable syllable;
+    std::vector<core::Phonemizer::Sound> before, after;
+};
+
+/// Places the samples a phonemizer puts before and after each note's main one. Every sample starts so
+/// that the sound it leads into begins with the next sample; when they do not fit, all give up the
+/// same share of their heads.
+void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector<NoteSounds>& sounds,
+                            const std::vector<core::Note>& sorted, VoicebankCache& cache, double projectTempo, double originSec) {
+    constexpr double kShortestSec = 0.015;
+    struct Part { ScheduledNote item; double lead = 0.0, rest = 0.0; }; // before and after its preutterance
+    const auto make = [&](const ScheduledNote& main, const std::vector<core::Phonemizer::Sound>& wanted, bool ending) {
+        const core::Note& note = sorted[main.origIdx];
+        std::vector<Part> parts;
+        for (const auto& w : wanted) {
+            const core::OtoEntry* oto = cache.findAlias(w.alias, note.noteNum, note.voiceColor);
+            auto wav = oto ? cache.getWav(oto->wavFile) : nullptr;
+            if (!wav) continue;
+            Part p;
+            p.item.origIdx = main.origIdx;
+            p.item.noteTempo = main.noteTempo;
+            p.item.oto = oto;
+            p.item.wav = std::move(wav);
+            p.item.phonemes = phonemeTiming(note, *oto, cache);
+            p.item.ending = ending;
+            const double stretch = velocityStretch(note);
+            const auto ms = [&](double source) { return stretchedMs(p.item.phonemes.get(), stretch, source); };
+            p.lead = std::max(0.0, ms(oto->preutteranceMs) / 1000.0);
+            p.item.overlapSec = std::max(0.0, ms(oto->overlapMs) / 1000.0);
+            if (ending && &w == &wanted.back() && !w.intoNext) {
+                p.rest = std::clamp((ms(oto->consonantMs) - ms(oto->preutteranceMs)) / 1000.0, 0.05, 0.15);
+            }
+            if (w.length > 0.0) {
+                const double length = w.percent ? main.durSec * w.length / 100.0 : w.length / 1000.0;
+                p.rest = std::max(0.0, length - p.lead);
+                p.lead = std::min(p.lead, length);
+            }
+            if (p.lead + p.rest < kShortestSec) p.rest = kShortestSec - p.lead;
+            parts.push_back(std::move(p));
+        }
+        return parts;
+    };
+    // Lays the parts out so that the last one ends at `end`, using at most `room`.
+    const auto place = [&](std::vector<Part>& parts, double end, double room, std::vector<ScheduledNote>& out) {
+        while (!parts.empty() && room < kShortestSec * static_cast<double>(parts.size())) parts.erase(parts.begin());
+        double total = 0.0;
+        for (const Part& p : parts) total += p.lead + p.rest;
+        const double scale = total > room ? room / total : 1.0;
+        double start = end - total * scale;
+        for (Part& p : parts) {
+            ScheduledNote& item = p.item;
+            const core::Note& note = sorted[item.origIdx];
+            const double cutMs = p.lead * (1.0 - scale) * 1000.0;
+            // The note's own STP is for its main sample.
+            item.stpExtraMs = (item.phonemes ? item.phonemes->sourceAt(cutMs) : cutMs / velocityStretch(note)) - note.stpMs;
+            item.preutterSec = p.lead * scale;
+            item.overlapSec = std::min(item.overlapSec, item.preutterSec);
+            item.effOverlapSec = item.overlapSec;
+            item.actualStartSec = start;
+            item.nominalStartSec = start + item.preutterSec;
+            start += (p.lead + p.rest) * scale;
+            item.nominalEndSec = start + 0.02; // reaches the next sample, where the crossfade ends it
+            item.durSec = item.nominalEndSec - item.nominalStartSec;
+            out.push_back(std::move(item));
+        }
+    };
+    const auto joined = [&](size_t k) { // note k follows note k - 1 without a rest
+        if (k == 0 || k >= sched.size()) return false;
+        const int gap = sched[k].startTick - sched[k - 1].endTick;
+        return gap >= -20 && (gap <= 0 || ticksToSeconds(gap, projectTempo) <= 0.025);
+    };
+
+    std::vector<std::vector<ScheduledNote>> before(sched.size());
+    for (size_t k = 0; k < sched.size(); ++k) {
+        ScheduledNote& cur = sched[k];
+        if (cur.isFallback || sounds[k].before.empty()) continue;
+        auto parts = make(cur, sounds[k].before, cur.inner);
+        // A quarter of the previous note always stays its own.
+        double floorSec = -originSec;
+        if (k > 0) {
+            const auto& prev = sched[k - 1];
+            floorSec = joined(k) ? std::max(prev.actualStartSec + 0.01, prev.nominalStartSec + 0.25 * prev.durSec) : prev.nominalEndSec;
+        }
+        place(parts, cur.actualStartSec, cur.actualStartSec - floorSec, before[k]);
+        if (before[k].empty()) continue;
+        ScheduledNote& head = before[k].front();
+        if (cur.overlapExplicit) { // the note's crossfade with the previous one is now the first sample's
+            head.overlapSec = head.effOverlapSec = cur.overlapSec;
+            head.overlapExplicit = true;
+            cur.overlapExplicit = false;
+            cur.overlapSec = std::min(cur.preutterSec, std::max(0.0, stretchedMs(cur.phonemes.get(), velocityStretch(sorted[cur.origIdx]), cur.oto->overlapMs) / 1000.0));
+        }
+    }
+
+    std::vector<ScheduledNote> out;
+    out.reserve(sched.size() * 3);
+    for (size_t k = 0; k < sched.size(); ++k) {
+        const size_t first = out.size();
+        std::move(before[k].begin(), before[k].end(), std::back_inserter(out));
+        std::vector<ScheduledNote> after;
+        const ScheduledNote& cur = sched[k];
+        if (!cur.isFallback && !sounds[k].after.empty()) {
+            double end = cur.nominalEndSec;
+            if (k + 1 < sched.size()) end = std::min(end, (before[k + 1].empty() ? sched[k + 1] : before[k + 1].front()).actualStartSec);
+            auto parts = make(cur, sounds[k].after, true);
+            place(parts, end, 0.5 * (end - cur.nominalStartSec), after);
+            if (!after.empty()) after.back().nominalEndSec = std::max(after.back().nominalStartSec + 0.005, cur.nominalEndSec);
+        }
+        out.push_back(sched[k]);
+        std::move(after.begin(), after.end(), std::back_inserter(out));
+        for (size_t i = first; i < out.size(); ++i) {
+            out[i].joinsPrevious = i > first || sched[k].continues;
+            out[i].joinsNext = i + 1 < out.size() || (k + 1 < sched.size() && sched[k + 1].continues);
+        }
+    }
+    sched = std::move(out);
+}
+
+/// Spreads the syllables of a word over the "+" notes after it ("+~" and "+*" only hold). The ones
+/// left over share the last note evenly.
+std::vector<ScheduledNote> splitSyllables(ScheduledNote whole, size_t syllables, const std::vector<core::Note>& sorted, double projectTempo) {
+    const double endSec = whole.nominalEndSec;
+    const int endTick = whole.endTick;
+    const auto ties = std::exchange(whole.tied, {});
+    std::vector<ScheduledNote> out{whole};
+    for (const TiedPart& tie : ties) {
+        const core::Note& note = sorted[tie.origIdx];
+        if (out.size() < syllables && note.lyric == "+") {
+            out.back().endTick = note.startTick;
+            out.back().nominalEndSec = tie.nominalStartSec;
+            ScheduledNote next = whole;
+            next.origIdx = tie.origIdx;
+            next.startTick = note.startTick;
+            next.nominalStartSec = tie.nominalStartSec;
+            next.noteTempo = note.tempoOverride.value_or(projectTempo);
+            next.continues = true;
+            out.push_back(std::move(next));
+        } else {
+            out.back().tied.push_back(tie);
+        }
+    }
+    out.back().endTick = endTick;
+    out.back().nominalEndSec = endSec;
+    if (const size_t pieces = syllables - out.size() + 1; pieces > 1) {
+        ScheduledNote last = std::move(out.back());
+        out.pop_back();
+        const double start = last.nominalStartSec;
+        const double step = ((last.tied.empty() ? endSec : last.tied.front().nominalStartSec) - start) / static_cast<double>(pieces);
+        const int ticks = sorted[last.origIdx].lengthTicks;
+        const auto tickAt = [&](size_t i) { return last.startTick + static_cast<int>(static_cast<size_t>(std::max(0, ticks)) * i / pieces); };
+        for (size_t i = 0; i < pieces; ++i) {
+            ScheduledNote piece = last;
+            piece.startTick = tickAt(i);
+            piece.nominalStartSec = start + step * static_cast<double>(i);
+            if (i + 1 < pieces) {
+                piece.tied.clear();
+                piece.endTick = tickAt(i + 1);
+                piece.nominalEndSec = start + step * static_cast<double>(i + 1);
+            }
+            if (i > 0) piece.continues = piece.inner = piece.ending = true;
+            out.push_back(std::move(piece));
+        }
+    }
+    for (ScheduledNote& s : out) s.durSec = std::max(0.01, s.nominalEndSec - s.nominalStartSec);
+    return out;
+}
+
 } // namespace
 
 /// Pass 1 + 2 of rendering: resolves aliases, preutterance/overlap and the actual
@@ -160,9 +333,12 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             if (lyric != "R" && lyric != "r" && !lyric.empty() && !core::isContinuationLyric(lyric)) break;
         }
     }
+    const auto phonemizer = cache.phonemizer();
+    std::vector<NoteSounds> sounds; // one per item of `sched`, with a phonemizer
+    const auto rest = [](const core::Note& n) { return n.lyric == "R" || n.lyric == "r" || n.lyric.empty(); };
     for (size_t origIdx = first; origIdx < sorted.size(); ++origIdx) {
         const auto& note = sorted[origIdx];
-        if (note.lyric == "R" || note.lyric == "r" || note.lyric.empty()) {
+        if (rest(note)) {
             continue;
         }
         // Sung as part of the note it extends (added to that item below).
@@ -173,6 +349,7 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
 
         ScheduledNote item;
         item.origIdx = origIdx;
+        item.startTick = note.startTick;
         item.endTick = lastNote.startTick + lastNote.lengthTicks;
         item.phoneme = note.lyric;
         item.noteTempo = note.tempoOverride.value_or(project.tempo);
@@ -186,101 +363,153 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         }
         item.nominalEndSec = item.nominalStartSec + item.durSec;
 
-        const size_t k = sched.size();
-        std::string prevLyric;
-        int gapTicks = 0;
-        double gapSec = 0.0;
-        if (k > 0) {
-            gapTicks = note.startTick - sched[k - 1].endTick;
-            gapSec = (gapTicks > 0) ? ticksToSeconds(gapTicks, project.tempo) : 0.0;
-            if (gapTicks >= -20 && gapSec <= 0.025) {
-                prevLyric = sched[k - 1].phoneme;
-            }
-        }
+        std::vector<ScheduledNote> items;
+        std::vector<core::Phonemizer::Syllable> syllables;
+        if (phonemizer && !core::isContinuationLyric(note.lyric)) syllables = phonemizer->read(note.lyric);
+        if (syllables.size() > 1) items = splitSyllables(std::move(item), syllables.size(), sorted, project.tempo);
+        else items.push_back(std::move(item));
 
-        item.oto = cache.findOto(note.lyric, note.noteNum, prevLyric);
-        if (item.oto) {
-            item.wav = cache.getWav(item.oto->wavFile);
-        }
-        item.isFallback = !(item.oto && item.wav);
-
-        const double stretch = velocityStretch(note);
-        if (!item.isFallback) {
-            item.phonemes = phonemeTiming(note, *item.oto, cache);
-            const double leadInMs = stretchedMs(item.phonemes.get(), stretch, item.oto->preutteranceMs);
-            item.stretchedLeadMs = leadInMs - item.oto->preutteranceMs * stretch;
-            // A set preutterance is the one of the sounds at their own length: a longer consonant still
-            // starts earlier, and the vowel stays on the beat.
-            item.preutterSec = note.preUtteranceOverrideMs.has_value()
-                ? std::max(0.0, (*note.preUtteranceOverrideMs + item.stretchedLeadMs) / 1000.0)
-                : std::max(0.0, leadInMs / 1000.0);
-            item.overlapExplicit = note.voiceOverlapOverrideMs.has_value();
-            item.overlapSec = note.voiceOverlapOverrideMs.has_value()
-                ? std::max(0.0, *note.voiceOverlapOverrideMs / 1000.0)
-                : std::max(0.0, stretchedMs(item.phonemes.get(), stretch, item.oto->overlapMs) / 1000.0);
-        } else {
-            item.preutterSec = 0.0;
-            item.overlapSec = 0.0;
-        }
-
-        if (k > 0) {
-            const double prevDurSec = sched[k - 1].durSec;
-            double availPrevSec = 0.0;
-            if (gapTicks < 0) {
-                const double prevFloorSec = std::max(
-                    sched[k - 1].actualStartSec + 0.01,
-                    sched[k - 1].nominalStartSec + prevDurSec * 0.5);
-                availPrevSec = std::max(0.0, item.nominalStartSec - prevFloorSec);
-            } else if (gapSec > 0.025) {
-                availPrevSec = gapSec;
-            } else {
-                availPrevSec = gapSec + prevDurSec * 0.5;
-            }
-
-            if (item.preutterSec > availPrevSec && item.preutterSec > 1e-4) {
-                const double cutMs = (item.preutterSec - availPrevSec) * 1000.0;
-                item.stpExtraMs = item.phonemes
-                    ? item.phonemes->sourceAt(item.phonemes->outAt(note.stpMs) + cutMs) - note.stpMs
-                    : cutMs / stretch;
-                // The skipped head (stp) keeps the sample's own timing: the lead-in becomes what fits,
-                // and the crossfade with the previous note is limited to that lead-in instead of
-                // being squeezed. The previous note then keeps sounding until this note starts.
-                item.preutterSec = availPrevSec;
-                item.overlapSec = std::min(item.overlapSec, item.preutterSec);
-            }
-            if (gapTicks < 0 && item.nominalStartSec - item.preutterSec < sched[k - 1].actualStartSec + 0.01) {
-                item.preutterSec = std::max(0.0, item.nominalStartSec - (sched[k - 1].actualStartSec + 0.01));
-                if (item.preutterSec == 0.0 && item.nominalStartSec <= sched[k - 1].actualStartSec + 0.01) {
-                    item.overlapSec = 0.0;
+        for (size_t part = 0; part < items.size(); ++part) {
+            ScheduledNote& item = items[part];
+            const core::Note& note = sorted[item.origIdx];
+            const bool resumed = part == 0 && core::isContinuationLyric(note.lyric);
+            const size_t k = sched.size();
+            std::string prevLyric;
+            int gapTicks = 0;
+            double gapSec = 0.0;
+            if (k > 0) {
+                gapTicks = item.startTick - sched[k - 1].endTick;
+                gapSec = (gapTicks > 0) ? ticksToSeconds(gapTicks, project.tempo) : 0.0;
+                if (gapTicks >= -20 && gapSec <= 0.025) {
+                    prevLyric = sched[k - 1].phoneme;
                 }
             }
-        }
 
-        // Continuation that is not adjacent to what it extends (a gap in between): resume the
-        // previous sample past its consonant (stp), so the vowel returns without a new attack.
-        if (core::isContinuationLyric(note.lyric) && k > 0) item.phoneme = sched[k - 1].phoneme;
-        if (core::isContinuationLyric(note.lyric) && k > 0 && !sched[k - 1].isFallback &&
-            sched[k - 1].oto && sched[k - 1].wav) {
-            const auto& prevNote = sched[k - 1];
-            item.oto = prevNote.oto;
-            item.wav = prevNote.wav;
-            item.isFallback = false;
-            item.stretchedLeadMs = 0.0;
-            item.phonemes = nullptr; // resumed past the fixed region
-            // A short lead-in equal to the crossfade gives the legato join; there is no consonant.
-            // Never shorter than the 5 ms anti-click floor, even when the previous oto has no overlap.
-            item.overlapSec = std::clamp(prevNote.overlapSec, 0.005, 0.010);
-            item.preutterSec = item.overlapSec;
-            item.overlapExplicit = false;
-            item.stpExtraMs = prevNote.oto->consonantMs;
-        }
+            if (phonemizer) {
+                NoteSounds s;
+                if (resumed) {
+                    if (k > 0) s.syllable = sounds[k - 1].syllable;
+                } else {
+                    s.syllable = syllables[part];
+                    // The next syllable sung, if it comes right after this one.
+                    std::optional<core::Phonemizer::Syllable> next;
+                    if (part + 1 < syllables.size()) {
+                        next = syllables[part + 1];
+                    } else if (size_t i = lastIdx + 1; i < sorted.size() && !rest(sorted[i]) && !core::isContinuationLyric(sorted[i].lyric)) {
+                        const int gap = sorted[i].startTick - item.endTick;
+                        if (gap >= -20 && (gap <= 0 || ticksToSeconds(gap, project.tempo) <= 0.025)) next = phonemizer->read(sorted[i].lyric).front();
+                    }
+                    auto found = phonemizer->sing(prevLyric.empty() ? nullptr : &sounds[k - 1].syllable, s.syllable, next ? &*next : nullptr,
+                                                  [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
+                    if (found.hold && k > 0 && !sched[k - 1].isFallback) {
+                        // Sung by the sample of the note before, as if this one were a "+".
+                        ScheduledNote& held = sched[k - 1];
+                        if (item.origIdx != held.origIdx) held.tied.push_back({item.origIdx, item.nominalStartSec});
+                        held.tied.insert(held.tied.end(), item.tied.begin(), item.tied.end());
+                        held.endTick = item.endTick;
+                        held.nominalEndSec = std::max(held.nominalEndSec, item.nominalEndSec);
+                        held.durSec = held.nominalEndSec - held.nominalStartSec;
+                        sounds[k - 1].syllable = std::move(s.syllable);
+                        sounds[k - 1].after = std::move(found.end);
+                        continue;
+                    }
+                    // Without a formula for it, the lyric may still be an alias.
+                    item.oto = cache.findAlias(!found.note.empty() ? found.note.back().alias : s.syllable.part ? std::string() : note.lyric, note.noteNum, note.voiceColor);
+                    if (!found.note.empty()) found.note.pop_back();
+                    s.before = std::move(found.note);
+                    s.after = std::move(found.end);
+                }
+                sounds.push_back(std::move(s));
+            } else {
+                item.oto = cache.findOto(note.lyric, note.noteNum, prevLyric, note.voiceColor);
+            }
+            if (item.oto) {
+                item.wav = cache.getWav(item.oto->wavFile);
+            }
+            item.isFallback = !(item.oto && item.wav);
 
-        item.actualStartSec = item.nominalStartSec - item.preutterSec;
-        item.effOverlapSec = item.overlapSec;
-        sched.push_back(std::move(item));
+            const double stretch = velocityStretch(note);
+            if (!item.isFallback) {
+                item.phonemes = phonemeTiming(note, *item.oto, cache);
+                const double leadInMs = stretchedMs(item.phonemes.get(), stretch, item.oto->preutteranceMs);
+                item.stretchedLeadMs = leadInMs - item.oto->preutteranceMs * stretch;
+                // A set preutterance is the one of the sounds at their own length: a longer consonant still
+                // starts earlier, and the vowel stays on the beat.
+                item.preutterSec = note.preUtteranceOverrideMs.has_value() && !item.inner
+                    ? std::max(0.0, (*note.preUtteranceOverrideMs + item.stretchedLeadMs) / 1000.0)
+                    : std::max(0.0, leadInMs / 1000.0);
+                item.overlapExplicit = note.voiceOverlapOverrideMs.has_value() && !item.inner;
+                item.overlapSec = item.overlapExplicit
+                    ? std::max(0.0, *note.voiceOverlapOverrideMs / 1000.0)
+                    : std::max(0.0, stretchedMs(item.phonemes.get(), stretch, item.oto->overlapMs) / 1000.0);
+            } else {
+                item.preutterSec = 0.0;
+                item.overlapSec = 0.0;
+            }
+
+            // The note's STP is for its first syllable.
+            if (item.inner) item.stpExtraMs = -note.stpMs;
+            if (k > 0) {
+                const double prevDurSec = sched[k - 1].durSec;
+                double availPrevSec = 0.0;
+                if (gapTicks < 0) {
+                    const double prevFloorSec = std::max(
+                        sched[k - 1].actualStartSec + 0.01,
+                        sched[k - 1].nominalStartSec + prevDurSec * 0.5);
+                    availPrevSec = std::max(0.0, item.nominalStartSec - prevFloorSec);
+                } else if (gapSec > 0.025) {
+                    availPrevSec = gapSec;
+                } else {
+                    availPrevSec = gapSec + prevDurSec * 0.5;
+                }
+
+                if (item.preutterSec > availPrevSec && item.preutterSec > 1e-4) {
+                    const double cutMs = (item.preutterSec - availPrevSec) * 1000.0;
+                    const double stpMs = item.inner ? 0.0 : note.stpMs;
+                    item.stpExtraMs += item.phonemes
+                        ? item.phonemes->sourceAt(item.phonemes->outAt(stpMs) + cutMs) - stpMs
+                        : cutMs / stretch;
+                    // The skipped head (stp) keeps the sample's own timing: the lead-in becomes what fits,
+                    // and the crossfade with the previous note is limited to that lead-in instead of
+                    // being squeezed. The previous note then keeps sounding until this note starts.
+                    item.preutterSec = availPrevSec;
+                    item.overlapSec = std::min(item.overlapSec, item.preutterSec);
+                }
+                if (gapTicks < 0 && item.nominalStartSec - item.preutterSec < sched[k - 1].actualStartSec + 0.01) {
+                    item.preutterSec = std::max(0.0, item.nominalStartSec - (sched[k - 1].actualStartSec + 0.01));
+                    if (item.preutterSec == 0.0 && item.nominalStartSec <= sched[k - 1].actualStartSec + 0.01) {
+                        item.overlapSec = 0.0;
+                    }
+                }
+            }
+
+            // Continuation that is not adjacent to what it extends (a gap in between): resume the
+            // previous sample past its consonant (stp), so the vowel returns without a new attack.
+            if (resumed && k > 0) item.phoneme = sched[k - 1].phoneme;
+            if (resumed && k > 0 && !sched[k - 1].isFallback &&
+                sched[k - 1].oto && sched[k - 1].wav) {
+                const auto& prevNote = sched[k - 1];
+                item.oto = prevNote.oto;
+                item.wav = prevNote.wav;
+                item.isFallback = false;
+                item.stretchedLeadMs = 0.0;
+                item.phonemes = nullptr; // resumed past the fixed region
+                // A short lead-in equal to the crossfade gives the legato join; there is no consonant.
+                // Never shorter than the 5 ms anti-click floor, even when the previous oto has no overlap.
+                item.overlapSec = std::clamp(prevNote.overlapSec, 0.005, 0.010);
+                item.preutterSec = item.overlapSec;
+                item.overlapExplicit = false;
+                item.stpExtraMs = prevNote.oto->consonantMs;
+            }
+
+            item.actualStartSec = item.nominalStartSec - item.preutterSec;
+            item.effOverlapSec = item.overlapSec;
+            sched.push_back(std::move(item));
+        }
     }
 
-    insertVcTransitions(sched, sorted, cache, project.tempo);
+    if (phonemizer) insertPhonemizerSounds(sched, sounds, sorted, cache, project.tempo, originSec);
+    else insertVcTransitions(sched, sorted, cache, project.tempo);
 
     // Right-to-left resolution of actualEndSec[k], effOverlapSec[k+1], and hasNextOverlap[k]
     if (!sched.empty()) {

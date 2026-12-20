@@ -35,6 +35,7 @@ struct TiedPart {
 struct ScheduledNote {
     size_t origIdx = 0;
     std::vector<TiedPart> tied; ///< Notes that extend this one, in order; durSec covers them
+    int startTick = 0;
     int endTick = 0;            ///< End of the last note covered
     std::string phoneme;        ///< Lyric being sung: what the next note's transition comes from
     double noteTempo = 120.0;
@@ -54,6 +55,11 @@ struct ScheduledNote {
     /// Set when the note stretches its consonants or vowel; velocity alone otherwise.
     std::shared_ptr<const core::PhonemeTiming> phonemes;
     bool isFallback = false;
+    /// Placed by a phonemizer, with other samples of the same note before or after it.
+    bool joinsPrevious = false, joinsNext = false;
+    bool ending = false;          ///< Comes after the note's main sample: not the one its timing parameters are for
+    /// A later syllable of a word: on a "+" note, or (`inner`) in the same note as the one before.
+    bool continues = false, inner = false;
     bool overlapExplicit = false; ///< VoiceOverlap set on the note (user-defined crossfade)
 };
 

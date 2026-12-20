@@ -73,30 +73,46 @@ ParsedFlags parseFlags(const std::string& globalFlags, const std::string& noteFl
     return res;
 }
 
-double getFlagValue(const std::string& flags, char key, double fallback) {
-    const size_t pos = flags.find(key);
-    if (pos == std::string::npos) return fallback;
-    char* endPtr = nullptr;
-    const double val = std::strtod(flags.c_str() + pos + 1, &endPtr);
-    return (endPtr != flags.c_str() + pos + 1) ? val : fallback;
+namespace {
+
+/// Letters of the flag at `at`: two for those of hifisampler, otherwise one.
+size_t flagNameLength(const std::string& flags, size_t at) {
+    constexpr std::string_view kAfterH = "bvtorGe";
+    return flags[at] == 'H' && at + 1 < flags.size() && kAfterH.find(flags[at + 1]) != std::string_view::npos ? 2 : 1;
 }
 
-std::string setFlagValue(const std::string& flags, char key, int value) {
+} // namespace
+
+double getFlagValue(const std::string& flags, std::string_view key, double fallback) {
+    for (size_t i = 0; i < flags.size();) {
+        const size_t length = flagNameLength(flags, i);
+        if (std::string_view(flags).substr(i, length) == key) {
+            const char* number = flags.c_str() + i + length;
+            char* end = nullptr;
+            const double val = std::strtod(number, &end);
+            return end != number ? val : fallback;
+        }
+        i += length;
+    }
+    return fallback;
+}
+
+std::string setFlagValue(const std::string& flags, std::string_view key, int value, int absent) {
     std::string out;
     size_t i = 0;
     while (i < flags.size()) {
-        if (flags[i] == key) {
-            ++i;
-            if (i < flags.size() && (flags[i] == '-' || flags[i] == '+')) ++i;
-            while (i < flags.size() && (std::isdigit(static_cast<unsigned char>(flags[i])) || flags[i] == '.')) {
-                ++i;
-            }
-        } else {
-            out.push_back(flags[i++]);
+        const size_t length = flagNameLength(flags, i);
+        if (std::string_view(flags).substr(i, length) != key) {
+            out.append(flags, i, length);
+            i += length;
+            continue;
         }
+        i += length;
+        if (i < flags.size() && (flags[i] == '-' || flags[i] == '+')) ++i;
+        while (i < flags.size() && (std::isdigit(static_cast<unsigned char>(flags[i])) || flags[i] == '.')) ++i;
     }
-    if (value != 0) {
-        out.push_back(key);
+    if (value != absent) {
+        out += key;
         out += std::to_string(value);
     }
     return out;

@@ -8,6 +8,7 @@
  */
 #include "core/TempFiles.hpp"
 #include "audio/Wavtool.hpp"
+#include "core/UtauPlugin.hpp"
 #include "core/PitchCurve.hpp"
 #include "core/WavFile.hpp"
 
@@ -49,7 +50,9 @@ bool runExternalTool(const std::string& executablePath, const std::vector<std::s
 
     std::vector<std::string> fullArgs;
     if (endsWithIgnoreCase(executablePath, ".exe")) {
-        fullArgs.push_back("wine");
+        const std::string wine = core::findWine();
+        if (wine.empty()) return false;
+        fullArgs.push_back(wine);
     }
     fullArgs.push_back(executablePath);
     fullArgs.insert(fullArgs.end(), args.begin(), args.end());

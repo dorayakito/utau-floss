@@ -2,70 +2,148 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-**UTAU FLOSS** is a Free/Libre and Open Source Software (FLOSS) vocal synthesizer built natively for Linux and macOS in **C++20** and **Qt 6**, paying homage to the classic [legacy UTAU interface](https://utau2008.xrea.jp/) and workflow.
+UTAU FLOSS is a free/libre and open source (FLOSS) singing voice synthesizer for Linux and macOS. It follows the interface and workflow of [classic UTAU](https://utau2008.xrea.jp/), opens UTAU voicebanks and `.ust` files, and is written in C++20 and Qt 6.
 
-> Originally started back in **2018** and left frozen in time for years, this project is now being revived and rebuilt from scratch with modern Linux tooling while keeping its classic UTAU roots.
+The project started in 2018, sat untouched for years, and is now being rebuilt from scratch.
+
+## Installation
+
+The first beta, `v0.1.0-beta.1`, is on the [Releases](https://github.com/dorayakito/utau/releases) page: builds for Windows x64 (experimental), macOS arm64 and Linux x64. To build it yourself you need Git, CMake 3.21 or newer, a C++20 compiler, Qt 6 (with the Network, OpenGL and Widgets modules), zlib and iconv. CMake downloads yaml-cpp the first time, so you need an internet connection.
+
+On macOS, with [Homebrew](https://brew.sh/) and the Xcode command line tools, `brew install cmake qtbase` installs the rest. On Linux, use your distribution's development packages.
+
+```bash
+git clone https://github.com/dorayakito/utau.git
+cd utau
+cmake -S . -B build
+cmake --build build --parallel 4
+./build/utau-rt
+```
+
+Run the tests with `ctest --test-dir build`. The code and the executable still use the name `utau-rt`.
+
+## Getting started
+
+1. Open a voicebank with `File -> Load Voicebank Folder...`. If you have several, set their folder in `Tools -> Settings...`, on the `Paths` tab.
+2. Open a `.ust`, import an OpenUtau `.ustx`, or draw notes on the piano roll.
+3. Select a note and press `Enter` to type its lyric.
+4. Export the song with `File -> Export WAV...`.
 
 ## Features
 
-- **Classic UTAU Workflow & Piano Roll:**
-  - 2-row compact toolbar, OpenGL-accelerated Piano Roll, playhead click/scrubbing, and multi-selection with batch editing and full Undo/Redo history.
-  - **Pitch & Expression:** Mode1 freehand pitch drawing, Mode2 pitch control points (`PBS`/`PBW`/`PBY`/`PBM`) with automatic note-to-note portamento connections, Volume Envelope (`p1..p5`, `v1..v5`) rendered directly on notes, and the classic envelope buttons: `ACPT` (writes the preutterance, overlap and STP in use into the notes), `P2P3` and `P1P4` (crossfades), `OPT` (crossfade lengths in proportion to the notes, within what the `oto.ini` allows) and `RESET` (everything back to automatic). The `Crossfade` menu sets lengths (longer, shorter, fixed, percentage) and envelope shapes, and the `Crossfade` lane shows the envelope points of each transition. The buttons and the menu act on the selected notes when two or more are selected, and on the whole layer otherwise.
-  - **Vibrato:** OpenUtau-style vibrato (length, period, depth, fade in/out, phase shift, drift) plus **Volume Link**, which makes the volume follow the vibrato. The vibrato is drawn on the pitch curve exactly as it is rendered.
-  - **Parameter Lanes (footer):** Intensity, Velocity, Modulation, Envelope, PitchBend (smooth freehand strokes), **Crossfade** (drag each transition's length, shown in ms, so the notes stay uncluttered) and Resampler Flags (`g`, `B`, `T`, `A`, `W`, `F`, `C`, etc.). The lane selector sits in the footer, next to the lanes.
-  - **Phonemes lane:** UTAU FLOSS finds the vowels and consonants of each sample (from its audio, the alias and the `oto.ini`) and shows them under the notes. Drag the end of a consonant or of the start of a vowel to make that sound longer or shorter (25% to 400%) without stretching the others, as consonant velocity does. The vowel stays on the beat. With several notes selected they all change; right-click for fixed values, and the `Consonant` and `Vowel` knobs of the inspector hold the same numbers. External resamplers have a single speed for the whole fixed region, so they get the total length only.
-  - **Navigation:** `Ctrl` + wheel (or pinch) zooms horizontally, `Alt` + wheel changes the row height of the notes and keyboard, `Shift` + wheel scrolls sideways.
-  - **Minimap:** an overview above the piano roll with the notes of every visible layer, the part on screen and the playhead. Click or drag to move, drag the sides of the box to zoom (`View -> Minimap` hides it).
-  - **Lyrics from the keyboard:** `Enter` edits the selected note, `Tab` / `Shift+Tab` go on to the next / previous one, and the `Lyric` field shows the lyrics of the whole selection for batch editing. Typing a lyric suggests aliases from the `oto.ini` (kana or romaji); `V` lists every alias related to the selected note.
-  - **Aliases:** the `oto.ini` entries that sing each note (VC transitions included) appear under it, with the sample file in the tooltip and in the inspector (`View -> Aliases Under Notes`).
-  - **Note Inspector:** knobs and number boxes for every per-note value, with the preutterance, overlap and STP in use.
-- **Multitrack Arrangement Layers:**
-  - Multiple arrangement layers with ghost note preview, Mute/Solo/Ghost toggles, drag-and-drop reordering, opacity, a click on the color square to recolor a layer, and right-click Volume and Stereo Pan controls.
-  - All layers and their settings are saved in the `.ust` file, and Undo/Redo covers the whole project (every layer, tempo, flags and layer settings).
-- **Voicebank, `.ust`, and Phonemizer Compatibility:**
-  - Automatic **Shift-JIS (CP932) / UTF-8** decoding via `iconv`.
-  - `.ust` import/export and **OpenUtau `.ustx` import** (`File -> Import .ustx`): every voice part becomes a layer, with notes, lyrics, tempo, pitch points and vibrato (Volume Link included). Features `.ust` cannot hold (tempo changes, expression curves, singer) are listed in a report after the import.
-  - Recursive `oto.ini` loading, `.frq` frequency tables, `prefix.map` editor (`Tools -> Prefix Map...`), and clickable Voicebank Profile (`character.txt` + `readme.txt`).
-  - Built-in Japanese **Romaji / Hiragana / CV / VCV** phonemizer with an **Auto VCV** toggle (`Tools -> Auto VCV`).
-  - Built-in **Oto Editor** with draggable waveform markers, slice auditioning, and `Q/W/E/R/T` keyboard shortcuts (hold the key and the marker follows the mouse).
-- **Legacy UTAU Plugin Support:**
-  - Discovers `plugin.txt` plugins and exchanges `#SETTING`, `#PREV`, `#0000`.., `#NEXT`, `#DELETE`, and `#INSERT` sections (supporting Linux scripts/binaries and Windows `.exe` plugins via Wine). Every run asks for confirmation first.
-- **Real-Time Linux Audio & Pluggable Engines:**
-  - Stereo playback via `miniaudio` (PulseAudio / PipeWire / ALSA) and 16-bit mono/stereo WAV export.
-  - The **Tainah** resampler (WORLD-based) is built into UTAU FLOSS and runs in-process, with no external binary or library. The classic **world4utau (w4u)** and **macres** resamplers are built in the same way: they run in memory, in parallel, and write no analysis files next to the voicebank. A built-in **TD-PSOLA** resampler is also available. **wavtool-yawu** is the default wavtool. External classic UTAU resamplers and wavtools are also supported. Tainah evens out the volume between samples; the `P` flag sets how much (0 to 100, 86 by default, as in world4utau).
-  - Rendered notes are cached in memory (LRU with a size budget) and voice analysis is cached on disk under `~/.cache/utau-rt`, with a size cap.
-  - Recordings at other sample rates are converted with **r8brain** (band-limited, no aliasing).
-- **Tools and optional features:**
-  - **Features** window: installs optional tools on demand, with checksums verified. Nothing is downloaded unless you ask for it.
-  - **AutoPitch:** a neural model draws a natural pitch curve over the notes. A preview dialog with presets lets you tone it down before applying it.
-  - **Harmony Generator:** detects the key and chords of a layer and writes harmony voices as new layers.
-- **Themes and languages:** piano roll color themes compatible with UTAU Colours and legacy `setting.ini`, and an interface in English, Brazilian Portuguese and Japanese.
-- **Settings in tabs:**
-  - **Appearance:** language and color theme.
-  - **Rendering:** resampler, F0 method, wavtool, PSOLA maximum stretch (longer notes fall back to Tainah), optional minimum crossfade (by default crossfades follow the overlap of the `oto.ini`).
-  - **Audio:** output device and playback pre-buffer.
-  - **Editor:** default tempo and flags, audition on click, undo history depth, autosave interval.
-  - **Paths:** singers folder.
-  - **Advanced:** memory and disk cache limits.
+### Notes and lyrics
+
+The piano roll uses OpenGL, and multi-selection lets you edit many notes at once. `Enter` edits the lyric of the selected note, and `Tab` and `Shift+Tab` move to the next and previous ones. The `Lyric` field shows the lyrics of the whole selection.
+
+As you type, the app suggests aliases from the `oto.ini`, in kana or romaji. `V` lists every alias related to the note. The ones that sing each note, VC transitions included, appear under it, with the sample file in the tooltip and the inspector (`View -> Aliases Under Notes`).
+
+The inspector has knobs and number boxes for every value of a note, and shows the preutterance, overlap and STP in use.
+
+To get around:
+
+- `Ctrl` + wheel, or a pinch, zooms horizontally;
+- `Alt` + wheel changes the row height;
+- `Shift` + wheel scrolls sideways;
+- the minimap shows the notes of every visible layer. Click or drag to move, and drag the sides of the box to zoom. `View -> Minimap` hides it.
+
+### Pitch and vibrato
+
+In Mode1 you draw pitch freehand. In Mode2 you use control points (`PBS`, `PBW`, `PBY`, `PBM`), with automatic portamento between notes.
+
+Vibrato has the OpenUtau controls: length, period, depth, fade in and out, phase shift and drift. Volume Link makes the volume follow the vibrato. The pitch curve on screen shows the vibrato exactly as it is rendered.
+
+### Envelopes and crossfades
+
+The volume envelope (`p1..p5`, `v1..v5`) is drawn on the notes. The classic buttons are here too:
+
+- `ACPT` writes the preutterance, overlap and STP in use into the notes;
+- `P2P3` and `P1P4` make crossfades;
+- `OPT` fits the crossfades to the note lengths, within what the `oto.ini` allows;
+- `RESET` puts everything back to automatic.
+
+The `Crossfade` menu sets the length (longer, shorter, fixed or a percentage) and the envelope shape. With two or more notes selected, the buttons and the menu act only on those. Otherwise they act on the whole layer.
+
+### Parameter lanes
+
+The footer has lanes for Intensity, Velocity, Modulation, Envelope, PitchBend and resampler flags (`g`, `B`, `T`, `A`, `W`, `F`, `C`, etc.). There are two more:
+
+- **Crossfade** shows the envelope points of each transition. Drag to change its length, shown in ms.
+- **Phonemes** shows the vowels and consonants of each sample, found from the audio, the alias and the `oto.ini`. Drag the end of a consonant, or of the start of a vowel, to make just that sound longer or shorter, from 25% to 400%. Consonant velocity, by comparison, stretches them all together. The vowel stays on the beat.
+
+In the Phonemes lane, the fades of each transition are drawn over the sounds. If several notes are selected, they all change. Right-click for fixed values. The `Consonant` and `Vowel` knobs of the inspector hold the same numbers. External resamplers have a single speed for the whole fixed region, so they only get the total length.
+
+### Layers
+
+A project can have several layers, each with Mute, Solo, volume, pan, color and opacity. The Ghost button shows the notes of one layer while you edit another. Drag to reorder, click the color square to change the color, and right-click for volume and pan.
+
+Every layer is saved in the `.ust`. Undo and redo cover the whole project, including tempo, flags and layer settings.
+
+### Voicebanks and files
+
+- Reads `oto.ini` in subfolders, `.frq` frequency tables, and text in Shift-JIS (CP932) or UTF-8, detected automatically.
+- Edits `prefix.map` (`Tools -> Prefix Map...`) and shows the voicebank profile (`character.txt` and `readme.txt`).
+- Has an oto editor with markers you drag on the waveform and playback of the slice. Hold `Q`, `W`, `E`, `R` or `T` and the marker follows the mouse.
+- Imports OpenUtau `.ustx`. Each voice part becomes a layer, with notes, lyrics, tempo, pitch points and vibrato, Volume Link included. A report lists what `.ust` cannot hold: tempo changes, expression curves and the singer.
+- Runs classic UTAU plugins: Linux scripts and binaries and, with Wine, Windows `.exe` files. The app asks before every run.
+
+### Phonemizers
+
+The built-in Japanese phonemizer takes romaji, hiragana, CV and VCV, with optional automatic VCV in the `Tools` menu.
+
+The others are text files, chosen in `Tools -> Phonemizer`. Short formulas such as `({pv} {c}) > {c}{v}` pick the aliases of each note, for CV, VCV, CVVC, CVC, VCCV or mixtures of them. There is nothing to compile: save the file and the song changes at once. Whole words spread over `+` notes, and dictionaries are supported.
+
+Brazilian Portuguese VCCV and CVC (BRAPA), Japanese VCV + CVVC and English Arpasing are included. The guide [How to make your own](docs/phonemizers.md) explains the format.
+
+### Resamplers and audio
+
+| Resampler | How it runs |
+| --- | --- |
+| Tainah | Built in, based on WORLD |
+| world4utau (w4u) and macres | Built in. They run in memory, in parallel, and write no analysis files in the voicebank folder |
+| TD-PSOLA | Built in |
+| hifisampler (Melos) | Neural, installed from the `Features` window. Non-commercial use only |
+| External | Classic UTAU resamplers |
+
+The default wavtool is wavtool-yawu, and external wavtools work too. Tainah evens out the volume between samples. The `P` flag sets how much, from 0 to 100, with 86 as the default, as in world4utau.
+
+Playback is stereo (on Linux, through PulseAudio, PipeWire or ALSA), and export writes 16-bit WAV, mono or stereo. Recordings at other sample rates are converted with r8brain, without aliasing. Rendered notes are cached in memory and voice analysis on disk. You can change both limits in the settings.
+
+### AutoPitch and harmonies
+
+AutoPitch uses a neural model to draw a pitch curve over the notes. A preview with presets lets you tone the curve down before applying it. The Harmony Generator detects the key and chords of a layer and writes the voices as new layers.
+
+Both are optional: turn them on from the `Features` menu. The same window installs other tools and verifies the checksum of each download. Nothing is downloaded unless you ask for it.
+
+### Appearance and settings
+
+The interface is in English, Brazilian Portuguese and Japanese. Piano roll color themes are compatible with UTAU Colours and the classic `setting.ini`.
+
+The settings also cover the F0 method, the maximum PSOLA stretch (longer notes go to Tainah), a minimum crossfade, the audio device and pre-buffer, the default tempo and flags, playing notes on click, the undo history size and the autosave interval. Without a minimum crossfade, the overlap in the `oto.ini` is used.
 
 ## Security
 
-- Temporary files (resampler, wavtool and plugin exchange files) live in a private per-process folder (`0700`), removed on exit, so other users cannot read or swap them.
-- Voicebank `oto.ini` entries cannot point outside the voicebank folder (absolute paths and `..` are rejected).
-- `.frq` files and `.ustx` projects are size-checked before parsing, so corrupt or hostile files cannot cause overflows or exhaust memory.
-- UTAU plugins only load from the app and user plugin folders, never from a voicebank, and each run needs the user's confirmation.
+Voicebanks, projects and plugins usually come from other people, so the app takes some precautions:
 
-## Architecture
+- Plugins only load from the app and user plugin folders, never from a voicebank, and every run asks for confirmation.
+- `oto.ini` entries cannot point outside the voicebank folder. Absolute paths and `..` are rejected.
+- `.frq` and `.ustx` files are size-checked before parsing, so a corrupt or hostile file cannot cause overflows or exhaust memory.
+- Temporary files exchanged with resamplers, wavtools and plugins live in a private per-process folder (`0700`), deleted on exit. Other users cannot read or swap them.
 
-- `src/core/`: Models, `.ust` parser/writer, `.ustx` importer (`UstxParser`, via yaml-cpp), `oto.ini` parser, `prefix.map`, `.frq` codec, Shift-JIS/UTF-8 encoding, Japanese phonemizer, Mode2 pitch/envelope evaluation, vibrato (`Vibrato.hpp`, shared by the renderer and the piano roll), private temporary files (`TempFiles`), and UTAU plugin protocol.
-- `src/tainah/`: the Tainah engine, compiled in-tree as the `tainah_engine` static library (C ABI in `tainah.h`), built on the WORLD vocoder in `third_party/world`.
-- `src/classic/`: world4utau and macres, ported from WORLD 0.0.4 as the `classic_engines` static library (GPL-3.0). The analysis they share is in `world004.cpp`.
-- `src/audio/`: `SynthEngine` (multitrack stereo mixing and note cache; note scheduling and pitch curves in `SynthSchedule.cpp`, fallback vowel synthesis in `SynthFallback.cpp`), `VoicebankCache`, `Resampler` (`Tainah-rt` / world4utau / macres / TD-PSOLA / external), `Wavtool` (`wavtool-yawu` / external), and `AudioPlayer` (`miniaudio`).
-- `src/ui/`: `MainWindow` (split into `MainWindow.cpp` core/editing, `MainWindowSetup.cpp` menus/toolbar/layout, `MainWindowLayers.cpp` layers panel, `MainWindowProject.cpp` file I/O and undo history, `MainWindowVoicebank.cpp` voicebank and oto, `MainWindowPlugins.cpp` UTAU plugins), `PianoRollWidget` (split into `PianoRollPaint.cpp` drawing, `PianoRollInput.cpp` mouse/keyboard, `PianoRollEnvelope.cpp` crossfades and envelopes), `OtoEditorWidget`, `SettingsDialog`, and `VoicebankDialogs`.
+## Source code
 
-### Multitrack `.ust` layout
+| Folder | Contents |
+| --- | --- |
+| `src/core/` | Models, `.ust` reading and writing, `.ustx` import, `oto.ini`, `prefix.map`, `.frq`, text encoding, phonemizers, pitch, vibrato, envelopes, temporary files and the plugin protocol |
+| `src/tainah/` | The Tainah engine, a static library with a C ABI (`tainah.h`), on top of WORLD in `third_party/world` |
+| `src/classic/` | world4utau and macres, ported from WORLD 0.0.4. The analysis they share is in `world004.cpp` |
+| `src/audio/` | Note scheduling, mixing, caches, resamplers, wavtools and playback through miniaudio |
+| `src/ui/` | Main window, piano roll, oto editor and dialogs |
 
-The first layer is written as a classic UTAU track, so classic UTAU can still open the file. Extra layers and per-layer settings come after the first `[#TRACKEND]` as `[#UTAURT_TRACK]` sections (`Index`, `Name`, `Flags`, `Volume`, `Pan`, `Color`, `Opacity`, `Muted`, `Solo`, `Visible`), each followed by that layer's notes and its own `[#TRACKEND]`. A single-layer project with default settings is saved as a plain classic `.ust`.
+`MainWindow` and `PianoRollWidget` are split into several files by subject, such as `MainWindowLayers.cpp` and `PianoRollInput.cpp`. `Vibrato.hpp` is shared by the renderer and the piano roll, so that sound and drawing match.
+
+### Multi-layer `.ust` format
+
+The first layer is written as an ordinary track, so classic UTAU can still open the file. The other layers and the settings of each one come after the first `[#TRACKEND]`, in `[#UTAURT_TRACK]` sections (`Index`, `Name`, `Flags`, `Volume`, `Pan`, `Color`, `Opacity`, `Muted`, `Solo`, `Visible`). Each section is followed by the layer's notes and its own `[#TRACKEND]`. A single-layer project with default settings is saved as an ordinary `.ust`.
 
 ## License
 
@@ -86,7 +164,10 @@ The program as a whole is distributed under the **GPL, version 3**, because it i
 - **yaml-cpp** by Jesse Beder (MIT), fetched at build time for `.ustx` import: https://github.com/jbeder/yaml-cpp
 - **UtauV** / **OpenUtau** (MIT, Copyright (c) 2014 StAkira, see `third_party/utauv/LICENSE`): the harmony generator and the AutoPitch pipeline are ported from it: https://github.com/emeraldsingers/UtauV
 - **ONNX Runtime** by Microsoft (MIT): only its headers are included; the library is downloaded with AutoPitch: https://github.com/microsoft/onnxruntime
+- The phonemizer files in `resources/phonemizers` follow the rules of the phonemizers of **OpenUtau** (MIT, Copyright (c) 2014 StAkira): PT-BR CVC by HAI-D and [Team BRAPA](https://github.com/Team-BRAPA/BRAPA-CVC-Phonemizer), JA VCV & CVVC by Maiko, and EN ARPA. PT-BR VCCV follows the one by xiao in Kamafeu Studio (MIT).
+- **CMUdict** by Carnegie Mellon University (`Copyright (C) 1993-2015`, BSD-style license at the top of `resources/phonemizers/dictionaries/cmudict.txt`): the English dictionary.
 - **AutoPitch Curve** model by asoqwer: not included, downloaded on request; its author states no license: https://github.com/emeraldsingers/UtauV_Packages
+- **hifisampler / Melos** by openhachimi (code Apache-2.0): not included, downloaded on request. Its package is for **non-commercial use only**, because of the vocoder model (CC BY-NC-SA 4.0): https://github.com/openhachimi/hifisampler
 - **UTAU Colours 2023** by HowlingFoxRouko, based on **utaucolors** by Ameya-P (theme file format only): https://github.com/HowlingFoxRouko/UtauColours2023
 - **Qt 6** by The Qt Company (LGPL-3.0 / GPL-3.0): https://www.qt.io/
 - **UTAU** by Ameya/Ayame (classic `.ust` / `oto.ini` / plugin format inspiration): https://utau2008.xrea.jp/

@@ -454,7 +454,7 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
         const int newVal = static_cast<int>(std::round(m_flagMin + norm * (m_flagMax - m_flagMin)));
         for (auto& n : m_notes) {
             if (clickTick >= n.startTick && clickTick <= n.startTick + n.lengthTicks) {
-                n.flags = core::setFlagValue(n.flags, m_flagKey, newVal);
+                n.flags = core::setFlagValue(n.flags, m_flagKey, newVal, m_flagAbsent);
                 m_dragModified = true;
                 update();
                 break;

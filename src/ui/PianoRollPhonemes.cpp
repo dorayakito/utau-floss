@@ -123,7 +123,22 @@ void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
         p.setPen(QPen(line, 1.0, ph.lead ? Qt::DashLine : Qt::SolidLine));
         p.setBrush(fill);
         p.drawRect(box);
+    }
 
+    // Envelopes of the transitions, in colors that stand out from both kinds of sound.
+    const QColor outgoing = m_palette.dark ? QColor(214, 150, 240) : QColor(128, 44, 160);
+    const QColor incoming = m_palette.dark ? QColor(120, 214, 150) : QColor(20, 118, 66);
+    for (const Crossfade& xf : m_crossfades) {
+        if (tickToXF(xf.endTick) < area.left() - 60 || tickToXF(xf.startTick) > area.right() + 60) continue;
+        drawTransitionEnvelope(p, xf, top, bottom, outgoing, incoming);
+    }
+
+    // Names and lengths go last, so no line crosses them.
+    for (const Phoneme& ph : m_phonemes) {
+        if (ph.kind == core::PhonemeKind::Silence) continue;
+        const double x1 = tickToXF(ph.startTick), x2 = tickToXF(ph.endTick);
+        if (x2 < area.left() || x1 > area.right()) continue;
+        const QRectF box(x1, top, std::max(1.0, x2 - x1), bottom - top);
         p.setPen(m_palette.laneText);
         p.setFont(labelFont);
         if (p.fontMetrics().horizontalAdvance(ph.label) + 2 <= box.width()) {

@@ -9,9 +9,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <span>
+#include <thread>
 
 namespace utau::audio {
 
@@ -68,7 +71,7 @@ std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, c
 }
 
 /// Envelope of an item: the attack of its first note and the release of its last one.
-core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const ScheduledNote& s) {
+core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const ScheduledNote& s, double nextOverlapSec) {
     core::Envelope env = sorted[s.origIdx].envelope;
     if (!s.tied.empty()) {
         const core::Envelope& last = sorted[s.tied.back().origIdx].envelope;
@@ -76,6 +79,16 @@ core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const Schedul
         env.v3 = last.v3;
         env.p4 = last.p4;
         env.v4 = last.v4;
+    }
+    // Between the samples of one note the crossfade is the whole envelope: the note's own attack
+    // and release are for its outer ends.
+    if (s.joinsPrevious) {
+        env.p1 = env.v1 = 0.0;
+        env.p2 = s.effOverlapSec * 1000.0;
+    }
+    if (s.joinsNext) {
+        env.p4 = env.v4 = 0.0;
+        env.p3 = nextOverlapSec * 1000.0;
     }
     return env;
 }
@@ -200,33 +213,69 @@ bool SynthEngine::renderProjectStreaming(
     const auto activeTracks = audibleTracks(project);
     beginProgress(progress, activeTracks, startTick);
 
-    // Fast streaming path for a single active track
-    if (activeTracks.size() == 1) {
-        const auto& notes = activeTracks[0]->notes;
-        const std::string flags = activeTracks[0]->globalFlags.empty()
-            ? project.globalFlags : activeTracks[0]->globalFlags;
-        size_t emittedFrames = 0;
-        const std::function<void(size_t, const std::vector<float>&)> safeCb =
-            [&](size_t safe, const std::vector<float>& mono) {
-                safe = std::min(safe, mono.size());
-                if (cancelFlag.load() || safe <= emittedFrames) return;
-                const auto slice = std::span(mono).subspan(emittedFrames, safe - emittedFrames);
-                std::vector<float> stereo(slice.size() * 2);
-                mixStereo(stereo, slice, *activeTracks.front(), true);
-                onChunk(std::move(stereo));
-                emittedFrames = safe;
+    // Every track renders in a thread of its own, but they take turns: the one that is furthest behind
+    // goes on, so that the song comes out in order and the first seconds do not wait for the rest.
+    struct Part {
+        const std::vector<float>* audio = nullptr;
+        std::vector<float> result;
+        size_t safe = 0;
+        bool done = false;
+    };
+    std::vector<Part> parts(activeTracks.size());
+    std::mutex mutex;
+    std::condition_variable turn;
+    size_t emitted = 0;
+    const auto next = [&] { // the lock is held from here on
+        size_t best = parts.size();
+        for (size_t i = 0; i < parts.size(); ++i) {
+            if (!parts[i].done && (best == parts.size() || parts[i].safe < parts[best].safe)) best = i;
+        }
+        return best;
+    };
+    const auto emit = [&] {
+        const size_t behind = next();
+        size_t safe = 0;
+        if (behind < parts.size()) safe = parts[behind].safe;
+        else for (const Part& p : parts) safe = std::max(safe, p.audio->size());
+        if (safe <= emitted || cancelFlag.load()) return;
+        std::vector<float> stereo((safe - emitted) * 2);
+        for (size_t i = 0; i < parts.size(); ++i) {
+            const auto mono = std::span(*parts[i].audio);
+            const size_t from = std::min(emitted, mono.size());
+            mixStereo(stereo, mono.subspan(from, std::min(safe, mono.size()) - from), *activeTracks[i], i + 1 == parts.size());
+        }
+        emitted = safe;
+        onChunk(std::move(stereo));
+    };
+    std::vector<std::thread> threads;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        threads.emplace_back([&, i] {
+            Part& part = parts[i];
+            std::unique_lock lock(mutex);
+            turn.wait(lock, [&] { return next() == i; });
+            const std::function<void(size_t, const std::vector<float>&)> rendered = [&](size_t safe, const std::vector<float>& mono) {
+                part.audio = &mono;
+                part.safe = std::min(safe, mono.size());
+                emit();
+                if (next() == i) return;
+                turn.notify_all();
+                turn.wait(lock, [&] { return next() == i; });
             };
-
-        const auto tr = renderTrack(project, notes, flags, cache, startTick, &cancelFlag, &safeCb, progress);
-        safeCb(tr.samples.size(), tr.samples);
-        if (cancelFlag.load()) return false;
-        finishProgress(progress);
-        return true;
+            const core::Track& track = *activeTracks[i];
+            if (!cancelFlag.load()) {
+                part.result = renderTrack(project, track.notes, track.globalFlags.empty() ? project.globalFlags : track.globalFlags,
+                                          cache, startTick, &cancelFlag, &rendered, progress).samples;
+            }
+            part.audio = &part.result;
+            part.done = true;
+            emit();
+            turn.notify_all();
+        });
     }
-
-    auto master = renderMix(project, cache, startTick, activeTracks, progress, &cancelFlag);
-    if (!cancelFlag.load() && !master.samples.empty()) onChunk(std::move(master.samples));
-    return !cancelFlag.load();
+    for (auto& thread : threads) thread.join();
+    if (cancelFlag.load()) return false;
+    finishProgress(progress);
+    return true;
 }
 
 RenderResult SynthEngine::renderTrack(
@@ -317,14 +366,15 @@ RenderResult SynthEngine::renderTrack(
     size_t lastNotifiedFrame = 0;
     constexpr size_t kStreamNotifyThreshold = 8192; // ~185 ms at 44.1 kHz
 
-    const int progressBase = progress ? progress->done.load(std::memory_order_relaxed) : 0;
+    size_t reported = 0; // added up, since tracks can render in turns
     for (size_t k = 0; k < sched.size(); ++k) {
         if (cancelFlag && cancelFlag->load(std::memory_order_acquire)) {
             return res;
         }
         const auto& s = sched[k];
         if (progress) {
-            progress->done.store(progressBase + static_cast<int>(k), std::memory_order_relaxed);
+            progress->done.fetch_add(static_cast<int>(k - reported), std::memory_order_relaxed);
+            reported = k;
             progress->setCurrentAlias(s.oto ? s.oto->alias : sorted[s.origIdx].lyric);
         }
         if (s.actualEndSec <= 0.0) {
@@ -341,6 +391,12 @@ RenderResult SynthEngine::renderTrack(
             ? 0
             : static_cast<size_t>(std::llround(s.actualStartSec * res.sampleRate));
         const bool overlapsPrev = (prevEndSample > startSample);
+        // After silence, everything up to this note is ready: other tracks need not wait for it.
+        if (onSafeFrames && *onSafeFrames && !prevTailUnfaded && !overlapsPrev && startSample >= lastNotifiedFrame + kStreamNotifyThreshold) {
+            lastNotifiedFrame = std::min(startSample, res.samples.size());
+            (*onSafeFrames)(lastNotifiedFrame, res.samples);
+            if (cancelFlag && cancelFlag->load(std::memory_order_acquire)) return res;
+        }
         std::vector<float> noteAudio;
 
         if (!s.isFallback) {
@@ -351,7 +407,7 @@ RenderResult SynthEngine::renderTrack(
                 if (next.isFallback || next.actualEndSec <= 0.0) continue;
                 const bool overlap = index > 0 && sched[index - 1].actualEndSec > std::max(0.0, next.actualStartSec);
                 const double margin = overlap ? marginMs : 0.0;
-                queue.prepare(index, makeRequest(next, margin), margin);
+                queue.prepare(index, makeRequest(next, margin), margin, next.actualStartSec);
             }
             const double margin = overlapsPrev ? marginMs : 0.0;
             auto [req, audio] = queue.take(k, margin);
@@ -393,7 +449,8 @@ RenderResult SynthEngine::renderTrack(
         for (size_t j = 0; j <= s.tied.size(); ++j) {
             const core::Note& part = j == 0 ? note : sorted[s.tied[j - 1].origIdx];
             if (part.vibratoLengthPct <= 0.0 || part.vibratoVolLinkPct == 0.0) continue;
-            const double partStartSec = j == 0 ? s.nominalStartSec : s.tied[j - 1].nominalStartSec;
+            // Of the note, which may have other samples before this one.
+            const double partStartSec = ticksToSeconds(part.startTick, project.tempo) - originSec;
             const double noteDurSec = ticksToSeconds(part.lengthTicks, part.tempoOverride.value_or(project.tempo));
             const double offsetSec = s.actualStartSec - partStartSec;
             const double rate = static_cast<double>(res.sampleRate);
@@ -445,7 +502,7 @@ RenderResult SynthEngine::renderTrack(
         seg.overlapSec = s.effOverlapSec;
         seg.targetF0Hz = midiToFreq(note.noteNum);
         seg.overlapF0Hz = midiToFreq(overlapPitch);
-        seg.envelope = itemEnvelope(sorted, s);
+        seg.envelope = itemEnvelope(sorted, s, k + 1 < sched.size() ? sched[k + 1].effOverlapSec : 0.0);
         seg.fadeOutTail = !s.hasNextOverlap;
 
         m_wavtool->appendSegment(res.samples, prevEndSample, res.sampleRate, seg);
@@ -464,7 +521,7 @@ RenderResult SynthEngine::renderTrack(
     if (prevTailUnfaded && prevEndSample > 0) {
         fadeOutPrevTail(prevEndSample);
     }
-    if (progress) progress->done.store(progressBase + static_cast<int>(sched.size()), std::memory_order_relaxed);
+    if (progress) progress->done.fetch_add(static_cast<int>(sched.size() - reported), std::memory_order_relaxed);
 
     return res;
 }
@@ -533,6 +590,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         t.overlapSec = s.overlapSec;
         t.stpExtraMs = s.stpExtraMs;
         t.stretchedLeadMs = s.stretchedLeadMs;
+        t.ending = s.ending;
         t.sampled = !s.isFallback;
         if (s.oto) {
             t.alias = s.oto->alias;
@@ -563,7 +621,15 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
     const std::vector<core::Note> single{previewNote};
     const core::ParsedFlags flags = core::parseFlags(project.globalFlags, note.flags);
 
-    if (const auto* oto = cache.findOto(note.lyric, note.noteNum)) {
+    const core::OtoEntry* oto = nullptr;
+    if (const auto phonemizer = cache.phonemizer()) {
+        const auto sounds = phonemizer->sing(nullptr, phonemizer->read(note.lyric).front(), nullptr,
+                                             [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
+        oto = cache.findAlias(sounds.note.empty() ? note.lyric : sounds.note.back().alias, note.noteNum, note.voiceColor);
+    } else {
+        oto = cache.findOto(note.lyric, note.noteNum, {}, note.voiceColor);
+    }
+    if (oto) {
         if (const auto wav = cache.getWav(oto->wavFile)) {
             ResampleRequest req;
             req.wavPath = cache.resolveWavPath(oto->wavFile);

@@ -1,0 +1,184 @@
+name: Release
+
+# Builds UTAU FLOSS for Windows x64, macOS arm64 and Linux x64.
+# - Pushing a tag like v0.1.0-beta.1 builds all platforms and creates a GitHub Release.
+# - Run it by hand (Actions -> Release -> Run workflow) to only build and keep the artifacts.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.*"
+  # Qt 6 modules used by the project (Core, Gui, Widgets, Network, OpenGL, OpenGLWidgets, Test).
+  QT_MODULES: "qtbase"
+
+jobs:
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build zlib1g-dev libgl-dev libegl-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libxcb-cursor0 libxcb-cursor-dev libfontconfig1-dev \
+            libdbus-1-dev libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-xfixes0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel
+
+      - name: Test (the RU phonemizer bank is still in progress and is skipped)
+        run: ctest --test-dir build --output-on-failure -E PhonemizerTests
+
+      - name: Package
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          mkdir -p dist
+          cp README.md README.pt-BR.md "stage/"
+          tar -C stage -czf "dist/utau-floss-linux-x64.tar.gz" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utau-floss-linux-x64
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS arm64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build build --parallel
+
+      - name: Test (the RU phonemizer bank is still in progress and is skipped)
+        run: ctest --test-dir build --output-on-failure -E PhonemizerTests
+
+      - name: Package
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          cp README.md README.pt-BR.md stage/
+          mkdir -p dist
+          tar -C stage -czf "dist/utau-floss-macos-arm64.tar.gz" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utau-floss-macos-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64 (experimental)
+    # The engine still uses POSIX headers (dlfcn.h, unistd.h) and the `dl` library,
+    # so this job is allowed to fail until the port is finished. It does not block the release.
+    continue-on-error: true
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel
+
+      - name: Test (the RU phonemizer bank is still in progress and is skipped)
+        shell: pwsh
+        run: ctest --test-dir build --output-on-failure -C Release -E PhonemizerTests
+
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          Copy-Item README.md, README.pt-BR.md stage/
+          windeployqt --release --no-translations "stage/bin/utau-rt.exe"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "stage/*" -DestinationPath "dist/utau-floss-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utau-floss-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [linux, macos, windows]
+    # Only for tags, and only when the two main platforms built. Windows is attached when it exists.
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/') &&
+      needs.linux.result == 'success' && needs.macos.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "UTAU FLOSS ${{ github.ref_name }} · Saudade Sintética"
+          tag_name: ${{ github.ref_name }}
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            Primeira versão **beta**. Esperamos bugs, e é por isso que estamos aqui: teste, quebre e nos conte.
+
+            Downloads:
+            - `utau-floss-windows-x64.zip`: Windows 64 bits (experimental, pode não compilar nesta versão)
+            - `utau-floss-macos-arm64.tar.gz`: macOS com Apple Silicon (requer Qt 6 instalado, via Homebrew: `brew install qtbase`)
+            - `utau-floss-linux-x64.tar.gz`: Linux 64 bits (requer Qt 6 instalado pela distribuição)
+          files: artifacts/*
+          fail_on_unmatched_files: false

@@ -47,6 +47,7 @@ void legacyProperties() {
 void rtProperties() {
     Project project;
     project.name = "Canção";
+    project.phonemizer = "Meu método (VCV + CVVC)";
     project.tracks.emplace_back();
     project.activeTrackIndex = 1;
     auto& layer = project.activeTrack();
@@ -73,12 +74,14 @@ void rtProperties() {
     second.noteNum = 64;
     second.pitchPoints = {{26.5, 0.25, PitchCurveType::Linear}, {12, 0, PitchCurveType::S}};
     second.pbsPitchSemis = 0; // deliberately unlinked
+    second.voiceColor = "\xF0\x9F\x94\xB4VRM";
     layer.notes = {second, first};
     const auto text = serializeUst(project);
     check(layer.notes.front().id == 2, "serialization reordered the live project");
     check(text.find("Charset=UTF-8") != std::string::npos, "charset declaration");
+    check(text.find("UtauRtVoiceColor=\xF0\x9F\x94\xB4VRM") != std::string::npos, "voice color serialized");
     layer.notes = {first, second};
-    check(parseUst(text) == project, "overlap, vibrato, portamento, automation or layer metadata lost");
+    check(parseUst(text) == project, "overlap, vibrato, portamento, voice color, automation or layer metadata lost");
     const auto ust2 = parseUst("[#0000]\nLength=480\nDelta=20\nDuration=390\n"
                                "[#0001]\nLength=480\nDelta=425\nDuration=300\n");
     const auto& notes = ust2.activeTrack().notes;

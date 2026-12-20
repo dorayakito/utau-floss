@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace utau::audio::detail {
 namespace {
@@ -41,6 +42,38 @@ std::string keyFor(const ResampleRequest& req) {
     }
     return key;
 }
+
+unsigned coreCount() { return std::clamp(std::thread::hardware_concurrency(), 1u, 8u); }
+
+/// Lets as many notes render at once as there are cores, over all the tracks, the earliest first.
+class RenderTurn {
+public:
+    explicit RenderTurn(double when) : m_when(when) {
+        std::unique_lock lock(s_mutex);
+        s_waiting.insert(when);
+        s_changed.wait(lock, [&] { return s_running < coreCount() && *s_waiting.begin() >= m_when; });
+        s_waiting.erase(s_waiting.find(when));
+        ++s_running;
+        lock.unlock();
+        s_changed.notify_all(); // the next one may fit too
+    }
+    ~RenderTurn() {
+        {
+            std::lock_guard lock(s_mutex);
+            --s_running;
+        }
+        s_changed.notify_all();
+    }
+    RenderTurn(const RenderTurn&) = delete;
+    RenderTurn& operator=(const RenderTurn&) = delete;
+
+private:
+    const double m_when;
+    static inline std::mutex s_mutex;
+    static inline std::condition_variable s_changed;
+    static inline std::multiset<double> s_waiting;
+    static inline unsigned s_running = 0;
+};
 
 } // namespace
 
@@ -98,7 +131,7 @@ void NoteCache::store(const std::string& key, const ResampleRequest& req, const 
 NoteRenderQueue::NoteRenderQueue(const IResampler& engine, NoteCache& cache, size_t count,
                                  const std::atomic<bool>* cancel)
     : m_engine(engine), m_cache(cache),
-      m_limit(engine.supportsParallel() ? std::min<size_t>(count, std::clamp(std::thread::hardware_concurrency(), 1u, 8u)) : 1),
+      m_limit(engine.supportsParallel() ? std::min<size_t>(count, coreCount()) : 1),
       m_cancel(cancel) {}
 
 NoteRenderQueue::~NoteRenderQueue() {
@@ -135,7 +168,7 @@ NoteAudio NoteRenderQueue::render(const ResampleRequest& req) {
     return audio;
 }
 
-void NoteRenderQueue::prepare(size_t index, ResampleRequest req, double margin) {
+void NoteRenderQueue::prepare(size_t index, ResampleRequest req, double margin, double when) {
     auto key = keyFor(req);
     for (const auto& slot : m_pending) {
         if (slot.job->key == key) {
@@ -148,7 +181,10 @@ void NoteRenderQueue::prepare(size_t index, ResampleRequest req, double margin) 
     job->key = std::move(key);
     job->audio = m_cache.find(job->key, *job->req);
     if (!job->audio && m_limit > 1) {
-        std::packaged_task<NoteAudio()> task([this, input = job->req] { return synthesize(*input); });
+        std::packaged_task<NoteAudio()> task([this, when, input = job->req] {
+            const RenderTurn turn(when);
+            return synthesize(*input);
+        });
         job->future = task.get_future();
         if (m_workers.size() < m_limit) m_workers.emplace_back([this] { worker(); });
         {

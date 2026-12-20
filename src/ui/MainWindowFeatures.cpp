@@ -46,6 +46,9 @@ void MainWindow::buildFeaturesMenu() {
     m_featuresMenu = menuBar()->addMenu(T("F&eatures"));
     connect(m_features, &FeatureManager::changed, this, &MainWindow::refreshFeaturesMenu);
     connect(m_features, &FeatureManager::changed, this, &MainWindow::refreshPluginsMenu); // plugins land in plugins/
+    connect(m_features, &FeatureManager::changed, this, [this]() { // hifisampler, the chosen resampler, came or went
+        if (m_settings.resamplerMode == 5 && m_features->isInstalled("hifisampler") != (m_hifisampler != nullptr)) applySettings();
+    });
     refreshFeaturesMenu();
 }
 

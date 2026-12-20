@@ -13,6 +13,6 @@ struct FormantEstimate {
 
 // Mean log envelope of the voiced frames in [start_ms, end_ms), followed by
 // peak picking for F1-F3 and the median voiced F0.
-FormantEstimate estimate_formants(const WorldModel &m, double start_ms, double end_ms);
+FormantEstimate estimate_formants(const SourceModel &m, double start_ms, double end_ms);
 
 } // namespace tainah

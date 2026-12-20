@@ -5,6 +5,7 @@
 #include "core/FrqFile.hpp"
 #include "core/Models.hpp"
 #include "core/Phonemes.hpp"
+#include "core/Phonemizer.hpp"
 #include "core/PrefixMap.hpp"
 #include "core/WavFile.hpp"
 
@@ -31,10 +32,12 @@ public:
     void clear();
 
     /// Exact alias lookup (with bank folder prefix fallback), no VCV candidate generation.
-    const core::OtoEntry* findAlias(const std::string& alias, int midiNote = 60) const;
+    const core::OtoEntry* findAlias(const std::string& alias, int midiNote = 60,
+                                    const std::string& voiceColor = {}) const;
 
     const core::OtoEntry* findOto(const std::string& lyric, int midiNote = 60,
-                                  const std::string& prevLyric = {}) const;
+                                  const std::string& prevLyric = {},
+                                  const std::string& voiceColor = {}) const;
 
     struct AliasSuggestion {
         std::string alias;   ///< What to write in the note
@@ -44,7 +47,8 @@ public:
     /// `related`, also the aliases with the same consonant, as a list to choose from. Aliases that
     /// follow on from `prevLyric` come before the other transitions.
     std::vector<AliasSuggestion> suggestAliases(const std::string& query, int midiNote,
-                                                const std::string& prevLyric, bool related, size_t limit) const;
+                                                const std::string& prevLyric, bool related, size_t limit,
+                                                const std::string& voiceColor = {}) const;
 
     std::shared_ptr<const core::WavData> getWav(const std::string& relativeWavPath);
     std::shared_ptr<const core::FrqData> getFrq(const std::string& relativeWavPath,
@@ -59,12 +63,30 @@ public:
     void setAutoVcv(bool enabled) { m_autoVcv = enabled; }
     bool autoVcv() const { return m_autoVcv; }
 
-    const core::PrefixMap& prefixMap() const { return m_prefixMap; }
-    void setPrefixMap(core::PrefixMap pm) { m_prefixMap = std::move(pm); }
+    /// Formulas that choose the aliases of each note; null for the built-in choice. Can be replaced
+    /// while a song renders: each render keeps the one it started with.
+    void setPhonemizer(std::shared_ptr<const core::Phonemizer> phonemizer) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_phonemizer = std::move(phonemizer);
+    }
+    std::shared_ptr<const core::Phonemizer> phonemizer() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_phonemizer;
+    }
+
+    const core::PrefixMap& prefixMap(const std::string& voiceColor = {}) const;
+    void setPrefixMap(core::PrefixMap pm, const std::string& voiceColor = {});
+    const std::vector<std::string>& voiceColors() const { return m_voiceColors; }
+    bool hasCharacterYamlSubbanks() const { return m_hasCharacterYamlSubbanks; }
+    std::unordered_map<std::string, core::PrefixMap> allPrefixMaps() const;
 
 private:
+    /// Finds the pitches whose prefix and suffix no alias has, and the nearest pitch that works.
+    core::PrefixMap computeNearestPitchLocked(const core::PrefixMap& pm) const;
+    void updateNearestPitch();
     const core::OtoEntry* findExact(const std::string& alias) const;
-    const core::OtoEntry* findAliasLocked(const std::string& alias, int midiNote) const;
+    const core::OtoEntry* findAliasLocked(const std::string& alias, int midiNote,
+                                          const std::string& voiceColor = {}) const;
     /// Alias prepared for suggestAliases.
     struct AliasKey {
         const core::OtoEntry* entry = nullptr;
@@ -78,7 +100,13 @@ private:
     mutable std::mutex m_mutex;
     std::string m_rootDir;
     core::PrefixMap m_prefixMap;
+    core::PrefixMap m_nearestPitch; ///< Only for the pitches of m_prefixMap that lead nowhere
+    std::vector<std::string> m_voiceColors;
+    std::unordered_map<std::string, core::PrefixMap> m_colorPrefixMaps;
+    std::unordered_map<std::string, core::PrefixMap> m_colorNearestPitch;
+    bool m_hasCharacterYamlSubbanks = false;
     bool m_autoVcv = true;
+    std::shared_ptr<const core::Phonemizer> m_phonemizer;
     std::unordered_map<std::string, core::OtoEntry> m_otoByAlias;
     /// Aliases written with a shared folder prefix (e.g. "F4_か"): lookups fall back to these.
     std::vector<std::string> m_bankPrefixes;

@@ -7,6 +7,9 @@
 #include "core/UstParser.hpp"
 #include "core/UstWriter.hpp"
 
+#include <cstdlib>
+#include <string>
+#include <vector>
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -19,6 +22,34 @@
 namespace fs = std::filesystem;
 
 namespace utau::core {
+
+std::string findWine() {
+    namespace fs = std::filesystem;
+    const auto runs = [](const fs::path& p) {
+        std::error_code ec;
+        return fs::is_regular_file(p, ec) && access(p.c_str(), X_OK) == 0;
+    };
+    if (const char* chosen = std::getenv("UTAU_WINE"); chosen && runs(chosen)) return chosen;
+    std::vector<fs::path> folders;
+    std::istringstream path(std::getenv("PATH") ? std::getenv("PATH") : "");
+    for (std::string dir; std::getline(path, dir, ':');) if (!dir.empty()) folders.emplace_back(dir);
+    for (const char* dir : {"/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"}) folders.emplace_back(dir);
+#ifdef __APPLE__
+    const fs::path home = std::getenv("HOME") ? std::getenv("HOME") : "/";
+    for (const fs::path& apps : {fs::path("/Applications"), home / "Applications"}) {
+        for (const char* app : {"Wine Stable.app", "Wine Staging.app", "Wine Devel.app", "Wine.app"}) {
+            folders.push_back(apps / app / "Contents/Resources/wine/bin");
+        }
+        folders.push_back(apps / "CrossOver.app/Contents/SharedSupport/CrossOver/bin");
+    }
+    folders.push_back(home / "Library/Application Support/com.isaacmarovitz.Whisky/Libraries/Wine/bin");
+#endif
+    for (const fs::path& dir : folders) {
+        for (const char* name : {"wine", "wine64"}) if (runs(dir / name)) return (dir / name).string();
+    }
+    return {};
+}
+
 
 namespace {
 
@@ -269,7 +300,7 @@ bool executeUtauPlugin(const UtauPluginInfo& plugin,
     const std::string ext = toLowerAscii(exePath.extension().string());
     std::vector<std::string> argvStorage;
     if (ext == ".exe") {
-        argvStorage = {"wine", exePath.string(), tempUstPath};
+        argvStorage = {findWine(), exePath.string(), tempUstPath};
     } else if (ext == ".py") {
         argvStorage = {"python3", exePath.string(), tempUstPath};
     } else {

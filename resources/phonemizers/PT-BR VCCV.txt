@@ -1,0 +1,98 @@
+name = PT-BR VCCV
+author = Port of the BRAPA VCCV phonemizer by xiao, as in Kamafeu Studio (MIT licence), with CVVC joins
+
+# Escreva os sons de cada nota, juntos ("fri", "s@w") ou separados por espaço ("f r i", "s an w").
+# Uma nota com mais de uma vogal se espalha pelas notas + seguintes.
+
+[vowels]
+a an e eh en i in o oh on u un
+
+[consonants]
+b ch d dj f g h j k l lh m n nh p r rh rw s sh t v w y z ` - AP vf
+
+# Letras juntas são lidas como símbolos do BRAPA, um por um: "re" é r e, "n@U" é n an un, "mai" é m a i.
+# Maiúsculas e minúsculas são símbolos diferentes. Separado por espaço ("n an un") dá no mesmo.
+# Aqui não há regras de ortografia: escreva como soa.
+[letters]
+á à â = a
+ê = e
+í = i
+ô = o
+ú ü = u
+@ A 6 6\~ ã a\~ a' am = an
+7 e\~ ẽ em = en
+1 i\~ ĩ I im = in
+0 o\~ õ om = on
+u\~ ũ U Q um = un
+# Antes de vogal, o m é consoante
+am~ = a m
+em~ = e m
+im~ = i m
+om~ = o m
+um~ = u m
+3 X é è E e' = eh
+9 ó ò O 'o o' = oh
+ão = an w
+ãe = an y
+õe = on y
+c q qu = k
+ç ss = s
+rr x = h
+tch tS T = ch
+zh jh Z = j
+Ch S = sh
+ñ J = nh
+4 = r
+
+# Antes de outra consoante, w, y e nh soam como vogal: "en nh" > "in d" > "d u"
+[map glide]
+w = u
+y = i
+nh = in
+
+# Vogal depois de rh, w, y quando não há gravação própria
+[map open]
+rh = r
+w = u
+y = i
+
+# O som mais parecido, para encontros sem gravação: "z p" vira "s p"
+[map near]
+z = s
+s = z
+sh = s
+j = z
+m = n
+n = m
+
+[map near2]
+z = j
+s = sh
+sh = j
+j = sh
+m = nh
+n = nh
+
+[note]
+# Nota só com consoante: termina a vogal anterior, "a s".
+# Depois de outra nota assim, liga nela: "e y" e então "i b"
+!v, c1 = r rh => {pv} rh- | {pv} r- | {pv} r
+!v => {pv} {c1}- | {pv} {c1} | {p} {c1} | {p.glide} {c1} | {p.near} {c1} | {c1} -
+# Só vogal
+first, !c => - {v}
+!c => {p} {v} | _{v} | {v}
+# Uma consoante: "a k" > "k a"
+first, !c2 => - {c1}{v} | -{c1} {v} | {c1} {v} | {c1.open} {v}
+!c2 => ({p} {c1} | {p}{c1} | {p.glide} {c1} | {p.near} {c1} | {p.near2} {c1} | {p} {c1}-) > {c1} {v} | {c1.open} {v}
+# Encontros: "s t r a" -> "a s" > "s tr" > "t r" > "_r a". O ( )* repete a troca para cada par de consoantes.
+c1 = r => ({pv} rh- | {p} {c1}) > ({c1} {c2}{c3} | {c1} {c2} | {c1} {c2}- | {c1.glide} {c2} | {c1.glide} {c2}- | {c1.near} {c2} | {c1.near} {c2}- | {c1.near2} {c2} | {c1} {c2.near} | {c1} {c2.near2})* > _{cl} {v} | {cl} {v} | {cl.open} {v}
+({p} {c1} | {p}{c1} | {p.glide} {c1} | {p.near} {c1} | {p.near2} {c1} | {p} {c1}-) > ({c1} {c2}{c3} | {c1} {c2} | {c1} {c2}- | {c1.glide} {c2} | {c1.glide} {c2}- | {c1.near} {c2} | {c1.near} {c2}- | {c1.near2} {c2} | {c1} {c2.near} | {c1} {c2.near2})* > _{cl} {v} | {cl} {v} | {cl.open} {v}
+
+[end]
+# O r que fecha a sílaba é o "a rh-", a não ser que a nota seguinte comece com vogal
+!nv, f1 = r => {v} rh- | {v} r- | {v} r
+f1 = rh => {v} rh- | {v} r- | {v} r
+# Antes de um silêncio, o s também tem gravação própria ("a s-")
+last, f1 => {v} {f1}- | {v} {f1} > ({f1} {f2}- | {f1} {f2} | {f1.glide} {f2}- | {f1.glide} {f2} | {f1.near} {f2})* > ({fl} -)
+{v} {f1} > ({f1} {f2} | {f1.glide} {f2} | {f1.near} {f2})*
+last => {v} -

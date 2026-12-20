@@ -137,7 +137,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
     for (const Note* ptr : sorted) {
         const Note& note = *ptr;
         if (note.startTick < 0 || note.lengthTicks < 1 || note.lengthTicks > kMaxUstTick - note.startTick ||
-            !singleLine(note.lyric) || !singleLine(note.flags)) return false;
+            !singleLine(note.lyric) || !singleLine(note.flags) || !singleLine(note.voiceColor)) return false;
         if (note.startTick > cursorTick) {
             writeSectionHeader();
             os << "Length=" << (note.startTick - cursorTick) << "\n";
@@ -153,6 +153,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         if (note.vibratoVolLinkPct != 0.0) os << "UtauRtVolLink=" << note.vibratoVolLinkPct << "\n";
         if (note.consonantStretch != 100) os << "UtauRtConsonantStretch=" << note.consonantStretch << "\n";
         if (note.vowelStretch != 100) os << "UtauRtVowelStretch=" << note.vowelStretch << "\n";
+        if (!note.voiceColor.empty()) os << "UtauRtVoiceColor=" << note.voiceColor << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);
         previousStart = note.startTick;
@@ -194,7 +195,7 @@ std::string serializeUst(const Project& project) {
     const std::vector<Track>& tracks = project.tracks.empty() ? kFallback : project.tracks;
     const bool writeMeta = tracks.size() > 1 || !hasDefaultTrackMeta(tracks.front());
     if (tracks.size() > kMaxUstTracks || !singleLine(project.name) || !singleLine(project.voiceDir) ||
-        !singleLine(project.globalFlags)) return {};
+        !singleLine(project.globalFlags) || !singleLine(project.phonemizer)) return {};
 
     std::ostringstream os;
     os.imbue(std::locale::classic());
@@ -209,6 +210,7 @@ std::string serializeUst(const Project& project) {
     if (!project.globalFlags.empty()) {
         os << "Flags=" << project.globalFlags << "\n";
     }
+    if (!project.phonemizer.empty()) os << "UtauRtPhonemizer=" << project.phonemizer << "\n";
     os << "Mode2=" << (project.mode2 ? "True" : "False") << "\n";
     if (tracks.size() > 1 && project.activeTrackIndex > 0) {
         os << "UtauRtActiveTrack=" << project.activeTrackIndex << "\n";

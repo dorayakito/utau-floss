@@ -110,9 +110,23 @@ void testLongPhrase() {
     check(pitchLineAtTime(notes, notes.size() - 1, lastTakeover, 120.0, true), 60.0, "long phrase");
 }
 
+void testFlags() {
+    const std::string flags = "g-10Hb80b5Ht-20t3P0";
+    check(getFlagValue(flags, 'g', 0.0), -10.0, "one letter");
+    check(getFlagValue(flags, "Hb", 100.0), 80.0, "two letters");
+    check(getFlagValue(flags, 'b', 0.0), 5.0, "b is not Hb");
+    check(getFlagValue(flags, 't', 0.0), 3.0, "t is not Ht");
+    check(getFlagValue("H20G30", 'G', 0.0), 30.0, "H with a number is a flag of one letter");
+    check(getFlagValue("H20G30", 'H', 0.0), 20.0, "H alone");
+    check(setFlagValue(flags, "Hb", 100, 100) == "g-10b5Ht-20t3P0", 1.0, "removed at the value of the engine");
+    check(setFlagValue(flags, "Hb", 0, 100) == "g-10b5Ht-20t3P0Hb0", 1.0, "zero is kept when it means something");
+    check(setFlagValue(flags, 't', 0) == "g-10Hb80b5Ht-20P0", 1.0, "t removed, Ht kept");
+}
+
 } // namespace
 
 int main() {
+    testFlags();
     testTakeover();
     testSegmentsAndSeeks();
     testVibrato();

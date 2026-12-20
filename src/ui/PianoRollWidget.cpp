@@ -8,11 +8,38 @@
 #include <QTreeWidget>
 #include <QResizeEvent>
 #include <QScrollBar>
+#include <QStyle>
+#include <QStyleOptionSlider>
 
 #include <algorithm>
 #include <cmath>
 
 namespace utau::ui {
+namespace {
+
+/// Repaints only when its handle moves by a pixel: while the view follows the playback the value
+/// changes on every frame, and each repaint sends a strip of the window to the GPU again.
+class RollScrollBar final : public QScrollBar {
+public:
+    using QScrollBar::QScrollBar;
+
+protected:
+    void sliderChange(SliderChange change) override {
+        if (change == SliderValueChange) {
+            QStyleOptionSlider opt;
+            initStyleOption(&opt);
+            const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &opt, QStyle::SC_ScrollBarSlider, this);
+            if (handle == m_handle) return;
+            m_handle = handle;
+        }
+        QScrollBar::sliderChange(change);
+    }
+
+private:
+    QRect m_handle;
+};
+
+} // namespace
 
 PianoRollWidget::PianoRollWidget(QWidget* parent)
     : QOpenGLWidget(parent) {
@@ -21,8 +48,8 @@ PianoRollWidget::PianoRollWidget(QWidget* parent)
     setMinimumSize(640, 420);
     setColorTheme(core::builtinColorThemes().front());
 
-    m_hScroll = new QScrollBar(Qt::Horizontal, this);
-    m_vScroll = new QScrollBar(Qt::Vertical, this);
+    m_hScroll = new RollScrollBar(Qt::Horizontal, this);
+    m_vScroll = new RollScrollBar(Qt::Vertical, this);
 
     connect(m_hScroll, &QScrollBar::valueChanged, this, [this](int val) {
         m_scrollX = val;
@@ -88,9 +115,10 @@ void PianoRollWidget::setParamMode(ParamMode mode) {
     update();
 }
 
-void PianoRollWidget::setFlagLane(char flagKey, const QString& label, int minVal, int maxVal) {
+void PianoRollWidget::setFlagLane(const std::string& flagKey, const QString& label, int minVal, int maxVal, int absent) {
     m_paramMode = ParamMode::Flag;
     m_flagKey = flagKey;
+    m_flagAbsent = absent;
     m_flagLabel = label;
     m_flagMin = minVal;
     m_flagMax = std::max(minVal + 1, maxVal);

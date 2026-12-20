@@ -7,6 +7,7 @@
 #include <array>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace utau::core {
@@ -19,11 +20,19 @@ struct ParsedFlags {
 
 ParsedFlags parseFlags(const std::string& globalFlags, const std::string& noteFlags);
 
-/// Reads a numeric flag value (e.g. 'g' in "g-10B25") or returns `fallback`.
-double getFlagValue(const std::string& flags, char key, double fallback = 0.0);
+/// Reads a numeric flag value (e.g. "g" in "g-10B25") or returns `fallback`. The flags of
+/// hifisampler have two letters ("Hb", "Ht"...) and are never taken for the one-letter ones.
+double getFlagValue(const std::string& flags, std::string_view key, double fallback = 0.0);
+inline double getFlagValue(const std::string& flags, char key, double fallback = 0.0) {
+    return getFlagValue(flags, std::string_view(&key, 1), fallback);
+}
 
-/// Sets or updates a numeric flag in a UTAU flag string (removes it if value == 0).
-std::string setFlagValue(const std::string& flags, char key, int value);
+/// Sets or updates a numeric flag in a UTAU flag string. It is removed if the value is `absent`,
+/// the one the engine uses without the flag.
+std::string setFlagValue(const std::string& flags, std::string_view key, int value, int absent = 0);
+inline std::string setFlagValue(const std::string& flags, char key, int value, int absent = 0) {
+    return setFlagValue(flags, std::string_view(&key, 1), value, absent);
+}
 
 /// Evaluates one note's own pitch in MIDI note units (fractional) at `timeSec`, within a sorted
 /// list of notes at `tempo` BPM. In Mode2 it starts where an adjacent previous note leaves off

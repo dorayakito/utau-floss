@@ -126,6 +126,8 @@ add_library(utau_core STATIC
     src/core/OtoParser.hpp
     src/core/Phonemes.cpp
     src/core/Phonemes.hpp
+    src/core/Phonemizer.cpp
+    src/core/Phonemizer.hpp
     src/core/PitchCurve.cpp
     src/core/PitchCurve.hpp
     src/core/PrefixMap.cpp
@@ -172,6 +174,7 @@ add_library(utau_audio STATIC
     src/audio/NoteRenderQueue.hpp
     src/audio/RateConverter.cpp
     src/audio/RateConverter.hpp
+    src/audio/Hifisampler.cpp
     src/audio/Resampler.cpp
     src/audio/Resampler.hpp
     src/audio/ResamplerInternal.hpp
@@ -213,6 +216,8 @@ add_executable(utau-rt
     src/main.cpp
     resources/i18n.qrc
     resources/features.qrc
+    resources/phonemizers.qrc
+    src/ui/ButtonWidth.hpp
     src/ui/FeatureManager.cpp
     src/ui/FeatureManager.hpp
     src/ui/FeaturesDialog.cpp
@@ -225,6 +230,7 @@ add_executable(utau-rt
     src/ui/KnobWidget.cpp
     src/ui/KnobWidget.hpp
     src/ui/MinimapWidget.cpp
+    src/ui/MetalToolBar.hpp
     src/ui/MinimapWidget.hpp
     src/ui/MainWindow.cpp
     src/ui/MainWindow.hpp
@@ -239,6 +245,7 @@ add_executable(utau-rt
     src/ui/MainWindowSetup.cpp
     src/ui/OtoEditorWidget.cpp
     src/ui/OtoEditorWidget.hpp
+    src/ui/MainWindowPhonemizer.cpp
     src/ui/PianoRollEnvelope.cpp
     src/ui/PianoRollInput.cpp
     src/ui/PianoRollPaint.cpp
@@ -280,10 +287,11 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(suite Render Wavtool Pitch Ust)
+    foreach(suite Render Wavtool Pitch Ust Phonemizer)
         add_executable(utau_${suite}_tests tests/${suite}Tests.cpp)
         target_link_libraries(utau_${suite}_tests PRIVATE utau_audio)
         add_test(NAME ${suite}Tests COMMAND utau_${suite}_tests)
+        target_compile_definitions(utau_${suite}_tests PRIVATE UTAU_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()
 endif()
 

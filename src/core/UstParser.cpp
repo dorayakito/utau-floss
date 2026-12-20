@@ -133,6 +133,8 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         currentNote.consonantStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
     } else if (key == "UtauRtVowelStretch") {
         currentNote.vowelStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
+    } else if (key == "UtauRtVoiceColor") {
+        currentNote.voiceColor = val;
     } else if (key == "UtauRtIntensityCurve") {
         readCurve(val, currentNote.intensityCurve);
     } else if (key == "UtauRtModulationCurve") {
@@ -290,6 +292,8 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
                 project.mode2 = (val == "True" || val == "true" || val == "1");
             } else if (key == "UtauRtVersion") {
                 embedded = val == "1";
+            } else if (key == "UtauRtPhonemizer") {
+                project.phonemizer = val;
             } else if (key == "UtauRtActiveTrack") {
                 project.activeTrackIndex = std::max(0, parseIntOr(val, 0));
             }

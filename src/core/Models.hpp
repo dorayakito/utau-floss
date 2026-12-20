@@ -80,6 +80,7 @@ struct Note {
     int consonantStretch = 100; ///< Length of the consonant sounds, % of the recording (see Phonemes.hpp)
     int vowelStretch = 100;     ///< Length of the note's vowel up to the end of the fixed region, %
     std::string flags;        ///< Note-level resampler flags
+    std::string voiceColor;   ///< Voicebank subbank/voice color name (empty = default)
 
     // Mode1 freehand pitchbend (values in cents, ~5ms step from pbStartMs)
     double pbStartMs = 0.0;
@@ -125,6 +126,7 @@ struct Voicebank {
     std::vector<std::string> characterLines;
     std::string readmeText;
     std::string rootDir;
+    std::vector<std::string> voiceColors; ///< Named voice colors from character.yaml (excluding default)
     std::vector<OtoEntry> entries;
 };
 
@@ -158,6 +160,7 @@ struct Project {
     std::vector<Track> tracks{Track{}};
     int activeTrackIndex = 0;
     bool mode2 = true;
+    std::string phonemizer; ///< File name without extension; empty = automatic
 
     /// Guarantees the "at least one track" invariant and a valid active index.
     void normalizeTracks() {

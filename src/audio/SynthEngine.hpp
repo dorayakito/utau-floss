@@ -77,6 +77,7 @@ struct NoteTiming {
     bool sampled = false;         ///< Sung from a voicebank sample (not the built-in vowel)
     std::string alias;            ///< oto.ini entry used. A note with a VC transition has two timings
     std::string wavFile;          ///< Sample of that entry
+    bool ending = false;          ///< After the note's main sample: a final sound, or another syllable (phonemizer formulas)
     std::vector<int> tiedNoteIds; ///< "+" notes that hold this one
     std::vector<PhonemeSpan> phonemes;   ///< Only when asked for
     std::vector<PhonemeHandle> handles;  ///< Only when asked for

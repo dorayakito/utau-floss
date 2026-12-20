@@ -62,6 +62,44 @@
       }
     },
     {
+      "id": "hifisampler",
+      "kind": "package",
+      "name": "hifisampler (Melos)",
+      "version": "0.4.0",
+      "description": "A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.",
+      "author": "openhachimi",
+      "license": "Apache-2.0; models for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openhachimi/hifisampler",
+      "requirement": "Uses about 600 MB of memory while it sings",
+      "library": "melos-server",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-macos-arm64-coreml.tar.gz",
+          "sha256": "7f2d2c429c237fd97037ae8adfaf4d908f99d32909b6b3c0b5642f8565db537e",
+          "size": 174431537,
+          "strip": 1
+        },
+        "macos-x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-macos-x64-coreml.tar.gz",
+          "sha256": "bc98380ded17073532b3923a1d8a3f47c503c52c5343bc7ee525d0b33125e2b2",
+          "size": 175844703,
+          "strip": 1
+        },
+        "aarch64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-linux-arm64-aio.tar.gz",
+          "sha256": "f07e52be22ec72e1011b397c605a545841d5c77ddeb08541705b87a5cc74f8bb",
+          "size": 173983471,
+          "strip": 1
+        },
+        "x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-linux-x64-aio.tar.gz",
+          "sha256": "86be6ea030cf96a75bc47127792fa0971a34d97092f972173f9a3c5b0afa0a19",
+          "size": 175422275,
+          "strip": 1
+        }
+      }
+    },
+    {
       "id": "context-n",
       "kind": "utau-plugin",
       "name": "Contextual ん",

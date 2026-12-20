@@ -174,6 +174,7 @@ void MainWindow::applyProjectToUi() {
     const auto& active = m_project.activeTrack();
     m_pianoRoll->setNotes(active.notes);
     updateGhostTracks();
+    loadPhonemizer();
     refreshCrossfades();
     m_applyingHistory = prevApplying;
 }
@@ -432,7 +433,8 @@ std::uint64_t directorySize(const std::filesystem::path& dir) {
 } // namespace
 
 std::uint64_t MainWindow::cacheUsageBytes() const {
-    return lt_cache_disk_usage() + directorySize(pluginCacheDir()) + m_synth.cacheMemoryBytes();
+    return lt_cache_disk_usage() + directorySize(pluginCacheDir()) + directorySize(audio::HifisamplerResampler::cacheDir()) +
+           m_synth.cacheMemoryBytes();
 }
 
 void MainWindow::clearAllCaches() {
@@ -442,6 +444,7 @@ void MainWindow::clearAllCaches() {
     lt_cache_clear_disk();
     std::error_code ec;
     std::filesystem::remove_all(pluginCacheDir(), ec);
+    std::filesystem::remove_all(audio::HifisamplerResampler::cacheDir(), ec);
     statusBar()->showMessage(T("Cache cleared (%1 MB freed). Notes will be re-analyzed on the next render.")
                                  .arg(mb, 0, 'f', 1), 6000);
 }

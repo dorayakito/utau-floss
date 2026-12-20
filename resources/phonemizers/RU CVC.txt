@@ -1,0 +1,251 @@
+name = RU CVC
+author = After the "Russian CVC" phonemizer by Heiden.BZR (OpenUtau, MIT licence). Dictionary: CMUSphinx
+
+# Lyrics in Russian, in Cyrillic. A word is spread over the + notes that follow it, one syllable each.
+# To choose the sounds yourself: "p' e s", with the names of the lists below.
+dictionary = russian
+
+[vowels]
+a e o u y i
+
+[consonants]
+b' b v' v g' g d' d z' z k' k l' l m' m n' n p' p r' r s' s t' t f' f h' h w' w j ~ c 4'
+
+[words]
+что = w t o
+чтобы = w t o b y
+конечно = k a n' e w n a
+
+[groups]
+stops = t t' k k' p p' 4' c b b' g g' d d'
+
+# і after a soft consonant and ы after a hard one were recorded once
+[map other]
+y = i
+i = y
+
+[letters]
+# Names used by the dictionary
+A = a
+AA = a
+AY = a
+B = b
+BB = b'
+C = c
+CH = 4'
+D = d
+DD = d'
+EE = e
+F = f
+FF = f'
+G = g
+GG = g'
+H = h
+HH = h'
+I = i
+II = i
+J = ~
+JA = a
+JE = e
+JO = o
+JU = u
+K = k
+KK = k'
+L = l
+LL = l'
+M = m
+MM = m'
+N = n
+NN = n'
+OO = o
+P = p
+PP = p'
+R = r
+RR = r'
+AE = e
+S = s
+SCH = w'
+SH = w
+SS = s'
+T = t
+TT = t'
+U = u
+UJ = u
+UU = u
+V = v
+VV = v'
+Y = y
+YY = y
+Z = z
+ZH = j
+ZZ = z'
+# Only for words that are not in the dictionary
+а = a
+о = o
+у = u
+ы = y
+э = e
+и ьи = i
+е ье ъе = ~ e
+ё ьё ъё = ~ o
+ю ью ъю = ~ u
+я ья ъя = ~ a
+й = ~
+б бб бъ = b
+бе ббе = b' e
+бё ббё = b' o
+би бби = b' i
+бю ббю = b' u
+бя ббя = b' a
+бь ббь = b'
+в вв въ = v
+ве вве = v' e
+вё ввё = v' o
+ви вви = v' i
+вю ввю = v' u
+вя ввя = v' a
+вь ввь = v'
+г гг гъ = g
+ге гге = g' e
+гё ггё = g' o
+ги гги = g' i
+гю ггю = g' u
+гя ггя = g' a
+гь ггь = g'
+д дд дъ = d
+де дде = d' e
+дё ддё = d' o
+ди дди = d' i
+дю ддю = d' u
+дя ддя = d' a
+дь ддь = d'
+з зз зъ = z
+зе ззе = z' e
+зё ззё = z' o
+зи ззи = z' i
+зю ззю = z' u
+зя ззя = z' a
+зь ззь = z'
+к кк къ = k
+ке кке = k' e
+кё ккё = k' o
+ки кки = k' i
+кю ккю = k' u
+кя ккя = k' a
+кь ккь = k'
+л лл лъ = l
+ле лле = l' e
+лё ллё = l' o
+ли лли = l' i
+лю ллю = l' u
+ля лля = l' a
+ль лль = l'
+м мм мъ = m
+ме мме = m' e
+мё ммё = m' o
+ми мми = m' i
+мю ммю = m' u
+мя ммя = m' a
+мь ммь = m'
+н нн нъ = n
+не нне = n' e
+нё ннё = n' o
+ни нни = n' i
+ню нню = n' u
+ня ння = n' a
+нь ннь = n'
+п пп пъ = p
+пе ппе = p' e
+пё ппё = p' o
+пи ппи = p' i
+пю ппю = p' u
+пя ппя = p' a
+пь ппь = p'
+р рр ръ = r
+ре рре = r' e
+рё ррё = r' o
+ри рри = r' i
+рю ррю = r' u
+ря рря = r' a
+рь ррь = r'
+с сс съ = s
+се ссе = s' e
+сё ссё = s' o
+си сси = s' i
+сю ссю = s' u
+ся сся = s' a
+сь ссь = s'
+т тт тъ = t
+те тте = t' e
+тё ттё = t' o
+ти тти = t' i
+тю ттю = t' u
+тя ття = t' a
+ть тть = t'
+ф фф фъ = f
+фе ффе = f' e
+фё ффё = f' o
+фи ффи = f' i
+фю ффю = f' u
+фя ффя = f' a
+фь ффь = f'
+х хх хъ = h
+хе ххе = h' e
+хё ххё = h' o
+хи ххи = h' i
+хю ххю = h' u
+хя ххя = h' a
+хь ххь = h'
+ж жь = j
+же = j e
+жё = j o
+жи = j y
+жю = j u
+жя = j a
+ш шь = w
+ше = w e
+шё = w o
+ши = w y
+шю = w u
+шя = w a
+ц ць = c
+це = c e
+цё = c o
+ци = c y
+цю = c u
+ця = c a
+ч чь = 4'
+че = 4' e
+чё = 4' o
+чи = 4' i
+чю = 4' u
+чя = 4' a
+щ щь = w'
+ще = w' e
+щё = w' o
+щи = w' i
+щю = w' u
+щя = w' a
+тс тьс = c
+тся_ ться_ = c a
+ого_ = o v o
+его_ = ~ e v o
+стн = s n
+сч = w'
+
+[note]
+!c, v = {pv} => +
+first, !c => -{v} | {v}
+!c, pc => {pc}{v} | {pc}{v.other}
+!c => {v}
+first => (-{ci1})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
+v, !c2 => ({p}{c1} | {p.other}{c1}) > {c1}{v} | {c1}{v.other} | -{c1}{v}
+# The end of a stop is heard before the next consonant: "at" > "t-" > "-ra"
+v, c1 = stops => ({p}{c1} | {p.other}{c1}) > ({ci1}- | {ci1})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
+v => ({p}{c1} | {p.other}{c1}) > ({ci2}- | {ci2})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
+!v => {p}{c1}- | {p.other}{c1}- | {c1}- | {c1}
+
+[end]
+last, !f => {v}-
+last => ({v}{f1}- | {v.other}{f1}- | {v}{f1}) > ({f2}- | {f2})*
+f1 => ({v}{f1} | {v.other}{f1} | {v}{f1}-) > ({f2}- | {f2})*

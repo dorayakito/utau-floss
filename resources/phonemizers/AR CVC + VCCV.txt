@@ -1,0 +1,146 @@
+name = AR CVC + VCCV
+author = Made for the ArabiCVC+, VCCVAraby and ArabiC+V reclists by Arabic UTAU Resources
+
+# Lyrics in Arabizi, with the names of the AURabizi phoneme guide: "7abibi", "3arabi", "shams".
+# Arabic script works when it has the short vowels written (حَبِيبِي); without them it cannot be known
+# which ones to sing. Sounds can also be written one by one: "sh a m s".
+# A word is spread over the + notes that follow it, one syllable each.
+
+[vowels]
+a i u e o A A+
+
+[consonants]
+2 b t th j 7 x d dh r z s sh 9 9' 6 6' 3 gh f q k l L m n h w y
+# Extras: Hebrew and foreign words
+g v rh ts p ng
+
+[letters]
+6’ ‘6 = 6'
+9’ ‘9 = 9'
+kh = x
+aa = a
+ee ii = i
+oo uu = u
+ء = 2
+َ = a
+ِ = i
+ُ = u
+ً = a n
+ٍ = i n
+ٌ = u n
+ا ى َا َى ٰ َٰ = a
+ِي = i
+ُو = u
+ِي~ = i y
+ُو~ = u w
+آ = 2 a
+أ ؤ ئ = 2
+إ إِ = 2 i
+أَ = 2 a
+أُ = 2 u
+ة_ َة_ = a
+ة َة = a t
+و = u
+ي = i
+و~ _و = w
+ي~ _ي = y
+َو = a w
+َي = a y
+َو~ = a w
+َي~ = a y
+_ال = a l
+ءّ = 2 2
+ب بْ = b
+بّ = b b
+ت تْ = t
+تّ = t t
+ث ثْ = th
+ثّ = th th
+ج جْ = j
+جّ = j j
+ح حْ = 7
+حّ = 7 7
+خ خْ = x
+خّ = x x
+د دْ = d
+دّ = d d
+ذ ذْ = dh
+ذّ = dh dh
+ر رْ = r
+رّ = r r
+ز زْ = z
+زّ = z z
+س سْ = s
+سّ = s s
+ش شْ = sh
+شّ = sh sh
+ص صْ = 9
+صّ = 9 9
+ض ضْ = 9'
+ضّ = 9' 9'
+ط طْ = 6
+طّ = 6 6
+ظ ظْ = 6'
+ظّ = 6' 6'
+ع عْ = 3
+عّ = 3 3
+غ غْ = gh
+غّ = gh gh
+ف فْ = f
+فّ = f f
+ق قْ = q
+قّ = q q
+ك كْ = k
+كّ = k k
+ل لْ = l
+لّ = l l
+م مْ = m
+مّ = m m
+ن نْ = n
+نّ = n n
+ه هْ = h
+هّ = h h
+وْ = w
+وّ = w w
+يْ = y
+يّ = y y
+پ پْ = p
+پّ = p p
+ڤ ڤْ = v
+ڤّ = v v
+گ گْ = g
+گّ = g g
+
+# A vowel that was not recorded with that consonant
+[map near]
+A A+ = a
+a = A
+e = i
+o = u
+[map near2]
+a A = A+
+i = e
+u = o
+
+[note]
+first, !c => - {v} | {v} | - {v.near2} | {v.near2}
+# The final consonant of the note before goes on: "ba b" + "a"
+!c, pc => {pc}{v} | {pc}{v.near}
+!c, v = {pv} => {pv} {v} | +
+!c => {p} {v} | {v} | {v.near2}
+first, !c2 => - {cv} | - {cv.near}
+first => (- {c1}) > ({c1}{c2} | {c1} {c2})* > {cl}{v} | {cl}{v.near} | {cl}{v.near2}
+# "a b" > "ba"; after a consonant "lb" > "ba" and, when it is double, "bb" > "ba"
+({p} {c1} | {p}{c1} | {p.near} {c1}) > ({c1}{c2} | {c1} {c2})* > {cl}{v} | {cl}{v.near} | {cl}{v.near2}
+# ArabiC+V: consonants and vowels were recorded apart
+first => - {c1} > (_{c2})* > {v} | {v.near} | {v.near2}
+v => (_{c1})* > {v} | {v.near} | {v.near2}
+!v => ({p} {c1} | {p}{c1}) > ({c1}{c2} | {c1} {c2})* > {cl} -
+!v => {p} {c1} | {p}{c1} | _{cl} | - {cl}
+
+[end]
+last, !f => {v} - | {v.near} - | {v.near2} -
+last, !f2 => {v}{f1} - | {v.near}{f1} -
+last, !f3 => ({v} {f1} | {v.near} {f1}) > {f1}{f2} -
+last => ({v} {f1} | {v.near} {f1} | _{f1}) > ({f1}{f2} | {f1} {f2} | _{f2})* > ({fl} -)
+f1 => ({v} {f1} | {v.near} {f1} | _{f1}) > ({f1}{f2} | {f1} {f2} | _{f2})*

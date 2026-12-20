@@ -512,3 +512,50 @@ As recorded (100%)	録音のまま (100%)
 No voicebank samples here: load a voicebank to see its vowels and consonants	音源のサンプルがありません。音源を読み込むと母音と子音が表示されます
 Length of the consonant, without changing the vowel (Phonemes lane)	母音を変えずに子音の長さを変えます（音素レーン）
 Length of the start of the vowel, before its held part (Phonemes lane)	母音の伸ばす部分より前の長さ（音素レーン）
+P&honemizer	音素変換(&H)
+Phonemizer	音素変換
+Automatic (built-in)	自動（内蔵）
+From the voicebank (phonemizer.txt)	音源付属（phonemizer.txt）
+from the voicebank	音源付属
+%1 (not found)	%1（見つかりません）
+Edit This Phonemizer	この音素変換を編集
+New Phonemizer...	新しい音素変換...
+New Phonemizer	新しい音素変換
+Open Phonemizers Folder	音素変換フォルダを開く
+Phonemizer Guide	音素変換ガイド
+Phonemizer: %1	音素変換: %1
+⚠ Phonemizer "%1" not found: using the automatic one	⚠ 音素変換「%1」が見つかりません。自動を使います
+Could not write %1.	%1 に書き込めませんでした。
+Save the file to hear the changes: %1	保存すると変更が反映されます: %1
+Name:	名前:
+The name cannot contain / \\ : or start with a dot.	名前に / \\ : は使えず、ドットで始めることもできません。
+There is already a phonemizer called "%1".	「%1」という音素変換は既にあります。
+line %1: %2	%1 行目: %2
+the [vowels] list is empty	[vowels] が空です
+there are no formulas in [note]	[note] に式がありません
+there is no section called %1	%1 というセクションはありません
+"%1" is not inside any section	「%1」はどのセクションにも入っていません
+"%1" needs an = sign	「%1」に = が必要です
+"%1" needs something on both sides of =	「%1」は = の両側に内容が必要です
+"%1" is not in [vowels] or [consonants]	「%1」は [vowels] にも [consonants] にもありません
+%1 does not exist	%1 は存在しません
+the condition "%1" does not exist	条件「%1」は存在しません
+there is no [map %1]	[map %1] がありません
+brackets do not match in "%1"	「%1」の括弧が対応していません
+something is missing next to > or | in "%1"	「%1」の > または | の隣が空です
+the last alias of a [note] formula cannot be in ( ): "%1"	[note] の式の最後のエイリアスは ( ) に入れられません: 「%1」
+dictionary "%1" not found	辞書「%1」が見つかりません
+( )* needs a numbered piece, such as {c1}, in "%1"	( )* には {c1} のような番号付きの部品が必要です: 「%1」
+the file is too large	ファイルが大きすぎます
+hifisampler	hifisampler
+Breathiness (Hb: 0..500)	息成分 (Hb: 0..500)
+Voicing (Hv: 0..150)	有声成分 (Hv: 0..150)
+Tension (Ht: -100..100)	テンション (Ht: -100..100)
+Openness (Ho: -100..100)	開き具合 (Ho: -100..100)
+Singers Formant (Hr: -100..100)	シンガーズフォルマント (Hr: -100..100)
+Growl (HG: 0..100)	グロウル (HG: 0..100)
+Pitch Volume (A: -100..100)	ピッチ連動音量 (A: -100..100)
+Pitch Offset (t: -120..120)	ピッチ補正 (t: -120..120)
+A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.	とても自然な音のニューラルリサンプラーです。インストール後、設定のレンダリングで選べます。内蔵のものより遅く、最初の音符はモデルの読み込みを待ちます。
+Uses about 600 MB of memory while it sings	歌唱中に約600 MBのメモリを使います
+Wine not found: .exe tools need it.	Wineが見つかりません: .exeツールには必要です。

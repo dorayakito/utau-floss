@@ -42,6 +42,20 @@ void MainWindow::refreshOtoList() {
     }
 }
 
+void MainWindow::refreshVoiceColors() {
+    if (!m_voiceColorCombo) return;
+    const QSignalBlocker blocker(m_voiceColorCombo);
+    const QString prev = m_voiceColorCombo->currentData().toString();
+    m_voiceColorCombo->clear();
+    m_voiceColorCombo->addItem(T("Default"), QString());
+    for (const auto& color : m_vbCache.voiceColors()) {
+        const QString qcolor = QString::fromStdString(color);
+        m_voiceColorCombo->addItem(qcolor, qcolor);
+    }
+    const int idx = m_voiceColorCombo->findData(prev);
+    m_voiceColorCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
 void MainWindow::onLoadOtoIni() {
     const QString path = QFileDialog::getOpenFileName(this, T("Load oto.ini"), QString(), T("oto.ini (oto.ini);;INI (*.ini);;All Files (*)"));
     if (path.isEmpty()) return;
@@ -53,7 +67,9 @@ void MainWindow::onLoadOtoIni() {
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshOtoList();
+    refreshVoiceColors();
     refreshCrossfades();
+    syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     statusBar()->showMessage(T("Loaded %1 oto.ini entries").arg(m_voicebank.entries.size()));
 }
 
@@ -140,7 +156,10 @@ void MainWindow::loadVoicebankDirectory(const QString& dir) {
     m_settings.lastVoicebankDir = dir;
     m_settings.save();
     refreshOtoList();
+    refreshVoiceColors();
+    loadPhonemizer(); // the voicebank may bring one
     refreshCrossfades();
+    syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     statusBar()->showMessage(T("Voicebank '%1' loaded (%2 entries)")
                                  .arg(QString::fromStdString(m_voicebank.name))
                                  .arg(m_voicebank.entries.size()));
@@ -182,6 +201,7 @@ void MainWindow::onOtoEntryEdited(const core::OtoEntry& updated) {
         if (m_playing) onStop(); else stopRenderThread();
         m_vbCache.setVoicebank(m_voicebank);
         m_synth.clearCache();
+        refreshVoiceColors();
         refreshCrossfades();
     }
 }
@@ -229,6 +249,7 @@ void MainWindow::onOtoSaveRequested() {
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshOtoList();
+    refreshVoiceColors();
     if (row >= 0 && row < m_otoList->count()) {
         m_otoList->setCurrentRow(row);
     }
@@ -245,7 +266,9 @@ void MainWindow::openPrefixMapDialog() {
     if (m_playing) onStop(); else stopRenderThread();
     if (showPrefixMapDialog(this, m_voicebank, m_vbCache)) {
         m_synth.clearCache();
+        refreshVoiceColors();
         refreshCrossfades();
+        syncInspectorFromNote(m_pianoRoll->selectedNoteId());
         statusBar()->showMessage(T("Prefix map saved and applied."));
     }
 }

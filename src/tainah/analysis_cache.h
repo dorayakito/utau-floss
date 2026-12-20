@@ -10,7 +10,7 @@ namespace tainah {
 // or a fresh analysis. Analysing the whole WAV keeps context around oto.ini
 // cuts and lets every alias sharing the recording reuse it. Returns null with
 // `status` and `error` set on failure or cancellation.
-std::shared_ptr<const WorldModel> obtain_analysis(const lt_render_options *o, lt_error *error, int32_t &status);
+std::shared_ptr<const SourceModel> obtain_analysis(const lt_render_options *o, lt_error *error, int32_t &status);
 
 void clear_memory_cache();
 

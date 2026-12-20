@@ -4,6 +4,7 @@
 #include "miniaudio/miniaudio.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 
 namespace utau::audio {
@@ -15,6 +16,11 @@ struct AudioPlayer::Impl {
 };
 
 namespace {
+
+int64_t nowNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 /// Looks up a playback device by name. Returns false when no device has that name, so the caller
 /// can fall back to the system default instead of failing to play.
@@ -88,17 +94,17 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
             std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
             if (!open) {
                 // Stream finished: play out what is left, then stop.
-                self->m_cursor.store(cursor + toCopy, std::memory_order_release);
+                self->advance(cursor, cursor + toCopy);
                 self->m_playing.store(false, std::memory_order_release);
                 return;
             }
             // Underrun: the renderer is behind. Keep the cursor at the last sample played and
             // re-prime, so the audio pauses in sync instead of skipping ahead.
-            self->m_cursor.store(cursor + toCopy, std::memory_order_release);
+            self->advance(cursor, cursor + toCopy);
             self->m_primed.store(false, std::memory_order_release);
             return;
         }
-        self->m_cursor.store(cursor + toCopy, std::memory_order_release);
+        self->advance(cursor, cursor + toCopy);
         return;
     }
 
@@ -126,7 +132,7 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
         std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
         self->m_playing.store(false, std::memory_order_release);
     }
-    self->m_cursor.store(cursor + toCopy, std::memory_order_release);
+    self->advance(cursor, cursor + toCopy);
 }
 
 AudioPlayer::AudioPlayer() : m_impl(std::make_unique<Impl>()) {}
@@ -168,6 +174,24 @@ bool AudioPlayer::ensureDevice(int sampleRate, int channels) {
         m_channels = ch;
     }
     return true;
+}
+
+void AudioPlayer::advance(size_t from, size_t to) {
+    m_blockTimeNs.store(0);
+    m_blockStart.store(from);
+    m_cursor.store(to);
+    m_blockTimeNs.store(nowNs());
+}
+
+double AudioPlayer::currentFrame() const {
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const int64_t time = m_blockTimeNs.load();
+        const double from = static_cast<double>(m_blockStart.load());
+        const double to = static_cast<double>(m_cursor.load());
+        if (time == 0 || time != m_blockTimeNs.load()) continue; // being written right now
+        return std::min(to, from + static_cast<double>(nowNs() - time) * 1e-9 * m_sampleRate);
+    }
+    return static_cast<double>(m_cursor.load());
 }
 
 bool AudioPlayer::playBuffer(std::vector<float> samples, int sampleRate, int channels) {

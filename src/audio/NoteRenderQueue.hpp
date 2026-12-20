@@ -49,7 +49,8 @@ public:
                     const std::atomic<bool>* cancel);
     ~NoteRenderQueue();
     size_t window() const { return m_limit > 1 ? 2 * m_limit : 1; }
-    void prepare(size_t index, ResampleRequest req, double margin);
+    /// `when`: place in the song. Across tracks rendering together, what sounds first goes first.
+    void prepare(size_t index, ResampleRequest req, double margin, double when = 0.0);
     struct Result {
         std::shared_ptr<const ResampleRequest> req;
         NoteAudio audio;

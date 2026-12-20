@@ -491,3 +491,61 @@ As recorded (100%)	Como gravado (100%)
 No voicebank samples here: load a voicebank to see its vowels and consonants	Sem amostras do voicebank aqui: carregue um voicebank para ver as vogais e consoantes
 Length of the consonant, without changing the vowel (Phonemes lane)	Duração da consoante, sem mexer na vogal (lane Fonemas)
 Length of the start of the vowel, before its held part (Phonemes lane)	Duração do começo da vogal, antes da parte sustentada (lane Fonemas)
+P&honemizer	&Fonemizador
+Phonemizer	Fonemizador
+Automatic (built-in)	Automático (embutido)
+From the voicebank (phonemizer.txt)	Do voicebank (phonemizer.txt)
+from the voicebank	do voicebank
+%1 (not found)	%1 (não encontrado)
+Edit This Phonemizer	Editar este fonemizador
+New Phonemizer...	Novo fonemizador...
+New Phonemizer	Novo fonemizador
+Open Phonemizers Folder	Abrir pasta de fonemizadores
+Phonemizer Guide	Guia de fonemizadores
+Phonemizer: %1	Fonemizador: %1
+⚠ Phonemizer "%1" not found: using the automatic one	⚠ Fonemizador "%1" não encontrado: usando o automático
+Could not write %1.	Não foi possível gravar %1.
+Save the file to hear the changes: %1	Salve o arquivo para ouvir as mudanças: %1
+Name:	Nome:
+The name cannot contain / \\ : or start with a dot.	O nome não pode conter / \\ : nem começar com ponto.
+There is already a phonemizer called "%1".	Já existe um fonemizador chamado "%1".
+line %1: %2	linha %1: %2
+the [vowels] list is empty	a lista [vogais] está vazia
+there are no formulas in [note]	não há fórmulas em [nota]
+there is no section called %1	não existe uma seção chamada %1
+"%1" is not inside any section	"%1" não está dentro de nenhuma seção
+"%1" needs an = sign	falta um sinal de = em "%1"
+"%1" needs something on both sides of =	"%1" precisa de algo nos dois lados do =
+"%1" is not in [vowels] or [consonants]	"%1" não está em [vogais] nem em [consoantes]
+%1 does not exist	%1 não existe
+the condition "%1" does not exist	a condição "%1" não existe
+there is no [map %1]	não existe [troca %1]
+brackets do not match in "%1"	parênteses ou chaves não fecham em "%1"
+something is missing next to > or | in "%1"	falta algo ao lado de > ou | em "%1"
+the last alias of a [note] formula cannot be in ( ): "%1"	o último alias de uma fórmula de [nota] não pode ficar entre ( ): "%1"
+dictionary "%1" not found	dicionário "%1" não encontrado
+( )* needs a numbered piece, such as {c1}, in "%1"	o ( )* precisa de uma peça numerada, como {c1}, em "%1"
+the file is too large	o arquivo é grande demais
+template.txt	template.pt_BR.txt
+guide.md	guide.pt_BR.md
+hifisampler	hifisampler
+Breathiness (Hb: 0..500)	Soprosidade (Hb: 0..500)
+Voicing (Hv: 0..150)	Vozeamento (Hv: 0..150)
+Tension (Ht: -100..100)	Tensão (Ht: -100..100)
+Openness (Ho: -100..100)	Abertura (Ho: -100..100)
+Singers Formant (Hr: -100..100)	Formante do cantor (Hr: -100..100)
+Growl (HG: 0..100)	Growl (HG: 0..100)
+Pitch Volume (A: -100..100)	Volume pelo pitch (A: -100..100)
+Pitch Offset (t: -120..120)	Ajuste de pitch (t: -120..120)
+A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.	Um resampler neural de som bem natural. Depois de instalado, escolha-o em Configurações > Renderização. É mais lento que os embutidos, e a primeira nota espera os modelos carregarem.
+Uses about 600 MB of memory while it sings	Usa cerca de 600 MB de memória enquanto canta
+Wine not found: .exe tools need it.	Wine não encontrado: as ferramentas .exe precisam dele.
+Color:	Cor:
+Default	Padrão
+Voice Color:	Cor de voz:
+Voice color (expression subbank from character.yaml)	Cor de voz (subbanco de expressão do character.yaml)
+Map MIDI pitches (B7 down to C1) to alias prefixes and suffixes (prefix.map / character.yaml).	Mapeia notas MIDI (B7 até C1) para prefixos e sufixos de alias (prefix.map / character.yaml).
+Could not save character.yaml to voicebank folder.	Não foi possível salvar character.yaml na pasta do banco de voz.
+Pitch	Nota
+Prefix	Prefixo
+Suffix	Sufixo

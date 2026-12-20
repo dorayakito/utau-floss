@@ -1,0 +1,29 @@
+name = My phonemizer
+
+# Save this file and UTAU FLOSS sings with the changes right away.
+# Text after # is a comment. Full guide: Tools > Phonemizer > Guide.
+
+[vowels]
+a e i o u
+
+[consonants]
+b d f g k l m n p r s t v z
+
+# Spelling = sounds (optional)
+[letters]
+c = k
+
+# The aliases of a note. The first line whose aliases are all in the voicebank is used.
+#   {c} consonants   {v} vowel   {pv} vowel of the previous note
+#   >  then          |  or       ( )  only if the voicebank has it
+[note]
+first => - {c}{v}
+{pv} {c}{v}
+({pv} {c}) > {c}{v}
+{v}
+
+# After the held vowel (optional)
+#   {f1} first consonant after the vowel
+[end]
+{v} {f1}
+last => {v} -

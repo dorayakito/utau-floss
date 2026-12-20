@@ -18,7 +18,7 @@ class ColorThemeEditor;
 
 struct AppSettings {
     // Engine
-    int resamplerMode = 0; // 0 = Tainah, 1 = Builtin TD-PSOLA, 2 = External, 3 = world4utau, 4 = macres
+    int resamplerMode = 0; // 0 = Tainah, 1 = Builtin TD-PSOLA, 2 = External, 3 = world4utau, 4 = macres, 5 = hifisampler (Features)
     QString externalResamplerPath;
     int wavtoolMode = 0;   // 0 = Smooth, 1 = External, 2 = Classic
     QString externalWavtoolPath;
@@ -26,7 +26,7 @@ struct AppSettings {
     double maxPsolaStretch = 1.5; ///< PSOLA stretch ceiling; above it the note uses Tainah. 0 = no limit
     double minCrossfadeMs = 0.0; ///< Lengthens shorter oto.ini overlaps up to this; 0 = use the oto.ini as it is
     int noteCacheMb = 128;        ///< Memory budget for rendered notes
-    int diskCacheMb = 300;        ///< Disk budget for the voice analysis cache
+    int diskCacheMb = 1000;       ///< Disk budget for the voice analysis cache
 
     // Audio
     QString audioDevice;          ///< Output device name; empty = system default
@@ -63,11 +63,12 @@ class SettingsDialog : public QDialog {
     Q_OBJECT
 
 public:
-    explicit SettingsDialog(const AppSettings& current, QWidget* parent = nullptr);
+    /// `hifisampler`: it is installed, so it is offered as a resampler.
+    explicit SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent = nullptr);
     AppSettings settings() const;
 
 private:
-    QWidget* buildRenderingTab(const AppSettings& current);
+    QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);
     QWidget* buildAdvancedTab(const AppSettings& current);
     QWidget* buildAppearanceTab(const AppSettings& current);
     QWidget* buildAudioTab(const AppSettings& current);

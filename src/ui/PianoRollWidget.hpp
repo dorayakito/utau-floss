@@ -103,7 +103,8 @@ public:
     EditTool editTool() const { return m_tool; }
 
     void setParamMode(ParamMode mode);
-    void setFlagLane(char flagKey, const QString& label, int minVal, int maxVal);
+    /// `absent` is the value the engine uses for a note without the flag.
+    void setFlagLane(const std::string& flagKey, const QString& label, int minVal, int maxVal, int absent);
     ParamMode paramMode() const { return m_paramMode; }
 
     void setSnapTicks(int ticks);
@@ -259,6 +260,9 @@ private:
     void drawParamLane(QPainter& p, const QRect& area);
     void drawPlayhead(QPainter& p, const QRect& gridArea, const QRect& rulerArea);
     void drawCrossfadeLane(QPainter& p, const QRect& area);
+    /// Envelopes of the two notes of a crossfade (fade-out and fade-in) with their points.
+    void drawTransitionEnvelope(QPainter& p, const Crossfade& xf, double top, double bottom,
+                                const QColor& outgoing, const QColor& incoming) const;
     QColor noteBaseColor(const core::Note& note, bool selected) const;
     QColor noteTextColor(const core::Note& note, bool selected) const;
     bool isSounding(const core::Note& note) const; ///< Under the playhead during playback
@@ -323,7 +327,8 @@ private:
 
     EditTool m_tool = EditTool::Select;
     ParamMode m_paramMode = ParamMode::Intensity;
-    char m_flagKey = 'g';
+    std::string m_flagKey = "g";
+    int m_flagAbsent = 0;
     QString m_flagLabel = "Gender (g)";
     int m_flagMin = -100;
     int m_flagMax = 100;

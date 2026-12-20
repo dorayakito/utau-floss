@@ -27,6 +27,7 @@ MinimapWidget::MinimapWidget(PianoRollWidget* roll, QWidget* parent)
     : QWidget(parent), m_roll(roll) {
     setMapHeight(64);
     setMouseTracking(true);
+    setAttribute(Qt::WA_OpaquePaintEvent);
     setToolTip(T("Click or drag to move through the song, drag the sides of the box to zoom"));
     connect(m_roll, &PianoRollWidget::viewPainted, this, &MinimapWidget::syncWithRoll);
 }
@@ -46,8 +47,21 @@ MinimapWidget::State MinimapWidget::readState() const {
     return s;
 }
 
+MinimapWidget::Look MinimapWidget::lookOf(const State& s) const {
+    const QRectF box = viewBox(s);
+    Look look{s.content, s.extent, {}};
+    const double marks[] = {box.left(), box.right(), box.top(), box.bottom(), xOf(s.playhead, s.extent)};
+    std::transform(std::begin(marks), std::end(marks), look.marks.begin(),
+                   [](double v) { return static_cast<int>(std::lround(v * 2.0)); });
+    return look;
+}
+
 void MinimapWidget::syncWithRoll() {
-    if (isVisible() && !(readState() == m_shown)) update();
+    if (!isVisible()) return;
+    const Look look = lookOf(readState());
+    if (look == m_look) return;
+    m_look = look;
+    update();
 }
 
 double MinimapWidget::xOf(double tick, double extent) const { return kPadPx + tick / extent * (width() - 2.0 * kPadPx); }
@@ -136,7 +150,7 @@ void MinimapWidget::paintEvent(QPaintEvent* /*event*/) {
         m_contentState.content != s.content || m_contentState.extent != s.extent) {
         renderContent(s);
     }
-    m_shown = s;
+    m_look = lookOf(s);
 
     const auto style = m_roll->overviewStyle();
     QPainter p(this);

@@ -150,6 +150,94 @@ void singerSearch() {
     fs::remove_all(root, ec);
 }
 
+void voiceColorsAndCharacterYaml() {
+    auto name = (fs::temp_directory_path() / "voicecolor-tests-XXXXXX").string();
+    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const fs::path root = name;
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); }
+    } cleanup{root};
+
+    // UTF-8 BOM + OpenUtau character.yaml subbanks (modeled after EDDIE PRIZMA V3).
+    {
+        std::ofstream yaml(root / "character.yaml", std::ios::binary);
+        yaml << "\xEF\xBB\xBF"
+             << "singer_type: utau\n"
+             << "name: Test Color Singer\n"
+             << "subbanks:\n"
+             << "- color: \"\"\n"
+             << "  prefix: '5 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - D3-F#3\n"
+             << "- color: \"\"\n"
+             << "  prefix: '9 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - G3-B7\n"
+             << "- color: \"\\U0001F534VRM\"\n"
+             << "  prefix: '4 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - C1-F#3\n"
+             << "- color: \"\\U0001F534VRM\"\n"
+             << "  prefix: '8 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - G3-B7\n"
+             << "- color: \"Soft\"\n"
+             << "  prefix: \"\"\n"
+             << "  suffix: \"_S\"\n"; // omitted tone_ranges => full C1..B7
+    }
+    {
+        std::ofstream oto(root / "oto.ini", std::ios::binary);
+        oto << "a5.wav=5 a,0,50,-100,10,5\n"
+            << "a9.wav=9 a,0,50,-100,10,5\n"
+            << "a4.wav=4 a,0,50,-100,10,5\n"
+            << "a8.wav=8 a,0,50,-100,10,5\n"
+            << "aS.wav=a_S,0,50,-100,10,5\n"
+            << "breath.wav=1 AP,0,50,-100,10,5\n";
+    }
+
+    core::Voicebank vb;
+    VoicebankCache cache;
+    check(cache.loadDirectory(root.string(), vb), "loaded voicebank with character.yaml");
+    check(vb.name == "Test Color Singer", "name from character.yaml");
+    const std::string red = "\xF0\x9F\x94\xB4VRM";
+    check(cache.voiceColors() == std::vector<std::string>({red, "Soft"}), "voice colors in order");
+    check(vb.voiceColors == cache.voiceColors(), "Voicebank::voiceColors matches cache");
+
+    // Default color: D3 (50) -> "5 a", G3 (55) -> "9 a"
+    const auto* defD3 = cache.findAlias("a", 50);
+    const auto* defG3 = cache.findAlias("a", 55);
+    check(defD3 && defD3->alias == "5 a", "default D3 prefix from character.yaml");
+    check(defG3 && defG3->alias == "9 a", "default G3 prefix from character.yaml");
+
+    // Named voice colors: 🔴VRM at D3 -> "4 a", G3 -> "8 a"; Soft -> "a_S"
+    const auto* redD3 = cache.findAlias("a", 50, red);
+    const auto* redG3 = cache.findAlias("a", 55, red);
+    const auto* softC4 = cache.findAlias("a", 60, "Soft");
+    check(redD3 && redD3->alias == "4 a", "red D3 prefix");
+    check(redG3 && redG3->alias == "8 a", "red G3 prefix");
+    check(softC4 && softC4->alias == "a_S", "soft suffix across full range");
+
+    // Uncolored special alias (breath) still resolves even when a voice color is active.
+    const auto* breath = cache.findAlias("1 AP", 50, red);
+    check(breath && breath->alias == "1 AP", "uncolored breath fallback");
+
+    // Round-trip saving character.yaml subbanks preserves all voice colors and ranges.
+    const fs::path savedYaml = root / "saved.yaml";
+    check(core::saveCharacterYamlSubbanks(savedYaml.string(), cache.voiceColors(), cache.allPrefixMaps()),
+          "save character.yaml subbanks");
+    core::CharacterYamlData reloaded;
+    check(core::loadCharacterYamlFile(savedYaml.string(), reloaded) && reloaded.hasSubbanks, "reload saved yaml");
+    check(reloaded.voiceColors == cache.voiceColors(), "reloaded colors match");
+    check(reloaded.colorMaps[""].apply("a", 50) == "5 a", "reloaded default D3");
+    check(reloaded.colorMaps[red].apply("a", 55) == "8 a", "reloaded red G3");
+    check(reloaded.colorMaps["Soft"].apply("a", 60) == "a_S", "reloaded soft C4");
+}
+
 void parallelAndStreaming(Bank& bank) {
     const auto p = project({track(60, 60)});
     SynthEngine serial, parallel;
@@ -168,6 +256,28 @@ void parallelAndStreaming(Bank& bank) {
     check(parallel.renderProjectStreaming(p, bank.cache, 0, cancel, collect), "streaming finished");
     check(streamed == expected.samples, "streaming equals offline");
 
+    // Several tracks come out together, in order: the first sound does not wait for the last track.
+    auto late = track(12, 67);
+    for (auto& n : late.notes) n.startTick += 240 * 80;
+    late.pan = 0.4;
+    const auto layers = project({track(60, 60), late, track(25, 64)});
+    const auto whole = serial.renderProject(layers, bank.cache, 0);
+    for (const bool threads : {false, true}) {
+        SynthEngine engine;
+        const auto voice = std::make_shared<ToneResampler>(threads);
+        engine.setResampler(voice);
+        streamed.clear();
+        int atFirst = -1;
+        RenderProgress progress;
+        check(engine.renderProjectStreaming(layers, bank.cache, 0, cancel, [&](std::vector<float>&& chunk) {
+            if (atFirst < 0) atFirst = voice->calls;
+            collect(std::move(chunk));
+        }, &progress), "tracks streamed");
+        check(streamed == whole.samples, "streamed tracks equal offline");
+        check(threads || atFirst < 8, "first sound before the rest of the song");
+        check(progress.done == progress.total && progress.total == 97, "progress of all tracks");
+    }
+
     // Playback started in the middle, inside a note.
     check(!serial.renderProject(p, bank.cache, 240 * 30 + 100).samples.empty(), "seek");
 
@@ -179,6 +289,9 @@ void parallelAndStreaming(Bank& bank) {
         cancel = false;
         check(!engine.renderProjectStreaming(p, bank.cache, 0, cancel, collect), "cancelled render reports it");
         check(voice->calls < 20, "cancelling stops the pending notes");
+        cancel = false;
+        check(!engine.renderProjectStreaming(project({track(60, 72), track(60, 74), track(60, 76)}), bank.cache, 0, cancel, collect), "cancelled tracks");
+        check(voice->calls < 60, "cancelling stops every track");
     }
 }
 
@@ -395,6 +508,7 @@ int main(int argc, char** argv) {
     if (argc == 14) return mockResampler(argv);
     cacheAndQueue();
     singerSearch();
+    voiceColorsAndCharacterYaml();
     Bank bank;
     parallelAndStreaming(bank);
     crossfadeFromOto(bank);

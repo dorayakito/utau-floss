@@ -1,0 +1,307 @@
+name = FR VCCV
+author = After the "French VCCV m2RUg" phonemizer by Mim (OpenUtau, MIT licence). Dictionary: CMUSphinx
+
+# Lyrics in French. A word is spread over the + notes that follow it, one syllable each.
+# To choose the sounds yourself: "b O~", with the names of the lists below, or "mot[m o]".
+dictionary = french
+
+[vowels]
+A E e 2 9 i o O u y a U 0
+# The same with vocal fry
+A' E' e' 2' 9' i' o' O' u' y' a' U' 0'
+
+[consonants]
+b d f g Z k l m n p R s S t v w j z J H h 4 r _hh
+
+# Words of one letter, which would be read as the sound with that name
+[words]
+a à = A
+y = i
+ô = o
+eau = o
+
+[groups]
+stops = t k g p d b
+
+# After a vowel with vocal fry the next sound joins as after the plain one
+[map plain]
+A' = A
+E' = E
+e' = e
+2' = 2
+9' = 9
+i' = i
+o' = o
+O' = O
+u' = u
+y' = y
+a' = a
+U' = U
+0' = 0
+
+[letters]
+# Names used by the dictionary
+AA = A
+AI = E
+EI = e
+EU = 2
+EE = 2
+OE = 9
+II = i
+AU = o
+OO = O
+OU = u
+UU = y
+AN = a
+IN = U
+UN = U
+ON = 0
+UY = H
+UYI = H i
+WA = w A
+BB = b
+DD = d
+FF = f
+GG = g
+JJ = Z
+KK = k
+LL = l
+MM = m
+NN = n
+PP = p
+RR = R
+SS = s
+CH = S
+TT = t
+VV = v
+WW = w
+YY = j
+ZZ = z
+GN = J
+# Only for words that are not in the dictionary: an approximation of French spelling.
+#   _x  start of the word     x_  end of the word     x~  before a vowel     ~x  after one
+a à â = A
+é = e
+è ê ë ei = E
+ai aî = E
+i î ï y = i
+o = O
+ô au eau = o
+ou où oû = u
+u û ù = y
+eu œu = 2
+œ = 9
+oi oî = w A
+an am en em = a
+in im ain aim ein yn ym un um = U
+on om = 0
+e = 2
+an~ ann = A n
+am~ amm = A m
+en~ = 2 n
+em~ = 2 m
+in~ inn = i n
+im~ imm = i m
+yn~ ynn = i n
+ym~ ymm = i m
+on~ onn = O n
+om~ omm = O m
+un~ unn = y n
+um~ umm = y m
+ain~ ainn = E n
+aim~ aimm = E m
+ein~ einn = E n
+eim~ eimm = E m
+enn = E n
+emm = E m
+ell = E l
+ett = E t
+ess = E s
+err = E R
+ec = E k
+el = E l
+er = E R
+es = E s
+er_ ez_ ée_ ées_ = e
+ie_ ies_ = i
+ue_ ues_ = y
+oue_ oues_ = u
+i~ = j
+y~ = j
+ou~ = w
+u~ = H
+ui = H i
+oy~ = w A j
+ay~ = E j
+oin = w U
+ien = j U
+ient_ = j U
+ille ill = i j
+ille_ illes_ = i j
+ail aill = A j
+aille_ ailles_ = A j
+eil eill = E j
+eille_ eilles_ = E j
+euil euill = 9 j
+euille_ euilles_ = 9 j
+ouil ouill = u j
+ouille_ ouilles_ = u j
+tion = s j 0
+eur = 9 R
+œur = 9 R
+b bb = b
+c cc k = k
+ç = s
+d dd = d
+f ff ph = f
+g gg = g
+j = Z
+l ll = l
+m mm = m
+n nn = n
+p pp = p
+q qu = k
+r rr = R
+s ss = s
+t tt th = t
+v = v
+w = w
+x = k s
+z = z
+ch = S
+gn = J
+gu~ = g
+~s~ = z
+ce = s 2
+ge = Z 2
+cé = s e
+gé = Z e
+cè cê = s E
+gè gê = Z E
+ci = s i
+gi = Z i
+cy = s i
+gy = Z i
+cen cem = s a
+gen gem = Z a
+cin = s U
+gin = Z U
+ceau = s o
+geau = Z o
+gea = Z A
+geo = Z O
+ha hâ = A
+he = 2
+hé = e
+hè hê = E
+hi = i
+hy = i
+ho = O
+hô = o
+hu = y
+hou = u
+heu = 2
+heur = 9 R
+hier = j E R
+hiver = i v E R
+han ham hen = a
+hon hom = 0
+hum hun = U
+hui = H i
+hau = o
+be_ bes_ = b
+bbe_ bbes_ = b
+ce_ ces_ = s
+de_ des_ = d
+fe_ fes_ = f
+ffe_ ffes_ = f
+phe_ phes_ = f
+ge_ ges_ = Z
+gue_ gues_ = g
+le_ les_ = l
+lle_ lles_ = l
+me_ mes_ = m
+mme_ mmes_ = m
+ne_ nes_ = n
+nne_ nnes_ = n
+pe_ pes_ = p
+ppe_ ppes_ = p
+que_ ques_ = k
+re_ res_ = R
+rre_ rres_ = R
+sse_ sses_ = s
+te_ tes_ = t
+tte_ ttes_ = t
+ve_ ves_ = v
+ze_ zes_ = z
+che_ ches_ = S
+gne_ gnes_ = J
+ase_ ases_ = A z
+ise_ ises_ = i z
+ose_ oses_ = o z
+use_ uses_ = y z
+euse_ euses_ = 2 z
+ouse_ ouses_ = u z
+aise_ aises_ = E z
+oise_ oises_ = w A z
+as_ at_ ad_ ax_ ats_ ads_ ap_ às_ àt_ àd_ àx_ àts_ àds_ àp_ âs_ ât_ âd_ âx_ âts_ âds_ âp_ = A
+és_ ét_ éd_ éx_ éts_ éds_ ép_ = e
+ès_ èt_ èd_ èx_ èts_ èds_ èp_ ês_ êt_ êd_ êx_ êts_ êds_ êp_ ës_ ët_ ëd_ ëx_ ëts_ ëds_ ëp_ eis_ eit_ eid_ eix_ eits_ eids_ eip_ = E
+ais_ ait_ aid_ aix_ aits_ aids_ aip_ aîs_ aît_ aîd_ aîx_ aîts_ aîds_ aîp_ = E
+is_ it_ id_ ix_ its_ ids_ ip_ îs_ ît_ îd_ îx_ îts_ îds_ îp_ ïs_ ït_ ïd_ ïx_ ïts_ ïds_ ïp_ ys_ yt_ yd_ yx_ yts_ yds_ yp_ = i
+os_ ot_ od_ ox_ ots_ ods_ op_ = O
+ôs_ ôt_ ôd_ ôx_ ôts_ ôds_ ôp_ aus_ aut_ aud_ aux_ auts_ auds_ aup_ eaus_ eaut_ eaud_ eaux_ eauts_ eauds_ eaup_ = o
+ous_ out_ oud_ oux_ outs_ ouds_ oup_ oùs_ oùt_ oùd_ oùx_ oùts_ oùds_ oùp_ oûs_ oût_ oûd_ oûx_ oûts_ oûds_ oûp_ = u
+us_ ut_ ud_ ux_ uts_ uds_ up_ ûs_ ût_ ûd_ ûx_ ûts_ ûds_ ûp_ ùs_ ùt_ ùd_ ùx_ ùts_ ùds_ ùp_ = y
+eus_ eut_ eud_ eux_ euts_ euds_ eup_ œus_ œut_ œud_ œux_ œuts_ œuds_ œup_ = 2
+œs_ œt_ œd_ œx_ œts_ œds_ œp_ = 9
+ois_ oit_ oid_ oix_ oits_ oids_ oip_ oîs_ oît_ oîd_ oîx_ oîts_ oîds_ oîp_ = w A
+ans_ ant_ and_ anx_ ants_ ands_ anp_ ams_ amt_ amd_ amx_ amts_ amds_ amp_ ens_ ent_ end_ enx_ ents_ ends_ enp_ ems_ emt_ emd_ emx_ emts_ emds_ emp_ = a
+ins_ int_ ind_ inx_ ints_ inds_ inp_ ims_ imt_ imd_ imx_ imts_ imds_ imp_ ains_ aint_ aind_ ainx_ aints_ ainds_ ainp_ aims_ aimt_ aimd_ aimx_ aimts_ aimds_ aimp_ eins_ eint_ eind_ einx_ eints_ einds_ einp_ yns_ ynt_ ynd_ ynx_ ynts_ ynds_ ynp_ yms_ ymt_ ymd_ ymx_ ymts_ ymds_ ymp_ uns_ unt_ und_ unx_ unts_ unds_ unp_ ums_ umt_ umd_ umx_ umts_ umds_ ump_ = U
+ons_ ont_ ond_ onx_ onts_ onds_ onp_ oms_ omt_ omd_ omx_ omts_ omds_ omp_ = 0
+es_ = e
+et_ = E
+l' = l
+d' = d
+j' = Z
+m' = m
+n' = n
+s' c' = s
+t' = t
+qu' = k
+
+[note]
+# Vowels alone
+first, !c => - {v}
+!c, pc => {pc}{v}
+!c => {p.plain} {v} | {v}
+# One consonant
+first, !c2 => - {cv}
+first, !c2 => (- {c1}) > {cv}
+!c2 => ({p.plain} {c1}) > {cv}
+# "n j" is one sound
+!first, c1 = n, c2 = j, !c3 => ({p.plain} n) > J{v}
+# Two: the sample with both, then "tR_" > "_RA", then "t R" > "RA"
+first, c1 != stops, !c3 => (- {c1}) > {cv}
+first, !c3 => {cv}
+first, !c3 => - {c1}{c2}_ | {c1}{c2}_ > _{c2}{v} | {c2}{v}
+!first, !c3 => ({p.plain} {c1}) > {cv}
+!first, !c3 => ({p.plain} {c1}) > {c1}{c2}_ > _{c2}{v} | {c2}{v}
+# Three
+first, c1 != stops, !c4 => (- {c1}) > ({c1} {c2} | {c1}{c2}_) > {c2}{c3}{v}
+first, !c4 => (- {c1}{c2}_ | {c1} {c2} | {c1}{c2}_) > {c2}{c3}{v}
+!first, !c4 => ({p.plain} {c1}) > ({c1} {c2} | {c1}{c2}_) > {c2}{c3}{v}
+# Any number, in pairs
+first, c1 != stops => (- {c1}) > ({c1}{c2}_ | {c1} {c2})* > {cl}{v}
+first => ({c1}{c2}_ | {c1} {c2})* > {cl}{v}
+({p.plain} {c1}) > ({c1}{c2}_ | {c1} {c2} | {c1}{c2})* > {cl}{v}
+# A consonant alone in the note
+!v => ({p.plain} {c1}) > ({c1} {c2})* > {cl} - | {p.plain} {c1} | {cl}
+
+[end]
+last, !f => {v} - | {v.plain} -
+last, !f2 => {v}{f1} - | {v.plain}{f1} -
+last, !f2 => ({v} {f1} | {v.plain} {f1}) > ({f1} -)
+last, !f3 => ({v} {f1} | {v.plain} {f1}) > {f1}{f2} -
+last, f1 => ({v} {f1} | {v.plain} {f1}) > ({f1} {f2} | {f1}{f2}_ | {f1}{f2})* > ({fl} -)
+f1 => ({v} {f1} | {v.plain} {f1}) > ({f1} {f2} | {f1}{f2}_ | {f1}{f2})*

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/SettingsDialog.hpp"
+#include "core/UtauPlugin.hpp"
 #include "ui/Translator.hpp"
 #include "ui/ColorThemeEditor.hpp"
 
@@ -40,7 +41,7 @@ AppSettings AppSettings::load() {
     const double oldMinimum = qs.value("engine/minCrossfadeMs", 30.0).toDouble();
     s.minCrossfadeMs = qs.value("engine/otoCrossfadeFloorMs", oldMinimum == 30.0 ? 0.0 : oldMinimum).toDouble();
     s.noteCacheMb = qs.value("cache/noteMb", 128).toInt();
-    s.diskCacheMb = qs.value("cache/diskMb", 300).toInt();
+    s.diskCacheMb = qs.value("cache/diskMb", 1000).toInt();
     s.audioDevice = qs.value("audio/device").toString();
     s.streamPrimeSec = qs.value("audio/streamPrimeSec", 1.5).toDouble();
     s.defaultTempo = qs.value("general/defaultTempo", 120.0).toDouble();
@@ -102,7 +103,7 @@ void AppSettings::addRecentProject(const QString& path) {
     }
 }
 
-SettingsDialog::SettingsDialog(const AppSettings& current, QWidget* parent)
+SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent)
     : QDialog(parent), m_base(current) {
     setWindowTitle(T("Settings - UTAU FLOSS"));
     setMinimumWidth(560);
@@ -111,7 +112,7 @@ SettingsDialog::SettingsDialog(const AppSettings& current, QWidget* parent)
 
     auto* tabs = new QTabWidget(this);
     tabs->addTab(buildAppearanceTab(current), T("Appearance"));
-    tabs->addTab(buildRenderingTab(current), T("Rendering"));
+    tabs->addTab(buildRenderingTab(current, hifisampler), T("Rendering"));
     tabs->addTab(buildAudioTab(current), T("Audio"));
     tabs->addTab(buildEditorTab(current), T("Editor"));
     tabs->addTab(buildPathsTab(current), T("Paths"));
@@ -153,7 +154,7 @@ QWidget* SettingsDialog::buildAppearanceTab(const AppSettings& current) {
     return page;
 }
 
-QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
+QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifisampler) {
     auto* page = new QWidget(this);
     auto* root = new QVBoxLayout(page);
 
@@ -165,6 +166,7 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
     m_resampCombo->addItem(T("world4utau (w4u)"), 3);
     m_resampCombo->addItem(T("macres"), 4);
     m_resampCombo->addItem(T("TD-PSOLA"), 1);
+    if (hifisampler) m_resampCombo->addItem(T("hifisampler"), 5);
     m_resampCombo->addItem(T("External"), 2);
     m_resampCombo->setCurrentIndex(std::max(0, m_resampCombo->findData(current.resamplerMode)));
 
@@ -246,8 +248,8 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
     root->addWidget(stretchGroup);
 
     auto* wineLabel = new QLabel(
-        !QStandardPaths::findExecutable("wine").isEmpty() ? T("Wine found: .exe tools work.")
-                                                          : T("Wine not found: Linux tools only."),
+        !core::findWine().empty() ? T("Wine found: .exe tools work.")
+                                                          : T("Wine not found: .exe tools need it."),
         page);
     wineLabel->setEnabled(false);
     root->addWidget(wineLabel);
