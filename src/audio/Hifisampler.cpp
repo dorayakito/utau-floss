@@ -1,24 +1,18 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/Hifisampler.hpp"
+#include "core/Process.hpp"
 #include "core/TempFiles.hpp"
 
 #include <algorithm>
 #include <chrono>
-#include <csignal>
 #include <cstdio>
-#include <fcntl.h>
 #include <fstream>
 #include <functional>
 #include <mutex>
 #include <semaphore>
-#include <spawn.h>
 #include <sstream>
-#include <sys/wait.h>
 #include <thread>
-#include <unistd.h>
-
-extern char** environ;
 
 namespace utau::audio {
 
@@ -77,34 +71,25 @@ void trimCache(const fs::path& dir, std::uint64_t limit) {
 struct HifisamplerResampler::Impl {
     explicit Impl(const fs::path& dir) : folder(dir), client((dir / "melos").string()) {}
 
-    void ensureServer() {
-        std::lock_guard lock(mutex);
-        if (server > 0 && waitpid(server, nullptr, WNOHANG) == 0) return;
-        server = -1;
-        const std::string program = (folder / "melos-server").string();
-        const std::string parent = std::to_string(getpid());
-        const char* args[] = {program.c_str(), "--managed", "--idle-timeout", "600", "--port", "8574",
-                              "--parent-pid", parent.c_str(), nullptr};
-        posix_spawn_file_actions_t files;
-        posix_spawn_file_actions_init(&files);
-        posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-        posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-        posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
-        pid_t pid = -1;
-        if (posix_spawn(&pid, program.c_str(), &files, nullptr, const_cast<char**>(args), environ) == 0) server = pid;
-        posix_spawn_file_actions_destroy(&files);
+    /// The melos-server executable, with the extension Windows needs.
+    fs::path serverProgram() const {
+#if defined(_WIN32)
+        return folder / "melos-server.exe";
+#else
+        return folder / "melos-server";
+#endif
     }
 
-    void stopServer() {
-        if (server <= 0) return;
-        kill(server, SIGTERM);
-        for (int i = 0; i < 100; ++i) {
-            if (waitpid(server, nullptr, WNOHANG) != 0) return;
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
-        kill(server, SIGKILL);
-        waitpid(server, nullptr, 0);
+    void ensureServer() {
+        std::lock_guard lock(mutex);
+        if (server.running()) return;
+        const std::string program = serverProgram().string();
+        const std::string parent = std::to_string(core::currentProcessId());
+        server.start({program, "--managed", "--idle-timeout", "600", "--port", "8574",
+                      "--parent-pid", parent}, {}, true);
     }
+
+    void stopServer() { server.terminate(); }
 
     /// Link to `wav` in a folder of its own, which changes if the recording does. Empty on failure.
     std::string linkTo(const fs::path& wav) {
@@ -123,7 +108,12 @@ struct HifisamplerResampler::Impl {
         if (!fs::exists(link, ec)) {
             fs::create_directories(dir, ec);
             fs::remove(link, ec);
+#if defined(_WIN32)
+            // Creating symlinks needs a special privilege on Windows, so the cache holds a copy.
+            fs::copy_file(source, link, fs::copy_options::overwrite_existing, ec);
+#else
             fs::create_symlink(source, link, ec);
+#endif
             if (ec) return {};
         }
         fs::last_write_time(dir, fs::file_time_type::clock::now(), ec); // used now: the last to be trimmed
@@ -134,7 +124,7 @@ struct HifisamplerResampler::Impl {
     const ExternalResampler client;
     std::mutex mutex;
     std::counting_semaphore<kMaxRequests> slots{kMaxRequests};
-    pid_t server = -1;
+    core::ChildProcess server;
 };
 
 HifisamplerResampler::HifisamplerResampler(const fs::path& folder, std::uint64_t cacheLimitBytes)

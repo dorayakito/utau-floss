@@ -19,7 +19,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
-#include <unistd.h>
 
 namespace utau::audio {
 

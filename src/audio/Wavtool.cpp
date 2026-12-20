@@ -8,6 +8,7 @@
  */
 #include "core/TempFiles.hpp"
 #include "audio/Wavtool.hpp"
+#include "core/Process.hpp"
 #include "core/UtauPlugin.hpp"
 #include "core/PitchCurve.hpp"
 #include "core/WavFile.hpp"
@@ -21,9 +22,6 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 namespace utau::audio {
 
@@ -49,33 +47,16 @@ bool runExternalTool(const std::string& executablePath, const std::vector<std::s
     if (executablePath.empty()) return false;
 
     std::vector<std::string> fullArgs;
+#if !defined(_WIN32)
     if (endsWithIgnoreCase(executablePath, ".exe")) {
         const std::string wine = core::findWine();
         if (wine.empty()) return false;
         fullArgs.push_back(wine);
     }
+#endif
     fullArgs.push_back(executablePath);
     fullArgs.insert(fullArgs.end(), args.begin(), args.end());
-
-    std::vector<char*> cArgs;
-    cArgs.reserve(fullArgs.size() + 1);
-    for (auto& a : fullArgs) {
-        cArgs.push_back(a.data());
-    }
-    cArgs.push_back(nullptr);
-
-    const pid_t pid = fork();
-    if (pid == 0) {
-        execvp(cArgs[0], cArgs.data());
-        _exit(127);
-    }
-    if (pid < 0) return false;
-
-    int status = 0;
-    while (waitpid(pid, &status, 0) < 0) {
-        if (errno != EINTR) return false;
-    }
-    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    return core::runProcess(fullArgs) == 0;
 }
 
 namespace {

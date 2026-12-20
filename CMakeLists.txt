@@ -29,7 +29,9 @@ FetchContent_Declare(yaml-cpp
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(yaml-cpp)
 # yaml-cpp 0.8.0 uses uint16_t without <cstdint>, which newer GCC no longer pulls in transitively.
-target_compile_options(yaml-cpp PRIVATE -include cstdint)
+if(NOT MSVC)
+    target_compile_options(yaml-cpp PRIVATE -include cstdint)
+endif()
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
@@ -132,6 +134,8 @@ add_library(utau_core STATIC
     src/core/PitchCurve.hpp
     src/core/PrefixMap.cpp
     src/core/PrefixMap.hpp
+    src/core/Process.cpp
+    src/core/Process.hpp
     src/core/StringUtils.hpp
     src/core/UstParser.cpp
     src/core/ColorTheme.cpp
@@ -202,10 +206,10 @@ target_link_libraries(utau_audio PUBLIC
     utau_core
     tainah_engine
     classic_engines
-    dl
-    pthread
-    m
 )
+if(NOT WIN32)
+    target_link_libraries(utau_audio PUBLIC dl pthread m)
+endif()
 
 target_compile_options(utau_audio PRIVATE
     -Wall -Wextra -Wpedantic
@@ -214,6 +218,7 @@ target_compile_options(utau_audio PRIVATE
 
 add_executable(utau-rt
     src/main.cpp
+    $<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.rc>
     resources/i18n.qrc
     resources/features.qrc
     resources/phonemizers.qrc
@@ -279,7 +284,7 @@ target_compile_options(utau-rt PRIVATE
 
 if(APPLE)
     target_link_options(utau-rt PRIVATE $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>)
-else()
+elseif(NOT WIN32)
     target_link_options(utau-rt PRIVATE
         $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections -Wl,-O1 -s>
     )

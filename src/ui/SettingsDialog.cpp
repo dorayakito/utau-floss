@@ -248,8 +248,12 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     root->addWidget(stretchGroup);
 
     auto* wineLabel = new QLabel(
+#if defined(_WIN32)
+        T("Windows runs .exe tools directly."),
+#else
         !core::findWine().empty() ? T("Wine found: .exe tools work.")
-                                                          : T("Wine not found: .exe tools need it."),
+                                  : T("Wine not found: .exe tools need it."),
+#endif
         page);
     wineLabel->setEnabled(false);
     root->addWidget(wineLabel);

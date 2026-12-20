@@ -6,11 +6,52 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#if defined(_WIN32)
+#include <fstream>
+#include <random>
+#else
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 namespace utau::core {
 
+#if defined(_WIN32)
+bool writeFileAtomically(const std::string& path, std::string_view bytes) {
+    if (path.empty() || path.find('\0') != std::string::npos) return false;
+    std::error_code ec;
+    std::filesystem::path dest(path);
+    const bool exists = std::filesystem::exists(dest, ec);
+    if (std::filesystem::is_symlink(dest, ec)) {
+        dest = std::filesystem::canonical(dest, ec);
+        if (ec) return false;
+    }
+    if (exists && !std::filesystem::is_regular_file(dest, ec)) return false;
+
+    // Same directory guarantees rename cannot cross filesystems; the random name keeps it private.
+    std::random_device random;
+    const std::filesystem::path tmp = dest.parent_path()
+        / (".utau-rt-" + std::to_string(random()) + std::to_string(random()) + ".tmp");
+    {
+        std::ofstream out(tmp, std::ios::binary);
+        if (!out) return false;
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.flush();
+        if (!out) {
+            out.close();
+            std::filesystem::remove(tmp, ec);
+            return false;
+        }
+    }
+    // std::filesystem::rename replaces an existing file on Windows (MoveFileEx with replace).
+    std::filesystem::rename(tmp, dest, ec);
+    if (ec) {
+        std::filesystem::remove(tmp, ec);
+        return false;
+    }
+    return true;
+}
+#else
 bool writeFileAtomically(const std::string& path, std::string_view bytes) {
     if (path.empty() || path.find('\0') != std::string::npos) return false;
     std::filesystem::path dest(path);
@@ -48,5 +89,7 @@ bool writeFileAtomically(const std::string& path, std::string_view bytes) {
     ::unlink(tmp.c_str());
     return false;
 }
+
+#endif
 
 } // namespace utau::core

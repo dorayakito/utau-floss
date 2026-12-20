@@ -135,7 +135,8 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows
-          cmake --build build --parallel
+          # -k 0: keep compiling after an error, so one run shows every problem.
+          cmake --build build --parallel -- -k 0
 
       - name: Test
         shell: pwsh
