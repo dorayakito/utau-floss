@@ -32,8 +32,8 @@ bool isNoteSection(const std::string& section) {
 double number(std::string_view field, double fallback) {
     if (field.empty()) return fallback;
     double value = 0.0;
-    const auto result = std::from_chars(field.data(), field.data() + field.size(), value);
-    return result.ec == std::errc{} && std::isfinite(value) && std::abs(value) <= 1e6 ? value : fallback;
+    if (!parseDoublePrefix(field, value)) return fallback;
+    return std::isfinite(value) && std::abs(value) <= 1e6 ? value : fallback;
 }
 
 double bpm(std::string_view field, double fallback) {
