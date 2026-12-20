@@ -4,7 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #if defined(_WIN32)
-# if defined(MOTOR_TAINAH_BUILD)
+# if defined(MOTOR_TAINAH_STATIC)
+#  define LT_API
+# elif defined(MOTOR_TAINAH_BUILD)
 #  define LT_API __declspec(dllexport)
 # else
 #  define LT_API __declspec(dllimport)

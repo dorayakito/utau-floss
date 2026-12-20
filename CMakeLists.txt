@@ -83,7 +83,8 @@ add_library(tainah_engine STATIC
     src/tainah/world_model.h
 )
 target_include_directories(tainah_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tainah)
-target_compile_definitions(tainah_engine PRIVATE MOTOR_TAINAH_BUILD)
+# Linked statically: on Windows the header must not ask for a DLL import.
+target_compile_definitions(tainah_engine PUBLIC MOTOR_TAINAH_STATIC PRIVATE MOTOR_TAINAH_BUILD)
 target_link_libraries(tainah_engine PRIVATE world_core Threads::Threads)
 set_target_properties(tainah_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(tainah_engine PRIVATE $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
