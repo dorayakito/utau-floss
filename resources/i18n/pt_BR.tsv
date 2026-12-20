@@ -549,27 +549,3 @@ Could not save character.yaml to voicebank folder.	Não foi possível salvar cha
 Pitch	Nota
 Prefix	Prefixo
 Suffix	Sufixo
-Auto oto	Auto oto
-Auto oto...	Auto oto...
-Making oto entries...	Gerando entradas do oto...
-Auto oto wrote %1 entries for %2 recording(s); %3 left out.	O auto oto escreveu %1 entradas para %2 gravação(ões); %3 ficaram de fora.
-Recordings folder	Pasta das gravações
-Recording style	Estilo de gravação
-Detect	Detectar
-Tempo of the recording	Andamento da gravação
-Find from the audio	Encontrar pelo áudio
-Offset before the overlap	Offset antes do overlap
-Offset for syllables without consonant	Offset para sílabas sem consoante
-Overlap before the consonant	Overlap antes da consoante
-Consonant reaches into the vowel	Consoante entra na vogal
-Overlap without consonant	Overlap sem consoante
-End margin before the next consonant	Margem do fim antes da próxima consoante
-Ending alias	Alias final
-Initial prefix	Prefixo inicial
-Alias prefix	Prefixo do alias
-Alias suffix	Sufixo do alias
-CV entries of CVVC banks start from silence too	Entradas CV de bancos CVVC também começam do silêncio
-Replace the entries of these recordings (otherwise only add missing aliases)	Substituir as entradas destas gravações (senão, só acrescentar os aliases que faltam)
-Entries are made from the file names (kana, romaji or syllables separated by _) and from the loudness and voicing of each recording. Check the result in the oto editor.	As entradas são feitas pelos nomes dos arquivos (kana, romaji ou sílabas separadas por _) e pela intensidade e voz de cada gravação. Confira o resultado no editor de oto.
-Make entries	Criar entradas
-Could not install: %1	Não foi possível instalar: %1

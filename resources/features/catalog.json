@@ -12,16 +12,6 @@
       "homepage": "https://github.com/emeraldsingers/UtauV"
     },
     {
-      "id": "autooto",
-      "kind": "builtin",
-      "name": "Auto oto",
-      "version": "1.0",
-      "description": "Places the syllables of each recording from its loudness and voicing, and writes oto.ini entries (CV, VCV, CVVC and CVC). Ported from the built-in method of mlabeler.",
-      "author": "Georgii (mlabeler), ported for UTAU FLOSS",
-      "license": "MIT",
-      "homepage": "https://github.com/Megageorgio/mlabeler"
-    },
-    {
       "id": "autopitch",
       "kind": "package",
       "name": "AutoPitch Curve",
@@ -30,9 +20,7 @@
       "author": "asoqwer (UtauV)",
       "license": "Not stated by the author",
       "homepage": "https://github.com/emeraldsingers/UtauV_Packages",
-      "requires": [
-        "onnxruntime"
-      ],
+      "requires": ["onnxruntime"],
       "downloads": {
         "any": {
           "url": "https://github.com/emeraldsingers/UtauV_Packages/releases/download/curve_v1.3/autopitchcurve.oudep",
@@ -164,25 +152,6 @@
           "url": "https://github.com/vocatart/quiet-consonant/releases/download/v1.0.0/QuietConsonant.v1.0.0.zip",
           "sha256": "31cbb1e0b24c0948fd45e2c5bd3a4d9594815705d65c2d4a56df6dd546dd4f38",
           "size": 18705,
-          "strip": 1
-        }
-      }
-    },
-    {
-      "id": "mvt",
-      "kind": "toolkit",
-      "name": "mVocalToolkit (aligner for Auto oto)",
-      "version": "9d1a32c",
-      "description": "Local aligner toolkit: Auto oto can place the syllables with SOFA, HubertFA or TIFA models instead of loudness alone. Installed with uv. Its models are downloaded on first use. Requires uv (https://docs.astral.sh/uv/).",
-      "author": "Megageorgio",
-      "license": "MIT",
-      "homepage": "https://github.com/Megageorgio/mVocalToolkit",
-      "requirement": "Needs uv installed. Python packages come from PyPI when the toolkit is installed.",
-      "downloads": {
-        "any": {
-          "url": "https://github.com/Megageorgio/mVocalToolkit/archive/9d1a32cd7d2c0a6a9929c7ba46715a3b5a69bb30.zip",
-          "sha256": "8d22ac4a438a4b18b1bff1b0e5c730982235db6bd2733613e500b69390c3fca3",
-          "size": 754984,
           "strip": 1
         }
       }

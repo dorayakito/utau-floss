@@ -121,8 +121,6 @@ add_library(utau_core STATIC
     src/core/AtomicFile.hpp
     src/core/Archive.cpp
     src/core/Archive.hpp
-    src/core/AutoOto.cpp
-    src/core/AutoOto.hpp
     src/core/AutoPitch.cpp
     src/core/AutoPitch.hpp
     src/core/HarmonyGenerator.cpp
@@ -238,10 +236,6 @@ add_executable(utau-rt
     src/ui/FeatureManager.hpp
     src/ui/FeaturesDialog.cpp
     src/ui/FeaturesDialog.hpp
-    src/ui/AutoOtoAligner.cpp
-    src/ui/AutoOtoAligner.hpp
-    src/ui/AutoOtoDialog.cpp
-    src/ui/AutoOtoDialog.hpp
     src/ui/AutoPitchDialog.cpp
     src/ui/AutoPitchDialog.hpp
     src/ui/HarmonyDialog.cpp
@@ -313,7 +307,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust AutoOto)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)

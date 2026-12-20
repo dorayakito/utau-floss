@@ -163,7 +163,6 @@ private:
     void refreshFeaturesMenu();
     void runHarmonyGenerator();
     void runAutoPitch();
-    void runAutoOto();
     /// Lets the user shape the predicted curve, previewing it on the piano roll, and applies it.
     void refineAutoPitch(const core::autopitch::Curve& curve, double tempo);
     void runUtauPlugin(const core::UtauPluginInfo& plugin);
@@ -214,7 +213,6 @@ private:
     /// AutoPitch model, loaded on first use (by the worker thread) and kept for later runs.
     std::shared_ptr<std::unique_ptr<core::OnnxModel>> m_autoPitchModel;
     bool m_autoPitchRunning = false;
-    bool m_autoOtoRunning = false;
     QTabWidget* m_tabs = nullptr;
     PianoRollWidget* m_pianoRoll = nullptr;
     MinimapWidget* m_minimap = nullptr;
