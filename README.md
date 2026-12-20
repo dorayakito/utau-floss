@@ -22,7 +22,7 @@ The project started in 2018, sat untouched for years, and is now being rebuilt f
 
 ## Installation
 
-The first beta, `v0.1.0-beta.1`, is on the [Releases](https://github.com/dorayakito/utau-floss/releases) page: builds for Windows x64 (experimental), macOS arm64 and Linux x64. To build it yourself you need Git, CMake 3.21 or newer, a C++20 compiler, Qt 6 (with the Network, OpenGL and Widgets modules), zlib and iconv. CMake downloads yaml-cpp the first time, so you need an internet connection.
+The first beta, `v0.1.0-beta.1`, is on the [Releases](https://github.com/dorayakito/utau-floss/releases) page: builds for Windows x64, macOS arm64 and Linux x64. To build it yourself you need Git, CMake 3.21 or newer, a C++20 compiler, Qt 6 (with the Network, OpenGL and Widgets modules), zlib and iconv. CMake downloads yaml-cpp the first time, so you need an internet connection.
 
 On macOS, with [Homebrew](https://brew.sh/) and the Xcode command line tools, `brew install cmake qtbase` installs the rest. On Linux, use your distribution's development packages.
 
@@ -180,6 +180,7 @@ The program as a whole is distributed under the **GPL, version 3**, because it i
 - **ONNX Runtime** by Microsoft (MIT): only its headers are included; the library is downloaded with AutoPitch: https://github.com/microsoft/onnxruntime
 - The phonemizer files in `resources/phonemizers` follow the rules of the phonemizers of **OpenUtau** (MIT, Copyright (c) 2014 StAkira): PT-BR CVC by HAI-D and [Team BRAPA](https://github.com/Team-BRAPA/BRAPA-CVC-Phonemizer), JA VCV & CVVC by Maiko, and EN ARPA. PT-BR VCCV follows the one by xiao in Kamafeu Studio (MIT).
 - **CMUdict** by Carnegie Mellon University (`Copyright (C) 1993-2015`, BSD-style license at the top of `resources/phonemizers/dictionaries/cmudict.txt`): the English dictionary.
+- **mlabeler** by Georgii (MIT, Copyright (c) 2026 Georgii): the built-in method of Auto oto is ported from its automatic oto: https://github.com/Megageorgio/mlabeler
 - **AutoPitch Curve** model by asoqwer: not included, downloaded on request; its author states no license: https://github.com/emeraldsingers/UtauV_Packages
 - **hifisampler / Melos** by openhachimi (code Apache-2.0): not included, downloaded on request. Its package is for **non-commercial use only**, because of the vocoder model (CC BY-NC-SA 4.0): https://github.com/openhachimi/hifisampler
 - **UTAU Colours 2023** by HowlingFoxRouko, based on **utaucolors** by Ameya-P (theme file format only): https://github.com/HowlingFoxRouko/UtauColours2023

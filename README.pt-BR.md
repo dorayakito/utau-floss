@@ -22,7 +22,7 @@ O projeto começou em 2018, ficou parado por anos e agora está sendo refeito do
 
 ## Instalação
 
-A primeira versão beta, `v0.1.0-beta.1`, está na página de [Releases](https://github.com/dorayakito/utau-floss/releases): builds para Windows x64 (experimental), macOS arm64 e Linux x64. Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
+A primeira versão beta, `v0.1.0-beta.1`, está na página de [Releases](https://github.com/dorayakito/utau-floss/releases): builds para Windows x64, macOS arm64 e Linux x64. Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
 
 No macOS, com o [Homebrew](https://brew.sh/) e as ferramentas de linha de comando do Xcode, `brew install cmake qtbase` instala o que falta. No Linux, use os pacotes de desenvolvimento da sua distribuição.
 
@@ -180,6 +180,7 @@ O programa como um todo é distribuído sob a **GPL, versão 3**, porque inclui 
 - **ONNX Runtime**, da Microsoft (MIT): só os cabeçalhos são incluídos; a biblioteca é baixada com o AutoPitch: https://github.com/microsoft/onnxruntime
 - Os fonemizadores em `resources/phonemizers` seguem as regras dos fonemizadores do **OpenUtau** (MIT, Copyright (c) 2014 StAkira): PT-BR CVC, de HAI-D e [Team BRAPA](https://github.com/Team-BRAPA/BRAPA-CVC-Phonemizer), JA VCV & CVVC, de Maiko, e EN ARPA. O PT-BR VCCV segue o de xiao, no Kamafeu Studio (MIT).
 - **CMUdict**, da Carnegie Mellon University (`Copyright (C) 1993-2015`, licença estilo BSD no topo de `resources/phonemizers/dictionaries/cmudict.txt`): o dicionário de inglês.
+- **mlabeler** de Georgii (MIT, Copyright (c) 2026 Georgii): o método embutido do Auto oto foi portado do auto oto dele: https://github.com/Megageorgio/mlabeler
 - Modelo **AutoPitch Curve**, de asoqwer: não incluído, baixado a pedido; o autor não informa a licença: https://github.com/emeraldsingers/UtauV_Packages
 - **hifisampler / Melos**, de openhachimi (código Apache-2.0): não vem incluído, é baixado sob demanda. O pacote é só para **uso não comercial**, por causa do modelo do vocoder (CC BY-NC-SA 4.0): https://github.com/openhachimi/hifisampler
 - **UTAU Colours 2023**, de HowlingFoxRouko, baseado no **utaucolors**, de Ameya-P (apenas o formato dos temas): https://github.com/HowlingFoxRouko/UtauColours2023

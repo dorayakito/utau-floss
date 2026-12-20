@@ -1,6 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
+#include "ui/AutoOtoAligner.hpp"
+#include "ui/AutoOtoDialog.hpp"
 #include "ui/AutoPitchDialog.hpp"
 #include "ui/FeatureManager.hpp"
 #include "ui/FeaturesDialog.hpp"
@@ -8,6 +10,7 @@
 #include "ui/PianoRollWidget.hpp"
 #include "ui/Translator.hpp"
 
+#include "core/AutoOto.hpp"
 #include "core/AutoPitch.hpp"
 #include "core/HarmonyGenerator.hpp"
 #include "core/OnnxModel.hpp"
@@ -61,6 +64,11 @@ void MainWindow::refreshFeaturesMenu() {
     });
     m_featuresMenu->addSeparator();
     bool any = false;
+    if (m_features->isInstalled("autooto")) {
+        m_featuresMenu->addAction(T("Auto oto..."), this, &MainWindow::runAutoOto);
+        m_featuresMenu->addSeparator();
+        any = true;
+    }
     if (m_features->isInstalled("harmony")) {
         m_featuresMenu->addAction(T("Harmony Generator..."), this, &MainWindow::runHarmonyGenerator);
         any = true;
@@ -124,6 +132,76 @@ void MainWindow::runHarmonyGenerator() {
                                  .arg(added)
                                  .arg(names[result.keyIndex % 12])
                                  .arg(result.minor ? T("minor") : T("major")));
+}
+
+void MainWindow::runAutoOto() {
+    if (m_autoOtoRunning) return;
+    const QString root = QString::fromStdString(m_voicebank.rootDir);
+    // the aligner is offered only when the toolkit is installed and answers
+    const QString mvt = m_features->isInstalled("mvt") ? findMvt() : QString();
+    const std::vector<AlignLanguage> languages = mvt.isEmpty() ? std::vector<AlignLanguage>{} : alignLanguages(mvt);
+    AutoOtoDialog dlg(root, languages, this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    const QString folder = dlg.folder();
+    if (folder.isEmpty()) return;
+    const core::autooto::Settings settings = dlg.settings();
+    const bool replace = dlg.replaceExisting();
+    const bool aligner = dlg.useAligner();
+    const QString language = dlg.alignLanguage();
+    const QString model = dlg.alignModel();
+
+    m_autoOtoRunning = true;
+    QPointer<QProgressDialog> progress = new QProgressDialog(T("Making oto entries..."), QString(), 0, 0, this);
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(300);
+    progress->setAttribute(Qt::WA_DeleteOnClose);
+
+    auto report = std::make_shared<core::autooto::Report>();
+    const std::string dir = folder.toStdString();
+    QThread* worker = QThread::create([report, dir, settings, replace, aligner, mvt, language, model]() {
+        core::autooto::AlignedTimings aligned;
+        const core::autooto::AlignedTimings* timings = nullptr;
+        if (aligner) {
+            std::vector<std::string> skipped;
+            const auto recordings = core::autooto::findRecordings(dir, skipped);
+            if (!recordings.empty()) {
+                const std::string why = alignRecordings(mvt, recordings, model, language, aligned);
+                if (!why.empty()) {
+                    report->error = why;
+                    return;
+                }
+                timings = &aligned;
+            }
+        }
+        *report = core::autooto::generateFolder(dir, settings, replace, timings);
+    });
+    QPointer<MainWindow> self(this);
+    connect(worker, &QThread::finished, this, [self, worker, report, progress, root]() {
+        worker->deleteLater();
+        if (progress) progress->close();
+        if (!self) return;
+        self->m_autoOtoRunning = false;
+        if (!report->error.empty()) {
+            QMessageBox::warning(self, T("Auto oto"), QString::fromStdString(report->error));
+            return;
+        }
+        // reload the voicebank so the oto editor and the piano roll show the new entries
+        if (!root.isEmpty()) self->loadVoicebankDirectory(root);
+        QString message = T("Auto oto wrote %1 entries for %2 recording(s); %3 left out.")
+                              .arg(report->entries)
+                              .arg(report->files)
+                              .arg(report->skipped.size());
+        self->statusBar()->showMessage(message);
+        if (!report->skipped.empty()) {
+            QStringList lines;
+            for (size_t i = 0; i < report->skipped.size() && i < 20; ++i) {
+                lines << QString::fromStdString(report->skipped[i]);
+            }
+            QMessageBox::information(self, T("Auto oto"), message + "\n\n" + lines.join("\n"));
+        }
+    });
+    worker->start();
+    progress->show();
 }
 
 void MainWindow::runAutoPitch() {
