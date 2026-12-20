@@ -6,6 +6,16 @@
   <img src="data/social-preview.svg" alt="UTAU FLOSS: sintetizador de voz cantada livre e de código aberto para qualquer dispositivo" width="100%">
 </p>
 
+<p align="center">
+  <a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://img.shields.io/badge/Baixar-última%20versão-1f6feb?style=for-the-badge" alt="Baixar a última versão"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-macos-arm64.tar.gz">macOS (Apple Silicon)</a> ·
+  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-linux-x64.tar.gz">Linux x64</a> ·
+  <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a>
+</p>
+
 UTAU FLOSS é um sintetizador de voz cantada, livre e de código aberto (FLOSS, *Free/Libre and Open Source Software*), para Linux e macOS. Ele segue a interface e o fluxo de trabalho do [UTAU clássico](https://utau2008.xrea.jp/), abre voicebanks e arquivos `.ust`, e é escrito em C++20 e Qt 6.
 
 O projeto começou em 2018, ficou parado por anos e agora está sendo refeito do zero.
