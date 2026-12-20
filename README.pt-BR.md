@@ -12,12 +12,12 @@ O projeto começou em 2018, ficou parado por anos e agora está sendo refeito do
 
 ## Instalação
 
-A primeira versão beta, `v0.1.0-beta.1`, está na página de [Releases](https://github.com/dorayakito/utau/releases): builds para Windows x64 (experimental), macOS arm64 e Linux x64. Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
+A primeira versão beta, `v0.1.0-beta.1`, está na página de [Releases](https://github.com/dorayakito/utau-floss/releases): builds para Windows x64 (experimental), macOS arm64 e Linux x64. Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
 
 No macOS, com o [Homebrew](https://brew.sh/) e as ferramentas de linha de comando do Xcode, `brew install cmake qtbase` instala o que falta. No Linux, use os pacotes de desenvolvimento da sua distribuição.
 
 ```bash
-git clone https://github.com/dorayakito/utau.git
+git clone https://github.com/dorayakito/utau-floss.git
 cd utau
 cmake -S . -B build
 cmake --build build --parallel 4
