@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/CrossfadeTools.hpp"
 #include "audio/SynthEngine.hpp"
+#include "core/TempFiles.hpp"
 #include "core/UtauPitchCodec.hpp"
 #include "core/WavFile.hpp"
 
@@ -13,7 +14,6 @@
 #include <iostream>
 #include <numbers>
 #include <optional>
-#include <unistd.h>
 
 using namespace utau;
 using namespace utau::audio;
@@ -55,8 +55,8 @@ struct Bank {
     fs::path dir;
     VoicebankCache cache;
     Bank() {
-        auto name = (fs::temp_directory_path() / "render-tests-XXXXXX").string();
-        check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+        const std::string name = core::uniqueTempPath("render-tests-", "").string();
+        check(fs::create_directory(name), "temporary folder");
         dir = name;
         std::vector<float> wav(44100);
         for (size_t i = 0; i < wav.size(); ++i) wav[i] = 0.3f * static_cast<float>(std::sin(i * 0.03));
@@ -122,8 +122,8 @@ void cacheAndQueue() {
 }
 
 void singerSearch() {
-    auto name = (fs::temp_directory_path() / "singer-tests-XXXXXX").string();
-    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const std::string name = core::uniqueTempPath("singer-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
     const fs::path root = name;
     const auto touch = [&](const char* file) {
         fs::create_directories((root / file).parent_path());
@@ -142,7 +142,7 @@ void singerSearch() {
     touch("pack/two/character.txt");
     touch("pack/two/dsconfig.yaml");
     std::vector<std::string> expected;
-    for (const char* d : {"cv", "full", "multipitch", "pack/one"}) expected.push_back((root / d).string());
+    for (const char* d : {"cv", "full", "multipitch", "pack/one"}) expected.push_back((root / d).make_preferred().string());
     check(findUtauSingers(name) == expected, "UTAU singers found");
     check(findUtauSingers((root / "cv").string()) == std::vector{(root / "cv").string()}, "a singer chosen as the folder");
     check(findUtauSingers((root / "missing").string()).empty(), "missing folder");
@@ -151,8 +151,8 @@ void singerSearch() {
 }
 
 void voiceColorsAndCharacterYaml() {
-    auto name = (fs::temp_directory_path() / "voicecolor-tests-XXXXXX").string();
-    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const std::string name = core::uniqueTempPath("voicecolor-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
     const fs::path root = name;
     struct Cleanup {
         fs::path dir;
@@ -440,8 +440,8 @@ void phonemeLengths() {
 }
 
 void phonemeSchedule() {
-    auto name = (fs::temp_directory_path() / "render-tests-XXXXXX").string();
-    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const std::string name = core::uniqueTempPath("render-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
     struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
     check(core::saveWavFile16((cleanup.dir / "asa.wav").string(), 44100, vowelHissVowel().samples), "sample");
     std::ofstream(cleanup.dir / "oto.ini") << "asa.wav=a sa,0,400,-800,320,60\n";

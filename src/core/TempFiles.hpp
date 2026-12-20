@@ -17,6 +17,7 @@ std::filesystem::path privateTempDir();
 std::filesystem::path uniqueTempPath(const std::string& prefix, const std::string& suffix);
 
 /// Per-user cache directory for this app: $XDG_CACHE_HOME/utau-rt, else ~/.cache/utau-rt.
+/// On Windows: %LOCALAPPDATA%\utau-rt\cache.
 /// Not created here.
 std::filesystem::path userCacheDir();
 

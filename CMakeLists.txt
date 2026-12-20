@@ -9,6 +9,15 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(WIN32)
+    # windows.h (pulled in by r8brain) must not define min/max as macros.
+    add_compile_definitions(NOMINMAX)
+endif()
+if(MSVC)
+    # The sources are UTF-8 and contain Japanese string literals.
+    add_compile_options(/utf-8)
+endif()
+
 include(CheckIPOSupported)
 check_ipo_supported(RESULT UTAU_HAS_IPO)
 if(UTAU_HAS_IPO AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -53,7 +62,7 @@ add_library(world_core STATIC ${UTAU_WORLD_SOURCES})
 target_include_directories(world_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src)
 # No LTO for WORLD: avoids a GCC false-positive -Wstringop-overflow in dio.cpp at link time
 set_target_properties(world_core PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
-target_compile_options(world_core PRIVATE -w $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(world_core PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 add_library(tainah_engine STATIC
     src/tainah/tainah.h
@@ -77,7 +86,7 @@ target_include_directories(tainah_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/
 target_compile_definitions(tainah_engine PRIVATE MOTOR_TAINAH_BUILD)
 target_link_libraries(tainah_engine PRIVATE world_core Threads::Threads)
 set_target_properties(tainah_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_options(tainah_engine PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(tainah_engine PRIVATE $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 # ---------------------------------------------------------------------------
 # Classic engines (native): world4utau and macres, both from WORLD 0.0.4 (GPL-3.0)
@@ -92,7 +101,7 @@ add_library(pyin STATIC
 target_include_directories(pyin PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_compile_definitions(pyin PRIVATE FP_TYPE=float)
 set_target_properties(pyin PROPERTIES C_STANDARD 11 POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
-target_compile_options(pyin PRIVATE -w $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(pyin PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 add_library(classic_engines STATIC
     src/classic/macres.cpp
@@ -104,7 +113,7 @@ add_library(classic_engines STATIC
 )
 target_include_directories(classic_engines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(classic_engines PRIVATE world_core pyin)
-target_compile_options(classic_engines PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra> $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(classic_engines PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra> $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 add_library(utau_core STATIC
     src/core/AtomicFile.cpp
@@ -164,7 +173,7 @@ target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Icon
 
 target_compile_options(utau_core PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
-    $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
+    $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
 )
 
 add_library(utau_audio STATIC
@@ -213,12 +222,11 @@ endif()
 
 target_compile_options(utau_audio PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
-    $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
+    $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
 )
 
 add_executable(utau-rt
     src/main.cpp
-    $<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.rc>
     resources/i18n.qrc
     resources/features.qrc
     resources/phonemizers.qrc
@@ -265,6 +273,12 @@ add_executable(utau-rt
     src/ui/VoicebankDialogs.hpp
 )
 
+if(WIN32)
+    # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.
+    target_sources(utau-rt PRIVATE data/utau-rt.manifest)
+    set_target_properties(utau-rt PROPERTIES WIN32_EXECUTABLE ON)
+endif()
+
 target_link_libraries(utau-rt PRIVATE
     utau_core
     utau_audio
@@ -279,7 +293,7 @@ target_link_libraries(utau-rt PRIVATE
 
 target_compile_options(utau-rt PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
-    $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
+    $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
 )
 
 if(APPLE)
@@ -336,6 +350,11 @@ endif()
 # Install
 # ---------------------------------------------------------------------------
 install(TARGETS utau-rt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(MSVC)
+    # Ship the Visual C++ runtime next to the .exe, so users need no separate installer.
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+    include(InstallRequiredSystemLibraries)
+endif()
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt)
 install(FILES ${yaml-cpp_SOURCE_DIR}/LICENSE

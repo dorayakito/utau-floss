@@ -1,15 +1,17 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/AtomicFile.hpp"
+#include "core/TempFiles.hpp"
 #include "core/UstParser.hpp"
 #include "core/UstWriter.hpp"
 
 #include <cstdlib>
 #include <filesystem>
-#include <sys/stat.h>
 #include <iostream>
 #include <stdexcept>
-#include <unistd.h> // mkdtemp on macOS
+#if !defined(_WIN32)
+#include <sys/stat.h>
+#endif
 
 namespace {
 namespace fs = std::filesystem;
@@ -89,8 +91,8 @@ void rtProperties() {
 }
 
 void diskSafety() {
-    auto name = (fs::temp_directory_path() / "ust-tests-XXXXXX").string();
-    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const std::string name = uniqueTempPath("ust-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
     struct Cleanup {
         fs::path dir;
         ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); }
@@ -99,12 +101,14 @@ void diskSafety() {
     Project original;
     original.name = "Original";
     check(saveUstFile(file.string(), original), "initial save");
+#if !defined(_WIN32) // Windows has no permission bits
     // A private temporary file must not make new projects unreadable to others.
     const mode_t mask = ::umask(022);
     const fs::path fresh = cleanup.dir / "fresh.ust";
     const bool saved = saveUstFile(fresh.string(), original);
     ::umask(mask);
     check(saved && (fs::status(fresh).permissions() & fs::perms::all) == fs::perms(0644), "new file permissions");
+#endif
     auto invalid = original;
     invalid.name = "split\n[#0000]";
     check(!saveUstFile(file.string(), invalid) && loadUstFile(file.string()) == original,

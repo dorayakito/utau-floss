@@ -68,6 +68,9 @@ fs::path uniqueTempPath(const std::string& prefix, const std::string& suffix) {
 }
 
 fs::path userCacheDir() {
+#if defined(_WIN32)
+    if (const char* local = std::getenv("LOCALAPPDATA"); local && *local) return fs::path(local) / "utau-rt" / "cache";
+#endif
     if (const char* xdg = std::getenv("XDG_CACHE_HOME"); xdg && *xdg && fs::path(xdg).is_absolute()) return fs::path(xdg) / "utau-rt";
     if (const char* home = std::getenv("HOME"); home && *home) return fs::path(home) / ".cache" / "utau-rt";
     return privateTempDir() / "cache";
