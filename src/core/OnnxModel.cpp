@@ -98,7 +98,15 @@ std::unique_ptr<OnnxModel> OnnxModel::load(const std::string& runtimeLib, const 
     if (!m.ok(m.api->CreateSessionOptions(&m.options), error)) return nullptr;
     const int threads = static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 8u));
     if (!m.ok(m.api->SetIntraOpNumThreads(m.options, threads), error)) return nullptr;
+#if defined(_WIN32)
+    // ONNX Runtime takes model paths as UTF-16 on Windows.
+    const int wideLen = MultiByteToWideChar(CP_UTF8, 0, modelPath.data(), static_cast<int>(modelPath.size()), nullptr, 0);
+    std::wstring widePath(static_cast<size_t>(wideLen), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, modelPath.data(), static_cast<int>(modelPath.size()), widePath.data(), wideLen);
+    if (!m.ok(m.api->CreateSession(m.env, widePath.c_str(), m.options, &m.session), error)) return nullptr;
+#else
     if (!m.ok(m.api->CreateSession(m.env, modelPath.c_str(), m.options, &m.session), error)) return nullptr;
+#endif
     if (!m.ok(m.api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &m.memory), error)) return nullptr;
 
     OrtAllocator* alloc = nullptr;
