@@ -2,6 +2,10 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
+<p align="center">
+  <img src="data/social-preview.svg" alt="UTAU FLOSS: Free/Libre and Open Source Singing Synthesizer for any device" width="100%">
+</p>
+
 UTAU FLOSS is a free/libre and open source (FLOSS) singing voice synthesizer for Linux and macOS. It follows the interface and workflow of [classic UTAU](https://utau2008.xrea.jp/), opens UTAU voicebanks and `.ust` files, and is written in C++20 and Qt 6.
 
 The project started in 2018, sat untouched for years, and is now being rebuilt from scratch.
