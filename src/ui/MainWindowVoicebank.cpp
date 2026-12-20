@@ -10,11 +10,14 @@
 
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFileDialog>
 #include <QLabel>
 #include <QListWidgetItem>
 #include <QMessageBox>
 #include <QPixmap>
+#include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QStatusBar>
 
 #include <algorithm>
@@ -39,6 +42,20 @@ void MainWindow::refreshOtoList() {
     }
 }
 
+void MainWindow::refreshVoiceColors() {
+    if (!m_voiceColorCombo) return;
+    const QSignalBlocker blocker(m_voiceColorCombo);
+    const QString prev = m_voiceColorCombo->currentData().toString();
+    m_voiceColorCombo->clear();
+    m_voiceColorCombo->addItem(T("Default"), QString());
+    for (const auto& color : m_vbCache.voiceColors()) {
+        const QString qcolor = QString::fromStdString(color);
+        m_voiceColorCombo->addItem(qcolor, qcolor);
+    }
+    const int idx = m_voiceColorCombo->findData(prev);
+    m_voiceColorCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
 void MainWindow::onLoadOtoIni() {
     const QString path = QFileDialog::getOpenFileName(this, T("Load oto.ini"), QString(), T("oto.ini (oto.ini);;INI (*.ini);;All Files (*)"));
     if (path.isEmpty()) return;
@@ -50,7 +67,9 @@ void MainWindow::onLoadOtoIni() {
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshOtoList();
+    refreshVoiceColors();
     refreshCrossfades();
+    syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     statusBar()->showMessage(T("Loaded %1 oto.ini entries").arg(m_voicebank.entries.size()));
 }
 
@@ -60,47 +79,66 @@ void MainWindow::onLoadVoicebankDir() {
     loadVoicebankDirectory(dir);
 }
 
-void MainWindow::scanSingersFolder() {
-    if (!m_singerCombo) return;
+QString MainWindow::scanSingersFolder() {
+    if (!m_singerCombo) return {};
     namespace fs = std::filesystem;
 
+    // The chosen folder first. The others serve when it has no UTAU voicebank.
     std::vector<fs::path> candidates;
     if (!m_settings.singersDir.isEmpty()) {
         candidates.emplace_back(m_settings.singersDir.toStdString());
     }
-    candidates.push_back(fs::current_path() / "cantores");
+    std::error_code ec;
+    candidates.push_back(fs::current_path(ec) / "cantores");
     candidates.push_back(fs::path(QCoreApplication::applicationDirPath().toStdString()).parent_path() / "cantores");
     candidates.push_back(fs::path(QCoreApplication::applicationDirPath().toStdString()) / "cantores");
+#ifdef Q_OS_MACOS
+    candidates.push_back(fs::path(QDir::homePath().toStdString()) / "Library/OpenUtau/Singers");
+#else
+    candidates.push_back(fs::path(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation).toStdString())
+                         / "OpenUtau/Singers");
+#endif
 
     fs::path singersDir;
+    std::vector<std::string> singers;
     for (const auto& c : candidates) {
-        if (fs::exists(c) && fs::is_directory(c)) {
-            singersDir = fs::canonical(c);
+        const fs::path root = fs::canonical(c, ec);
+        if (ec) continue;
+        singers = audio::findUtauSingers(root.string());
+        if (!singers.empty()) {
+            singersDir = root;
             break;
         }
     }
 
-    m_singerCombo->blockSignals(true);
-    m_singerCombo->clear();
-    m_singerCombo->addItem(T("(Select Singer)"), QString());
-    if (!singersDir.empty()) {
-        std::vector<fs::path> dirs;
-        for (const auto& entry : fs::directory_iterator(singersDir)) {
-            if (entry.is_directory()) {
-                dirs.push_back(entry.path());
-            }
+    {
+        const QSignalBlocker blocker(m_singerCombo);
+        m_singerCombo->clear();
+        m_singerCombo->addItem(T("(Select Singer)"), QString());
+        for (const auto& d : singers) {
+            m_singerCombo->addItem(QString::fromStdString(fs::path(d).filename().string()), QString::fromStdString(d));
         }
-        std::sort(dirs.begin(), dirs.end());
-        for (const auto& d : dirs) {
-            m_singerCombo->addItem(QString::fromStdString(d.filename().string()),
-                                   QString::fromStdString(d.string()));
-        }
+        m_singerCombo->setCurrentIndex(std::max(0, m_singerCombo->findData(m_settings.lastVoicebankDir)));
     }
-    m_singerCombo->blockSignals(false);
+
+    if (m_settings.singersDir.isEmpty()) return {};
+    QString warning;
+    if (singers.empty()) {
+        warning = T("No UTAU voicebank (oto.ini) in %1.").arg(m_settings.singersDir);
+    } else if (singersDir != fs::canonical(m_settings.singersDir.toStdString(), ec)) {
+        warning = T("No UTAU voicebank (oto.ini) in %1. Showing the ones in %2.")
+                      .arg(m_settings.singersDir, QString::fromStdString(singersDir.string()));
+    }
+    if (!warning.isEmpty()) statusBar()->showMessage(warning);
+    return warning;
 }
 
 void MainWindow::loadVoicebankDirectory(const QString& dir) {
     if (dir.isEmpty()) return;
+    if (!audio::isUtauVoicebank(dir.toStdString())) {
+        statusBar()->showMessage(T("No UTAU voicebank (oto.ini) in %1.").arg(dir));
+        return;
+    }
     if (m_playing) onStop(); else stopRenderThread();
     m_otoFilePath = (std::filesystem::path(dir.toStdString()) / "oto.ini").string();
     m_vbCache.loadDirectory(dir.toStdString(), m_voicebank);
@@ -118,7 +156,10 @@ void MainWindow::loadVoicebankDirectory(const QString& dir) {
     m_settings.lastVoicebankDir = dir;
     m_settings.save();
     refreshOtoList();
+    refreshVoiceColors();
+    loadPhonemizer(); // the voicebank may bring one
     refreshCrossfades();
+    syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     statusBar()->showMessage(T("Voicebank '%1' loaded (%2 entries)")
                                  .arg(QString::fromStdString(m_voicebank.name))
                                  .arg(m_voicebank.entries.size()));
@@ -160,6 +201,7 @@ void MainWindow::onOtoEntryEdited(const core::OtoEntry& updated) {
         if (m_playing) onStop(); else stopRenderThread();
         m_vbCache.setVoicebank(m_voicebank);
         m_synth.clearCache();
+        refreshVoiceColors();
         refreshCrossfades();
     }
 }
@@ -207,6 +249,7 @@ void MainWindow::onOtoSaveRequested() {
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshOtoList();
+    refreshVoiceColors();
     if (row >= 0 && row < m_otoList->count()) {
         m_otoList->setCurrentRow(row);
     }
@@ -223,7 +266,9 @@ void MainWindow::openPrefixMapDialog() {
     if (m_playing) onStop(); else stopRenderThread();
     if (showPrefixMapDialog(this, m_voicebank, m_vbCache)) {
         m_synth.clearCache();
+        refreshVoiceColors();
         refreshCrossfades();
+        syncInspectorFromNote(m_pianoRoll->selectedNoteId());
         statusBar()->showMessage(T("Prefix map saved and applied."));
     }
 }

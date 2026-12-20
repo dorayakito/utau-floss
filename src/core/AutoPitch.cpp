@@ -397,7 +397,7 @@ bool parseConfig(const std::string& configJson, const std::string& vocabJson, Co
     if (mode.empty()) mode = get<std::string>(m, "lyric_conditioning", "");
     if (mode.empty()) mode = (get(root, "use_lyric", false) || get(m, "use_lyric", false)) ? "vocab" : "none";
     if (mode != "vocab" && mode != "class" && mode != "none") {
-        error = "this AutoPitch model uses \"" + mode + "\" conditioning, which UTAU-RT does not support yet";
+        error = "this AutoPitch model uses \"" + mode + "\" conditioning, which UTAU FLOSS does not support yet";
         return false;
     }
     c.lyricConditioning = mode;

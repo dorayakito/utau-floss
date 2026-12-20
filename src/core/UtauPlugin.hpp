@@ -38,6 +38,11 @@ bool applyPluginTempUst(const std::string& filePath,
                         std::string* errorMsg = nullptr,
                         double tempo = 120.0);
 
+/// The Wine that runs .exe tools, empty if there is none: the one in UTAU_WINE, then PATH, then the
+/// places where Homebrew, MacPorts and the Mac apps (Wine, CrossOver, Whisky) keep it. A program
+/// opened from the Finder does not get the PATH of the terminal.
+std::string findWine();
+
 /// Executes a plugin binary/script (or .exe via wine on Linux) with `tempUstPath`.
 bool executeUtauPlugin(const UtauPluginInfo& plugin,
                        const std::string& tempUstPath,

@@ -204,6 +204,36 @@ void PianoRollWidget::setCrossfadeLength(int crossfadeIdx, double lengthMs) {
     }
 }
 
+void PianoRollWidget::drawTransitionEnvelope(QPainter& p, const Crossfade& xf, double top, double bottom,
+                                             const QColor& outgoing, const QColor& incoming) const {
+    const auto noteOf = [&](int id) {
+        return std::find_if(m_notes.begin(), m_notes.end(), [id](const core::Note& n) { return n.id == id; });
+    };
+    const auto prev = noteOf(xf.prevNoteId), next = noteOf(xf.nextNoteId);
+    if (prev == m_notes.end() || next == m_notes.end() || xf.endTick <= xf.startTick) return;
+    const double x1 = tickToXF(xf.startTick);
+    const double x2 = std::max(x1 + 2.0, tickToXF(xf.endTick));
+    const double pxPerMs = m_pixelsPerBeat * std::max(20.0, m_tempo) / 60000.0;
+    const core::Envelope& out = prev->envelope;
+    const core::Envelope& in = next->envelope;
+    const double limit = std::max(40.0, 2.0 * (x2 - x1)); // long fades leave the picture
+    const auto yAt = [&](double percent) { return bottom - std::clamp(percent, 0.0, 115.0) / 100.0 * (bottom - top); };
+    const auto back = [&](double ms) { return x2 - std::min(limit, ms * pxPerMs); };
+    const auto ahead = [&](double ms) { return x1 + std::min(limit, ms * pxPerMs); };
+    const QPointF p3(back(out.p3 + out.p4), yAt(out.v3)), p4(back(out.p4), yAt(out.v4));
+    const QPointF p1(ahead(in.p1), yAt(in.v1)), p2(ahead(in.p1 + in.p2), yAt(in.v2));
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(outgoing, 1.4));
+    p.drawPolyline(QPolygonF({p3 - QPointF(8, 0), p3, p4, QPointF(x2, bottom)}));
+    p.setPen(QPen(incoming, 1.4));
+    p.drawPolyline(QPolygonF({QPointF(x1, bottom), p1, p2, p2 + QPointF(8, 0)}));
+    for (const auto& [pos, color] : {std::pair(p3, outgoing), std::pair(p4, outgoing), std::pair(p1, incoming), std::pair(p2, incoming)}) {
+        p.setPen(QPen(color, 1.2));
+        p.setBrush(Qt::white);
+        p.drawEllipse(pos, 2.2, 2.2);
+    }
+}
+
 void PianoRollWidget::drawCrossfadeLane(QPainter& p, const QRect& area) {
     // Footer lane: each transition is an X (outgoing note fades out, incoming fades in), so the
     // overlap stays readable without covering the notes and the pitch curve in the grid.
@@ -218,7 +248,6 @@ void PianoRollWidget::drawCrossfadeLane(QPainter& p, const QRect& area) {
     p.setFont(f);
 
     const double pxPerMs = m_pixelsPerBeat * std::max(20.0, m_tempo) / 60000.0;
-    const auto yAt = [&](double percent) { return bottom - std::clamp(percent, 0.0, 115.0) / 100.0 * (bottom - top); };
     for (size_t i = 0; i < m_crossfades.size(); ++i) {
         const auto& xf = m_crossfades[i];
         if (xf.endTick <= xf.startTick) continue;
@@ -241,24 +270,7 @@ void PianoRollWidget::drawCrossfadeLane(QPainter& p, const QRect& area) {
         p.drawPolygon(QPolygonF({QPointF(x1, bottom), QPointF(x2, top), QPointF(x2, bottom)}));
 
         // The lines are the two notes' envelopes, with their points: what P2P3 and P1P4 place.
-        const core::Envelope& out = prev->envelope;
-        const core::Envelope& in = next->envelope;
-        const double limit = std::max(40.0, 2.0 * (x2 - x1)); // long fades leave the picture
-        const auto back = [&](double ms) { return x2 - std::min(limit, ms * pxPerMs); };
-        const auto ahead = [&](double ms) { return x1 + std::min(limit, ms * pxPerMs); };
-        const QPointF p3(back(out.p3 + out.p4), yAt(out.v3)), p4(back(out.p4), yAt(out.v4));
-        const QPointF p1(ahead(in.p1), yAt(in.v1)), p2(ahead(in.p1 + in.p2), yAt(in.v2));
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(70, 110, 190), 1.4));
-        p.drawPolyline(QPolygonF({p3 - QPointF(8, 0), p3, p4, QPointF(x2, bottom)}));
-        p.setPen(QPen(line, 1.4));
-        p.drawPolyline(QPolygonF({QPointF(x1, bottom), p1, p2, p2 + QPointF(8, 0)}));
-        for (const auto& [pos, color] : {std::pair(p3, QColor(70, 110, 190)), std::pair(p4, QColor(70, 110, 190)),
-                                         std::pair(p1, line), std::pair(p2, line)}) {
-            p.setPen(QPen(color, 1.2));
-            p.setBrush(Qt::white);
-            p.drawEllipse(pos, 2.2, 2.2);
-        }
+        drawTransitionEnvelope(p, xf, top, bottom, QColor(70, 110, 190), line);
 
         // Drag handle at the crossfade end: solid when the length was set, hollow when automatic
         const QPointF h(x2, top);
@@ -270,6 +282,8 @@ void PianoRollWidget::drawCrossfadeLane(QPainter& p, const QRect& area) {
 
         // Texts, as far as the next transition leaves room
         const double room = i + 1 < m_crossfades.size() ? tickToXF(m_crossfades[i + 1].startTick) - x2 - 16.0 : 1e9;
+        const core::Envelope& out = prev->envelope;
+        const core::Envelope& in = next->envelope;
         const bool inner = in.p1 <= 0.0 && in.p2 > 0.0 && out.p4 <= 0.0 && out.p3 > 0.0;
         const bool outer = in.p1 > 0.0 && in.p2 <= 0.0 && out.p4 > 0.0 && out.p3 <= 0.0;
         const double lenPx = x2 - x1;

@@ -102,6 +102,10 @@ void PianoRollWidget::paintEvent(QPaintEvent* /*event*/) {
     else if (m_paramMode == ParamMode::Envelope) { modeLabel = T("Envelope"); rangeLabel = T("volume · p1–p5"); }
     else if (m_paramMode == ParamMode::PitchBend) { modeLabel = T("PitchBend"); rangeLabel = "±1200 ct"; }
     else if (m_paramMode == ParamMode::Crossfade) { modeLabel = T("Crossfade"); rangeLabel = "ms"; }
+    else if (m_paramMode == ParamMode::Phonemes) {
+        modeLabel = T("Phonemes");
+        rangeLabel = QString("%1–%2%").arg(core::kMinPhonemeStretch).arg(core::kMaxPhonemeStretch);
+    }
     else if (m_paramMode == ParamMode::Flag) {
         modeLabel = m_flagLabel;
         rangeLabel = QString("%1 … %2").arg(m_flagMin).arg(m_flagMax);
@@ -632,12 +636,11 @@ void PianoRollWidget::drawPitchBendLane(QPainter& p, const QRect& area) {
 void PianoRollWidget::drawFlagLane(QPainter& p, const QRect& area) {
     const int midY = area.top() + area.height() / 2;
     const bool bipolar = (m_flagMin < 0);
-    const double absent = m_flagKey == 'P' ? 86.0 : 0.0; // what the engines use without the flag
     for (const auto& note : m_notes) {
         const int x = tickToX(note.startTick);
         if (x < area.left() - 20 || x > area.right() + 20) continue;
 
-        const double val = std::clamp(core::getFlagValue(note.flags, m_flagKey, absent),
+        const double val = std::clamp(core::getFlagValue(note.flags, m_flagKey, m_flagAbsent),
                                       static_cast<double>(m_flagMin),
                                       static_cast<double>(m_flagMax));
         const bool selected = (m_selectedIds.count(note.id) > 0 || note.id == m_selectedNoteId);
@@ -700,27 +703,48 @@ void PianoRollWidget::drawAutomationLane(QPainter& p, const QRect& area) {
         p.setRenderHint(QPainter::Antialiasing, true);
         QPainterPath curve;
         QPainterPath fill;
-        bool started = false;
-        double lastX = 0.0, firstX = 0.0;
+        // Only the visible stretch: Qt cannot draw a path wider than 32767 px, and a whole song is.
+        // The line that enters or leaves the lane is cut at its edge.
+        const double left = area.left() - 8.0, right = area.right() + 8.0;
+        bool started = false, finished = false, hasLast = false;
+        double lastX = 0.0, lastY = 0.0, firstX = 0.0;
+        auto addPoint = [&](double x, double y) {
+            if (finished || (hasLast && x < lastX)) return;
+            auto cutAt = [&](double edge) { return lastY + (y - lastY) * (edge - lastX) / (x - lastX); };
+            if (x >= left) {
+                if (!started) {
+                    const bool cut = hasLast && lastX < left;
+                    firstX = cut ? left : x;
+                    curve.moveTo(firstX, cut ? cutAt(left) : y);
+                    started = true;
+                }
+                if (x > right) {
+                    if (hasLast && lastX < right) curve.lineTo(right, cutAt(right));
+                    finished = true;
+                    x = right;
+                } else {
+                    curve.lineTo(x, y);
+                }
+            }
+            lastX = x;
+            lastY = y;
+            hasLast = true;
+        };
         for (const core::Note* np : ordered) {
+            if (finished) break;
             const core::Note& n = *np;
             const double x0 = tickToX(n.startTick);
             const double x1 = tickToX(n.startTick + n.lengthTicks);
             const double noteStartMs = ticksToMs(n.startTick);
             const double noteLenMs = ticksToMs(n.startTick + n.lengthTicks) - noteStartMs;
             const int samples = std::max(2, static_cast<int>((x1 - x0) / 3.0));
-            for (int k = 0; k <= samples; ++k) {
+            auto sampleAt = [&](double x) {
+                return static_cast<int>(std::clamp((x - x0) / std::max(1.0, x1 - x0), 0.0, 1.0) * samples);
+            };
+            const int lastSample = std::min(samples, sampleAt(right) + 1);
+            for (int k = sampleAt(left); k <= lastSample; ++k) {
                 const double f = static_cast<double>(k) / samples;
-                const double x = x0 + (x1 - x0) * f;
-                const double y = yOf(valueAt(n, noteLenMs * f));
-                if (!started) {
-                    curve.moveTo(x, y);
-                    firstX = x;
-                    started = true;
-                } else if (x >= lastX) {
-                    curve.lineTo(x, y);
-                }
-                lastX = x;
+                addPoint(x0 + (x1 - x0) * f, yOf(valueAt(n, noteLenMs * f)));
             }
         }
         fill = curve;
@@ -739,6 +763,7 @@ void PianoRollWidget::drawAutomationLane(QPainter& p, const QRect& area) {
             const core::Note& n = *np;
             const bool selected = (m_selectedIds.count(n.id) > 0 || n.id == m_selectedNoteId);
             const double x1 = tickToX(n.startTick);
+            if (x1 < area.left() - 50 || x1 > area.right() + 8) continue; // room for the number
             const double y = yOf(valueAt(n, 0.0));
             p.setPen(QPen(selected ? QColor(20, 92, 150) : QColor(70, 120, 160), 1.2));
             p.setBrush(selected ? QColor(104, 188, 232) : QColor(255, 255, 255));
@@ -775,6 +800,8 @@ void PianoRollWidget::drawParamLane(QPainter& p, const QRect& area) {
         drawFlagLane(p, area);
     } else if (m_paramMode == ParamMode::Crossfade) {
         drawCrossfadeLane(p, area);
+    } else if (m_paramMode == ParamMode::Phonemes) {
+        drawPhonemeLane(p, area);
     } else {
         drawAutomationLane(p, area);
     }

@@ -2,19 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "audio/Resampler.hpp"
+#include "audio/NoteRenderQueue.hpp"
 #include "audio/VoicebankCache.hpp"
 #include "audio/Wavtool.hpp"
 #include "core/Models.hpp"
 
 #include <algorithm>
 #include <atomic>
-#include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace utau::audio {
@@ -48,6 +46,21 @@ struct RenderProgress {
     }
 };
 
+/// Vowels and consonants of one item (NoteTiming) as they sound, in project seconds.
+struct PhonemeSpan {
+    core::PhonemeKind kind = core::PhonemeKind::Vowel;
+    std::string label;
+    bool lead = false; ///< Tail of the previous note's vowel
+    double startSec = 0.0, endSec = 0.0;
+};
+
+/// A movable end of a sound. Its length is |timeSec - edgeSec|; `edgeSec` stays where it is.
+struct PhonemeHandle {
+    core::PhonemeKind kind = core::PhonemeKind::Vowel;
+    double timeSec = 0.0, edgeSec = 0.0;
+    double naturalMs = 0.0; ///< Length between the two at 100%
+};
+
 /// Where a note really sounds once preutterance and overlap are resolved (project seconds).
 struct NoteTiming {
     int noteId = 0;
@@ -59,11 +72,15 @@ struct NoteTiming {
     int prevNoteId = -1;          ///< Note it crossfades from (-1 = none)
     bool explicitOverlap = false; ///< Crossfade length set by the user (VoiceOverlap)
     double overlapSec = 0.0;      ///< Overlap asked for, whether or not there is a note to fade from
+    double stretchedLeadMs = 0.0; ///< Part of preutterSec that comes from stretching the sounds
     double stpExtraMs = 0.0;      ///< Head of the sample skipped because the preutterance did not fit
     bool sampled = false;         ///< Sung from a voicebank sample (not the built-in vowel)
     std::string alias;            ///< oto.ini entry used. A note with a VC transition has two timings
     std::string wavFile;          ///< Sample of that entry
+    bool ending = false;          ///< After the note's main sample: a final sound, or another syllable (phonemizer formulas)
     std::vector<int> tiedNoteIds; ///< "+" notes that hold this one
+    std::vector<PhonemeSpan> phonemes;   ///< Only when asked for
+    std::vector<PhonemeHandle> handles;  ///< Only when asked for
 };
 
 struct RenderResult {
@@ -92,12 +109,13 @@ public:
     /// PSOLA stretch ceiling passed to every note request (0 = no limit). See ResampleRequest::maxStretch.
     void setMaxPsolaStretch(double stretch) { m_maxPsolaStretch = stretch > 0.0 ? stretch : 0.0; }
     double maxPsolaStretch() const { return m_maxPsolaStretch; }
-    /// Shortest automatic crossfade between adjacent notes, in milliseconds.
-    void setMinCrossfadeMs(double ms) { m_minCrossfadeSec = std::max(5.0, ms) / 1000.0; }
+    /// Automatic crossfades follow the overlap of the oto.ini. Above 0, shorter ones are lengthened
+    /// up to this many milliseconds.
+    void setMinCrossfadeMs(double ms) { m_minCrossfadeSec = std::max(0.0, ms) / 1000.0; }
     double minCrossfadeMs() const { return m_minCrossfadeSec * 1000.0; }
 
     /// Byte budget of the rendered-note cache (least recently used notes are evicted first).
-    void setNoteCacheLimitMb(int mb) { m_noteCacheLimitBytes = size_t(std::max(16, mb)) * 1024 * 1024; }
+    void setNoteCacheLimitMb(int mb) { m_noteCache.setLimit(size_t(std::max(16, mb)) * 1024 * 1024); }
 
     void clearCache();
     /// Approximate memory held by the rendered-note cache, in bytes.
@@ -116,10 +134,11 @@ public:
         RenderProgress* progress = nullptr) const;
 
     /// Resolved timing of every audible note of a track, using exactly the same rules as
-    /// rendering. Used by the UI to draw crossfades.
+    /// rendering. Used by the UI to draw crossfades. `withPhonemes` also locates the vowels and
+    /// consonants, which analyzes each sample the first time.
     std::vector<NoteTiming> computeNoteTimings(const core::Project& project,
                                                const std::vector<core::Note>& trackNotes,
-                                               VoicebankCache& cache) const;
+                                               VoicebankCache& cache, bool withPhonemes = false) const;
 
     /// Renders a short preview of a single note for interactive Piano Roll auditioning.
     RenderResult renderNotePreview(const core::Note& note, const core::Project& project,
@@ -130,6 +149,9 @@ public:
                                   int targetNoteNum = 60, double durationMs = 650.0) const;
 
 private:
+    RenderResult renderMix(const core::Project& project, VoicebankCache& cache, int startTick,
+                           const std::vector<const core::Track*>& tracks, RenderProgress* progress,
+                           const std::atomic<bool>* cancel = nullptr) const;
     RenderResult renderTrack(
         const core::Project& project, const std::vector<core::Note>& trackNotes,
         const std::string& trackFlags, VoicebankCache& cache, int startTick,
@@ -141,13 +163,9 @@ private:
     std::shared_ptr<IWavtool> m_wavtool;
     int m_f0Method = 2;
     double m_maxPsolaStretch = 1.5;
-    size_t m_noteCacheLimitBytes = size_t(128) * 1024 * 1024;
-    double m_minCrossfadeSec = 0.030;
+    double m_minCrossfadeSec = 0.0;
 
-    mutable std::mutex m_cacheMutex;
-    mutable size_t m_noteCacheBytes = 0;
-    mutable std::unordered_map<std::string, std::vector<float>> m_noteCache;
-    mutable std::deque<std::string> m_noteCacheOrder;
+    mutable detail::NoteCache m_noteCache;
 };
 
 } // namespace utau::audio

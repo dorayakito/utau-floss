@@ -205,7 +205,8 @@ void ColorThemeEditor::rebuildCombo(const QString& select) {
         m_combo->addItem(T("Automatic (light/dark from system)"), QString());
         for (const auto& t : m_themes) {
             const QString name = QString::fromStdString(t.name);
-            m_combo->addItem(name);
+            // The default theme keeps its old name in settings and theme files.
+            m_combo->addItem(name == QLatin1String("UTAU-RT") ? QStringLiteral("UTAU FLOSS") : name);
             m_combo->setItemData(m_combo->count() - 1, name);
         }
         int idx = 0;

@@ -1,0 +1,159 @@
+name = EN Arpasing
+author = Port of the "EN ARPA" phonemizer (OpenUtau, MIT licence). Dictionary: CMUdict, Carnegie Mellon University
+
+# Lyrics in English. A word is spread over the + notes that follow it, one syllable each.
+# To choose the sounds yourself: "r iy d", or "read[r iy d]".
+dictionary = cmudict
+
+[vowels]
+aa ae ah ao aw ax ay eh er ey ih iy ow oy uh uw
+
+[consonants]
+b ch d dh dr dx f g hh jh k l m n ng p q r s sh t th tr v w y z zh
+
+# Only for words that are not in the dictionary: an approximation of English spelling.
+#   _x  start of the word     x_  end of the word     x~  before a vowel     ~x  after one
+[letters]
+a = ae
+a_ = ah
+ai ay = ey
+au aw = ao
+ar = aa r
+are_ = eh r
+air = eh r
+al_ = ah l
+all = ao l
+ate_ = ey t
+ake_ = ey k
+ame_ = ey m
+ane_ = ey n
+ade_ = ey d
+ace_ = ey s
+ave_ = ey v
+ale_ = ey l
+age_ = ih jh
+b bb = b
+c cc ck = k
+ce = s eh
+ce_ = s
+ci = s ih
+cy = s iy
+ch tch = ch
+d dd = d
+dge dge_ = jh
+e = eh
+_e~ = iy
+ea ee = iy
+ed_ = d
+ted_ = t ih d
+ded_ = d ih d
+ei ey = ey
+er ir ur = er
+ere_ = ih r
+ear eer = ih r
+ew = uw
+f ff ph = f
+g gg = g
+ge = jh eh
+ge_ = jh
+h wh~ = hh
+i = ih
+ie = iy
+igh = ay
+ight = ay t
+ile_ = ay l
+ine_ = ay n
+ime_ = ay m
+ide_ = ay d
+ite_ = ay t
+ike_ = ay k
+ice_ = ay s
+ive_ = ay v
+ire_ = ay er
+j = jh
+k kk = k
+_kn = n
+l ll = l
+le_ = ah l
+m mm = m
+n nn = n
+ng = ng
+nk = ng k
+o = aa
+o_ = ow
+oa = ow
+oi oy = oy
+oo = uw
+ook = uh k
+or ore_ = ao r
+ou = aw
+ow = ow
+ould = uh d
+ous_ = ah s
+one_ = ow n
+ome_ = ow m
+ose_ = ow z
+ope_ = ow p
+oke_ = ow k
+ole_ = ow l
+ote_ = ow t
+ove_ = ah v
+p pp = p
+qu = k w
+r rr = r
+s ss = s
+~s~ = z
+sh = sh
+sion tion = sh ah n
+~sion = zh ah n
+t tt = t
+th = th
+_th = th
+ture_ = ch er
+u = ah
+ue = uw
+use_ = uw z
+une_ = uw n
+ute_ = uw t
+ube_ = uw b
+v = v
+w wh = w
+_wr = r
+x = k s
+_x = z
+y = iy
+_y = y
+z zz = z
+' = q
+
+# Vowels to use when the one wanted was not recorded after this sound
+[map near]
+aa = ah
+ae = ah
+ah = aa
+ax = ah
+ao = ow
+ow = ao
+eh = ae
+ih = iy
+iy = ih
+uh = uw
+uw = uh
+aw = ao
+
+[map near2]
+aa = ae
+ae = aa
+ah = ae
+ax = aa
+
+# A chain of pairs: "good" is "- g" > "g uh" > "uh d" > "d -". ( )* goes on for every consonant.
+[note]
+!c => {p} {v} | {p} {v.near} | {p} {v.near2} | - {v} | {v}
+first => (- {c1}) > ({c1} {c2} | - {c2})* > {cl} {v} | {cl} {v.near} | {cl} {v.near2} | - {v} | {v}
+({p} {c1} | - {c1}) > ({c1} {c2} | - {c2})* > {cl} {v} | {cl} {v.near} | {cl} {v.near2} | - {v} | {v}
+
+[end]
+last, f1 => ({v} {f1} | - {f1}) > ({f1} {f2} | - {f2})* > ({fl} -)
+f1 => ({v} {f1} | - {f1}) > ({f1} {f2} | - {f2})*
+last => {v} -

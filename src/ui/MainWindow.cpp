@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
+#include "ui/FeatureManager.hpp"
 #include "ui/Translator.hpp"
 #include "audio/CrossfadeTools.hpp"
 #include "core/JapanesePhonemizer.hpp"
@@ -52,12 +53,13 @@ MainWindow::MainWindow(QWidget* parent)
     setupToolBar();
     setupCentralUi();
     setupRenderProgressBar();
+    setupPhonemizers();
     m_pianoRoll->setEnvelopeLink(m_settings.envelopeLink);
     m_pianoRoll->setFollowContinuous(m_settings.followContinuous);
     m_pianoRoll->setShowAliases(m_settings.showAliases);
     m_pianoRoll->setAliasSource([this](const QString& text, const core::Note& note, const std::string& previous, bool related) {
         std::vector<PianoRollWidget::AliasChoice> out;
-        for (const auto& s : m_vbCache.suggestAliases(text.toStdString(), note.noteNum, previous, related, related ? 400 : 60)) {
+        for (const auto& s : m_vbCache.suggestAliases(text.toStdString(), note.noteNum, previous, related, related ? 400 : 60, note.voiceColor)) {
             out.push_back({QString::fromStdString(s.alias), QString::fromStdString(s.wavFile)});
         }
         if (related && out.empty()) statusBar()->showMessage(T("The voicebank has no alias related to \"%1\".").arg(text));
@@ -65,7 +67,7 @@ MainWindow::MainWindow(QWidget* parent)
     });
     setupShortcuts();
     applySettings();
-    scanSingersFolder();
+    const QString singersWarning = scanSingersFolder();
     loadDemoProject();
 
     if (!m_settings.lastVoicebankDir.isEmpty() && QFileInfo::exists(m_settings.lastVoicebankDir)) {
@@ -78,8 +80,8 @@ MainWindow::MainWindow(QWidget* parent)
         }
     }
 
-    statusBar()->showMessage(T("Ready. Engine: %1 | Press F1 for shortcuts.")
-                                 .arg(QString::fromStdString(m_synth.resamplerName())));
+    statusBar()->showMessage(!singersWarning.isEmpty() ? singersWarning
+        : T("Ready. Engine: %1 | Press F1 for shortcuts.").arg(QString::fromStdString(m_synth.resamplerName())));
     QTimer::singleShot(0, m_pianoRoll, [this]() {
         m_pianoRoll->setFocus(Qt::OtherFocusReason);
     });
@@ -177,7 +179,15 @@ void MainWindow::applySettings() {
         m_autosaveTimer->setInterval(m_settings.autosaveMinutes * 60 * 1000);
         m_autosaveTimer->start();
     }
-    if (m_settings.resamplerMode == 2 && !m_settings.externalResamplerPath.isEmpty()) {
+    // Kept while it is the choice: its server takes seconds to load the models.
+    if (m_settings.resamplerMode != 5 || !m_features->isInstalled("hifisampler")) m_hifisampler.reset();
+    else if (!m_hifisampler) {
+        m_hifisampler = std::make_shared<audio::HifisamplerResampler>(
+            m_features->installDir("hifisampler").toStdString(), static_cast<std::uint64_t>(m_settings.diskCacheMb) * 1024 * 1024);
+    }
+    if (m_hifisampler) {
+        m_synth.setResampler(m_hifisampler);
+    } else if (m_settings.resamplerMode == 2 && !m_settings.externalResamplerPath.isEmpty()) {
         m_synth.setResampler(std::make_shared<audio::ExternalResampler>(m_settings.externalResamplerPath.toStdString()));
     } else if (m_settings.resamplerMode == 1) {
         m_synth.setResampler(std::make_shared<audio::BuiltinResampler>());
@@ -192,6 +202,8 @@ void MainWindow::applySettings() {
 
     if (m_settings.wavtoolMode == 1 && !m_settings.externalWavtoolPath.isEmpty()) {
         m_synth.setWavtool(std::make_shared<audio::ExternalWavtool>(m_settings.externalWavtoolPath.toStdString()));
+    } else if (m_settings.wavtoolMode == 2) {
+        m_synth.setWavtool(std::make_shared<audio::ClassicWavtool>());
     } else {
         m_synth.setWavtool(std::make_shared<audio::BuiltinWavtool>());
     }
@@ -406,13 +418,13 @@ void MainWindow::syncBatchLyrics() {
 }
 
 void MainWindow::onOpenSettings() {
-    SettingsDialog dlg(m_settings, this);
+    SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), this);
     if (dlg.exec() != QDialog::Accepted) return;
 
     m_settings = dlg.settings();
     m_settings.save();
     applySettings();
-    scanSingersFolder();
+    if (!scanSingersFolder().isEmpty()) return; // the warning matters more than the summary below
     statusBar()->showMessage(T("Settings saved. Resampler: %1 | Wavtool: %2")
                                  .arg(QString::fromStdString(m_synth.resamplerName()))
                                  .arg(QString::fromStdString(m_synth.wavtoolName())));
@@ -467,7 +479,7 @@ void MainWindow::onPlayToggle() {
 }
 
 int MainWindow::currentPlaybackTick() const {
-    const double elapsedSec = static_cast<double>(m_player.currentSample()) / std::max(1, m_player.sampleRate());
+    const double elapsedSec = m_player.currentFrame() / std::max(1, m_player.sampleRate());
     const double beats = elapsedSec * (m_project.tempo / 60.0);
     return m_playStartTick + static_cast<int>(beats * core::kTicksPerBeat);
 }
@@ -511,6 +523,7 @@ void MainWindow::onPlaybackTick() {
     updateRenderProgress();
     m_pianoRoll->setPlayheadTick(currentPlaybackTick());
     if (m_settings.followPlayhead && !m_minimap->isDragging()) m_pianoRoll->followPlayhead();
+    m_minimap->syncWithRoll(); // now, so that both are drawn in the same frame
 }
 
 void MainWindow::onNoteSelected(int noteId) {
@@ -519,12 +532,13 @@ void MainWindow::onNoteSelected(int noteId) {
 
 void MainWindow::refreshCrossfades() {
     if (!m_pianoRoll) return;
-    const double ticksPerSec = std::max(20.0, m_project.tempo) / 60.0 * core::kTicksPerBeat;
-    std::vector<PianoRollWidget::Crossfade> out;
     std::unordered_map<int, PianoRollWidget::NoteAlias> aliases;
     const bool hasVoice = !m_vbCache.isEmpty();
     m_noteTimings.clear();
-    for (const auto& t : m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache)) {
+    const bool phonemes = m_pianoRoll->paramMode() == PianoRollWidget::ParamMode::Phonemes;
+    const auto timings = m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, phonemes);
+    if (phonemes) showPhonemes(timings);
+    for (const auto& t : timings) {
         if (hasVoice) {
             // A note with a VC transition comes twice: the transition, then the note itself.
             auto& a = aliases[t.noteId];
@@ -542,7 +556,18 @@ void MainWindow::refreshCrossfades() {
         }
         auto [timing, added] = m_noteTimings.try_emplace(t.noteId);
         if (added) timing->second.overlapMs = (t.crossfadeInSec > 0.0 ? t.crossfadeInSec : t.overlapSec) * 1000.0;
-        timing->second.preutterMs = t.preutterSec * 1000.0;
+        if (!t.ending) timing->second.preutterMs = t.preutterSec * 1000.0;
+    }
+    showCrossfades(timings);
+    m_pianoRoll->setNoteAliases(std::move(aliases));
+    syncAliasLabel();
+    syncTimingFields();
+}
+
+void MainWindow::showCrossfades(const std::vector<audio::NoteTiming>& timings) {
+    const double ticksPerSec = std::max(20.0, m_project.tempo) / 60.0 * core::kTicksPerBeat;
+    std::vector<PianoRollWidget::Crossfade> out;
+    for (const auto& t : timings) {
         // Between a transition and its own syllable there is nothing to edit.
         if (t.prevNoteId < 0 || t.prevNoteId == t.noteId || t.crossfadeInSec <= 0.0) continue;
         PianoRollWidget::Crossfade xf;
@@ -554,9 +579,22 @@ void MainWindow::refreshCrossfades() {
         out.push_back(xf);
     }
     m_pianoRoll->setCrossfades(std::move(out));
-    m_pianoRoll->setNoteAliases(std::move(aliases));
-    syncAliasLabel();
-    syncTimingFields();
+}
+
+void MainWindow::showPhonemes(const std::vector<audio::NoteTiming>& timings) {
+    const double ticksPerSec = std::max(20.0, m_project.tempo) / 60.0 * core::kTicksPerBeat;
+    std::vector<PianoRollWidget::Phoneme> sounds;
+    std::vector<PianoRollWidget::PhonemeHandle> handles;
+    for (const auto& t : timings) {
+        for (const auto& s : t.phonemes) {
+            sounds.push_back({t.noteId, s.kind, QString::fromStdString(s.label), s.lead,
+                              s.startSec * ticksPerSec, s.endSec * ticksPerSec});
+        }
+        for (const auto& h : t.handles) {
+            handles.push_back({t.noteId, h.kind, h.timeSec * ticksPerSec, h.edgeSec * ticksPerSec, h.naturalMs});
+        }
+    }
+    m_pianoRoll->setPhonemes(std::move(sounds), std::move(handles));
 }
 
 void MainWindow::syncAliasLabel() {
@@ -580,6 +618,7 @@ void MainWindow::syncTimingFields() {
     const QSignalBlocker blocker(m_stpSpin);
     m_stpSpin->setEnabled(note != nullptr);
     m_stpSpin->setValue(note ? note->stpMs : 0.0);
+    for (const QDoubleSpinBox* box : {m_preutterSpin, m_overlapSpin, m_stpSpin}) m_inspectorShown[box] = box->value();
 }
 
 void MainWindow::onNotesChanged() {
@@ -597,10 +636,35 @@ void MainWindow::syncInspectorFromNote(int noteId) {
     const bool hasNote = (note != nullptr);
 
     m_lyricEdit->setEnabled(hasNote);
+    if (m_voiceColorCombo) {
+        const QSignalBlocker blocker(m_voiceColorCombo);
+        // Remove any temporary unknown-color item left over from a previously selected note.
+        for (int i = m_voiceColorCombo->count() - 1; i >= 1; --i) {
+            if (m_voiceColorCombo->itemData(i, Qt::UserRole + 1).toBool()) {
+                m_voiceColorCombo->removeItem(i);
+            }
+        }
+        if (hasNote) {
+            const QString qcolor = QString::fromStdString(note->voiceColor);
+            int idx = m_voiceColorCombo->findData(qcolor);
+            if (idx < 0 && !qcolor.isEmpty()) {
+                m_voiceColorCombo->addItem(qcolor, qcolor);
+                idx = m_voiceColorCombo->count() - 1;
+                m_voiceColorCombo->setItemData(idx, true, Qt::UserRole + 1);
+            }
+            m_voiceColorCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+            m_voiceColorCombo->setEnabled(m_voiceColorCombo->count() > 1);
+        } else {
+            m_voiceColorCombo->setCurrentIndex(0);
+            m_voiceColorCombo->setEnabled(false);
+        }
+    }
     m_noteNumSpin->setEnabled(hasNote);
     m_lengthSpin->setEnabled(hasNote);
     m_intensitySpin->setEnabled(hasNote);
     m_velocitySpin->setEnabled(hasNote);
+    m_consonantSpin->setEnabled(hasNote);
+    m_vowelSpin->setEnabled(hasNote);
     m_modulationSpin->setEnabled(hasNote);
     m_portamentoSpin->setEnabled(hasNote);
     for (QDoubleSpinBox* box : {m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
@@ -615,6 +679,8 @@ void MainWindow::syncInspectorFromNote(int noteId) {
         m_lengthSpin->setValue(note->lengthTicks);
         m_intensitySpin->setValue(note->intensity);
         m_velocitySpin->setValue(note->velocity);
+        m_consonantSpin->setValue(note->consonantStretch);
+        m_vowelSpin->setValue(note->vowelStretch);
         m_modulationSpin->setValue(note->modulation);
         m_portamentoSpin->setValue(note->portamentoMs);
         m_vibratoSpin->setValue(note->vibratoLengthPct);
@@ -630,47 +696,87 @@ void MainWindow::syncInspectorFromNote(int noteId) {
         m_lyricEdit->clear();
         m_noteFlagsEdit->clear();
     }
+    for (const QSpinBox* box : {m_noteNumSpin, m_lengthSpin, m_intensitySpin, m_velocitySpin, m_modulationSpin,
+                                m_consonantSpin, m_vowelSpin}) {
+        m_inspectorShown[box] = box->value();
+    }
+    for (const QDoubleSpinBox* box : {m_portamentoSpin, m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
+                                      m_vibFadeOutSpin, m_vibPhaseSpin, m_vibOffsetSpin, m_vibVolLinkSpin}) {
+        m_inspectorShown[box] = box->value();
+    }
     m_updatingInspector = false;
 }
 
 void MainWindow::onInspectorEdited() {
     if (m_updatingInspector) return;
-    const int id = m_pianoRoll->selectedNoteId();
-    auto* existing = m_pianoRoll->findNoteById(id);
-    if (!existing) return;
+    const int activeId = m_pianoRoll->selectedNoteId();
+    const auto* active = m_pianoRoll->findNoteById(activeId);
+    if (!active) return;
 
-    core::Note updated = *existing;
-    updated.lyric = m_lyricEdit->text().toStdString();
-    updated.noteNum = m_noteNumSpin->value();
-    updated.lengthTicks = m_lengthSpin->value();
-    updated.intensity = m_intensitySpin->value();
-    updated.velocity = m_velocitySpin->value();
-    updated.modulation = m_modulationSpin->value();
-    const double newPort = m_portamentoSpin->value();
-    if (std::abs(newPort - updated.portamentoMs) > 0.01 && updated.pitchPoints.size() == 1) {
-        updated.pbsTimeMs = -newPort * 0.5;
-        updated.pitchPoints[0].widthMs = std::max(1.0, newPort);
-    }
-    updated.portamentoMs = newPort;
-    updated.vibratoLengthPct = m_vibratoSpin->value();
-    updated.vibratoDepthCents = m_vibDepthSpin->value();
-    updated.vibratoPeriodMs = m_vibPeriodSpin->value();
-    updated.vbrFadeInPct = m_vibFadeInSpin->value();
-    updated.vbrFadeOutPct = m_vibFadeOutSpin->value();
-    updated.vbrPhasePct = m_vibPhaseSpin->value();
-    updated.vbrPitchOffsetPct = m_vibOffsetSpin->value();
-    updated.vibratoVolLinkPct = m_vibVolLinkSpin->value();
-    updated.flags = m_noteFlagsEdit->text().toStdString();
-    // Written only when changed here, so the rounding of the boxes never alters a note.
-    const auto store = [](const QDoubleSpinBox* box, std::optional<double>& value) {
-        if (box->value() <= box->minimum()) value.reset();
-        else if (!value || std::abs(*value - box->value()) > 0.06) value = std::max(0.0, box->value());
+    // Only what was edited here is written: the other values of each selected note stay its own,
+    // and the rounding of the boxes never alters a note.
+    const auto edited = [this](const auto* box) {
+        const auto it = m_inspectorShown.find(box);
+        return it == m_inspectorShown.end() || std::abs(it->second - box->value()) > 1e-6;
     };
-    store(m_preutterSpin, updated.preUtteranceOverrideMs);
-    store(m_overlapSpin, updated.voiceOverlapOverrideMs);
-    if (std::abs(updated.stpMs - m_stpSpin->value()) > 0.06) updated.stpMs = m_stpSpin->value();
+    const auto store = [&](const auto* box, auto& value) {
+        if (edited(box)) value = box->value();
+    };
+    const auto storeTiming = [&](const QDoubleSpinBox* box, std::optional<double>& value) {
+        if (!edited(box)) return;
+        if (box->value() <= box->minimum()) value.reset();
+        else value = std::max(0.0, box->value());
+    };
+    const std::string lyric = m_lyricEdit->text().toStdString();
+    const std::string flags = m_noteFlagsEdit->text().toStdString();
+    const std::string voiceColor = m_voiceColorCombo ? m_voiceColorCombo->currentData().toString().toStdString() : std::string();
+    const bool lyricEdited = lyric != active->lyric;
+    const bool flagsEdited = flags != active->flags;
+    const bool colorEdited = m_voiceColorCombo && m_voiceColorCombo->isEnabled() && voiceColor != active->voiceColor;
 
-    m_pianoRoll->updateNote(updated);
+    const auto& selected = m_pianoRoll->selectedNoteIds();
+    std::vector<core::Note> notes = m_pianoRoll->notes();
+    bool changed = false;
+    for (auto& n : notes) {
+        if (n.id != activeId && selected.count(n.id) == 0) continue;
+        const core::Note before = n;
+        // Lyric, pitch and length are the melody: they belong to the active note alone.
+        if (n.id == activeId) {
+            if (lyricEdited) n.lyric = lyric;
+            store(m_noteNumSpin, n.noteNum);
+            store(m_lengthSpin, n.lengthTicks);
+        }
+        if (colorEdited) n.voiceColor = voiceColor;
+        store(m_intensitySpin, n.intensity);
+        store(m_velocitySpin, n.velocity);
+        store(m_consonantSpin, n.consonantStretch);
+        store(m_vowelSpin, n.vowelStretch);
+        store(m_modulationSpin, n.modulation);
+        if (edited(m_portamentoSpin)) {
+            const double port = m_portamentoSpin->value();
+            if (n.pitchPoints.size() == 1) {
+                n.pbsTimeMs = -port * 0.5;
+                n.pitchPoints[0].widthMs = std::max(1.0, port);
+            }
+            n.portamentoMs = port;
+        }
+        store(m_vibratoSpin, n.vibratoLengthPct);
+        store(m_vibDepthSpin, n.vibratoDepthCents);
+        store(m_vibPeriodSpin, n.vibratoPeriodMs);
+        store(m_vibFadeInSpin, n.vbrFadeInPct);
+        store(m_vibFadeOutSpin, n.vbrFadeOutPct);
+        store(m_vibPhaseSpin, n.vbrPhasePct);
+        store(m_vibOffsetSpin, n.vbrPitchOffsetPct);
+        store(m_vibVolLinkSpin, n.vibratoVolLinkPct);
+        if (flagsEdited) n.flags = flags;
+        storeTiming(m_preutterSpin, n.preUtteranceOverrideMs);
+        storeTiming(m_overlapSpin, n.voiceOverlapOverrideMs);
+        store(m_stpSpin, n.stpMs);
+        changed = changed || !(n == before);
+    }
+    if (!changed) return;
+    m_pianoRoll->replaceNotes(std::move(notes)); // keeps the selection
+    onNotesChanged(); // one undo step for all of them
 }
 
 void MainWindow::onNoteAuditionRequested(const core::Note& note) {

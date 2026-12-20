@@ -24,6 +24,10 @@ struct Options {
     double cutoffMs = 0.0; ///< From the end, or from the offset when negative
     double durationMs = 500.0;
     double velocity = 100.0;
+    /// Optional, instead of the velocity: length of the consonant region in the output, and the
+    /// position in it (ms from its start) by output ms.
+    double consonantOutMs = 0.0;
+    std::function<double(double)> consonantSource;
     double targetHz = 440.0;
     double gender = 0.0;         ///< g flag, -100..100
     double peakCompressor = 86.0; ///< P flag, 0..100

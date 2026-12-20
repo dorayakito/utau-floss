@@ -1,0 +1,77 @@
+name = PT-BR CVC
+author = Port of the BRAPA CVC phonemizer by HAI-D and Team BRAPA (OpenUtau, MIT licence)
+
+# Escreva os sons de cada nota, juntos ("fri", "s@w") ou separados por espaço ("f r i", "s an w").
+# Uma nota com mais de uma vogal se espalha pelas notas + seguintes.
+
+[vowels]
+a oa ah ahn ax an e en eh ehn ae aen i in i0 o on oh ohn u un u0
+
+# O * aceita qualquer outro som separado por espaço como consoante, para as consoantes extras do seu
+# voicebank.
+[consonants]
+b bv ch d dj f g gv h hr j k l l0 lh m n ng nh p r rh rr rw s sh t v w x y z ` *
+
+# Letras juntas são lidas como símbolos do BRAPA, um por um: "re" é r e, "n@U" é n an un, "mai" é m a i.
+# Maiúsculas e minúsculas são símbolos diferentes. Separado por espaço ("n an un") dá no mesmo.
+# Aqui não há regras de ortografia: escreva como soa.
+[letters]
+á à â = a
+ê = e
+í = i
+ô = o
+ú ü = u
+@ A 6 6\~ ã a\~ a' am = an
+7 e\~ ẽ em = en
+1 i\~ ĩ I im = in
+0 o\~ õ om = on
+u\~ ũ U Q um = un
+# Antes de vogal, o m é consoante
+am~ = a m
+em~ = e m
+im~ = i m
+om~ = o m
+um~ = u m
+3 X é è E e' = eh
+9 ó ò O 'o o' = oh
+ão = an w
+ãe = an y
+õe = on y
+c q qu = k
+ç ss = s
+rr x = h
+tch tS T = ch
+zh jh Z = j
+Ch S = sh
+ñ J = nh
+4 = r
+
+[groups]
+burst = b ch d dj g k p t
+
+# O rh só existe depois de vogal
+[map open]
+rh = r
+
+[note]
+# Nota só com consoante: termina a vogal anterior, "a s-"
+!v => {pv} {c1}- | {pv} {c1} | {c1} - | {c1}
+# A mesma vogal de novo: continua a nota anterior
+!c, v = {pv} => +
+first, !c => - {v}
+!c => {p} {v} | _{v} | {v}
+# Começo de frase: "- s" > "- t" > "-r a"
+first => (- {ci1})* > -{cl} {v} | -{cl.open} {v} | {cl} {v} | {cl.open} {v}
+# Depois de uma nota que terminou em consoante
+pc => ({ci1} - | {ci1})* > -{cl} {v} | -{cl.open} {v} | {cl} {v} | {cl.open} {v}
+# Uma consoante: "a k" > "k a"
+!c2 => ({pv} {c1}) > {c1} {v} | {c1.open} {v} | -{c1} {v}
+# Encontros: a primeira só se repete sozinha quando é explosiva
+c1 = burst => ({pv} {c1}) > ({ci1} - | {ci1})* > -{cl} {v} | -{cl.open} {v} | {cl} {v} | {cl.open} {v}
+({pv} {c1}) > ({ci2} - | {ci2})* > -{cl} {v} | -{cl.open} {v} | {cl} {v} | {cl.open} {v}
+
+[end]
+last => {v} {f1}- | {v} {f1} > ({f2} - | {f2})*
+f1 = burst => {v} {f1} > ({f1} - | {f1})*
+{v} {f1} > ({f2} - | {f2})*
+last => {v} -

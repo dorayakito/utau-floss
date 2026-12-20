@@ -1,4 +1,4 @@
-# UTAU-RT UI translation: English<TAB>pt_BR
+# UTAU FLOSS UI translation: English<TAB>pt_BR
 Theme:	Tema:
 Duplicate	Duplicar
 Rename...	Renomear...
@@ -136,8 +136,8 @@ Clear Cache	Limpar cache
 Clear &Cache (%1 MB)	Limpar &cache (%1 MB)
 &Help	Aj&uda
 Keyboard &Shortcuts	&Atalhos de teclado
-Keyboard Shortcuts - UTAU-RT	Atalhos de teclado - UTAU-RT
-About UTAU-RT	Sobre o UTAU-RT
+Keyboard Shortcuts - UTAU FLOSS	Atalhos de teclado - UTAU FLOSS
+About UTAU FLOSS	Sobre o UTAU FLOSS
 Click to view Voicebank Profile (character.txt / readme.txt)	Clique para ver o perfil do voicebank (character.txt / readme.txt)
 Quantize:	Quantizar:
 Length:	Duração:
@@ -166,6 +166,8 @@ Load oto.ini	Carregar oto.ini
 oto.ini (oto.ini);;INI (*.ini);;All Files (*)	oto.ini (oto.ini);;INI (*.ini);;Todos os arquivos (*)
 Loaded %1 oto.ini entries	%1 entradas do oto.ini carregadas
 Select Voicebank Folder	Escolher pasta do voicebank
+No UTAU voicebank (oto.ini) in %1.	Nenhum voicebank UTAU (oto.ini) em %1.
+No UTAU voicebank (oto.ini) in %1. Showing the ones in %2.	Nenhum voicebank UTAU (oto.ini) em %1. Mostrando os de %2.
 (Select Singer)	(Escolher cantor)
 Voicebank '%1' loaded (%2 entries)	Voicebank '%1' carregado (%2 entradas)
 Saved oto.ini and applied changes to voicebank and Piano Roll.	oto.ini salvo e alterações aplicadas ao voicebank e ao piano roll.
@@ -190,7 +192,7 @@ Delete Control Point	Excluir ponto de controle
 Add Pitch Control Point Here	Adicionar ponto de pitch aqui
 Reset Portamento	Restaurar portamento
 Clear PitchBend (Mode1)	Limpar PitchBend (Mode1)
-Settings - UTAU-RT	Configurações - UTAU-RT
+Settings - UTAU FLOSS	Configurações - UTAU FLOSS
 Appearance	Aparência
 Rendering	Renderização
 Audio	Áudio
@@ -201,6 +203,8 @@ Applies after restart.	Vale ao reiniciar.
 Language:	Idioma:
 Engine	Motor
 External	Externo
+wavtool-yawu (smooth transitions)	wavtool-yawu (transições suaves)
+wavtool-yawu (classic envelopes)	wavtool-yawu (envelopes clássicos)
 Browse...	Procurar...
 Select External Resampler	Escolher resampler externo
 DIO (fast)	DIO (rápido)
@@ -212,6 +216,8 @@ Notes	Notas
 No limit	Sem limite
 Longer stretches use Tainah.	Esticamentos maiores usam o Tainah.
 PSOLA stretch limit:	Limite de esticamento do PSOLA:
+From oto.ini	Conforme o oto.ini
+Lengthens overlaps of the oto.ini that are shorter than this.	Alonga os overlaps do oto.ini menores que este valor.
 Min crossfade:	Crossfade mínimo:
 Wine found: .exe tools work.	Wine encontrado: ferramentas .exe funcionam.
 Wine not found: Linux tools only.	Wine não encontrado: só ferramentas Linux.
@@ -294,7 +300,7 @@ Pitch Volume (A: 0..100)	Volume pelo pitch (A: 0..100)
 High Cut (Q: 0..99)	Corte de agudos (Q: 0..99)
 Vib Mod Blend (M: 0..100)	Mistura de vibrato (M: 0..100)
 <b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>Reprodução e navegação</b><br>• <b>Espaço</b>: tocar / parar<br>• <b>Home</b>: playhead para o início<br>• <b>Ctrl + Scroll</b>: zoom horizontal<br>• <b>Alt + Scroll</b>: altura das linhas<br>• <b>Shift + Scroll</b>: rolagem horizontal<br><br><b>Ferramentas (piano roll)</b><br>• <b>1</b>: seta (selecionar / mover / pontos Mode2)<br>• <b>2</b> ou <b>B</b>: lápis (desenhar nota)<br>• <b>3</b> ou <b>P</b>: lápis (desenhar pitch Mode1)<br>• <b>M</b>: liga/desliga Mode2<br>• <b>G</b> / <b>Shift+G</b>: adicionar pontos Mode2 / limpar pitch<br><br><b>Notas e arquivos</b><br>• <b>Enter</b>, <b>F2</b> ou <b>duplo clique</b>: editar a letra<br>• <b>Tab / Shift + Tab</b>: editar a letra da nota seguinte / anterior<br>• <b>V</b>: listar os aliases do voicebank relacionados à nota<br>• <b>Cima / Baixo</b> (<b>Shift + Cima / Baixo</b>): transpor ±1 semitom (±1 oitava)<br>• <b>Esquerda / Direita</b> (<b>Shift + Esquerda / Direita</b>): selecionar a nota anterior / seguinte (estender a seleção)<br>• <b>Alt + Esquerda / Direita</b> (<b>Shift + Alt + Esquerda / Direita</b>): mover no tempo (±grade / ±1 tempo)<br>• <b>Ctrl + Esquerda / Direita</b>: mudar a duração (±grade)<br>• <b>Ctrl+A / C / X / V / D</b>: selecionar tudo / copiar / recortar / colar / duplicar<br>• <b>Ctrl+Z / Ctrl+Y</b>: desfazer / refazer<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: salvar / salvar como / exportar WAV<br>• <b>Ctrl+,</b>: configurações | <b>Delete</b>: excluir selecionadas
-<p><b>UTAU-RT 0.1.0</b></p><p>A Free and Open Source (FOSS) version of UTAU built natively for Linux, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU-RT reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU-RT 0.1.0</b></p><p>Uma versão livre e de código aberto (FOSS) do UTAU, feita nativamente para Linux, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU-RT reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
+<p><b>UTAU FLOSS 0.1.0</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS 0.1.0</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
 Automatic (light/dark from system)	Automático (claro/escuro do sistema)
 %1 harmony layer(s) added (key: %2 %3).	%1 layer(s) de harmonia adicionado(s) (tom: %2 %3).
 %1 is still needed by %2.	%2 ainda precisa de %1.
@@ -338,7 +344,7 @@ Mode:	Modo:
 No download for this computer.	Sem download para este computador.
 No notes for the harmony generator.	Sem notas para o gerador de harmonias.
 Not available for this computer	Indisponível para este computador
-Not installed by UTAU-RT.	Não foi instalado pelo UTAU-RT.
+Not installed by UTAU FLOSS.	Não foi instalado pelo UTAU FLOSS.
 On	Ligado
 One bar	Um compasso
 One beat	Um tempo
@@ -357,7 +363,7 @@ Total: %1	Total: %1
 Turn off	Desligar
 Turn on	Ligar
 UTAU plugin	Plugin UTAU
-UTAU-RT will download and install:	O UTAU-RT vai baixar e instalar:
+UTAU FLOSS will download and install:	O UTAU FLOSS vai baixar e instalar:
 Voices:	Vozes:
 Volume:	Volume:
 Optional extras. Downloads come from each author's official page and are checked before installing.	Extras opcionais. Os downloads vêm da página oficial de cada autor e são verificados antes de instalar.
@@ -476,3 +482,70 @@ Fade in	Fade in
 Fade out	Fade out
 Offset	Offset
 Vol link	Vol link
+Phonemes	Fonemas
+Consonant	Consoante
+Vowel	Vogal
+Consonant length	Duração da consoante
+Vowel length	Duração da vogal
+As recorded (100%)	Como gravado (100%)
+No voicebank samples here: load a voicebank to see its vowels and consonants	Sem amostras do voicebank aqui: carregue um voicebank para ver as vogais e consoantes
+Length of the consonant, without changing the vowel (Phonemes lane)	Duração da consoante, sem mexer na vogal (lane Fonemas)
+Length of the start of the vowel, before its held part (Phonemes lane)	Duração do começo da vogal, antes da parte sustentada (lane Fonemas)
+P&honemizer	&Fonemizador
+Phonemizer	Fonemizador
+Automatic (built-in)	Automático (embutido)
+From the voicebank (phonemizer.txt)	Do voicebank (phonemizer.txt)
+from the voicebank	do voicebank
+%1 (not found)	%1 (não encontrado)
+Edit This Phonemizer	Editar este fonemizador
+New Phonemizer...	Novo fonemizador...
+New Phonemizer	Novo fonemizador
+Open Phonemizers Folder	Abrir pasta de fonemizadores
+Phonemizer Guide	Guia de fonemizadores
+Phonemizer: %1	Fonemizador: %1
+⚠ Phonemizer "%1" not found: using the automatic one	⚠ Fonemizador "%1" não encontrado: usando o automático
+Could not write %1.	Não foi possível gravar %1.
+Save the file to hear the changes: %1	Salve o arquivo para ouvir as mudanças: %1
+Name:	Nome:
+The name cannot contain / \\ : or start with a dot.	O nome não pode conter / \\ : nem começar com ponto.
+There is already a phonemizer called "%1".	Já existe um fonemizador chamado "%1".
+line %1: %2	linha %1: %2
+the [vowels] list is empty	a lista [vogais] está vazia
+there are no formulas in [note]	não há fórmulas em [nota]
+there is no section called %1	não existe uma seção chamada %1
+"%1" is not inside any section	"%1" não está dentro de nenhuma seção
+"%1" needs an = sign	falta um sinal de = em "%1"
+"%1" needs something on both sides of =	"%1" precisa de algo nos dois lados do =
+"%1" is not in [vowels] or [consonants]	"%1" não está em [vogais] nem em [consoantes]
+%1 does not exist	%1 não existe
+the condition "%1" does not exist	a condição "%1" não existe
+there is no [map %1]	não existe [troca %1]
+brackets do not match in "%1"	parênteses ou chaves não fecham em "%1"
+something is missing next to > or | in "%1"	falta algo ao lado de > ou | em "%1"
+the last alias of a [note] formula cannot be in ( ): "%1"	o último alias de uma fórmula de [nota] não pode ficar entre ( ): "%1"
+dictionary "%1" not found	dicionário "%1" não encontrado
+( )* needs a numbered piece, such as {c1}, in "%1"	o ( )* precisa de uma peça numerada, como {c1}, em "%1"
+the file is too large	o arquivo é grande demais
+template.txt	template.pt_BR.txt
+guide.md	guide.pt_BR.md
+hifisampler	hifisampler
+Breathiness (Hb: 0..500)	Soprosidade (Hb: 0..500)
+Voicing (Hv: 0..150)	Vozeamento (Hv: 0..150)
+Tension (Ht: -100..100)	Tensão (Ht: -100..100)
+Openness (Ho: -100..100)	Abertura (Ho: -100..100)
+Singers Formant (Hr: -100..100)	Formante do cantor (Hr: -100..100)
+Growl (HG: 0..100)	Growl (HG: 0..100)
+Pitch Volume (A: -100..100)	Volume pelo pitch (A: -100..100)
+Pitch Offset (t: -120..120)	Ajuste de pitch (t: -120..120)
+A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.	Um resampler neural de som bem natural. Depois de instalado, escolha-o em Configurações > Renderização. É mais lento que os embutidos, e a primeira nota espera os modelos carregarem.
+Uses about 600 MB of memory while it sings	Usa cerca de 600 MB de memória enquanto canta
+Wine not found: .exe tools need it.	Wine não encontrado: as ferramentas .exe precisam dele.
+Color:	Cor:
+Default	Padrão
+Voice Color:	Cor de voz:
+Voice color (expression subbank from character.yaml)	Cor de voz (subbanco de expressão do character.yaml)
+Map MIDI pitches (B7 down to C1) to alias prefixes and suffixes (prefix.map / character.yaml).	Mapeia notas MIDI (B7 até C1) para prefixos e sufixos de alias (prefix.map / character.yaml).
+Could not save character.yaml to voicebank folder.	Não foi possível salvar character.yaml na pasta do banco de voz.
+Pitch	Nota
+Prefix	Prefixo
+Suffix	Sufixo

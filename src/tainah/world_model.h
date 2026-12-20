@@ -33,6 +33,43 @@ struct WorldModel {
     double bin_hz() const { return double(sample_rate) / fft_size; }
 };
 
+// Frames x bins in single precision: rounding is some 140 dB below the signal,
+// and half the size keeps a whole voicebank within reach of the caches.
+class FloatRows {
+public:
+    FloatRows() = default;
+    FloatRows(size_t rows, int bins) : bins_(size_t(bins)), values_(rows * size_t(bins)) {}
+    explicit FloatRows(const std::vector<std::vector<double>> &from)
+        : FloatRows(from.size(), from.empty() ? 0 : int(from.front().size())) {
+        auto to = values_.begin();
+        for (const auto &row : from) for (double x : row) *to++ = static_cast<float>(x);
+    }
+    const float *operator[](size_t row) const { return values_.data() + row * bins_; }
+    std::vector<float> &values() { return values_; }
+    const std::vector<float> &values() const { return values_; }
+
+private:
+    size_t bins_ = 0;
+    std::vector<float> values_;
+};
+
+// The analysis of a recording as it is kept and read by the renderer.
+struct SourceModel {
+    int sample_rate = 0;
+    double frame_period = 0.0;
+    int fft_size = 0;
+    int bins = 0;
+    std::vector<double> f0;
+    FloatRows spectrogram, aperiodicity;
+
+    SourceModel() = default;
+    explicit SourceModel(const WorldModel &m)
+        : sample_rate(m.sample_rate), frame_period(m.frame_period), fft_size(m.fft_size), bins(m.bins),
+          f0(m.f0), spectrogram(m.spectrogram), aperiodicity(m.aperiodicity) {}
+    size_t frames() const { return f0.size(); }
+    double bin_hz() const { return double(sample_rate) / fft_size; }
+};
+
 // F0 (Harvest, or DIO refined by StoneMask), CheapTrick envelope and D4C
 // aperiodicity for the complete signal.
 WorldModel analyze(const std::vector<double> &signal, int sample_rate, const AnalysisSettings &settings);

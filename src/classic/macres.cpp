@@ -69,17 +69,21 @@ void smoothF0(std::vector<double>& f0, int reach) {
 
 /// Source frame of every output frame.
 std::vector<int> mapFrames(int outFrames, int mainFrames, int sourceFrames, int start, int vowelStart,
-                           int vowelEnd, double consonantRatio, bool stretch) {
+                           int vowelEnd, double consonantRatio, const Options& o) {
     const auto inside = [&](int k) { return std::clamp(k, 0, sourceFrames - 1); };
     std::vector<int> map(static_cast<size_t>(outFrames));
-    const int consonantOut = std::min(outFrames, static_cast<int>((vowelStart - start) * consonantRatio + 0.5));
+    const double consonantFrames = o.consonantSource ? o.consonantOutMs / kFramePeriodMs : (vowelStart - start) * consonantRatio;
+    const int consonantOut = std::min(outFrames, static_cast<int>(consonantFrames + 0.5));
     int i = 0;
-    for (; i < consonantOut; ++i) map[i] = inside(static_cast<int>(i / consonantRatio) + start);
+    for (; i < consonantOut; ++i) {
+        const double in = o.consonantSource ? o.consonantSource(i * kFramePeriodMs) / kFramePeriodMs : i / consonantRatio;
+        map[i] = inside(static_cast<int>(in) + start);
+    }
 
     const int available = vowelEnd - vowelStart;
     if (available < 3) {
         for (; i < outFrames; ++i) map[i] = inside(vowelStart);
-    } else if (!stretch) {
+    } else if (!o.stretch) {
         // Back and forth over the vowel.
         while (i < outFrames) {
             for (int k = vowelStart; k < vowelEnd - 2 && i < outFrames; ++k) map[i++] = inside(k);
@@ -317,7 +321,7 @@ std::vector<double> render(const Analysis& a, std::span<const float> recording, 
     const int vowelStart = static_cast<int>((a.offsetMs + std::max(0.0, o.consonantMs)) / kFramePeriodMs);
     const int vowelEnd = std::min(static_cast<int>((sourceFrames * kFramePeriodMs - a.cutoffMs) / kFramePeriodMs), sourceFrames - 1);
     const std::vector<int> map = mapFrames(frames, mainFrames, sourceFrames, start, vowelStart, vowelEnd,
-                                           std::pow(2.0, 1.0 - o.velocity / 100.0), o.stretch);
+                                           std::pow(2.0, 1.0 - o.velocity / 100.0), o);
 
     std::vector<double> f0(static_cast<size_t>(frames), 0.0);
     for (int i = 0; i < frames; ++i) {

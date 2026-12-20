@@ -34,12 +34,15 @@ public:
     void stop();
 
     bool isPlaying() const { return m_playing.load(std::memory_order_acquire); }
-    size_t currentSample() const { return m_cursor.load(std::memory_order_acquire); }
+    /// Frame being played now. The device takes audio in blocks; between two of them this moves on
+    /// with the clock, so that the playhead does not advance in steps.
+    double currentFrame() const;
     int sampleRate() const { return m_sampleRate; }
     int channels() const { return m_channels; }
 
 private:
     bool ensureDevice(int sampleRate, int channels);
+    void advance(size_t from, size_t to); ///< The device took the frames from..to
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
@@ -48,6 +51,8 @@ private:
     std::shared_ptr<const std::vector<float>> m_buffer;
     std::vector<float> m_streamBuffer;
     std::atomic<size_t> m_cursor{0};
+    std::atomic<size_t> m_blockStart{0};    ///< Last block given to the device, and when
+    std::atomic<int64_t> m_blockTimeNs{0};  ///< 0 while the block is being written
     std::atomic<bool> m_playing{false};
     std::atomic<bool> m_streaming{false};
     std::atomic<bool> m_streamOpen{false};

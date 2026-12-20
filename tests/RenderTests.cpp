@@ -1,0 +1,520 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio/CrossfadeTools.hpp"
+#include "audio/SynthEngine.hpp"
+#include "core/UtauPitchCodec.hpp"
+#include "core/WavFile.hpp"
+
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <numbers>
+#include <optional>
+#include <unistd.h>
+
+using namespace utau;
+using namespace utau::audio;
+namespace fs = std::filesystem;
+
+namespace {
+
+void check(bool pass, const char* label) {
+    if (pass) return;
+    std::cerr << "Render test failed: " << label << '\n';
+    std::exit(1);
+}
+
+/// Cheap, deterministic voice. Counts its calls to expose duplicated or missing renders.
+class ToneResampler final : public IResampler {
+public:
+    explicit ToneResampler(bool parallel, float gain = 0.2f) : m_parallel(parallel), m_gain(gain) {}
+    std::string name() const override { return "tone"; }
+    bool supportsParallel() const override { return m_parallel; }
+    std::vector<float> resample(const ResampleRequest& req) const override {
+        ++calls;
+        if (cancelOnCall) cancelOnCall->store(true);
+        std::vector<float> out(static_cast<size_t>(std::ceil(req.durationMs * req.outSampleRate / 1000.0)));
+        const double freq = 440.0 * std::exp2((req.targetNoteNum - 69) / 12.0);
+        for (size_t i = 0; i < out.size(); ++i) {
+            out[i] = m_gain * static_cast<float>(std::sin(2 * std::numbers::pi * freq * i / req.outSampleRate));
+        }
+        return out;
+    }
+    mutable std::atomic<int> calls{0};
+    std::atomic<bool>* cancelOnCall = nullptr;
+
+private:
+    bool m_parallel;
+    float m_gain;
+};
+
+struct Bank {
+    fs::path dir;
+    VoicebankCache cache;
+    Bank() {
+        auto name = (fs::temp_directory_path() / "render-tests-XXXXXX").string();
+        check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+        dir = name;
+        std::vector<float> wav(44100);
+        for (size_t i = 0; i < wav.size(); ++i) wav[i] = 0.3f * static_cast<float>(std::sin(i * 0.03));
+        check(core::saveWavFile16((dir / "a.wav").string(), 44100, wav), "sample");
+        std::ofstream(dir / "oto.ini") << "a.wav=a,50,100,-800,80,40\na.wav=short,50,100,-800,80,10\na.wav=none,50,100,-800,80,0\n";
+        core::Voicebank vb;
+        check(cache.loadDirectory(dir.string(), vb) && !cache.isEmpty(), "voicebank");
+    }
+    ~Bank() { std::error_code ec; fs::remove_all(dir, ec); }
+};
+
+core::Track track(int count, int firstPitch) {
+    core::Track t;
+    for (int i = 0; i < count; ++i) {
+        core::Note n;
+        n.id = i + 1;
+        n.startTick = 240 * i;
+        n.lengthTicks = 240;
+        n.noteNum = firstPitch + i % 7;
+        t.notes.push_back(n);
+    }
+    return t;
+}
+
+core::Project project(std::vector<core::Track> tracks) {
+    core::Project p;
+    p.tracks = std::move(tracks);
+    return p;
+}
+
+void cacheAndQueue() {
+    const auto wav = std::make_shared<const core::WavData>();
+    const auto reloaded = std::make_shared<const core::WavData>();
+    ToneResampler voice(true);
+    detail::NoteCache cache;
+    ResampleRequest req;
+    req.wav = wav;
+    req.durationMs = 100;
+    {
+        detail::NoteRenderQueue queue(voice, cache, 8, nullptr);
+        for (size_t i = 0; i < 4; ++i) queue.prepare(i, req, 0);
+        for (size_t i = 0; i < 4; ++i) check(queue.take(i, 0).audio->size() == 4410, "queued audio");
+        check(voice.calls == 1, "identical requests in the window share one render");
+        queue.render(req);
+        check(voice.calls == 1, "cache hit");
+        auto changed = req;
+        changed.velocity = 101;
+        queue.render(changed);
+        check(voice.calls == 2, "a changed parameter is a miss");
+        changed = req;
+        changed.wav = reloaded;
+        queue.render(changed);
+        check(voice.calls == 3, "a reloaded recording is a miss");
+        // Work left in the queue must not block or outlive its destruction.
+        for (int i = 0; i < 50; ++i) {
+            changed.intensity = i;
+            queue.prepare(10 + i, changed, 0);
+        }
+    }
+    check(cache.bytes() > 0, "cache accounting");
+    cache.setLimit(1);
+    check(cache.bytes() == 0, "eviction");
+}
+
+void singerSearch() {
+    auto name = (fs::temp_directory_path() / "singer-tests-XXXXXX").string();
+    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const fs::path root = name;
+    const auto touch = [&](const char* file) {
+        fs::create_directories((root / file).parent_path());
+        std::ofstream(root / file) << "x";
+    };
+    touch("diffs/character.txt"); // DiffSinger: a singer without oto.ini
+    touch("diffs/dsconfig.yaml");
+    check(findUtauSingers(name).empty() && !isUtauVoicebank(name), "other engines are not listed");
+    touch("cv/OTO.INI");
+    touch("multipitch/C4/oto.ini"); // no character.txt: one bank, not two
+    touch("multipitch/F4/oto.ini");
+    touch("full/character.txt");
+    touch("full/A3/oto.ini");
+    touch("pack/one/character.txt"); // a folder that only groups singers
+    touch("pack/one/oto.ini");
+    touch("pack/two/character.txt");
+    touch("pack/two/dsconfig.yaml");
+    std::vector<std::string> expected;
+    for (const char* d : {"cv", "full", "multipitch", "pack/one"}) expected.push_back((root / d).string());
+    check(findUtauSingers(name) == expected, "UTAU singers found");
+    check(findUtauSingers((root / "cv").string()) == std::vector{(root / "cv").string()}, "a singer chosen as the folder");
+    check(findUtauSingers((root / "missing").string()).empty(), "missing folder");
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}
+
+void voiceColorsAndCharacterYaml() {
+    auto name = (fs::temp_directory_path() / "voicecolor-tests-XXXXXX").string();
+    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    const fs::path root = name;
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); }
+    } cleanup{root};
+
+    // UTF-8 BOM + OpenUtau character.yaml subbanks (modeled after EDDIE PRIZMA V3).
+    {
+        std::ofstream yaml(root / "character.yaml", std::ios::binary);
+        yaml << "\xEF\xBB\xBF"
+             << "singer_type: utau\n"
+             << "name: Test Color Singer\n"
+             << "subbanks:\n"
+             << "- color: \"\"\n"
+             << "  prefix: '5 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - D3-F#3\n"
+             << "- color: \"\"\n"
+             << "  prefix: '9 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - G3-B7\n"
+             << "- color: \"\\U0001F534VRM\"\n"
+             << "  prefix: '4 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - C1-F#3\n"
+             << "- color: \"\\U0001F534VRM\"\n"
+             << "  prefix: '8 '\n"
+             << "  suffix: \"\"\n"
+             << "  tone_ranges:\n"
+             << "  - G3-B7\n"
+             << "- color: \"Soft\"\n"
+             << "  prefix: \"\"\n"
+             << "  suffix: \"_S\"\n"; // omitted tone_ranges => full C1..B7
+    }
+    {
+        std::ofstream oto(root / "oto.ini", std::ios::binary);
+        oto << "a5.wav=5 a,0,50,-100,10,5\n"
+            << "a9.wav=9 a,0,50,-100,10,5\n"
+            << "a4.wav=4 a,0,50,-100,10,5\n"
+            << "a8.wav=8 a,0,50,-100,10,5\n"
+            << "aS.wav=a_S,0,50,-100,10,5\n"
+            << "breath.wav=1 AP,0,50,-100,10,5\n";
+    }
+
+    core::Voicebank vb;
+    VoicebankCache cache;
+    check(cache.loadDirectory(root.string(), vb), "loaded voicebank with character.yaml");
+    check(vb.name == "Test Color Singer", "name from character.yaml");
+    const std::string red = "\xF0\x9F\x94\xB4VRM";
+    check(cache.voiceColors() == std::vector<std::string>({red, "Soft"}), "voice colors in order");
+    check(vb.voiceColors == cache.voiceColors(), "Voicebank::voiceColors matches cache");
+
+    // Default color: D3 (50) -> "5 a", G3 (55) -> "9 a"
+    const auto* defD3 = cache.findAlias("a", 50);
+    const auto* defG3 = cache.findAlias("a", 55);
+    check(defD3 && defD3->alias == "5 a", "default D3 prefix from character.yaml");
+    check(defG3 && defG3->alias == "9 a", "default G3 prefix from character.yaml");
+
+    // Named voice colors: 🔴VRM at D3 -> "4 a", G3 -> "8 a"; Soft -> "a_S"
+    const auto* redD3 = cache.findAlias("a", 50, red);
+    const auto* redG3 = cache.findAlias("a", 55, red);
+    const auto* softC4 = cache.findAlias("a", 60, "Soft");
+    check(redD3 && redD3->alias == "4 a", "red D3 prefix");
+    check(redG3 && redG3->alias == "8 a", "red G3 prefix");
+    check(softC4 && softC4->alias == "a_S", "soft suffix across full range");
+
+    // Uncolored special alias (breath) still resolves even when a voice color is active.
+    const auto* breath = cache.findAlias("1 AP", 50, red);
+    check(breath && breath->alias == "1 AP", "uncolored breath fallback");
+
+    // Round-trip saving character.yaml subbanks preserves all voice colors and ranges.
+    const fs::path savedYaml = root / "saved.yaml";
+    check(core::saveCharacterYamlSubbanks(savedYaml.string(), cache.voiceColors(), cache.allPrefixMaps()),
+          "save character.yaml subbanks");
+    core::CharacterYamlData reloaded;
+    check(core::loadCharacterYamlFile(savedYaml.string(), reloaded) && reloaded.hasSubbanks, "reload saved yaml");
+    check(reloaded.voiceColors == cache.voiceColors(), "reloaded colors match");
+    check(reloaded.colorMaps[""].apply("a", 50) == "5 a", "reloaded default D3");
+    check(reloaded.colorMaps[red].apply("a", 55) == "8 a", "reloaded red G3");
+    check(reloaded.colorMaps["Soft"].apply("a", 60) == "a_S", "reloaded soft C4");
+}
+
+void parallelAndStreaming(Bank& bank) {
+    const auto p = project({track(60, 60)});
+    SynthEngine serial, parallel;
+    const auto a = std::make_shared<ToneResampler>(false), b = std::make_shared<ToneResampler>(true);
+    serial.setResampler(a);
+    parallel.setResampler(b);
+    const auto expected = serial.renderProject(p, bank.cache, 0);
+    check(expected.samples == parallel.renderProject(p, bank.cache, 0).samples, "parallel equals serial");
+    check(a->calls == b->calls, "parallel lookahead predicts every request");
+    const int calls = b->calls;
+    check(expected.samples == parallel.renderProject(p, bank.cache, 0).samples && b->calls == calls, "cached render");
+
+    std::atomic<bool> cancel{false};
+    std::vector<float> streamed;
+    const auto collect = [&](std::vector<float>&& chunk) { streamed.insert(streamed.end(), chunk.begin(), chunk.end()); };
+    check(parallel.renderProjectStreaming(p, bank.cache, 0, cancel, collect), "streaming finished");
+    check(streamed == expected.samples, "streaming equals offline");
+
+    // Several tracks come out together, in order: the first sound does not wait for the last track.
+    auto late = track(12, 67);
+    for (auto& n : late.notes) n.startTick += 240 * 80;
+    late.pan = 0.4;
+    const auto layers = project({track(60, 60), late, track(25, 64)});
+    const auto whole = serial.renderProject(layers, bank.cache, 0);
+    for (const bool threads : {false, true}) {
+        SynthEngine engine;
+        const auto voice = std::make_shared<ToneResampler>(threads);
+        engine.setResampler(voice);
+        streamed.clear();
+        int atFirst = -1;
+        RenderProgress progress;
+        check(engine.renderProjectStreaming(layers, bank.cache, 0, cancel, [&](std::vector<float>&& chunk) {
+            if (atFirst < 0) atFirst = voice->calls;
+            collect(std::move(chunk));
+        }, &progress), "tracks streamed");
+        check(streamed == whole.samples, "streamed tracks equal offline");
+        check(threads || atFirst < 8, "first sound before the rest of the song");
+        check(progress.done == progress.total && progress.total == 97, "progress of all tracks");
+    }
+
+    // Playback started in the middle, inside a note.
+    check(!serial.renderProject(p, bank.cache, 240 * 30 + 100).samples.empty(), "seek");
+
+    for (bool threads : {false, true}) {
+        SynthEngine engine;
+        const auto voice = std::make_shared<ToneResampler>(threads);
+        voice->cancelOnCall = &cancel;
+        engine.setResampler(voice);
+        cancel = false;
+        check(!engine.renderProjectStreaming(p, bank.cache, 0, cancel, collect), "cancelled render reports it");
+        check(voice->calls < 20, "cancelling stops the pending notes");
+        cancel = false;
+        check(!engine.renderProjectStreaming(project({track(60, 72), track(60, 74), track(60, 76)}), bank.cache, 0, cancel, collect), "cancelled tracks");
+        check(voice->calls < 60, "cancelling stops every track");
+    }
+}
+
+void crossfadeFromOto(Bank& bank) {
+    const auto crossfadeMs = [&](const SynthEngine& engine, const char* lyric, std::optional<double> own = {}) {
+        auto t = track(2, 60);
+        t.notes[1].lyric = lyric;
+        t.notes[1].voiceOverlapOverrideMs = own;
+        const auto timings = engine.computeNoteTimings(project({t}), t.notes, bank.cache);
+        check(timings.size() == 2, "two items");
+        return timings[1].crossfadeInSec * 1000.0;
+    };
+    const auto is = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+    SynthEngine engine;
+    check(is(crossfadeMs(engine, "a"), 40) && is(crossfadeMs(engine, "short"), 10), "overlap of the oto.ini by default");
+    check(is(crossfadeMs(engine, "none"), 5), "anti-click join without overlap");
+    check(is(crossfadeMs(engine, "short", 25), 25), "the note's own overlap wins");
+    engine.setMinCrossfadeMs(30);
+    check(is(crossfadeMs(engine, "a"), 40) && is(crossfadeMs(engine, "short"), 30), "optional minimum");
+}
+
+void layerMix(Bank& bank) {
+    // Three loud layers exceed full scale: the sum may be limited only once, at the end.
+    auto x = track(8, 60), y = track(8, 64), z = track(8, 67);
+    y.pan = -0.5;
+    SynthEngine engine;
+    engine.setResampler(std::make_shared<ToneResampler>(true, 0.7f));
+    const auto one = engine.renderProject(project({x, y, z}), bank.cache, 0);
+    const auto two = engine.renderProject(project({z, x, y}), bank.cache, 0);
+    check(one.samples.size() == two.samples.size() && !one.samples.empty(), "mix length");
+    float peak = 0;
+    for (size_t i = 0; i < one.samples.size(); ++i) {
+        check(std::abs(one.samples[i] - two.samples[i]) < 1e-5f, "layer order does not change the sound");
+        peak = std::max(peak, std::abs(one.samples[i]));
+    }
+    check(peak > 0.9f && peak <= 0.98f, "final limit");
+}
+
+bool near(double a, double b, double tolerance) { return std::abs(a - b) <= tolerance; }
+
+void aliasSounds() {
+    const auto spell = [](const char* alias) {
+        std::string out;
+        for (const auto& p : core::phonemesOfAlias(alias)) {
+            out += p.kind == core::PhonemeKind::Vowel ? "V:" : p.kind == core::PhonemeKind::Consonant ? "C:" : "S:";
+            out += p.label + " ";
+        }
+        return out;
+    };
+    const std::pair<const char*, const char*> cases[] = {
+        {"a か", "V:a C:k V:a "}, {"か", "C:k V:a "}, {"カF4", "C:k V:a "}, {"F4_きゃ", "C:ky V:a "}, {"- ka", "C:k V:a "},
+        {"n か", "V:n C:k V:a "}, {"s an", "C:s V:an "}, {"a s", "V:a C:s "}, {"n a", "C:n V:a "}, {"g eh", "C:g V:eh "},
+        {"dja", "C:dj V:a "}, {"a -", "V:a S:- "}, {"s pl", "C:spl "}, {"u い", "V:u V:i "}, {"_l e", "C:l V:e "},
+        {"kaC#4", "C:k V:a "}, {"ん", "V:n "}, {"ção", "C:ç V:ão "}, {"", ""}};
+    for (const auto& [alias, want] : cases) {
+        if (spell(alias) != want) std::cerr << alias << " -> " << spell(alias) << '\n';
+        check(spell(alias) == want, "sounds of an alias");
+    }
+}
+
+/// "a sa": 200 ms of vowel, 120 ms of hiss, 480 ms of vowel.
+core::WavData vowelHissVowel() {
+    core::WavData wav;
+    wav.samples.resize(44100 * 8 / 10);
+    uint32_t seed = 1;
+    float last = 0;
+    for (size_t i = 0; i < wav.samples.size(); ++i) {
+        const double t = i / 44100.0;
+        if (t >= 0.2 && t < 0.32) {
+            seed = seed * 1664525u + 1013904223u;
+            const float white = static_cast<float>(seed >> 8) / 8388608.0f - 1.0f;
+            wav.samples[i] = 0.08f * (white - last);
+            last = white;
+        } else {
+            double v = 0;
+            for (int h = 1; h <= 14; ++h) v += std::sin(2 * std::numbers::pi * 200 * h * t) / h;
+            wav.samples[i] = static_cast<float>(0.2 * v);
+        }
+    }
+    return wav;
+}
+
+void phonemeLengths() {
+    const core::WavData wav = vowelHissVowel();
+    core::OtoEntry oto;
+    oto.alias = "a sa";
+    oto.consonantMs = 400;
+    oto.preutteranceMs = 320;
+    oto.overlapMs = 60;
+    for (const char* alias : {"a sa", "?"}) { // with the spelling, and from the audio alone
+        oto.alias = alias;
+        const auto s = core::detectPhonemes(wav, oto, false);
+        check(s.size() == 3 && s[0].lead && !s[2].lead && s[1].kind == core::PhonemeKind::Consonant, "order of the sounds");
+        check(near(s[1].startMs, 200, 15) && near(s[1].endMs, 320, 15), "consonant found in the audio");
+    }
+
+    const std::vector<core::PhonemeSegment> sounds{{core::PhonemeKind::Vowel, "a", 0, 200, true},
+        {core::PhonemeKind::Consonant, "s", 200, 320, false}, {core::PhonemeKind::Vowel, "a", 320, 800, false}};
+    const core::PhonemeTiming timing(sounds, 400, 1.0, 2.0, 0.5);
+    check(near(timing.outAt(200), 200, 1e-9) && near(timing.outAt(320), 440, 1e-9) && near(timing.outAt(400), 480, 1e-9),
+          "only the consonant doubles and only the vowel halves");
+    for (double ms : {0.0, 90.0, 260.0, 350.0, 400.0, 470.0}) check(near(timing.sourceAt(timing.outAt(ms)), ms, 1e-9), "inverse");
+    const core::PhonemeTiming plain(sounds, 400, 1.5, 1.0, 1.0);
+    for (double ms : {50.0, 250.0, 500.0}) check(near(plain.outAt(ms), ms * 1.5, 1e-9), "100% is velocity alone");
+
+    // Every built-in engine plays the hiss for as long as asked, at the place asked.
+    ResampleRequest req;
+    req.wav = std::make_shared<core::WavData>(wav);
+    req.frq = std::make_shared<core::FrqData>(core::generateFrq(wav));
+    req.oto = oto;
+    req.targetNoteNum = 55;
+    req.durationMs = 800;
+    const auto hiss = [&](const IResampler& engine) {
+        // First and last 5 ms block where the sound changes sign as fast as noise does.
+        const auto out = engine.resample(req);
+        double first = -1, last = -1;
+        for (size_t i = 0; i + 221 < out.size(); i += 220) {
+            int flips = 0;
+            for (size_t k = i + 1; k < i + 220; ++k) flips += (out[k] > 0) != (out[k - 1] > 0);
+            if (flips < 50) continue;
+            if (first < 0) first = i / 44.1;
+            last = (i + 220) / 44.1;
+        }
+        return std::pair(first, last);
+    };
+    const TainahResampler tainah;
+    const BuiltinResampler psola;
+    const W4uResampler w4u;
+    const MacresResampler macres;
+    for (const IResampler* engine : {static_cast<const IResampler*>(&tainah), static_cast<const IResampler*>(&psola),
+                                     static_cast<const IResampler*>(&w4u), static_cast<const IResampler*>(&macres)}) {
+        for (const double scale : {0.5, 1.0, 2.0}) {
+            req.phonemeMap = core::PhonemeTiming(sounds, 400, 1.0, scale, 1.0).points();
+            const auto [from, to] = hiss(*engine);
+            if (!near(from, 200, 25) || !near(to, 200 + 120 * scale, 25)) {
+                std::cerr << engine->name() << " x" << scale << ": " << from << " - " << to << '\n';
+            }
+            check(near(from, 200, 25) && near(to, 200 + 120 * scale, 25), "consonant length in the engine");
+        }
+        req.stpMs = 100; // the skipped head moves everything, the consonant keeps its length
+        req.phonemeMap = core::PhonemeTiming(sounds, 400, 1.0, 2.0, 1.0).points();
+        const auto [from, to] = hiss(*engine);
+        check(near(from, 100, 25) && near(to, 340, 25), "consonant length after STP");
+        req.stpMs = 0;
+    }
+}
+
+void phonemeSchedule() {
+    auto name = (fs::temp_directory_path() / "render-tests-XXXXXX").string();
+    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
+    check(core::saveWavFile16((cleanup.dir / "asa.wav").string(), 44100, vowelHissVowel().samples), "sample");
+    std::ofstream(cleanup.dir / "oto.ini") << "asa.wav=a sa,0,400,-800,320,60\n";
+    VoicebankCache cache;
+    core::Voicebank vb;
+    check(cache.loadDirectory(cleanup.dir.string(), vb), "voicebank");
+    SynthEngine engine;
+    core::Note a, b;
+    a.id = 1; a.lyric = "a sa"; a.lengthTicks = 1920;
+    b = a; b.id = 2; b.startTick = 1920;
+    const auto second = [&](const core::Note& n) {
+        return engine.computeNoteTimings({}, {a, n}, cache, true).back();
+    };
+    const auto consonant = [](const NoteTiming& t) {
+        for (const auto& p : t.phonemes) if (p.kind == core::PhonemeKind::Consonant) return p;
+        return PhonemeSpan{};
+    };
+    const double beat = 2.0;
+    const auto plain = second(b);
+    const double length = consonant(plain).endSec - consonant(plain).startSec;
+    check(near(length, 0.12, 0.03) && near(consonant(plain).endSec, beat, 0.02) && plain.handles.size() == 2, "sounds on the timeline");
+
+    b.consonantStretch = 200;
+    const auto longer = second(b);
+    check(near(consonant(longer).endSec - consonant(longer).startSec, 2 * length, 1e-6), "twice the consonant");
+    check(near(longer.preutterSec - plain.preutterSec, longer.stretchedLeadMs / 1000, 1e-9) &&
+          near(consonant(longer).endSec, consonant(plain).endSec, 0.012), "it grows backwards, the vowel stays on the beat");
+    // What the lane does: dragging the handle to a length gives back the same percentage.
+    const auto& h = longer.handles.front();
+    check(h.kind == core::PhonemeKind::Consonant && near((h.edgeSec - h.timeSec) * 1000 / h.naturalMs, 2.0, 1e-6), "handle");
+
+    // ACPT writes the timing in use: it must not be stretched twice.
+    std::vector<core::Note> notes{a, b};
+    applyAutoParameters(notes, engine.computeNoteTimings({}, notes, cache));
+    const auto accepted = engine.computeNoteTimings({}, notes, cache).back();
+    check(near(accepted.preutterSec, longer.preutterSec, 1e-9) && near(accepted.actualStartSec, longer.actualStartSec, 1e-9), "ACPT keeps the sound");
+}
+
+// This executable re-entered as a classic resampler: checks the 13 arguments of the CLI.
+int mockResampler(char** argv) {
+    const auto bend = core::decodeUtauPitchBend(argv[13]);
+    // At 150 BPM five ticks last 4.1667 ms, so 100 ms need 24 points.
+    if (std::string(argv[12]) != "!150" || bend.size() != 24 || bend.front() != 0) return 1;
+    for (size_t i = 0; i < bend.size(); ++i) {
+        if (std::abs(bend[i] - i * 25.0 / 6.0) > 1.0) return 1;
+    }
+    return core::saveWavFile16(argv[2], 44100, std::vector<float>(4410, 0.25f)) ? 0 : 1;
+}
+
+void externalProtocol(const char* self) {
+    ResampleRequest req;
+    req.wavPath = "unused.wav";
+    req.durationMs = 100;
+    req.tempo = 150;
+    for (int i = 0; i <= 20; ++i) req.pitchCurveCents.push_back(5 * i); // 1 cent per ms, 5 ms steps
+    const auto out = ExternalResampler(self).resample(req);
+    check(out.size() == 4410 && std::abs(out[0] - 0.25f) < 1e-3f, "external resampler clock");
+    check(core::encodeUtauPitchBend({0, 0, 0, 1}) == "AA#2#AB", "repeat count excludes the first point");
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc == 14) return mockResampler(argv);
+    cacheAndQueue();
+    singerSearch();
+    voiceColorsAndCharacterYaml();
+    Bank bank;
+    parallelAndStreaming(bank);
+    crossfadeFromOto(bank);
+    layerMix(bank);
+    externalProtocol(argv[0]);
+    aliasSounds();
+    phonemeLengths();
+    phonemeSchedule();
+}

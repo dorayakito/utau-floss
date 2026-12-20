@@ -4,7 +4,10 @@
 
 #include <cctype>
 #include <charconv>
+#include <locale>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace utau::core {
@@ -34,11 +37,18 @@ inline int parseIntOr(const std::string& s, int fallback) {
     return (ec == std::errc{} && ptr != s.data()) ? val : fallback;
 }
 
+// Floating-point std::from_chars is missing from some macOS libc++ builds, so parse with a
+// classic-locale stream. It reads the same leading number that from_chars did.
+inline bool parseDoublePrefix(std::string_view s, double& out) {
+    std::istringstream in{std::string(s)};
+    in.imbue(std::locale::classic());
+    return static_cast<bool>(in >> out);
+}
+
 inline double parseDoubleOr(const std::string& s, double fallback) {
     if (s.empty()) return fallback;
     double val = fallback;
-    const auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
-    return (ec == std::errc{} && ptr != s.data()) ? val : fallback;
+    return parseDoublePrefix(s, val) ? val : fallback;
 }
 
 inline std::vector<std::string> splitCsv(const std::string& s, char delim) {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
+#include "ui/ButtonWidth.hpp"
 #include "ui/Translator.hpp"
 #include "ui/KnobWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
@@ -200,16 +201,16 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     auto* layerBtns = new QHBoxLayout();
     layerBtns->setSpacing(2);
     auto* addLayerBtn = new QPushButton("+", layersGroup);
-    addLayerBtn->setFixedWidth(26);
+    setCompactWidth(addLayerBtn, 26);
     addLayerBtn->setToolTip(T("Add Arrangement Layer"));
     auto* delLayerBtn = new QPushButton("-", layersGroup);
-    delLayerBtn->setFixedWidth(26);
+    setCompactWidth(delLayerBtn, 26);
     delLayerBtn->setToolTip(T("Delete Active Layer"));
     auto* muteLayerBtn = new QPushButton(T("M"), layersGroup);
-    muteLayerBtn->setFixedWidth(26);
+    setCompactWidth(muteLayerBtn, 26);
     muteLayerBtn->setToolTip(T("Toggle Mute"));
     auto* soloLayerBtn = new QPushButton(T("S"), layersGroup);
-    soloLayerBtn->setFixedWidth(26);
+    setCompactWidth(soloLayerBtn, 26);
     soloLayerBtn->setToolTip(T("Toggle Solo"));
     auto* ghostLayerBtn = new QPushButton(T("Ghost"), layersGroup);
     ghostLayerBtn->setToolTip(T("Toggle Ghost Visibility in Background"));

@@ -54,19 +54,19 @@ int applyAutoParameters(std::vector<core::Note>& notes, const std::vector<NoteTi
                         const std::unordered_set<int>& selected) {
     const auto byId = notesById(notes);
     // With a VC transition the note has two items: the crossfade with the previous note belongs to
-    // the first, the preutterance to the last (the syllable).
+    // the first, the preutterance to the last (the syllable). Endings follow the oto.ini.
     std::unordered_map<int, const NoteTiming*> first;
     for (const auto& t : timings) first.try_emplace(t.noteId, &t);
     std::unordered_set<int> done;
     for (auto t = timings.rbegin(); t != timings.rend(); ++t) {
-        if (!t->sampled || (!selected.empty() && !selected.count(t->noteId))) continue;
+        if (!t->sampled || t->ending || (!selected.empty() && !selected.count(t->noteId))) continue;
         const auto it = byId.find(t->noteId);
         // A "+" resumed after a gap has its timing set by the note it extends.
         if (it == byId.end() || core::isContinuationLyric(it->second->lyric)) continue;
         if (!done.insert(t->noteId).second) continue;
         core::Note& n = *it->second;
         const NoteTiming& head = *first.at(t->noteId);
-        n.preUtteranceOverrideMs = t->preutterSec * 1000.0;
+        n.preUtteranceOverrideMs = t->preutterSec * 1000.0 - t->stretchedLeadMs; // added back when scheduling
         n.voiceOverlapOverrideMs = (head.crossfadeInSec > 0.0 ? head.crossfadeInSec : head.overlapSec) * 1000.0;
         n.stpMs += t->stpExtraMs;
     }

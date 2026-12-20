@@ -4,6 +4,7 @@
 #include "ui/Translator.hpp"
 #include "core/PrefixMap.hpp"
 
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
@@ -15,6 +16,7 @@
 #include <QVBoxLayout>
 
 #include <filesystem>
+#include <unordered_map>
 
 namespace utau::ui {
 
@@ -91,56 +93,114 @@ bool showPrefixMapDialog(QWidget* parent,
                          audio::VoicebankCache& vbCache) {
     QDialog dlg(parent);
     dlg.setWindowTitle(T("Prefix Map - %1").arg(QString::fromStdString(voicebank.name)));
-    dlg.resize(440, 520);
+    dlg.resize(460, 560);
 
     auto* root = new QVBoxLayout(&dlg);
     auto* infoLbl = new QLabel(
-        T("Map MIDI pitches (C7 down to C1) to alias prefixes and suffixes (prefix.map)."), &dlg);
+        T("Map MIDI pitches (B7 down to C1) to alias prefixes and suffixes (prefix.map / character.yaml)."), &dlg);
     infoLbl->setWordWrap(true);
     root->addWidget(infoLbl);
 
-    constexpr int kMinMidi = 24; // C1
-    constexpr int kMaxMidi = 96; // C7
+    const std::vector<std::string> colors = vbCache.voiceColors();
+    std::unordered_map<std::string, core::PrefixMap> editedMaps = vbCache.allPrefixMaps();
+    std::string activeColor;
+
+    QComboBox* colorCombo = nullptr;
+    if (!colors.empty()) {
+        auto* colorRow = new QHBoxLayout();
+        colorRow->addWidget(new QLabel(T("Voice Color:"), &dlg));
+        colorCombo = new QComboBox(&dlg);
+        colorCombo->addItem(T("Default"), QString());
+        for (const auto& c : colors) {
+            const QString qc = QString::fromStdString(c);
+            colorCombo->addItem(qc, qc);
+        }
+        colorRow->addWidget(colorCombo, 1);
+        root->addLayout(colorRow);
+    }
+
+    constexpr int kMinMidi = 24;  // C1
+    constexpr int kMaxMidi = 107; // B7
     const int rowCount = kMaxMidi - kMinMidi + 1;
 
     auto* table = new QTableWidget(rowCount, 3, &dlg);
-    table->setHorizontalHeaderLabels({"Pitch", "Prefix", "Suffix"});
+    table->setHorizontalHeaderLabels({T("Pitch"), T("Prefix"), T("Suffix")});
     table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     table->verticalHeader()->setVisible(false);
 
-    const auto& curMap = vbCache.prefixMap().entries();
     for (int r = 0; r < rowCount; ++r) {
         const int midi = kMaxMidi - r;
         auto* pitchItem = new QTableWidgetItem(QString::fromStdString(core::PrefixMap::midiToNoteName(midi)));
         pitchItem->setFlags(pitchItem->flags() & ~Qt::ItemIsEditable);
         pitchItem->setData(Qt::UserRole, midi);
         table->setItem(r, 0, pitchItem);
-
-        const auto it = curMap.find(midi);
-        table->setItem(r, 1, new QTableWidgetItem(it != curMap.end() ? QString::fromStdString(it->second.prefix) : ""));
-        table->setItem(r, 2, new QTableWidgetItem(it != curMap.end() ? QString::fromStdString(it->second.suffix) : ""));
+        table->setItem(r, 1, new QTableWidgetItem());
+        table->setItem(r, 2, new QTableWidgetItem());
     }
+
+    const auto loadTable = [&](const std::string& color) {
+        const auto mapIt = editedMaps.find(color);
+        const auto* curMap = (mapIt != editedMaps.end()) ? &mapIt->second.entries() : nullptr;
+        for (int r = 0; r < rowCount; ++r) {
+            const int midi = kMaxMidi - r;
+            const auto it = curMap ? curMap->find(midi) : std::unordered_map<int, core::PrefixSuffix>::const_iterator{};
+            const bool found = curMap && it != curMap->end();
+            table->item(r, 1)->setText(found ? QString::fromStdString(it->second.prefix) : QString());
+            table->item(r, 2)->setText(found ? QString::fromStdString(it->second.suffix) : QString());
+        }
+    };
+
+    const auto flushTable = [&](const std::string& color) {
+        core::PrefixMap pm;
+        for (int r = 0; r < rowCount; ++r) {
+            const int midi = table->item(r, 0)->data(Qt::UserRole).toInt();
+            const std::string pfx = table->item(r, 1)->text().toStdString();
+            const std::string sfx = table->item(r, 2)->text().toStdString();
+            pm.setEntry(midi, {pfx, sfx});
+        }
+        editedMaps[color] = std::move(pm);
+    };
+
+    loadTable(activeColor);
+
+    if (colorCombo) {
+        QObject::connect(colorCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, [&](int idx) {
+            flushTable(activeColor);
+            activeColor = colorCombo->itemData(idx).toString().toStdString();
+            loadTable(activeColor);
+        });
+    }
+
     root->addWidget(table, 1);
 
     bool saved = false;
     auto* btns = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dlg);
     QObject::connect(btns, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     QObject::connect(btns, &QDialogButtonBox::accepted, &dlg, [&]() {
-        core::PrefixMap newMap;
-        for (int r = 0; r < rowCount; ++r) {
-            const int midi = table->item(r, 0)->data(Qt::UserRole).toInt();
-            const std::string pfx = table->item(r, 1)->text().toStdString();
-            const std::string sfx = table->item(r, 2)->text().toStdString();
-            newMap.setEntry(midi, {pfx, sfx});
+        flushTable(activeColor);
+        vbCache.setPrefixMap(editedMaps[""], "");
+        for (const auto& c : colors) {
+            vbCache.setPrefixMap(editedMaps[c], c);
         }
-        vbCache.setPrefixMap(newMap);
         if (!voicebank.rootDir.empty()) {
-            const auto pmPath = std::filesystem::path(voicebank.rootDir) / "prefix.map";
-            if (!newMap.saveToFile(pmPath.string())) {
-                QMessageBox::warning(&dlg, T("Prefix Map Error"), T("Could not save prefix.map to voicebank folder."));
-                return;
+            const std::filesystem::path rootDir(voicebank.rootDir);
+            const auto yamlPath = rootDir / "character.yaml";
+            const auto pmPath = rootDir / "prefix.map";
+            if (vbCache.hasCharacterYamlSubbanks() || !colors.empty()) {
+                if (!core::saveCharacterYamlSubbanks(yamlPath.string(), colors, editedMaps)) {
+                    QMessageBox::warning(&dlg, T("Prefix Map Error"), T("Could not save character.yaml to voicebank folder."));
+                    return;
+                }
+                if (std::filesystem::exists(pmPath)) {
+                    editedMaps[""].saveToFile(pmPath.string());
+                }
+            } else {
+                if (!editedMaps[""].saveToFile(pmPath.string())) {
+                    QMessageBox::warning(&dlg, T("Prefix Map Error"), T("Could not save prefix.map to voicebank folder."));
+                    return;
+                }
             }
         }
         saved = true;

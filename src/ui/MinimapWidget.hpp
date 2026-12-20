@@ -5,6 +5,7 @@
 #include <QPixmap>
 #include <QWidget>
 
+#include <array>
 #include <cstdint>
 
 namespace utau::ui {
@@ -22,6 +23,8 @@ public:
     /// True while the view is being moved from here (playback must not pull it back meanwhile).
     bool isDragging() const { return m_drag != Drag::None; }
     void setMapHeight(int height);
+    /// Repaints the map if the view, the playhead or the notes moved enough to be seen.
+    void syncWithRoll();
 
 signals:
     void heightChosen(int height);
@@ -38,15 +41,21 @@ protected:
 private:
     enum class Drag { None, Move, LeftEdge, RightEdge };
 
-    /// What the last painting showed, to repaint only when something moved.
+    /// What the map shows.
     struct State {
         std::uint64_t content = 0;
         int playhead = 0;
         double extent = 0.0, start = 0.0, end = 0.0, top = 0.0, bottom = 0.0;
-        bool operator==(const State&) const = default;
+    };
+    /// The same in half pixels: a long song moves less than that per frame.
+    struct Look {
+        std::uint64_t content = 0;
+        double extent = 0.0;
+        std::array<int, 5> marks{};
+        bool operator==(const Look&) const = default;
     };
     State readState() const;
-    void syncWithRoll();
+    Look lookOf(const State& s) const;
     /// Pitch range that holds the notes and the view. True if it changed.
     bool fitPitchRange(const State& s);
     void renderContent(const State& s);
@@ -58,7 +67,7 @@ private:
     double yOf(double pitch) const;
 
     PianoRollWidget* m_roll;
-    State m_shown;
+    Look m_look;                  ///< Painted, or about to be
     QPixmap m_content;            ///< Grid and notes, redrawn only when they change
     State m_contentState;
     double m_highPitch = 84.0;    ///< Pitch range shown

@@ -6,19 +6,56 @@
 #include "core/StringUtils.hpp"
 #include "core/UstParser.hpp"
 #include "core/UstWriter.hpp"
+#include "core/Process.hpp"
 
+#include <cstdlib>
+#include <string>
+#include <vector>
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
-#include <sys/wait.h>
+#if !defined(_WIN32)
 #include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 
 namespace utau::core {
+
+std::string findWine() {
+#if defined(_WIN32)
+    return {}; // not needed: Windows runs .exe files itself
+#else
+    namespace fs = std::filesystem;
+    const auto runs = [](const fs::path& p) {
+        std::error_code ec;
+        return fs::is_regular_file(p, ec) && access(p.c_str(), X_OK) == 0;
+    };
+    if (const char* chosen = std::getenv("UTAU_WINE"); chosen && runs(chosen)) return chosen;
+    std::vector<fs::path> folders;
+    std::istringstream path(std::getenv("PATH") ? std::getenv("PATH") : "");
+    for (std::string dir; std::getline(path, dir, ':');) if (!dir.empty()) folders.emplace_back(dir);
+    for (const char* dir : {"/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"}) folders.emplace_back(dir);
+#ifdef __APPLE__
+    const fs::path home = std::getenv("HOME") ? std::getenv("HOME") : "/";
+    for (const fs::path& apps : {fs::path("/Applications"), home / "Applications"}) {
+        for (const char* app : {"Wine Stable.app", "Wine Staging.app", "Wine Devel.app", "Wine.app"}) {
+            folders.push_back(apps / app / "Contents/Resources/wine/bin");
+        }
+        folders.push_back(apps / "CrossOver.app/Contents/SharedSupport/CrossOver/bin");
+    }
+    folders.push_back(home / "Library/Application Support/com.isaacmarovitz.Whisky/Libraries/Wine/bin");
+#endif
+    for (const fs::path& dir : folders) {
+        for (const char* name : {"wine", "wine64"}) if (runs(dir / name)) return (dir / name).string();
+    }
+    return {};
+#endif
+}
+
 
 namespace {
 
@@ -267,45 +304,33 @@ bool executeUtauPlugin(const UtauPluginInfo& plugin,
     }
 
     const std::string ext = toLowerAscii(exePath.extension().string());
-    std::vector<std::string> argvStorage;
+    std::vector<std::string> argv;
+#if defined(_WIN32)
+    // Windows runs .exe files itself; Wine is only needed on the other systems.
     if (ext == ".exe") {
-        argvStorage = {"wine", exePath.string(), tempUstPath};
+        argv = {exePath.string(), tempUstPath};
     } else if (ext == ".py") {
-        argvStorage = {"python3", exePath.string(), tempUstPath};
+        argv = {"python", exePath.string(), tempUstPath};
     } else {
-        argvStorage = {exePath.string(), tempUstPath};
+        argv = {exePath.string(), tempUstPath};
     }
+#else
+    if (ext == ".exe") {
+        argv = {findWine(), exePath.string(), tempUstPath};
+    } else if (ext == ".py") {
+        argv = {"python3", exePath.string(), tempUstPath};
+    } else {
+        argv = {exePath.string(), tempUstPath};
+    }
+#endif
 
-    std::vector<char*> argv;
-    argv.reserve(argvStorage.size() + 1);
-    for (auto& s : argvStorage) argv.push_back(s.data());
-    argv.push_back(nullptr);
-
-    const pid_t pid = ::fork();
-    if (pid < 0) {
-        if (errorMsg) *errorMsg = "Failed to fork plugin process.";
+    const int status = runProcess(argv, plugin.pluginDir);
+    if (status < 0) {
+        if (errorMsg) *errorMsg = "Failed to start plugin process.";
         return false;
     }
-    if (pid == 0) {
-        if (!plugin.pluginDir.empty()) {
-            if (::chdir(plugin.pluginDir.c_str()) != 0) {
-                _exit(127);
-            }
-        }
-        ::execvp(argv[0], argv.data());
-        _exit(127);
-    }
-
-    int status = 0;
-    if (::waitpid(pid, &status, 0) < 0) {
-        if (errorMsg) *errorMsg = "Failed waiting for plugin process.";
-        return false;
-    }
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        if (errorMsg) {
-            *errorMsg = "Plugin exited with status " +
-                        std::to_string(WIFEXITED(status) ? WEXITSTATUS(status) : -1);
-        }
+    if (status != 0) {
+        if (errorMsg) *errorMsg = "Plugin exited with status " + std::to_string(status);
         return false;
     }
     return true;

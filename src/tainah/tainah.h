@@ -104,6 +104,11 @@ typedef struct lt_render_options {
        modulation_depth at each frame; when absent the scalar is used. */
     const lt_curve_point *modulation_curve;
     uint32_t modulation_curve_count;
+    /* Optional ABI v2 extension: the consonant region at several speeds. time_ms is output time and
+       value the source position, both in ms from the start of the region and increasing from 0.
+       The last point should be (target_consonant_ms, consonant_ms). */
+    const lt_curve_point *attack_map;
+    uint32_t attack_map_count;
 } lt_render_options;
 #define LT_FORMANT_ENVELOPE_POINTS 128u
 /* Vowel analysis of the oto region after the consonant. Optional symbol:

@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include "audio/CrossfadeTools.hpp"
 #include "audio/AudioPlayer.hpp"
+#include "audio/Hifisampler.hpp"
 #include "audio/SynthEngine.hpp"
 #include "audio/VoicebankCache.hpp"
 #include "core/Models.hpp"
@@ -127,7 +128,9 @@ private:
     void applyProjectToUi();
     void restoreHistoryState(core::Project state);
     void refreshOtoList();
-    void scanSingersFolder();
+    void refreshVoiceColors();
+    /// Fills the singer list. Returns a warning, also shown, if the chosen folder has no UTAU voicebank.
+    QString scanSingersFolder();
     void loadVoicebankDirectory(const QString& dir);
     void applyMode2PointsToSelected();
     void clearPitchOnSelected();
@@ -152,6 +155,8 @@ private:
     void syncAliasLabel();
     void syncTimingFields(); ///< Preutterance, overlap and STP of the selected note
     void refreshCrossfades();
+    void showCrossfades(const std::vector<audio::NoteTiming>& timings);
+    void showPhonemes(const std::vector<audio::NoteTiming>& timings); ///< Fills the Phonemes lane
     void showVoicebankProfile();
     void refreshPluginsMenu();
     void buildFeaturesMenu();
@@ -162,6 +167,20 @@ private:
     void refineAutoPitch(const core::autopitch::Curve& curve, double tempo);
     void runUtauPlugin(const core::UtauPluginInfo& plugin);
     void openPrefixMapDialog();
+    void setupPhonemizers();
+    void fillPhonemizerMenu(QMenu* menu);
+    /// File of a phonemizer: the user's folder, then the ones built in. Empty if there is none.
+    QString phonemizerPath(const QString& name) const;
+    QString phonemizerStamp() const;
+    QString dictionaryPath(const QString& name) const;
+    std::shared_ptr<const core::PhonemizerDictionary> loadDictionary(const QString& name);
+    /// Reads the project's phonemizer. False if it is the one already in use.
+    bool loadPhonemizer();
+    void phonemizerChanged(); ///< Shows, and plays, the notes with the new aliases
+    void choosePhonemizer(const QString& name);
+    void editPhonemizer();
+    void newPhonemizer();
+    void showPhonemizerGuide();
     void stopRenderThread();
     void haltPlayback();
     int currentPlaybackTick() const;
@@ -181,7 +200,15 @@ private:
 
     QMenu* m_recentMenu = nullptr;
     QMenu* m_pluginsMenu = nullptr;
+    QTimer* m_phonemizerTimer = nullptr;
+    QLabel* m_phonemizerLabel = nullptr;
+    QString m_phonemizerStamp, m_phonemizerSeen; ///< Path, size and date: when it was read, and at the last look
+    QString m_phonemizerName, m_phonemizerFile; ///< What loadPhonemizer read last
+    QByteArray m_phonemizerText;
+    QString m_dictionaryName, m_dictionaryStamp; ///< Dictionary the phonemizer asks for, and the one in m_dictionary
+    std::shared_ptr<const core::PhonemizerDictionary> m_dictionary;
     FeatureManager* m_features = nullptr;
+    std::shared_ptr<audio::HifisamplerResampler> m_hifisampler; ///< Only while it is the chosen resampler
     QMenu* m_featuresMenu = nullptr;
     /// AutoPitch model, loaded on first use (by the worker thread) and kept for later runs.
     std::shared_ptr<std::unique_ptr<core::OnnxModel>> m_autoPitchModel;
@@ -217,6 +244,7 @@ private:
 
     QLineEdit* m_lyricEdit = nullptr;
     QLabel* m_aliasLabel = nullptr;
+    QComboBox* m_voiceColorCombo = nullptr;
     QDoubleSpinBox* m_preutterSpin = nullptr;
     QDoubleSpinBox* m_overlapSpin = nullptr;
     QDoubleSpinBox* m_stpSpin = nullptr;
@@ -227,6 +255,8 @@ private:
     QSpinBox* m_lengthSpin = nullptr;
     QSpinBox* m_intensitySpin = nullptr;
     QSpinBox* m_velocitySpin = nullptr;
+    QSpinBox* m_consonantSpin = nullptr;
+    QSpinBox* m_vowelSpin = nullptr;
     QSpinBox* m_modulationSpin = nullptr;
     QDoubleSpinBox* m_portamentoSpin = nullptr;
     QDoubleSpinBox* m_vibratoSpin = nullptr;      ///< Length (% of the note tail)
@@ -243,6 +273,8 @@ private:
     QListWidget* m_layersList = nullptr;
     QComboBox* m_singerCombo = nullptr;
     bool m_updatingInspector = false;
+    /// Value each inspector box got from the active note; a box that differs was edited by the user.
+    std::unordered_map<const QObject*, double> m_inspectorShown;
 };
 
 } // namespace utau::ui

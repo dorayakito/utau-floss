@@ -7,6 +7,7 @@
 #include "core/StringUtils.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -51,6 +52,21 @@ void loadCharacterTxt(const std::filesystem::path& path, core::Voicebank& vb) {
     }
 }
 
+/// Finds a regular file in `dir` matching `lowerFilename` case-insensitively.
+std::filesystem::path findFileCaseInsensitive(const std::filesystem::path& dir, const std::string& lowerFilename) {
+    const auto direct = dir / lowerFilename;
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(direct, ec)) return direct;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        std::error_code typeEc;
+        if (!entry.is_regular_file(typeEc)) continue;
+        if (toLowerAscii(entry.path().filename().string()) == lowerFilename) {
+            return entry.path();
+        }
+    }
+    return {};
+}
+
 void loadReadmeTxt(const std::filesystem::path& dir, core::Voicebank& vb) {
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
@@ -84,12 +100,35 @@ void VoicebankCache::setVoicebank(const core::Voicebank& vb) {
     m_otoByAlias.clear();
     m_wavCache.clear();
     m_frqCache.clear();
+    m_phonemeCache.clear();
     m_prefixMap.clear();
+    m_nearestPitch.clear();
+    m_voiceColors.clear();
+    m_colorPrefixMaps.clear();
+    m_colorNearestPitch.clear();
+    m_hasCharacterYamlSubbanks = false;
 
     if (!m_rootDir.empty()) {
-        const auto pmPath = std::filesystem::path(m_rootDir) / "prefix.map";
-        if (std::filesystem::exists(pmPath)) {
-            m_prefixMap.loadFromFile(pmPath.string());
+        const std::filesystem::path root(m_rootDir);
+        const auto yamlPath = findFileCaseInsensitive(root, "character.yaml");
+        core::CharacterYamlData yaml;
+        if (!yamlPath.empty() && core::loadCharacterYamlFile(yamlPath.string(), yaml) && yaml.hasSubbanks) {
+            m_hasCharacterYamlSubbanks = true;
+            m_voiceColors = std::move(yaml.voiceColors);
+            if (const auto defIt = yaml.colorMaps.find(""); defIt != yaml.colorMaps.end()) {
+                m_prefixMap = std::move(defIt->second);
+            }
+            for (const auto& color : m_voiceColors) {
+                if (const auto it = yaml.colorMaps.find(color); it != yaml.colorMaps.end()) {
+                    m_colorPrefixMaps.emplace(color, std::move(it->second));
+                }
+            }
+        }
+        if (m_prefixMap.empty()) {
+            const auto pmPath = findFileCaseInsensitive(root, "prefix.map");
+            if (!pmPath.empty()) {
+                m_prefixMap.loadFromFile(pmPath.string());
+            }
         }
     }
 
@@ -102,6 +141,8 @@ void VoicebankCache::setVoicebank(const core::Voicebank& vb) {
             m_otoByAlias.try_emplace(stem, entry);
         }
     }
+
+    updateNearestPitch();
 
     // Detect folder prefixes such as "F4_" written into every alias. A prefix counts only when
     // it is shared by a meaningful share of the bank, so ordinary "x_y" aliases are not affected.
@@ -138,6 +179,57 @@ void VoicebankCache::setVoicebank(const core::Voicebank& vb) {
     }
 }
 
+bool isUtauVoicebank(const std::string& dirPath) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::recursive_directory_iterator it(dirPath, fs::directory_options::skip_permission_denied, ec);
+    for (const fs::recursive_directory_iterator end; !ec && it != end; it.increment(ec)) {
+        std::error_code typeEc;
+        if (toLowerAscii(it->path().filename().string()) == "oto.ini" && it->is_regular_file(typeEc)) return true;
+    }
+    return false;
+}
+
+namespace {
+
+/// Adds the voicebanks in `dir`. Returns true if it is a singer with a character.txt, or a folder
+/// that groups them. A plain folder with an oto.ini may be just one pitch of its parent.
+bool collectSingers(const std::filesystem::path& dir, int depth, std::vector<std::string>& out) {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> subdirs;
+    bool character = false, oto = false;
+    std::error_code ec;
+    fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec);
+    for (const fs::directory_iterator end; !ec && it != end; it.increment(ec)) {
+        const std::string name = toLowerAscii(it->path().filename().string());
+        std::error_code typeEc;
+        if (it->is_directory(typeEc)) subdirs.push_back(it->path());
+        else if (name == "character.txt") character = true;
+        else if (name == "oto.ini") oto = true;
+    }
+    // Below the chosen folder a character.txt settles it. The chosen folder may hold a stray one.
+    if ((!character || depth == 0) && depth < 3) {
+        bool group = depth == 0 && !character && !oto;
+        std::vector<std::string> inside;
+        for (const auto& sub : subdirs) group = collectSingers(sub, depth + 1, inside) || group;
+        if (group) {
+            out.insert(out.end(), inside.begin(), inside.end());
+            return true;
+        }
+    }
+    if (isUtauVoicebank(dir.string())) out.push_back(dir.string());
+    return character;
+}
+
+} // namespace
+
+std::vector<std::string> findUtauSingers(const std::string& rootDir) {
+    std::vector<std::string> out;
+    if (!rootDir.empty()) collectSingers(rootDir, 0, out);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& outVb) {
     namespace fs = std::filesystem;
     if (!fs::exists(dirPath) || !fs::is_directory(dirPath)) {
@@ -148,9 +240,20 @@ bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& 
     outVb.rootDir = dirPath;
     outVb.name = fs::path(dirPath).filename().string();
 
-    const fs::path charTxt = fs::path(dirPath) / "character.txt";
-    if (fs::exists(charTxt)) {
+    const fs::path charTxt = findFileCaseInsensitive(dirPath, "character.txt");
+    if (!charTxt.empty()) {
         loadCharacterTxt(charTxt, outVb);
+    }
+    const fs::path charYaml = findFileCaseInsensitive(dirPath, "character.yaml");
+    if (!charYaml.empty()) {
+        core::CharacterYamlData yaml;
+        if (core::loadCharacterYamlFile(charYaml.string(), yaml)) {
+            if (charTxt.empty() && !yaml.name.empty()) outVb.name = yaml.name;
+            if (outVb.author.empty() && !yaml.author.empty()) outVb.author = yaml.author;
+            if (outVb.imagePath.empty() && !yaml.imagePath.empty()) outVb.imagePath = yaml.imagePath;
+            if (outVb.web.empty() && !yaml.web.empty()) outVb.web = yaml.web;
+            outVb.voiceColors = std::move(yaml.voiceColors);
+        }
     }
     loadReadmeTxt(dirPath, outVb);
 
@@ -176,10 +279,81 @@ void VoicebankCache::clear() {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_rootDir.clear();
     m_prefixMap.clear();
+    m_nearestPitch.clear();
+    m_voiceColors.clear();
+    m_colorPrefixMaps.clear();
+    m_colorNearestPitch.clear();
+    m_hasCharacterYamlSubbanks = false;
     m_aliasKeys.clear();
     m_otoByAlias.clear();
     m_wavCache.clear();
     m_frqCache.clear();
+    m_phonemeCache.clear();
+}
+
+const core::PrefixMap& VoicebankCache::prefixMap(const std::string& voiceColor) const {
+    if (voiceColor.empty()) return m_prefixMap;
+    const auto it = m_colorPrefixMaps.find(voiceColor);
+    if (it != m_colorPrefixMaps.end()) return it->second;
+    static const core::PrefixMap kEmpty;
+    return kEmpty;
+}
+
+void VoicebankCache::setPrefixMap(core::PrefixMap pm, const std::string& voiceColor) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (voiceColor.empty()) {
+        m_prefixMap = std::move(pm);
+    } else {
+        if (std::find(m_voiceColors.begin(), m_voiceColors.end(), voiceColor) == m_voiceColors.end()) {
+            m_voiceColors.push_back(voiceColor);
+        }
+        m_colorPrefixMaps[voiceColor] = std::move(pm);
+    }
+    updateNearestPitch();
+}
+
+std::unordered_map<std::string, core::PrefixMap> VoicebankCache::allPrefixMaps() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::unordered_map<std::string, core::PrefixMap> out = m_colorPrefixMaps;
+    out[""] = m_prefixMap;
+    return out;
+}
+
+// A prefix.map may name a pitch that the bank does not have, e.g. "D3 " in a bank recorded
+// only in B3 and F#3. Those notes would find nothing: they use the nearest recorded pitch.
+core::PrefixMap VoicebankCache::computeNearestPitchLocked(const core::PrefixMap& pm) const {
+    core::PrefixMap nearestMap;
+    std::unordered_map<std::string, bool> known;
+    const auto exists = [&](const core::PrefixSuffix& ps) {
+        const auto [it, isNew] = known.try_emplace(ps.prefix + '\n' + ps.suffix, ps.prefix.empty() && ps.suffix.empty());
+        if (isNew && !it->second) {
+            it->second = std::any_of(m_otoByAlias.begin(), m_otoByAlias.end(), [&](const auto& item) {
+                const std::string& alias = item.first;
+                return alias.size() > ps.prefix.size() + ps.suffix.size() && alias.starts_with(ps.prefix) &&
+                       alias.ends_with(ps.suffix);
+            });
+        }
+        return it->second;
+    };
+    for (const auto& [midi, ps] : pm.entries()) {
+        if (exists(ps)) continue;
+        int nearest = -1;
+        for (const auto& [other, candidate] : pm.entries()) {
+            const int gap = std::abs(other - midi), best = std::abs(nearest - midi);
+            if ((nearest < 0 || gap < best || (gap == best && other < nearest)) && exists(candidate)) nearest = other;
+        }
+        if (nearest >= 0) nearestMap.setEntry(midi, pm.entries().at(nearest));
+    }
+    return nearestMap;
+}
+
+void VoicebankCache::updateNearestPitch() {
+    m_nearestPitch = computeNearestPitchLocked(m_prefixMap);
+    m_colorNearestPitch.clear();
+    for (const auto& [color, pm] : m_colorPrefixMaps) {
+        auto nearest = computeNearestPitchLocked(pm);
+        if (!nearest.empty()) m_colorNearestPitch.emplace(color, std::move(nearest));
+    }
 }
 
 const core::OtoEntry* VoicebankCache::findExact(const std::string& alias) const {
@@ -188,17 +362,30 @@ const core::OtoEntry* VoicebankCache::findExact(const std::string& alias) const 
     return (it != m_otoByAlias.end()) ? &it->second : nullptr;
 }
 
-const core::OtoEntry* VoicebankCache::findAlias(const std::string& alias, int midiNote) const {
+const core::OtoEntry* VoicebankCache::findAlias(const std::string& alias, int midiNote,
+                                                const std::string& voiceColor) const {
     std::lock_guard<std::mutex> lock(m_mutex);
-    return findAliasLocked(alias, midiNote);
+    return findAliasLocked(alias, midiNote, voiceColor);
 }
 
-const core::OtoEntry* VoicebankCache::findAliasLocked(const std::string& alias, int midiNote) const {
+const core::OtoEntry* VoicebankCache::findAliasLocked(const std::string& alias, int midiNote,
+                                                      const std::string& voiceColor) const {
     if (alias.empty()) return nullptr;
+    if (!voiceColor.empty()) {
+        if (const auto it = m_colorPrefixMaps.find(voiceColor); it != m_colorPrefixMaps.end() && !it->second.empty()) {
+            if (const auto* hit = findExact(it->second.apply(alias, midiNote))) return hit;
+        }
+        if (const auto it = m_colorNearestPitch.find(voiceColor); it != m_colorNearestPitch.end() && !it->second.empty()) {
+            if (const auto* hit = findExact(it->second.apply(alias, midiNote))) return hit;
+        }
+    }
     if (!m_prefixMap.empty()) {
         if (const auto* hit = findExact(m_prefixMap.apply(alias, midiNote))) return hit;
     }
     if (const auto* hit = findExact(alias)) return hit;
+    if (!m_nearestPitch.empty()) {
+        if (const auto* hit = findExact(m_nearestPitch.apply(alias, midiNote))) return hit;
+    }
     for (const auto& prefix : m_bankPrefixes) {
         if (const auto* hit = findExact(prefix + alias)) return hit;
     }
@@ -206,7 +393,8 @@ const core::OtoEntry* VoicebankCache::findAliasLocked(const std::string& alias, 
 }
 
 std::vector<VoicebankCache::AliasSuggestion> VoicebankCache::suggestAliases(
-    const std::string& query, int midiNote, const std::string& prevLyric, bool related, size_t limit) const {
+    const std::string& query, int midiNote, const std::string& prevLyric, bool related, size_t limit,
+    const std::string& voiceColor) const {
     const std::string q = toLowerAscii(core::trim(query));
     if (q.empty()) return {};
     const size_t space = q.rfind(' ');
@@ -253,41 +441,25 @@ std::vector<VoicebankCache::AliasSuggestion> VoicebankCache::suggestAliases(
     for (const Hit& h : hits) {
         if (out.size() >= limit) break;
         // The short name when it leads to this same entry at this pitch, the full one otherwise.
-        const bool shortWorks = findAliasLocked(h.key->base, midiNote) == h.key->entry;
+        const bool shortWorks = findAliasLocked(h.key->base, midiNote, voiceColor) == h.key->entry;
         out.push_back({shortWorks ? h.key->base : h.key->alias, h.key->entry->wavFile});
     }
     return out;
 }
 
 const core::OtoEntry* VoicebankCache::findOto(const std::string& lyric, int midiNote,
-                                              const std::string& prevLyric) const {
+                                              const std::string& prevLyric,
+                                              const std::string& voiceColor) const {
     if (lyric.empty()) return nullptr;
     std::lock_guard<std::mutex> lock(m_mutex);
 
-    auto tryWithPrefix = [&](const std::string& cand) -> const core::OtoEntry* {
-        if (!m_prefixMap.empty()) {
-            if (const auto* hit = findExact(m_prefixMap.apply(cand, midiNote))) {
-                return hit;
-            }
-        }
-        if (const auto* hit = findExact(cand)) {
-            return hit;
-        }
-        for (const auto& prefix : m_bankPrefixes) {
-            if (const auto* hit = findExact(prefix + cand)) {
-                return hit;
-            }
-        }
-        return nullptr;
-    };
-
     if (!m_autoVcv) {
-        return tryWithPrefix(lyric);
+        return findAliasLocked(lyric, midiNote, voiceColor);
     }
 
     const auto candidates = core::buildJapaneseAliasCandidates(lyric, prevLyric);
     for (const auto& cand : candidates) {
-        if (const auto* hit = tryWithPrefix(cand)) {
+        if (const auto* hit = findAliasLocked(cand, midiNote, voiceColor)) {
             return hit;
         }
     }
@@ -364,6 +536,20 @@ std::shared_ptr<const core::FrqData> VoicebankCache::getFrq(const std::string& r
     std::lock_guard<std::mutex> lock(m_mutex);
     const auto [it, _] = m_frqCache.try_emplace(relativeWavPath, std::move(frq));
     return it->second;
+}
+
+std::shared_ptr<const std::vector<core::PhonemeSegment>> VoicebankCache::getPhonemes(const core::OtoEntry& oto) {
+    std::string key = oto.wavFile + '\n' + oto.alias;
+    for (double v : {oto.offsetMs, oto.cutoffMs, oto.preutteranceMs}) key += '\n' + std::to_string(v);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (const auto it = m_phonemeCache.find(key); it != m_phonemeCache.end()) return it->second;
+    }
+    const auto wav = getWav(oto.wavFile);
+    auto found = std::make_shared<const std::vector<core::PhonemeSegment>>(
+        wav ? core::detectPhonemes(*wav, oto) : std::vector<core::PhonemeSegment>{});
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_phonemeCache.try_emplace(std::move(key), std::move(found)).first->second;
 }
 
 } // namespace utau::audio

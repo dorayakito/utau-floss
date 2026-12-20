@@ -5,7 +5,7 @@
 
 namespace tainah {
 
-FormantEstimate estimate_formants(const WorldModel &m, double start_ms, double end_ms) {
+FormantEstimate estimate_formants(const SourceModel &m, double start_ms, double end_ms) {
     FormantEstimate est;
     const int bins = m.bins;
     if (bins < 16 || m.f0.empty() || m.frame_period <= 0) return est;
@@ -22,7 +22,7 @@ FormantEstimate estimate_formants(const WorldModel &m, double start_ms, double e
     for (int pass = 0; pass < 2 && count == 0; ++pass) {
         for (size_t i = first; i < last; ++i) {
             if (pass == 0 && !(m.f0[i] > 0.0)) continue;
-            for (int b = 0; b < bins; ++b) acc[b] += 10.0 * std::log10(std::max(m.spectrogram[i][b], 1e-20));
+            for (int b = 0; b < bins; ++b) acc[b] += 10.0 * std::log10(std::max(double(m.spectrogram[i][b]), 1e-20));
             if (m.f0[i] > 0.0) f0s.push_back(m.f0[i]);
             ++count;
         }

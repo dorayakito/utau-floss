@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/SettingsDialog.hpp"
+#include "core/UtauPlugin.hpp"
 #include "ui/Translator.hpp"
 #include "ui/ColorThemeEditor.hpp"
 
@@ -36,9 +37,11 @@ AppSettings AppSettings::load() {
     s.externalWavtoolPath = qs.value("engine/externalWavtoolPath").toString();
     s.f0Method = qs.value("engine/f0Method", 2).toInt();
     s.maxPsolaStretch = qs.value("engine/maxPsolaStretch", 1.5).toDouble();
-    s.minCrossfadeMs = qs.value("engine/minCrossfadeMs", 30.0).toDouble();
+    // The old key was always written, with 30 as its default: only another value was a choice.
+    const double oldMinimum = qs.value("engine/minCrossfadeMs", 30.0).toDouble();
+    s.minCrossfadeMs = qs.value("engine/otoCrossfadeFloorMs", oldMinimum == 30.0 ? 0.0 : oldMinimum).toDouble();
     s.noteCacheMb = qs.value("cache/noteMb", 128).toInt();
-    s.diskCacheMb = qs.value("cache/diskMb", 300).toInt();
+    s.diskCacheMb = qs.value("cache/diskMb", 1000).toInt();
     s.audioDevice = qs.value("audio/device").toString();
     s.streamPrimeSec = qs.value("audio/streamPrimeSec", 1.5).toDouble();
     s.defaultTempo = qs.value("general/defaultTempo", 120.0).toDouble();
@@ -68,7 +71,7 @@ void AppSettings::save() const {
     qs.setValue("engine/externalWavtoolPath", externalWavtoolPath);
     qs.setValue("engine/f0Method", f0Method);
     qs.setValue("engine/maxPsolaStretch", maxPsolaStretch);
-    qs.setValue("engine/minCrossfadeMs", minCrossfadeMs);
+    qs.setValue("engine/otoCrossfadeFloorMs", minCrossfadeMs);
     qs.setValue("cache/noteMb", noteCacheMb);
     qs.setValue("cache/diskMb", diskCacheMb);
     qs.setValue("audio/device", audioDevice);
@@ -100,16 +103,16 @@ void AppSettings::addRecentProject(const QString& path) {
     }
 }
 
-SettingsDialog::SettingsDialog(const AppSettings& current, QWidget* parent)
+SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent)
     : QDialog(parent), m_base(current) {
-    setWindowTitle(T("Settings - UTAU-RT"));
+    setWindowTitle(T("Settings - UTAU FLOSS"));
     setMinimumWidth(560);
 
     auto* root = new QVBoxLayout(this);
 
     auto* tabs = new QTabWidget(this);
     tabs->addTab(buildAppearanceTab(current), T("Appearance"));
-    tabs->addTab(buildRenderingTab(current), T("Rendering"));
+    tabs->addTab(buildRenderingTab(current, hifisampler), T("Rendering"));
     tabs->addTab(buildAudioTab(current), T("Audio"));
     tabs->addTab(buildEditorTab(current), T("Editor"));
     tabs->addTab(buildPathsTab(current), T("Paths"));
@@ -151,7 +154,7 @@ QWidget* SettingsDialog::buildAppearanceTab(const AppSettings& current) {
     return page;
 }
 
-QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
+QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifisampler) {
     auto* page = new QWidget(this);
     auto* root = new QVBoxLayout(page);
 
@@ -163,6 +166,7 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
     m_resampCombo->addItem(T("world4utau (w4u)"), 3);
     m_resampCombo->addItem(T("macres"), 4);
     m_resampCombo->addItem(T("TD-PSOLA"), 1);
+    if (hifisampler) m_resampCombo->addItem(T("hifisampler"), 5);
     m_resampCombo->addItem(T("External"), 2);
     m_resampCombo->setCurrentIndex(std::max(0, m_resampCombo->findData(current.resamplerMode)));
 
@@ -189,9 +193,10 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
     m_f0Combo->setCurrentIndex(current.f0Method == 1 ? 1 : 0);
 
     m_wtCombo = new QComboBox(engGroup);
-    m_wtCombo->addItem("wavtool-yawu", 0);
+    m_wtCombo->addItem(T("wavtool-yawu (smooth transitions)"), 0);
+    m_wtCombo->addItem(T("wavtool-yawu (classic envelopes)"), 2);
     m_wtCombo->addItem(T("External"), 1);
-    m_wtCombo->setCurrentIndex(std::clamp(current.wavtoolMode, 0, 1));
+    m_wtCombo->setCurrentIndex(std::max(0, m_wtCombo->findData(current.wavtoolMode)));
 
     auto* wtRow = new QHBoxLayout();
     m_wtPathEdit = new QLineEdit(current.externalWavtoolPath, engGroup);
@@ -230,20 +235,25 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current) {
     m_maxStretchSpin->setToolTip(T("Longer stretches use Tainah."));
 
     m_minCrossfadeSpin = new QDoubleSpinBox(stretchGroup);
-    m_minCrossfadeSpin->setRange(5.0, 120.0);
+    m_minCrossfadeSpin->setRange(0.0, 120.0);
     m_minCrossfadeSpin->setSingleStep(5.0);
     m_minCrossfadeSpin->setDecimals(0);
     m_minCrossfadeSpin->setSuffix(" ms");
-    m_minCrossfadeSpin->setValue(std::clamp(current.minCrossfadeMs, 5.0, 120.0));
-
+    m_minCrossfadeSpin->setSpecialValueText(T("From oto.ini"));
+    m_minCrossfadeSpin->setValue(std::clamp(current.minCrossfadeMs, 0.0, 120.0));
+    m_minCrossfadeSpin->setToolTip(T("Lengthens overlaps of the oto.ini that are shorter than this."));
 
     stretchForm->addRow(T("PSOLA stretch limit:"), m_maxStretchSpin);
     stretchForm->addRow(T("Min crossfade:"), m_minCrossfadeSpin);
     root->addWidget(stretchGroup);
 
     auto* wineLabel = new QLabel(
-        !QStandardPaths::findExecutable("wine").isEmpty() ? T("Wine found: .exe tools work.")
-                                                          : T("Wine not found: Linux tools only."),
+#if defined(_WIN32)
+        T("Windows runs .exe tools directly."),
+#else
+        !core::findWine().empty() ? T("Wine found: .exe tools work.")
+                                  : T("Wine not found: .exe tools need it."),
+#endif
         page);
     wineLabel->setEnabled(false);
     root->addWidget(wineLabel);

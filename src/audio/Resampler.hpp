@@ -4,6 +4,7 @@
 
 #include "core/FrqFile.hpp"
 #include "core/Models.hpp"
+#include "core/Phonemes.hpp"
 #include "core/WavFile.hpp"
 
 #include <memory>
@@ -23,6 +24,9 @@ struct ResampleRequest {
     int targetNoteNum = 60;
     double durationMs = 500.0;
     int velocity = 100;
+    /// Fixed region stretched sound by sound: output time of points of the sample, from the oto.ini
+    /// offset (before stpMs). Velocity is already in it. Empty = velocity alone.
+    std::vector<core::PhonemeTiming::Point> phonemeMap;
     int intensity = 100;
     int modulation = 0;
     /// Automation from the note: points are on the note timeline. `curveOffsetMs` maps the
@@ -62,7 +66,7 @@ public:
 /// Built-in fallback TD-PSOLA resampler using .frq frequency tables.
 class BuiltinResampler final : public IResampler {
 public:
-    std::string name() const override { return "UTAU-RT Built-in (TD-PSOLA)"; }
+    std::string name() const override { return "UTAU FLOSS Built-in (TD-PSOLA)"; }
     std::vector<float> resample(const ResampleRequest& req) const override;
     bool supportsParallel() const override { return true; }
 };

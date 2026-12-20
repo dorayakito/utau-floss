@@ -1,0 +1,180 @@
+name = ZH CVVC + VCV
+author = After the "Chinese CVVC" and "Chinese VCV" (by 樗儿) phonemizers (OpenUtau, MIT licence). Characters: pinyin-data by mozillazg (MIT licence)
+
+# Lyrics in pinyin without tones ("ni", "hao", "lü" or "lv") or in Chinese characters. A character with
+# several readings gets the most common one: write the pinyin when it is another.
+# Takes the VCV sample when the voicebank has it, then CVVC, then CV.
+dictionary = pinyin
+
+# The finals by how they sound, not by how they are written: "yan" is y + ian, "ju" is j + v (ü),
+# "zi" is z + iz and "shi" is sh + ir.
+[vowels]
+a o e i u v ai ei ao ou an en ang eng ong er ia ie iu iao
+ian in iang ing iong ua uo ui uai uan un uang ve van vn iz ir
+
+[consonants]
+zh ch sh b p m f d t n l g k h j q x r z c s y w
+m n ng hng
+
+[letters]
+ü = v
+üe = ve
+lü = l v
+nü = n v
+lüe lue lve = l ve
+nüe nue nve = n ve
+chi = ch ir
+ci = c iz
+ju = j v
+juan = j van
+jue = j ve
+jun = j vn
+qu = q v
+quan = q van
+que = q ve
+qun = q vn
+ri = r ir
+shi = sh ir
+si = s iz
+wa = w ua
+wai = w uai
+wan = w uan
+wang = w uang
+wei = w ui
+wen = w un
+wo = w uo
+xu = x v
+xuan = x van
+xue = x ve
+xun = x vn
+ya = y ia
+yan = y ian
+yang = y iang
+yao = y iao
+ye = y ie
+yong = y iong
+you = y iu
+yu = y v
+yuan = y van
+yue = y ve
+yun = y vn
+zhi = zh ir
+zi = z iz
+
+# Back to the spelling of the aliases: "yian" is written "yan"
+[map py]
+chir = chi
+ciz = ci
+jv = ju
+jvan = juan
+jve = jue
+jvn = jun
+lve = lue
+nve = nue
+qv = qu
+qvan = quan
+qve = que
+qvn = qun
+rir = ri
+shir = shi
+siz = si
+wua = wa
+wuai = wai
+wuan = wan
+wuang = wang
+wui = wei
+wun = wen
+wuo = wo
+xv = xu
+xvan = xuan
+xve = xue
+xvn = xun
+yia = ya
+yian = yan
+yiang = yang
+yiao = yao
+yie = ye
+yiong = yong
+yiu = you
+yv = yu
+yvan = yuan
+yve = yue
+yvn = yun
+zhir = zhi
+ziz = zi
+[map py2]
+nve = nve
+lve = lve
+
+# Consonant of a transition in the voicebanks that tell them apart: "a ny" > "ni"
+[map vc]
+hu hua huai huan huang hui hun huo = hw
+ji jia jian jiang jiao jie jin jing jiong jiu = jy
+jv jvan jve jvn = jw
+li lia lian liang liao lie lin ling liu = ly
+mi mian miao mie min ming miu = my
+ni nian niang niao nie nin ning niu = ny
+qi qia qian qiang qiao qie qin qing qiong qiu = qy
+qv qvan qve qvn = qw
+shu shua shuai shuan shuang shui shun shuo = shw
+su suan sui sun suo = sw
+xi xia xian xiang xiao xie xin xing xiong xiu = xy
+xv xvan xve xvn = xw
+yv yvan yve yvn = v
+
+# How each final ends. Voicebanks write it in different ways: "ian j", "en0 jy", "ian jia", "an j"
+[map tail]
+ia ua = a
+ian van = en0
+iang uang = ang
+iao = ao
+ie ve = e0
+iong = ong
+iu = ou
+uai = ai
+uan = an
+ui = ei
+un = en
+uo = o
+iz = i0
+[map tail2]
+ia ua = a
+ian van = ian
+iang uang = ang
+iao = ao
+ie = ie
+iong = ong
+iu = ou
+uai = ai
+uan = an
+ui = ei
+un = en
+uo = o
+ve = ue
+iz = iz
+[map near]
+v = u
+vn = un
+van = uan
+ve = ue
+iz ir = i
+ie = e
+ian = an
+iu = ou
+ui = ei
+un = en
+uo = o
+
+[note]
+# A consonant alone: "m", "ng"
+!v => {lyric}
+first => - {cv.py} | - {cv.py2}
+# VCV: "a ni"
+{pv} {cv.py} | {pv.tail} {cv.py} | {pv.tail2} {cv.py} | {pv.near} {cv.py} | * {cv.py}
+# CVVC: "a n" > "ni"
+({pv} {cv.vc} | {pv.tail} {cv.vc} | {pv.tail2} {cv.vc} | {pv.near} {cv.vc} | {pv} {c} | {pv.tail} {c} | {pv.tail2} {c} | {pv.near} {c}) > {cv.py} | {cv.py2}
+first => (- {cv.vc} | - {c}) > {cv.py} | {cv.py2}
+{cv.py} | {cv.py2} | - {cv.py}
+
+[end]
+last => {v} R | {v.tail} R | {v.tail2} R | {v.near} R | {v} - | {v.tail} - | {v.tail2} - | {v.near} - | {v}_R | {v.tail}_R | {v.tail2}_R | {v.near}_R

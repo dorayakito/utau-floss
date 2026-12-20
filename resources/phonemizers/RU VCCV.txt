@@ -1,0 +1,262 @@
+name = RU VCCV
+author = After the "Russian VCCV" phonemizer by Heiden.BZR (OpenUtau, MIT licence). Dictionary: CMUSphinx
+
+# Lyrics in Russian, in Cyrillic. A word is spread over the + notes that follow it, one syllable each.
+# To choose the sounds yourself: "p' e s", with the names of the lists below.
+dictionary = russian
+
+[vowels]
+a e o u y i
+# The same when they are not stressed
+ax ex x
+
+[consonants]
+sh' sh zh j ts ch b' b v' v g' g d' d z' z k' k l' l m' m n' n p' p r' r s' s t' t f' f h' h
+
+[words]
+что = sh t o
+чтобы = sh t o b y
+конечно = k ax n' e sh n ax
+
+[groups]
+# Silent at the start, so there is no "- t"
+silent = t t' k k' p p' ch ts
+
+# What the voicebank may have instead, after a soft consonant and after a hard one
+[map other]
+ax ex = x
+y = i
+i = y
+x = ex
+# Voicebanks without the unstressed vowels
+[map full]
+ax = a
+ex = y
+x = i
+
+[letters]
+# Names used by the dictionary
+A = ax
+AA = a
+AY = a
+B = b
+BB = b'
+C = ts
+CH = ch
+D = d
+DD = d'
+EE = e
+F = f
+FF = f'
+G = g
+GG = g'
+H = h
+HH = h'
+I = x
+II = i
+J = j
+JA = a
+JE = e
+JO = o
+JU = u
+K = k
+KK = k'
+L = l
+LL = l'
+M = m
+MM = m'
+N = n
+NN = n'
+OO = o
+AE = e
+P = p
+PP = p'
+R = r
+RR = r'
+S = s
+SCH = sh'
+SH = sh
+SS = s'
+T = t
+TT = t'
+U = u
+UJ = u
+UU = u
+V = v
+VV = v'
+Y = ex
+YY = y
+Z = z
+ZH = zh
+ZZ = z'
+# Only for words that are not in the dictionary
+а = a
+о = o
+у = u
+ы = y
+э = e
+и ьи = i
+е ье ъе = j e
+ё ьё ъё = j o
+ю ью ъю = j u
+я ья ъя = j a
+й = j
+б бб бъ = b
+бе ббе = b' e
+бё ббё = b' o
+би бби = b' i
+бю ббю = b' u
+бя ббя = b' a
+бь ббь = b'
+в вв въ = v
+ве вве = v' e
+вё ввё = v' o
+ви вви = v' i
+вю ввю = v' u
+вя ввя = v' a
+вь ввь = v'
+г гг гъ = g
+ге гге = g' e
+гё ггё = g' o
+ги гги = g' i
+гю ггю = g' u
+гя ггя = g' a
+гь ггь = g'
+д дд дъ = d
+де дде = d' e
+дё ддё = d' o
+ди дди = d' i
+дю ддю = d' u
+дя ддя = d' a
+дь ддь = d'
+з зз зъ = z
+зе ззе = z' e
+зё ззё = z' o
+зи ззи = z' i
+зю ззю = z' u
+зя ззя = z' a
+зь ззь = z'
+к кк къ = k
+ке кке = k' e
+кё ккё = k' o
+ки кки = k' i
+кю ккю = k' u
+кя ккя = k' a
+кь ккь = k'
+л лл лъ = l
+ле лле = l' e
+лё ллё = l' o
+ли лли = l' i
+лю ллю = l' u
+ля лля = l' a
+ль лль = l'
+м мм мъ = m
+ме мме = m' e
+мё ммё = m' o
+ми мми = m' i
+мю ммю = m' u
+мя ммя = m' a
+мь ммь = m'
+н нн нъ = n
+не нне = n' e
+нё ннё = n' o
+ни нни = n' i
+ню нню = n' u
+ня ння = n' a
+нь ннь = n'
+п пп пъ = p
+пе ппе = p' e
+пё ппё = p' o
+пи ппи = p' i
+пю ппю = p' u
+пя ппя = p' a
+пь ппь = p'
+р рр ръ = r
+ре рре = r' e
+рё ррё = r' o
+ри рри = r' i
+рю ррю = r' u
+ря рря = r' a
+рь ррь = r'
+с сс съ = s
+се ссе = s' e
+сё ссё = s' o
+си сси = s' i
+сю ссю = s' u
+ся сся = s' a
+сь ссь = s'
+т тт тъ = t
+те тте = t' e
+тё ттё = t' o
+ти тти = t' i
+тю ттю = t' u
+тя ття = t' a
+ть тть = t'
+ф фф фъ = f
+фе ффе = f' e
+фё ффё = f' o
+фи ффи = f' i
+фю ффю = f' u
+фя ффя = f' a
+фь ффь = f'
+х хх хъ = h
+хе ххе = h' e
+хё ххё = h' o
+хи ххи = h' i
+хю ххю = h' u
+хя ххя = h' a
+хь ххь = h'
+ж жь = zh
+же = zh e
+жё = zh o
+жи = zh y
+жю = zh u
+жя = zh a
+ш шь = sh
+ше = sh e
+шё = sh o
+ши = sh y
+шю = sh u
+шя = sh a
+ц ць = ts
+це = ts e
+цё = ts o
+ци = ts y
+цю = ts u
+ця = ts a
+ч чь = ch
+че = ch e
+чё = ch o
+чи = ch i
+чю = ch u
+чя = ch a
+щ щь = sh'
+ще = sh' e
+щё = sh' o
+щи = sh' i
+щю = sh' u
+щя = sh' a
+тс тьс = ts
+тся_ ться_ = ts a
+ого_ = o v o
+его_ = j e v o
+стн = s n
+сч = sh'
+
+[note]
+!c, v = {pv} => +
+first, !c => - {v} | - {v.other} | - {v.full} | {v} | {v.other} | {v.full}
+!c, pc => {pc}{v} | {pc}{v.other} | {pc}{v.full}
+!c => {p} {v} | {p} {v.other} | {p} {v.full} | {p.full} {v.full} | {v} | {v.other} | {v.full}
+first, !c2 => - {c1}{v} | - {c1}{v.other} | - {c1}{v.full}
+first, c1 != silent => (- {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+first => ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+({p} {c1} | {p.other} {c1} | {p.full} {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+!v => {p} {c1} | {p.full} {c1} > ({cl} -)
+!v => {cl} - | - {cl}
+
+[end]
+last, !f => {v} - | {v.other} - | {v.full} -
+last, !f2 => {v}{f1} - | {v.other}{f1} - | {v.full}{f1} -
+last => ({v} {f1} | {v.other} {f1} | {v.full} {f1}) > ({f1} {f2})* > ({fl} -)
+f1 => ({v} {f1} | {v.other} {f1} | {v.full} {f1}) > ({f1} {f2})*

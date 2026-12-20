@@ -29,7 +29,9 @@ FetchContent_Declare(yaml-cpp
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(yaml-cpp)
 # yaml-cpp 0.8.0 uses uint16_t without <cstdint>, which newer GCC no longer pulls in transitively.
-target_compile_options(yaml-cpp PRIVATE -include cstdint)
+if(NOT MSVC)
+    target_compile_options(yaml-cpp PRIVATE -include cstdint)
+endif()
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
@@ -43,6 +45,8 @@ include(GNUInstallDirs)
 # ---------------------------------------------------------------------------
 find_package(Threads REQUIRED)
 find_package(ZLIB REQUIRED)
+# Part of libc on glibc, a separate library on macOS.
+find_package(Iconv REQUIRED)
 
 file(GLOB UTAU_WORLD_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/*.cpp)
 add_library(world_core STATIC ${UTAU_WORLD_SOURCES})
@@ -100,9 +104,11 @@ add_library(classic_engines STATIC
 )
 target_include_directories(classic_engines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(classic_engines PRIVATE world_core pyin)
-target_compile_options(classic_engines PRIVATE -Wall -Wextra $<$<NOT:$<CONFIG:Debug>>:-O3>)
+target_compile_options(classic_engines PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra> $<$<NOT:$<CONFIG:Debug>>:-O3>)
 
 add_library(utau_core STATIC
+    src/core/AtomicFile.cpp
+    src/core/AtomicFile.hpp
     src/core/Archive.cpp
     src/core/Archive.hpp
     src/core/AutoPitch.cpp
@@ -120,10 +126,16 @@ add_library(utau_core STATIC
     src/core/Models.hpp
     src/core/OtoParser.cpp
     src/core/OtoParser.hpp
+    src/core/Phonemes.cpp
+    src/core/Phonemes.hpp
+    src/core/Phonemizer.cpp
+    src/core/Phonemizer.hpp
     src/core/PitchCurve.cpp
     src/core/PitchCurve.hpp
     src/core/PrefixMap.cpp
     src/core/PrefixMap.hpp
+    src/core/Process.cpp
+    src/core/Process.hpp
     src/core/StringUtils.hpp
     src/core/UstParser.cpp
     src/core/ColorTheme.cpp
@@ -148,10 +160,10 @@ target_include_directories(utau_core PUBLIC
 )
 # ONNX Runtime: headers only. The library is downloaded by the AutoPitch feature and dlopen'ed.
 target_include_directories(utau_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/onnxruntime/include)
-target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB ${CMAKE_DL_LIBS})
+target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Iconv ${CMAKE_DL_LIBS})
 
 target_compile_options(utau_core PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
@@ -162,8 +174,11 @@ add_library(utau_audio STATIC
     src/audio/CrossfadeTools.cpp
     src/audio/CrossfadeTools.hpp
     src/audio/DspUtils.hpp
+    src/audio/NoteRenderQueue.cpp
+    src/audio/NoteRenderQueue.hpp
     src/audio/RateConverter.cpp
     src/audio/RateConverter.hpp
+    src/audio/Hifisampler.cpp
     src/audio/Resampler.cpp
     src/audio/Resampler.hpp
     src/audio/ResamplerInternal.hpp
@@ -191,20 +206,23 @@ target_link_libraries(utau_audio PUBLIC
     utau_core
     tainah_engine
     classic_engines
-    dl
-    pthread
-    m
 )
+if(NOT WIN32)
+    target_link_libraries(utau_audio PUBLIC dl pthread m)
+endif()
 
 target_compile_options(utau_audio PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
 add_executable(utau-rt
     src/main.cpp
+    $<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.rc>
     resources/i18n.qrc
     resources/features.qrc
+    resources/phonemizers.qrc
+    src/ui/ButtonWidth.hpp
     src/ui/FeatureManager.cpp
     src/ui/FeatureManager.hpp
     src/ui/FeaturesDialog.cpp
@@ -217,6 +235,7 @@ add_executable(utau-rt
     src/ui/KnobWidget.cpp
     src/ui/KnobWidget.hpp
     src/ui/MinimapWidget.cpp
+    src/ui/MetalToolBar.hpp
     src/ui/MinimapWidget.hpp
     src/ui/MainWindow.cpp
     src/ui/MainWindow.hpp
@@ -231,9 +250,11 @@ add_executable(utau-rt
     src/ui/MainWindowSetup.cpp
     src/ui/OtoEditorWidget.cpp
     src/ui/OtoEditorWidget.hpp
+    src/ui/MainWindowPhonemizer.cpp
     src/ui/PianoRollEnvelope.cpp
     src/ui/PianoRollInput.cpp
     src/ui/PianoRollPaint.cpp
+    src/ui/PianoRollPhonemes.cpp
     src/ui/PianoRollWidget.cpp
     src/ui/RenderProgressOverlay.cpp
     src/ui/RenderProgressOverlay.hpp
@@ -257,16 +278,35 @@ target_link_libraries(utau-rt PRIVATE
 
 
 target_compile_options(utau-rt PRIVATE
-    -Wall -Wextra -Wpedantic
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<NOT:$<CONFIG:Debug>>:-O2 -ffunction-sections -fdata-sections>
 )
 
-target_link_options(utau-rt PRIVATE
-    $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections -Wl,-O1 -s>
-)
+if(APPLE)
+    target_link_options(utau-rt PRIVATE $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>)
+elseif(NOT WIN32)
+    target_link_options(utau-rt PRIVATE
+        $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections -Wl,-O1 -s>
+    )
+endif()
 
-# The tests are kept out of the repository; they are built only where the folder exists.
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CoreTests.cpp)
+include(CTest)
+if(BUILD_TESTING)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust)
+    # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
+        list(APPEND UTAU_TEST_SUITES Phonemizer)
+    endif()
+    foreach(suite ${UTAU_TEST_SUITES})
+        add_executable(utau_${suite}_tests tests/${suite}Tests.cpp)
+        target_link_libraries(utau_${suite}_tests PRIVATE utau_audio)
+        add_test(NAME ${suite}Tests COMMAND utau_${suite}_tests)
+        target_compile_definitions(utau_${suite}_tests PRIVATE UTAU_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    endforeach()
+endif()
+
+# Optional development suites that depend on local voicebanks.
+if(BUILD_TESTING AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CoreTests.cpp)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     enable_testing()
 

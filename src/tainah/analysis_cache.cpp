@@ -16,6 +16,9 @@
 #include <thread>
 #include <unordered_map>
 #include <vector>
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
 
 namespace tainah {
 namespace {
@@ -23,13 +26,26 @@ namespace {
 namespace fs = std::filesystem;
 
 // The memory cache is bounded by bytes (least recently used evicted first): a
-// WORLD model is ~2 x frames x bins doubles, i.e. several MB per recording.
-constexpr size_t kMemoryCacheBudget = 384ull * 1024 * 1024;
+// model is 2 x frames x bins floats, 1.6 MB per second of recording. When a song
+// uses more recordings than fit, they are analysed over and over, which costs far
+// more than anything else: take a twelfth of the machine's memory.
+size_t memory_cache_budget() {
+    static const size_t budget = [] {
+        constexpr uint64_t mb = 1024 * 1024;
+        uint64_t total = 0;
+#if !defined(_WIN32)
+        const long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGE_SIZE);
+        if (pages > 0 && size > 0) total = uint64_t(pages) * uint64_t(size);
+#endif
+        return static_cast<size_t>(std::clamp<uint64_t>(total / 12, 384 * mb, 1536 * mb));
+    }();
+    return budget;
+}
 // When the disk cache grows past its cap, the least recently used files (by
 // modification time, refreshed on every hit) are removed down to 80% of it.
-// Default 300 MB; the host may change it at run time (lt_cache_set_disk_limit).
-std::atomic<uint64_t> g_disk_cache_cap{300ull * 1024 * 1024};
-constexpr uint64_t kDiskMagic = 0x3257414e4941544cull; // "LTAINAW2"
+// Default 1000 MB; the host may change it at run time (lt_cache_set_disk_limit).
+std::atomic<uint64_t> g_disk_cache_cap{1000ull * 1024 * 1024};
+constexpr uint64_t kDiskMagic = 0x3357414e4941544cull; // "LTAINAW3"
 constexpr uint64_t kMaxFrames = 100000;
 constexpr uint64_t kMaxModelBytes = 256ull * 1024 * 1024;
 
@@ -59,19 +75,19 @@ std::mutex &memory_mutex() {
 
 class MemoryCache {
 public:
-    std::shared_ptr<const WorldModel> find(uint64_t key) {
+    std::shared_ptr<const SourceModel> find(uint64_t key) {
         auto it = entries_.find(key);
         if (it == entries_.end()) return {};
         lru_.splice(lru_.begin(), lru_, it->second.lru);
         return it->second.model;
     }
-    void put(uint64_t key, std::shared_ptr<const WorldModel> model) {
+    void put(uint64_t key, std::shared_ptr<const SourceModel> model) {
         if (find(key)) return;
-        const size_t size = sizeof(WorldModel) + model->frames() * sizeof(double) * (1 + 2 * size_t(model->bins));
+        const size_t size = sizeof(SourceModel) + model->frames() * (sizeof(double) + 2 * sizeof(float) * size_t(model->bins));
         lru_.push_front(key);
         entries_[key] = Entry{std::move(model), size, lru_.begin()};
         bytes_ += size;
-        while (bytes_ > kMemoryCacheBudget && lru_.size() > 1) {
+        while (bytes_ > memory_cache_budget() && lru_.size() > 1) {
             auto victim = entries_.find(lru_.back());
             bytes_ -= victim->second.bytes;
             entries_.erase(victim);
@@ -81,7 +97,7 @@ public:
     void clear() { entries_.clear(); lru_.clear(); bytes_ = 0; }
 
 private:
-    struct Entry { std::shared_ptr<const WorldModel> model; size_t bytes; std::list<uint64_t>::iterator lru; };
+    struct Entry { std::shared_ptr<const SourceModel> model; size_t bytes; std::list<uint64_t>::iterator lru; };
     std::unordered_map<uint64_t, Entry> entries_;
     std::list<uint64_t> lru_; // front = most recently used
     size_t bytes_ = 0;
@@ -92,7 +108,7 @@ MemoryCache &memory_cache() {
     return *cache;
 }
 
-std::shared_ptr<const WorldModel> find_in_memory(uint64_t key) {
+std::shared_ptr<const SourceModel> find_in_memory(uint64_t key) {
     std::lock_guard<std::mutex> lock(memory_mutex());
     return memory_cache().find(key);
 }
@@ -135,7 +151,8 @@ fs::path disk_cache_dir() {
 
 bool is_disk_cache_file(const fs::path &path, bool include_temporary) {
     const auto name = path.filename().string();
-    return name.rfind("v2-", 0) == 0 &&
+    // "v2-" files are from earlier versions: no longer read, still counted and removed.
+    return (name.rfind("v3-", 0) == 0 || name.rfind("v2-", 0) == 0) &&
         (path.extension() == ".bin" || (include_temporary && path.extension() == ".tmp"));
 }
 
@@ -162,7 +179,7 @@ void prune_disk_cache(const fs::path &directory) {
 
 fs::path disk_cache_file(uint64_t key) {
     char name[40];
-    std::snprintf(name, sizeof(name), "v2-%016llx.bin", static_cast<unsigned long long>(key));
+    std::snprintf(name, sizeof(name), "v3-%016llx.bin", static_cast<unsigned long long>(key));
     return disk_cache_dir() / name;
 }
 
@@ -173,14 +190,14 @@ template<class T> void write_value(std::ofstream &stream, const T &value) {
     stream.write(reinterpret_cast<const char *>(&value), sizeof(T));
 }
 
-bool all_finite_non_negative(const std::vector<double> &values) {
-    return std::all_of(values.begin(), values.end(), [](double x) { return std::isfinite(x) && x >= 0; });
+template<class T> bool all_finite_non_negative(const std::vector<T> &values) {
+    return std::all_of(values.begin(), values.end(), [](T x) { return std::isfinite(x) && x >= 0; });
 }
 
 // File layout: magic, key, rate (u32), frame period (f64), fft (u32),
-// bins (u32), frames (u64), f0[frames], spectrogram[frames][bins],
+// bins (u32), frames (u64), f0[frames] (f64), then in f32 spectrogram[frames][bins],
 // aperiodicity[frames][bins]. Any mismatch or damage reads as a miss.
-std::shared_ptr<const WorldModel> load_from_disk(uint64_t key, uint32_t sample_rate, double frame_period) {
+std::shared_ptr<const SourceModel> load_from_disk(uint64_t key, uint32_t sample_rate, double frame_period) {
     try {
         if (disk_cache_dir().empty()) return {};
         std::ifstream stream(disk_cache_file(key), std::ios::binary);
@@ -194,29 +211,27 @@ std::shared_ptr<const WorldModel> load_from_disk(uint64_t key, uint32_t sample_r
             rate != sample_rate || period != frame_period || frames < 2 || frames > kMaxFrames ||
             fft < 64 || fft > 16384 || bins != fft / 2 + 1 ||
             frames * uint64_t(bins) * sizeof(double) * 2 > kMaxModelBytes) return {};
-        auto model = std::make_shared<WorldModel>();
+        auto model = std::make_shared<SourceModel>();
         model->sample_rate = static_cast<int>(rate);
         model->frame_period = period;
         model->fft_size = static_cast<int>(fft);
         model->bins = static_cast<int>(bins);
         model->f0.resize(frames);
         if (!stream.read(reinterpret_cast<char *>(model->f0.data()), frames * sizeof(double))) return {};
-        model->spectrogram.resize(frames, std::vector<double>(bins));
-        model->aperiodicity.resize(frames, std::vector<double>(bins));
-        for (auto *matrix : {&model->spectrogram, &model->aperiodicity})
-            for (auto &row : *matrix)
-                if (!stream.read(reinterpret_cast<char *>(row.data()), bins * sizeof(double))) return {};
+        for (auto *matrix : {&model->spectrogram, &model->aperiodicity}) {
+            *matrix = FloatRows(frames, model->bins);
+            if (!stream.read(reinterpret_cast<char *>(matrix->values().data()), frames * bins * sizeof(float))) return {};
+        }
         if (!all_finite_non_negative(model->f0)) return {};
         for (const auto *matrix : {&model->spectrogram, &model->aperiodicity})
-            for (const auto &row : *matrix)
-                if (!all_finite_non_negative(row)) return {};
+            if (!all_finite_non_negative(matrix->values())) return {};
         std::error_code touch_ec; // mark as recently used for the disk cache cap
         fs::last_write_time(disk_cache_file(key), fs::file_time_type::clock::now(), touch_ec);
         return model;
     } catch (...) { return {}; }
 }
 
-void save_to_disk(uint64_t key, const WorldModel &model) {
+void save_to_disk(uint64_t key, const SourceModel &model) {
     try {
         const uint64_t frames = model.frames();
         const uint32_t bins = static_cast<uint32_t>(model.bins);
@@ -234,8 +249,8 @@ void save_to_disk(uint64_t key, const WorldModel &model) {
         write_value(stream, kDiskMagic); write_value(stream, key); write_value(stream, rate);
         write_value(stream, model.frame_period); write_value(stream, fft); write_value(stream, bins); write_value(stream, frames);
         stream.write(reinterpret_cast<const char *>(model.f0.data()), frames * sizeof(double));
-        for (const auto &row : model.spectrogram) stream.write(reinterpret_cast<const char *>(row.data()), bins * sizeof(double));
-        for (const auto &row : model.aperiodicity) stream.write(reinterpret_cast<const char *>(row.data()), bins * sizeof(double));
+        for (const auto *matrix : {&model.spectrogram, &model.aperiodicity})
+            stream.write(reinterpret_cast<const char *>(matrix->values().data()), frames * bins * sizeof(float));
         stream.close();
         if (!stream) { fs::remove(temporary); return; }
         fs::remove(destination);
@@ -255,10 +270,10 @@ AnalysisSettings settings_for(const lt_render_options *o) {
 
 } // namespace
 
-std::shared_ptr<const WorldModel> obtain_analysis(const lt_render_options *o, lt_error *error, int32_t &status) {
+std::shared_ptr<const SourceModel> obtain_analysis(const lt_render_options *o, lt_error *error, int32_t &status) {
     status = kOk;
     const uint64_t key = analysis_key(o);
-    std::shared_ptr<const WorldModel> model = find_in_memory(key);
+    std::shared_ptr<const SourceModel> model = find_in_memory(key);
     if (model) return model;
     const auto key_lock = analysis_lock(key);
     std::lock_guard<std::mutex> analysing(*key_lock);
@@ -268,13 +283,13 @@ std::shared_ptr<const WorldModel> obtain_analysis(const lt_render_options *o, lt
     if (!model) {
         if (cancelled(o)) { set_error(error, kCancelled, "render cancelled"); status = kCancelled; return {}; }
         const std::vector<double> signal(o->input, o->input + o->input_length);
-        auto fresh = std::make_shared<WorldModel>(analyze(signal, static_cast<int>(o->sample_rate), settings_for(o)));
-        if (!fresh->complete()) {
+        const WorldModel fresh = analyze(signal, static_cast<int>(o->sample_rate), settings_for(o));
+        if (!fresh.complete()) {
             set_error(error, kInsufficientCoverage, "WORLD analysis returned incomplete coverage");
             status = kInsufficientCoverage;
             return {};
         }
-        model = std::move(fresh);
+        model = std::make_shared<SourceModel>(fresh);
         if (cancelled(o)) { set_error(error, kCancelled, "render cancelled"); status = kCancelled; return {}; }
         save_to_disk(key, *model);
     }

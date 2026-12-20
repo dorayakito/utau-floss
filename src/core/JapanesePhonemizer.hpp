@@ -11,6 +11,9 @@ namespace utau::core {
 /// Returns the input unchanged if it is already Hiragana/Katakana or unrecognized.
 std::string romajiToHiragana(const std::string& input);
 
+/// A hiragana or katakana syllable in romaji ("しゃ" -> "sha"). Empty if it is not one.
+std::string kanaToRomaji(const std::string& kana);
+
 /// Extracts the trailing vowel ("a", "i", "u", "e", "o", "n", or "") from a
 /// Hiragana, Katakana, or Romaji lyric.
 std::string extractTrailingVowel(const std::string& lyric);

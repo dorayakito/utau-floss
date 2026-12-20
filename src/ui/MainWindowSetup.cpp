@@ -1,10 +1,12 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
+#include "ui/ButtonWidth.hpp"
 #include "ui/Translator.hpp"
 #include "core/PitchCurve.hpp"
 #include "ui/OtoEditorWidget.hpp"
 #include "ui/KnobWidget.hpp"
+#include "ui/MetalToolBar.hpp"
 #include "ui/MinimapWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
 
@@ -243,6 +245,9 @@ void MainWindow::buildToolsMenu() {
         statusBar()->showMessage(T("Auto vibrato applied to selected notes."));
     });
     toolsMenu->addSeparator();
+    auto* phonemizerMenu = toolsMenu->addMenu(T("P&honemizer"));
+    connect(phonemizerMenu, &QMenu::aboutToShow, this, [this, phonemizerMenu]() { fillPhonemizerMenu(phonemizerMenu); });
+    phonemizerMenu->addAction(T("Automatic (built-in)")); // some platforms do not open an empty menu
     auto* autoVcvAct = toolsMenu->addAction(T("Auto &VCV (Romaji / Hiragana)"));
     autoVcvAct->setCheckable(true);
     autoVcvAct->setChecked(m_vbCache.autoVcv());
@@ -256,7 +261,8 @@ void MainWindow::buildToolsMenu() {
     toolsMenu->addAction(T("&Prefix Map..."), this, &MainWindow::openPrefixMapDialog);
     toolsMenu->addSeparator();
     auto* clearCacheAct = toolsMenu->addAction(T("Clear Cache"), this, &MainWindow::clearAllCaches);
-    connect(toolsMenu, &QMenu::aboutToShow, this, [this, clearCacheAct]() {
+    connect(toolsMenu, &QMenu::aboutToShow, this, [this, clearCacheAct, autoVcvAct]() {
+        autoVcvAct->setEnabled(m_project.phonemizer.empty()); // a phonemizer decides by itself
         const double mb = cacheUsageBytes() / (1024.0 * 1024.0);
         clearCacheAct->setText(T("Clear &Cache (%1 MB)").arg(mb, 0, 'f', mb < 10 ? 1 : 0));
     });
@@ -267,7 +273,7 @@ void MainWindow::buildToolsMenu() {
 void MainWindow::buildHelpMenu() {
     auto* helpMenu = menuBar()->addMenu(T("&Help"));
     helpMenu->addAction(T("Keyboard &Shortcuts"), QKeySequence::HelpContents, this, [this]() {
-        QMessageBox::information(this, T("Keyboard Shortcuts - UTAU-RT"),
+        QMessageBox::information(this, T("Keyboard Shortcuts - UTAU FLOSS"),
             T("<b>Transport & Navigation</b><br>"
             "• <b>Space</b>: Play / Stop<br>"
             "• <b>Home</b>: Move playhead to start<br>"
@@ -293,11 +299,11 @@ void MainWindow::buildHelpMenu() {
             "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>"
             "• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected"));
     });
-    helpMenu->addAction(T("About UTAU-RT"), [this]() {
+    helpMenu->addAction(T("About UTAU FLOSS"), [this]() {
         QMessageBox::about(
-            this, T("About UTAU-RT"),
-            T("<p><b>UTAU-RT 0.1.0</b></p>"
-            "<p>A Free and Open Source (FOSS) version of UTAU built natively for Linux, "
+            this, T("About UTAU FLOSS"),
+            T("<p><b>UTAU FLOSS 0.1.0</b></p>"
+            "<p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, "
             "faithful to the classic legacy UTAU workflow and interface.</p>"
             "<p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the "
             "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License, version 3</a>, "
@@ -320,7 +326,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): "
             "<a href=\"https://www.qt.io/\">qt.io</a><br>"
             "• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P "
-            "(color theme format; UTAU-RT reads and writes its theme lists): "
+            "(color theme format; UTAU FLOSS reads and writes its theme lists): "
             "<a href=\"https://github.com/HowlingFoxRouko/UtauColours2023\">github.com/HowlingFoxRouko/UtauColours2023</a><br>"
             "• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): "
             "<a href=\"https://github.com/jbeder/yaml-cpp\">github.com/jbeder/yaml-cpp</a><br>"
@@ -336,7 +342,8 @@ void MainWindow::buildHelpMenu() {
 }
 
 void MainWindow::setupToolBar() {
-    auto* tb = addToolBar("Classic UTAU");
+    auto* tb = new MetalToolBar("Classic UTAU", this);
+    addToolBar(tb);
     tb->setMovable(false);
 
     auto* headerWidget = new QWidget(this);
@@ -429,7 +436,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     row1->addWidget(m_toolCombo);
 
     auto* zoomInBtn = new QPushButton("+", headerWidget);
-    zoomInBtn->setFixedWidth(26);
+    setCompactWidth(zoomInBtn, 26);
     zoomInBtn->setToolTip(T("Zoom In"));
     connect(zoomInBtn, &QPushButton::clicked, [this]() {
         m_pianoRoll->setHorizontalZoom(m_pianoRoll->horizontalZoom() * 1.25);
@@ -437,7 +444,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     row1->addWidget(zoomInBtn);
 
     auto* zoomOutBtn = new QPushButton("-", headerWidget);
-    zoomOutBtn->setFixedWidth(26);
+    setCompactWidth(zoomOutBtn, 26);
     zoomOutBtn->setToolTip(T("Zoom Out"));
     connect(zoomOutBtn, &QPushButton::clicked, [this]() {
         m_pianoRoll->setHorizontalZoom(m_pianoRoll->horizontalZoom() / 1.25);
@@ -483,12 +490,12 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     row2->addWidget(m_batchLyricEdit);
 
     auto* playBtn = new QPushButton("▶", headerWidget);
-    playBtn->setFixedWidth(30);
+    setCompactWidth(playBtn, 30);
     connect(playBtn, &QPushButton::clicked, this, &MainWindow::onPlayToggle);
     row2->addWidget(playBtn);
 
     auto* stopBtn = new QPushButton("■", headerWidget);
-    stopBtn->setFixedWidth(30);
+    setCompactWidth(stopBtn, 30);
     connect(stopBtn, &QPushButton::clicked, this, &MainWindow::onStop);
     row2->addWidget(stopBtn);
 
@@ -508,7 +515,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     const auto addEnvelopeButton = [&](const QString& text, const QString& tip, EnvelopeTool tool) {
         auto* btn = new QPushButton(text, headerWidget);
         btn->setToolTip(tip);
-        btn->setFixedWidth(btn->fontMetrics().horizontalAdvance(text) + 18);
+        setCompactWidth(btn, btn->fontMetrics().horizontalAdvance(text) + 18);
         connect(btn, &QPushButton::clicked, this, [this, tool]() { applyEnvelopeTool(tool); });
         row2->addWidget(btn);
     };
@@ -602,6 +609,13 @@ QWidget* MainWindow::buildSidePanel() {
     m_intensitySpin->setRange(0, 200);
     m_velocitySpin = new QSpinBox(notePage);
     m_velocitySpin->setRange(0, 200);
+    for (QSpinBox** box : {&m_consonantSpin, &m_vowelSpin}) {
+        *box = new QSpinBox(notePage);
+        (*box)->setRange(core::kMinPhonemeStretch, core::kMaxPhonemeStretch);
+        (*box)->setSuffix("%");
+    }
+    m_consonantSpin->setToolTip(T("Length of the consonant, without changing the vowel (Phonemes lane)"));
+    m_vowelSpin->setToolTip(T("Length of the start of the vowel, before its held part (Phonemes lane)"));
     m_modulationSpin = new QSpinBox(notePage);
     m_modulationSpin->setRange(0, 200);
     m_portamentoSpin = new QDoubleSpinBox(notePage);
@@ -637,14 +651,22 @@ QWidget* MainWindow::buildSidePanel() {
     m_aliasLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_aliasLabel->setToolTip(T("Entries of the voicebank's oto.ini that sing this note"));
 
+    m_voiceColorCombo = new QComboBox(notePage);
+    m_voiceColorCombo->addItem(T("Default"), QString());
+    m_voiceColorCombo->setToolTip(T("Voice color (expression subbank from character.yaml)"));
+    m_voiceColorCombo->setEnabled(false);
+
     form->addRow(T("Lyric:"), m_lyricEdit);
     form->addRow(T("Alias:"), m_aliasLabel);
+    form->addRow(T("Color:"), m_voiceColorCombo);
     form->addRow(T("Note:"), m_noteNumSpin);
     form->addRow(T("Len:"), m_lengthSpin);
     const core::Note defaults;
     form->addRow(makeKnobGrid(notePage, {
         makeKnob(T("Intensity"), m_intensitySpin, defaults.intensity, notePage, commit),
         makeKnob(T("Velocity"), m_velocitySpin, defaults.velocity, notePage, commit),
+        makeKnob(T("Consonant"), m_consonantSpin, defaults.consonantStretch, notePage, commit),
+        makeKnob(T("Vowel"), m_vowelSpin, defaults.vowelStretch, notePage, commit),
         makeKnob(T("Modulation"), m_modulationSpin, defaults.modulation, notePage, commit),
         makeKnob(T("Portamento"), m_portamentoSpin, static_cast<int>(defaults.portamentoMs), notePage, commit)}));
     const auto makeTiming = [&](const QString& tip) {
@@ -681,10 +703,13 @@ QWidget* MainWindow::buildSidePanel() {
         vib("Offset", m_vibOffsetSpin, defaults.vbrPitchOffsetPct), vib("Vol link", m_vibVolLinkSpin, defaults.vibratoVolLinkPct)}));
 
     connect(m_lyricEdit, &QLineEdit::editingFinished, this, &MainWindow::onInspectorEdited);
+    connect(m_voiceColorCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onInspectorEdited);
     connect(m_noteNumSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_lengthSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_intensitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_velocitySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
+    connect(m_consonantSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
+    connect(m_vowelSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_modulationSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     connect(m_portamentoSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &MainWindow::onInspectorEdited);
     for (QDoubleSpinBox* box : {m_vibratoSpin, m_vibDepthSpin, m_vibPeriodSpin, m_vibFadeInSpin,
@@ -714,7 +739,7 @@ QWidget* MainWindow::buildSidePanel() {
         }
     });
     auto* refreshSingersBtn = new QPushButton("↻", otoGroup);
-    refreshSingersBtn->setFixedWidth(26);
+    setCompactWidth(refreshSingersBtn, 26);
     refreshSingersBtn->setToolTip(T("Rescan singers folder"));
     connect(refreshSingersBtn, &QPushButton::clicked, this, &MainWindow::scanSingersFolder);
     singerRow->addWidget(m_singerCombo, 1);
@@ -732,51 +757,66 @@ QWidget* MainWindow::buildSidePanel() {
 
 namespace {
 
-struct FlagLane { const char* title; char key; const char* shortLabel; int minV; int maxV; };
+/// `absent` is the value the engine uses for a note without the flag.
+struct FlagLane { const char* title; const char* key; const char* shortLabel; int minV; int maxV; int absent = 0; };
 
 constexpr int kLaneLabelRole = Qt::UserRole + 1;
 constexpr int kLaneMinRole = Qt::UserRole + 2;
 constexpr int kLaneMaxRole = Qt::UserRole + 3;
+constexpr int kLaneAbsentRole = Qt::UserRole + 4;
 
 // Also listed for TD-PSOLA and external resamplers, as they always were.
 constexpr FlagLane kTainahLanes[] = {
-    {"Volume Leveling (P: 0..100)",   'P', "Lvl (P)",     0, 100},
-    {"Gender (g: -100..100)",         'g', "Gen (g)",  -100, 100},
-    {"Breathiness (B: 0..100)",       'B', "Bre (B)",     0, 100},
-    {"Tension (T: -100..100)",        'T', "Tns (T)",  -100, 100},
-    {"Airiness (A: 0..100)",          'A', "Air (A)",     0, 100},
-    {"Warmth (W: -100..100)",         'W', "Wrm (W)",  -100, 100},
-    {"Formant Shift (F: -100..100)",  'F', "Frm (F)",  -100, 100},
-    {"Consonant Adj (C: -100..100)",  'C', "Con (C)",  -100, 100},
-    {"Attack Edge (E: -100..100)",    'E', "Edg (E)",  -100, 100},
-    {"Nasality (N: 0..100)",          'N', "Nas (N)",     0, 100},
-    {"Singers Formant (S: -100..100)",'S', "Sig (S)",  -100, 100},
-    {"Rhotic / R (R: 0..100)",        'R', "Rho (R)",     0, 100},
-    {"Vowel Open F1 (V: -100..100)",  'V', "Vop (V)",  -100, 100},
-    {"Vowel Front F2 (D: -100..100)", 'D', "Vfr (D)",  -100, 100},
-    {"De-Esser (s: 0..100)",          's', "Ses (s)",     0, 100},
-    {"Growl (G: 0..100)",             'G', "Gwl (G)",     0, 100},
-    {"Saturation (U: -100..100)",     'U', "Sat (U)",  -100, 100},
-    {"Humanize (J: 0..100)",          'J', "Jit (J)",     0, 100},
-    {"Adaptive Larynx (K: -100..100)",'K', "Kee (K)",  -100, 100},
-    {"Pitch Offset (t: -100..100)",   't', "Pit (t)",  -100, 100},
-    {"High Cut (Q: 0..99)",           'Q', "Hfc (Q)",     0,  99},
-    {"Vib Mod Blend (M: 0..100)",     'M', "Mod (M)",     0, 100},
+    {"Volume Leveling (P: 0..100)",   "P", "Lvl (P)",     0, 100, 86},
+    {"Gender (g: -100..100)",         "g", "Gen (g)",  -100, 100},
+    {"Breathiness (B: 0..100)",       "B", "Bre (B)",     0, 100},
+    {"Tension (T: -100..100)",        "T", "Tns (T)",  -100, 100},
+    {"Airiness (A: 0..100)",          "A", "Air (A)",     0, 100},
+    {"Warmth (W: -100..100)",         "W", "Wrm (W)",  -100, 100},
+    {"Formant Shift (F: -100..100)",  "F", "Frm (F)",  -100, 100},
+    {"Consonant Adj (C: -100..100)",  "C", "Con (C)",  -100, 100},
+    {"Attack Edge (E: -100..100)",    "E", "Edg (E)",  -100, 100},
+    {"Nasality (N: 0..100)",          "N", "Nas (N)",     0, 100},
+    {"Singers Formant (S: -100..100)","S", "Sig (S)",  -100, 100},
+    {"Rhotic / R (R: 0..100)",        "R", "Rho (R)",     0, 100},
+    {"Vowel Open F1 (V: -100..100)",  "V", "Vop (V)",  -100, 100},
+    {"Vowel Front F2 (D: -100..100)", "D", "Vfr (D)",  -100, 100},
+    {"De-Esser (s: 0..100)",          "s", "Ses (s)",     0, 100},
+    {"Growl (G: 0..100)",             "G", "Gwl (G)",     0, 100},
+    {"Saturation (U: -100..100)",     "U", "Sat (U)",  -100, 100},
+    {"Humanize (J: 0..100)",          "J", "Jit (J)",     0, 100},
+    {"Adaptive Larynx (K: -100..100)","K", "Kee (K)",  -100, 100},
+    {"Pitch Offset (t: -100..100)",   "t", "Pit (t)",  -100, 100},
+    {"High Cut (Q: 0..99)",           "Q", "Hfc (Q)",     0,  99},
+    {"Vib Mod Blend (M: 0..100)",     "M", "Mod (M)",     0, 100},
 };
 
 constexpr FlagLane kW4uLanes[] = {
-    {"Gender (g: -100..100)",         'g', "Gen (g)",  -100, 100},
-    {"Pitch Offset (t: -100..100)",   't', "Pit (t)",  -100, 100},
-    {"Peak Compressor (P: 0..100)",   'P', "Pek (P)",     0, 100},
+    {"Gender (g: -100..100)",         "g", "Gen (g)",  -100, 100},
+    {"Pitch Offset (t: -100..100)",   "t", "Pit (t)",  -100, 100},
+    {"Peak Compressor (P: 0..100)",   "P", "Pek (P)",     0, 100, 86},
 };
 
 constexpr FlagLane kMacresLanes[] = {
-    {"Gender (g: -100..100)",         'g', "Gen (g)",  -100, 100},
-    {"Breathiness (B: 0..100)",       'B', "Bre (B)",     0, 100},
-    {"Voice Strength (O: -100..100)", 'O', "Str (O)",  -100, 100},
-    {"Consonant Boost (b: 0..100)",   'b', "Cns (b)",     0, 100},
-    {"Pitch Volume (A: 0..100)",      'A', "Vol (A)",     0, 100},
-    {"Pitch Offset (t: -100..100)",   't', "Pit (t)",  -100, 100},
+    {"Gender (g: -100..100)",         "g", "Gen (g)",  -100, 100},
+    {"Breathiness (B: 0..100)",       "B", "Bre (B)",     0, 100},
+    {"Voice Strength (O: -100..100)", "O", "Str (O)",  -100, 100},
+    {"Consonant Boost (b: 0..100)",   "b", "Cns (b)",     0, 100},
+    {"Pitch Volume (A: 0..100)",      "A", "Vol (A)",     0, 100},
+    {"Pitch Offset (t: -100..100)",   "t", "Pit (t)",  -100, 100},
+};
+
+constexpr FlagLane kHifisamplerLanes[] = {
+    {"Gender (g: -100..100)",            "g",  "Gen (g)",  -100, 100},
+    {"Breathiness (Hb: 0..500)",         "Hb", "Bre (Hb)",    0, 500, 100},
+    {"Voicing (Hv: 0..150)",             "Hv", "Voi (Hv)",    0, 150, 100},
+    {"Tension (Ht: -100..100)",          "Ht", "Tns (Ht)", -100, 100},
+    {"Openness (Ho: -100..100)",         "Ho", "Opn (Ho)", -100, 100},
+    {"Singers Formant (Hr: -100..100)",  "Hr", "Sig (Hr)", -100, 100},
+    {"Growl (HG: 0..100)",               "HG", "Gwl (HG)",    0, 100},
+    {"Volume Leveling (P: 0..100)",      "P",  "Lvl (P)",     0, 100, 100},
+    {"Pitch Volume (A: -100..100)",      "A",  "Vol (A)",  -100, 100},
+    {"Pitch Offset (t: -120..120)",      "t",  "Pit (t)",  -120, 120},
 };
 
 } // namespace
@@ -785,6 +825,7 @@ void MainWindow::rebuildFlagLanes() {
     if (!m_paramCombo) return;
     const std::span<const FlagLane> lanes = m_settings.resamplerMode == 3 ? std::span<const FlagLane>(kW4uLanes)
         : m_settings.resamplerMode == 4                                   ? std::span<const FlagLane>(kMacresLanes)
+        : m_hifisampler                                                   ? std::span<const FlagLane>(kHifisamplerLanes)
                                                                           : std::span<const FlagLane>(kTainahLanes);
     const QVariant previous = m_paramCombo->currentData();
     int index = 0;
@@ -794,11 +835,12 @@ void MainWindow::rebuildFlagLanes() {
             if (m_paramCombo->itemData(i).toString().startsWith("FLAG:")) m_paramCombo->removeItem(i);
         }
         for (const FlagLane& lane : lanes) {
-            m_paramCombo->addItem(T(lane.title), QString("FLAG:%1").arg(QLatin1Char(lane.key)));
+            m_paramCombo->addItem(T(lane.title), QString("FLAG:%1").arg(QLatin1String(lane.key)));
             const int i = m_paramCombo->count() - 1;
             m_paramCombo->setItemData(i, QString::fromLatin1(lane.shortLabel), kLaneLabelRole);
             m_paramCombo->setItemData(i, lane.minV, kLaneMinRole);
             m_paramCombo->setItemData(i, lane.maxV, kLaneMaxRole);
+            m_paramCombo->setItemData(i, lane.absent, kLaneAbsentRole);
         }
         // findData() ignores case by default, and B and b are different flags.
         index = m_paramCombo->findData(previous, Qt::UserRole, Qt::MatchExactly | Qt::MatchCaseSensitive);
@@ -819,6 +861,7 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
     m_paramCombo->addItem(T("Envelope"), "BUILTIN:3");
     m_paramCombo->addItem(T("PitchBend"), "BUILTIN:4");
     m_paramCombo->addItem(T("Crossfade"), "BUILTIN:6");
+    m_paramCombo->addItem(T("Phonemes"), "BUILTIN:7");
 
     rebuildFlagLanes();
 
@@ -827,11 +870,14 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
         if (tag.startsWith("BUILTIN:")) {
             const int mode = tag.mid(8).toInt();
             m_pianoRoll->setParamMode(static_cast<PianoRollWidget::ParamMode>(mode));
+            // The samples are only analyzed once the lane is open.
+            if (m_pianoRoll->paramMode() == PianoRollWidget::ParamMode::Phonemes) refreshCrossfades();
         } else if (tag.startsWith("FLAG:")) {
-            m_pianoRoll->setFlagLane(tag.at(5).toLatin1(),
+            m_pianoRoll->setFlagLane(tag.mid(5).toStdString(),
                                      m_paramCombo->itemData(idx, kLaneLabelRole).toString(),
                                      m_paramCombo->itemData(idx, kLaneMinRole).toInt(),
-                                     m_paramCombo->itemData(idx, kLaneMaxRole).toInt());
+                                     m_paramCombo->itemData(idx, kLaneMaxRole).toInt(),
+                                     m_paramCombo->itemData(idx, kLaneAbsentRole).toInt());
         }
     });
     barH->addWidget(m_paramCombo, 1);
@@ -857,6 +903,9 @@ void MainWindow::setupCentralUi() {
     connect(m_otoEditor, &OtoEditorWidget::saveRequested, this, &MainWindow::onOtoSaveRequested);
 
     auto* rollPage = new QWidget(m_tabs);
+    // Opaque: otherwise each frame also paints the frame of the tabs behind the piano roll, which is
+    // slow on macOS and never seen.
+    rollPage->setAutoFillBackground(true);
     auto* rollLayout = new QVBoxLayout(rollPage);
     rollLayout->setContentsMargins(0, 0, 0, 0);
     rollLayout->setSpacing(0);
@@ -868,6 +917,11 @@ void MainWindow::setupCentralUi() {
         m_settings.save();
     });
     connect(m_minimap, &MinimapWidget::hideRequested, this, [this]() { m_minimapAct->setChecked(false); });
+    connect(m_pianoRoll, &PianoRollWidget::phonemesDragged, this, [this]() {
+        const auto timings = m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, true);
+        showCrossfades(timings); // a longer consonant moves the transition before it
+        showPhonemes(timings);
+    });
     connect(m_pianoRoll, &PianoRollWidget::crossfadeMenuRequested, this, [this](int noteId, const QPoint& pos) {
         QMenu menu(this);
         fillCrossfadeMenu(&menu, noteId);

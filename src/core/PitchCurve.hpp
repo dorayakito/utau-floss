@@ -4,8 +4,10 @@
 
 #include "core/Models.hpp"
 
-#include <string>
 #include <array>
+#include <limits>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace utau::core {
@@ -18,11 +20,19 @@ struct ParsedFlags {
 
 ParsedFlags parseFlags(const std::string& globalFlags, const std::string& noteFlags);
 
-/// Reads a numeric flag value (e.g. 'g' in "g-10B25") or returns `fallback`.
-double getFlagValue(const std::string& flags, char key, double fallback = 0.0);
+/// Reads a numeric flag value (e.g. "g" in "g-10B25") or returns `fallback`. The flags of
+/// hifisampler have two letters ("Hb", "Ht"...) and are never taken for the one-letter ones.
+double getFlagValue(const std::string& flags, std::string_view key, double fallback = 0.0);
+inline double getFlagValue(const std::string& flags, char key, double fallback = 0.0) {
+    return getFlagValue(flags, std::string_view(&key, 1), fallback);
+}
 
-/// Sets or updates a numeric flag in a UTAU flag string (removes it if value == 0).
-std::string setFlagValue(const std::string& flags, char key, int value);
+/// Sets or updates a numeric flag in a UTAU flag string. It is removed if the value is `absent`,
+/// the one the engine uses without the flag.
+std::string setFlagValue(const std::string& flags, std::string_view key, int value, int absent = 0);
+inline std::string setFlagValue(const std::string& flags, char key, int value, int absent = 0) {
+    return setFlagValue(flags, std::string_view(&key, 1), value, absent);
+}
 
 /// Evaluates one note's own pitch in MIDI note units (fractional) at `timeSec`, within a sorted
 /// list of notes at `tempo` BPM. In Mode2 it starts where an adjacent previous note leaves off
@@ -30,7 +40,6 @@ std::string setFlagValue(const std::string& flags, char key, int value);
 double evaluatePitchAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
                            double timeSec, double tempo, bool mode2);
 
-/// Evaluates the classic UTAU volume envelope (0.0..2.0) at `localSec` within a note of duration `noteDurSec`.
 /// One vertex of the classic UTAU volume envelope.
 struct EnvelopePoint {
     double timeMs = 0.0; ///< From the start of the note's audio
@@ -81,6 +90,30 @@ void snapMode2Starts(std::vector<Note>& sortedNotes, double tempo, size_t first 
 /// its own start), so this can be the previous or the next note. Same line the piano roll draws.
 double pitchLineAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
                        double timeSec, double tempo, bool mode2);
+
+/// A sequence of pitchLineAtTime queries on one immutable track. Retains the active
+/// note and Mode2 segment between samples. Seeking backwards restarts at the source.
+class PitchCursor {
+public:
+    PitchCursor(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo, bool mode2)
+        : m_notes(sortedNotes), m_source(noteIndex), m_tempo(tempo), m_mode2(mode2) {}
+    double at(double timeSec);
+
+private:
+    const std::vector<Note>& m_notes;
+    const size_t m_source;
+    const double m_tempo;
+    const bool m_mode2;
+
+    size_t m_owner = 0;
+    double m_lastSec = std::numeric_limits<double>::infinity();
+    double m_nextSec = 0.0;
+    double m_startMs = 0.0;
+    size_t m_point = 0;
+    double m_segmentMs = 0.0;
+    double m_takeoverMs = 0.0;
+    double m_carryCents = 0.0;
+};
 
 /// Like pitchCurveExtentMs, but ending where an adjacent next note takes over: the part of the
 /// line that belongs to this note.

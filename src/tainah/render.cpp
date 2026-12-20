@@ -45,7 +45,7 @@ double piecewise(double x, const double *xs, const double *ys, int n) {
 double db_to_power(double db) { return std::pow(10.0, db / 10.0); }
 
 // Median voiced F0 over the oto.ini region, 0 when it has no voiced frame.
-double median_voiced_f0(const WorldModel &m, size_t start, size_t end, uint32_t sample_rate) {
+double median_voiced_f0(const SourceModel &m, size_t start, size_t end, uint32_t sample_rate) {
     std::vector<double> voiced;
     const double last = double(m.frames() - 1);
     const size_t first_frame = static_cast<size_t>(std::clamp((start * 1000.0 / sample_rate) / m.frame_period, 0.0, last));
@@ -148,7 +148,7 @@ std::vector<double> vowel_eq(const RenderParams &p, const VowelPlan &v, int bins
     return gain;
 }
 
-VowelPlan plan_vowel(const RenderParams &p, const WorldModel &m, size_t start, double source_duration, double larynx_ratio) {
+VowelPlan plan_vowel(const RenderParams &p, const SourceModel &m, size_t start, double source_duration, double larynx_ratio) {
     const auto *o = p.o;
     VowelPlan v;
     const double region_start = start * 1000.0 / o->sample_rate;
@@ -241,10 +241,10 @@ bool in_sibilance_band(double hz) { return hz >= kSibilanceLow && hz <= kSibilan
 
 // Dynamic de-esser: attenuation of the sibilance band, stronger when it
 // dominates the frame and for unvoiced frames.
-double deesser_gain(double amount, const std::vector<double> &envelope, double source_f0, uint32_t sample_rate, int fft_size) {
+double deesser_gain(double amount, const float *envelope, int bins, double source_f0, uint32_t sample_rate, int fft_size) {
     if (amount <= 1e-6) return 1.0;
     double sibilance = 0.0, total = 0.0;
-    for (size_t b = 0; b < envelope.size(); ++b) {
+    for (int b = 0; b < bins; ++b) {
         const double hz = double(b) * sample_rate / fft_size;
         total += envelope[b];
         if (in_sibilance_band(hz)) sibilance += envelope[b];
@@ -304,7 +304,7 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
         set_error(error, kInsufficientCoverage, "oto.ini source region has insufficient coverage"); return kInsufficientCoverage;
     }
     int32_t analysis_status = kOk;
-    const std::shared_ptr<const WorldModel> source = obtain_analysis(o, error, analysis_status);
+    const std::shared_ptr<const SourceModel> source = obtain_analysis(o, error, analysis_status);
     if (!source) return analysis_status ? analysis_status : kInsufficientCoverage;
 
     const int bins = source->bins;
@@ -366,7 +366,7 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
             modulation_multiplier(modulation_depth_at(p, time), source_f0, source_f0_median);
         target.f0.push_back(source_f0 > 0 ? std::clamp(target_f0, o->f0_floor, o->f0_ceiling) : 0.0);
 
-        const double deess = deesser_gain(p.deesser, source->spectrogram[left], source_f0, o->sample_rate, fft_size);
+        const double deess = deesser_gain(p.deesser, source->spectrogram[left], bins, source_f0, o->sample_rate, fft_size);
         const double frame_gain = human.shimmer_gain * growl.amplitude;
 
         if (p.vowel_active) {
@@ -384,8 +384,8 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
             }
         }
 
-        const auto &env_l = source->spectrogram[left], &env_r = source->spectrogram[right];
-        const auto &ap_source = source->aperiodicity[f > 0.5 ? right : left];
+        const float *env_l = source->spectrogram[left], *env_r = source->spectrogram[right];
+        const float *ap_source = source->aperiodicity[f > 0.5 ? right : left];
         auto &envelope = target.spectrogram.emplace_back(bins);
         auto &aperiodicity = target.aperiodicity.emplace_back(bins);
         for (int bin = 0; bin < bins; ++bin) {

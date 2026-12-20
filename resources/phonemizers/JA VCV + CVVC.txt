@@ -1,0 +1,86 @@
+name = JA VCV + CVVC
+author = After the "JA VCV & CVVC" phonemizer by Maiko (OpenUtau, MIT licence) and presamp by Delta
+
+# Lyrics in kana or romaji. Takes the VCV sample when the voicebank has it, then CVVC, then CV.
+# A lyric with a space in it ("a か", "n s") is already an alias and is sung as it is.
+spaces = alias
+
+[vowels]
+a i u e o n
+
+[consonants]
+k ky g gy s sh z zy j t ty ch ts d dy n ny h hy f fy b by p py m my y r ry l ly w v vy
+
+[letters]
+nn = n
+si = s i
+
+[words]
+あ・ = a
+い・ = i
+う・ = u
+え・ = e
+お・ = o
+ん・ = n
+
+[groups]
+glottal = あ・ い・ う・ え・ お・ ん・
+# Sung without a "- k" before them at the start of a phrase
+hard = k ky g gy t ty d dy ch ts b by p py r ry
+
+[map kana]
+a = あ
+i = い
+u = う
+e = え
+o = お
+n = ん
+
+# Consonant of the syllables with i: "a ky" > "き"
+[map soft]
+ki = ky
+gi = gy
+ni = ny
+hi = hy
+bi = by
+pi = py
+mi = my
+ri = ry
+
+# What stands for a consonant that was not recorded: "a t" > "ち"
+[map near]
+ty ch ts = t
+j dy = d
+gy = g
+ky = k
+py = p
+ny = n
+ry l = r
+my = m
+hy f = h
+by v = b
+ly = l
+zy = z
+
+[note]
+# Small tsu closes the vowel with the consonant that comes next: "a k"
+lyric = っ ッ => {pv} っ | {pv} {nc} | {pv} {nc.near} | っ
+# Glottal stop: ・ alone or after a vowel
+lyric = ・ => {pv} ・ | ・
+lyric = glottal => {pv} {lyric}
+first, lyric = glottal => - {lyric} | - {v.kana} | {v.kana}
+lyric = glottal => ({pv} ・) > ・ {v.kana} | ・{v.kana} | {v.kana}・ | {v.kana}
+!first, !p, !c => ・ {hira}
+
+# VCV: "- か" at the start of a phrase, "a か" inside it
+first, v => - {hira} | - {cv}
+v => {pv} {hira} | {pv} {cv}
+!first, !c => * {hira} | * {cv}
+# CVVC: "a k" > "か". Without "a k" this is plain CV.
+first, c != hard => (- {c}) > {hira} | {cv}
+pv => ({pv} {cv.soft} | {pv} {c} | {pv} {c.near}) > {hira} | {cv}
+{hira} | {cv}
+!first => - {hira} | - {cv}
+
+[end]
+last => {v} R | {v} -

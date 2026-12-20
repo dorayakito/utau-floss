@@ -11,6 +11,7 @@
 #include "tainah.h"
 
 #include <span>
+#include <charconv>
 #include <numbers>
 #include <functional>
 #include <algorithm>
@@ -18,7 +19,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
-#include <unistd.h>
 
 namespace utau::audio {
 
@@ -163,6 +163,15 @@ std::vector<float> TainahResampler::resample(const ResampleRequest& req) const {
     opts.consonant_adjustment = std::clamp(core::getFlagValue(req.flags, 'C', 0.0), -100.0, 100.0);
     opts.target_consonant_ms = eff.effConsonantMs / speed;
     opts.has_target_consonant = 1;
+    const FixedRegion fixed = fixedRegion(req, eff);
+    std::vector<lt_curve_point> attackMap;
+    if (!fixed.map.empty()) {
+        for (const auto& pt : fixed.map) attackMap.push_back(lt_curve_point{pt.outMs, pt.sourceMs});
+        opts.consonant_ms = fixed.sourceMs;
+        opts.target_consonant_ms = fixed.outMs();
+        opts.attack_map = attackMap.data();
+        opts.attack_map_count = static_cast<uint32_t>(attackMap.size());
+    }
 
     const double vop = core::getFlagValue(req.flags, 'V', 0.0);
     const double vfr = core::getFlagValue(req.flags, 'D', 0.0);
@@ -289,7 +298,9 @@ std::vector<float> BuiltinResampler::resample(const ResampleRequest& req) const 
     const double durSec = std::max(10.0, req.durationMs) / 1000.0;
     const long long outLenSrc = std::max<long long>(1, std::llround(durSec * sr));
     const double velScale = std::pow(2.0, (100.0 - std::clamp(req.velocity, 0, 200)) / 100.0);
-    const double consLenOut = std::min(double(outLenSrc), (consonantEnd - offsetIdx) * velScale);
+    const FixedRegion fixed = fixedRegion(req, eff);
+    const double consLenOut = std::min(double(outLenSrc), fixed.map.empty() ? (consonantEnd - offsetIdx) * velScale
+                                                                            : fixed.outMs() * sr / 1000.0);
     const double vowelAvail = cutoffIdx - consonantEnd;
     const double vowelNeeded = std::max(1.0, double(outLenSrc) - consLenOut);
     const double vowelRate = (vowelAvail > 0.0) ? std::min(1.0, vowelAvail / vowelNeeded) : 0.0; // stretch only when needed
@@ -301,6 +312,7 @@ std::vector<float> BuiltinResampler::resample(const ResampleRequest& req) const 
         return TainahResampler().resample(same);
     }
     auto srcPosAt = [&](double t) -> double {
+        if (t < consLenOut && !fixed.map.empty()) return offsetIdx + fixed.sourceAt(t * 1000.0 / sr) * sr / 1000.0;
         if (t < consLenOut) return offsetIdx + t / velScale;
         return std::min(cutoffIdx - 1.0, consonantEnd + (t - consLenOut) * vowelRate);
     };
@@ -415,15 +427,36 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
     // Round required length up to 50ms boundary (classic UTAU resampler convention)
     const int reqLenMs = static_cast<int>(std::ceil((req.durationMs + 50.0) / 50.0) * 50.0);
     const std::string pitchStr = core::midiToUtauNoteName(req.targetNoteNum);
-    const std::string tempoStr = "!" + std::to_string(static_cast<int>(std::round(req.tempo)));
-    const std::string pbStr = core::encodeUtauPitchBend(req.pitchCurveCents);
+    // The CLI clock is five ticks, whereas native pitch data uses five milliseconds.
+    const double tempo = std::clamp(req.tempo, 20.0, 1000.0);
+    char tempoText[48];
+    const auto tempoEnd = std::to_chars(tempoText, tempoText + sizeof tempoText, tempo);
+    const std::string tempoStr = "!" + std::string(tempoText, tempoEnd.ptr);
+    const double intervalMs = 5.0 * 60000.0 / (tempo * core::kTicksPerBeat);
+    std::vector<int> pitch;
+    if (!req.pitchCurveCents.empty()) {
+        const auto count = static_cast<size_t>(std::ceil(req.durationMs / intervalMs));
+        pitch.reserve(count);
+        for (size_t i = 0; i < count; ++i) {
+            const double cents = samplePitchCurveCents(req.pitchCurveCents, i * intervalMs);
+            pitch.push_back(static_cast<int>(std::round(cents)));
+        }
+    }
+    const std::string pbStr = core::encodeUtauPitchBend(pitch);
     const std::string flagsStr = req.flags.empty() ? " " : req.flags;
 
+    // The classic command line has one speed for the whole fixed region: the sounds share the length
+    // they add up to.
+    int velocity = req.velocity;
+    if (const FixedRegion fixed = fixedRegion(req, eff); !fixed.map.empty()) {
+        velocity = static_cast<int>(std::lround(100.0 * (1.0 - std::log2(fixed.outMs() / fixed.sourceMs))));
+        velocity = std::clamp(velocity, 0, 200);
+    }
     const std::vector<std::string> args = {
         req.wavPath,
         tempOut.string(),
         pitchStr,
-        std::to_string(req.velocity),
+        std::to_string(velocity),
         flagsStr,
         std::to_string(eff.effOffsetMs),
         std::to_string(reqLenMs),

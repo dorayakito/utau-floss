@@ -77,6 +77,48 @@ inline EffectiveOtoParams computeEffectiveOto(
     return eff;
 }
 
+/// The fixed region as a resampler plays it: from its first sample (stp applied) to the end of the
+/// region. With a phoneme map, piecewise; otherwise one speed, the velocity's.
+struct FixedRegion {
+    std::vector<core::PhonemeTiming::Point> map; ///< Empty = velocity alone
+    double sourceMs = 0.0;
+
+    double outMs() const { return map.back().outMs; }
+    double sourceAt(double out) const {
+        for (size_t i = 1; i < map.size(); ++i) {
+            const auto &a = map[i - 1], &b = map[i];
+            if (out <= b.outMs) return a.sourceMs + (out - a.outMs) * (b.sourceMs - a.sourceMs) / (b.outMs - a.outMs);
+        }
+        return map.back().sourceMs;
+    }
+};
+
+inline FixedRegion fixedRegion(const ResampleRequest& req, const EffectiveOtoParams& eff) {
+    FixedRegion out;
+    out.sourceMs = eff.effConsonantMs;
+    if (req.phonemeMap.size() < 2 || !req.wav || req.wav->sampleRate <= 0) return out;
+    const double wavMs = static_cast<double>(req.wav->samples.size()) * 1000.0 / req.wav->sampleRate;
+    const double available = eff.effCutoffMs < 0.0 ? -eff.effCutoffMs : wavMs - eff.effCutoffMs - eff.effOffsetMs;
+    const double from = eff.effStpMs;
+    const double to = from + std::min(eff.effConsonantMs, available);
+    if (to - from < 1.0) return out;
+    const auto outAt = [&](double source) {
+        const auto& m = req.phonemeMap;
+        size_t i = 1;
+        while (i + 1 < m.size() && source > m[i].sourceMs) ++i;
+        const auto &a = m[i - 1], &b = m[i];
+        return a.outMs + (source - a.sourceMs) * (b.outMs - a.outMs) / (b.sourceMs - a.sourceMs);
+    };
+    const double start = outAt(from);
+    out.map.push_back({0.0, 0.0});
+    for (const auto& pt : req.phonemeMap) {
+        if (pt.sourceMs > from + 1e-3 && pt.sourceMs < to - 1e-3) out.map.push_back({pt.outMs - start, pt.sourceMs - from});
+    }
+    out.map.push_back({outAt(to) - start, to - from});
+    out.sourceMs = to - from;
+    return out;
+}
+
 inline double samplePitchCurveCents(const std::vector<int>& curve, double timeMs) {
     if (curve.empty() || timeMs < 0.0) return 0.0;
     const double idxD = timeMs / 5.0;

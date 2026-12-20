@@ -4,7 +4,17 @@
 
 #include <onnxruntime_c_api.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
 #include <dlfcn.h>
+#endif
 
 #include <algorithm>
 #include <thread>
@@ -39,20 +49,42 @@ struct OnnxModel::Impl {
     }
 };
 
+namespace {
+
+#if defined(_WIN32)
+void* openSharedLibrary(const std::string& file) {
+    const int n = MultiByteToWideChar(CP_UTF8, 0, file.data(), static_cast<int>(file.size()), nullptr, 0);
+    std::wstring wide(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, file.data(), static_cast<int>(file.size()), wide.data(), n);
+    return LoadLibraryW(wide.c_str());
+}
+void* symbolOf(void* lib, const char* name) { return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(lib), name)); }
+std::string lastLoadError() { return "error " + std::to_string(GetLastError()); }
+#else
+void* openSharedLibrary(const std::string& file) { return dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL); }
+void* symbolOf(void* lib, const char* name) { return dlsym(lib, name); }
+std::string lastLoadError() {
+    const char* why = dlerror();
+    return why ? why : "";
+}
+#endif
+
+} // namespace
+
 std::unique_ptr<OnnxModel> OnnxModel::load(const std::string& runtimeLib, const std::string& modelPath,
                                            std::string& error) {
     std::unique_ptr<OnnxModel> model(new OnnxModel());
     model->m_impl = std::make_unique<Impl>();
     Impl& m = *model->m_impl;
 
-    m.lib = dlopen(runtimeLib.c_str(), RTLD_NOW | RTLD_LOCAL);
+    m.lib = openSharedLibrary(runtimeLib);
     if (!m.lib) {
-        const char* why = dlerror();
-        error = std::string("cannot load ONNX Runtime: ") + (why ? why : runtimeLib);
+        const std::string why = lastLoadError();
+        error = "cannot load ONNX Runtime: " + (why.empty() ? runtimeLib : why);
         return nullptr;
     }
     using GetApiBase = const OrtApiBase* (*)();
-    auto getBase = reinterpret_cast<GetApiBase>(dlsym(m.lib, "OrtGetApiBase"));
+    auto getBase = reinterpret_cast<GetApiBase>(symbolOf(m.lib, "OrtGetApiBase"));
     if (!getBase) {
         error = "not an ONNX Runtime library: " + runtimeLib;
         return nullptr;
@@ -66,7 +98,15 @@ std::unique_ptr<OnnxModel> OnnxModel::load(const std::string& runtimeLib, const 
     if (!m.ok(m.api->CreateSessionOptions(&m.options), error)) return nullptr;
     const int threads = static_cast<int>(std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 8u));
     if (!m.ok(m.api->SetIntraOpNumThreads(m.options, threads), error)) return nullptr;
+#if defined(_WIN32)
+    // ONNX Runtime takes model paths as UTF-16 on Windows.
+    const int wideLen = MultiByteToWideChar(CP_UTF8, 0, modelPath.data(), static_cast<int>(modelPath.size()), nullptr, 0);
+    std::wstring widePath(static_cast<size_t>(wideLen), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, modelPath.data(), static_cast<int>(modelPath.size()), widePath.data(), wideLen);
+    if (!m.ok(m.api->CreateSession(m.env, widePath.c_str(), m.options, &m.session), error)) return nullptr;
+#else
     if (!m.ok(m.api->CreateSession(m.env, modelPath.c_str(), m.options, &m.session), error)) return nullptr;
+#endif
     if (!m.ok(m.api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &m.memory), error)) return nullptr;
 
     OrtAllocator* alloc = nullptr;

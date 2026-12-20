@@ -16,7 +16,7 @@ using namespace tainah;
 
 namespace {
 
-void fill_formant_analysis(const lt_render_options *o, const WorldModel &m, const FormantEstimate &est,
+void fill_formant_analysis(const lt_render_options *o, const SourceModel &m, const FormantEstimate &est,
                            lt_formant_analysis *out) {
     out->f0_hz = est.f0;
     out->f1_hz = est.f1;

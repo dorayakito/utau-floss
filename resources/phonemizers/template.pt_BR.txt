@@ -1,0 +1,29 @@
+nome = Meu fonemizador
+
+# Salve este arquivo e o UTAU FLOSS já canta com as mudanças.
+# Texto depois de # é comentário. Guia completo: Ferramentas > Fonemizador > Guia.
+
+[vogais]
+a e i o u
+
+[consoantes]
+b d f g k l m n p r s t v z
+
+# Escrita = sons (opcional)
+[letras]
+c = k
+
+# Os aliases de uma nota. Vale a primeira linha em que todos existem no voicebank.
+#   {c} consoantes   {v} vogal   {pv} vogal da nota anterior
+#   >  depois        |  ou       ( )  só se existir no voicebank
+[nota]
+first => - {c}{v}
+{pv} {c}{v}
+({pv} {c}) > {c}{v}
+{v}
+
+# Depois da vogal sustentada (opcional)
+#   {f1} primeira consoante depois da vogal
+[fim]
+{v} {f1}
+last => {v} -

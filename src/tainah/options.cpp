@@ -73,6 +73,17 @@ bool valid_modulation_curve(const lt_render_options *o) {
     return true;
 }
 
+bool valid_attack_map(const lt_render_options *o) {
+    if (!TAINAH_HAS_FIELD(o, attack_map_count) || !o->attack_map_count) return true;
+    if (!o->attack_map || o->attack_map_count < 2) return false;
+    for (uint32_t i = 0; i < o->attack_map_count; ++i) {
+        const auto &point = o->attack_map[i];
+        if (!std::isfinite(point.time_ms) || !std::isfinite(point.value) || point.time_ms < 0.0 || point.value < 0.0 ||
+            (i && (point.time_ms <= o->attack_map[i-1].time_ms || point.value < o->attack_map[i-1].value))) return false;
+    }
+    return true;
+}
+
 bool valid_pitch_curve(const lt_render_options *o) {
     for (uint32_t i = 0; i < o->pitch_point_count; ++i) {
         const auto &point = o->pitch_points[i];
@@ -117,6 +128,7 @@ int32_t resolve_render_params(const lt_render_options *o, RenderParams &p, lt_er
     if (!valid_advanced(p)) { set_error(error, kInvalidArgument, "invalid advanced render options"); return kInvalidArgument; }
     if (!valid_base(o, p)) { set_error(error, kInvalidArgument, "invalid render arguments"); return kInvalidArgument; }
     if (!valid_pitch_curve(o)) { set_error(error, kInvalidArgument, "invalid pitch curve"); return kInvalidArgument; }
+    if (!valid_attack_map(o)) { set_error(error, kInvalidArgument, "invalid attack map"); return kInvalidArgument; }
     if (!valid_modulation_curve(o)) { set_error(error, kInvalidArgument, "invalid modulation curve"); return kInvalidArgument; }
 
     p.vowel_active = std::abs(p.f1_ratio - 1.0) > 1e-6 || std::abs(p.f2_ratio - 1.0) > 1e-6 ||

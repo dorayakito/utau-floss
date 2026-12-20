@@ -4,6 +4,7 @@
 #include "core/StringUtils.hpp"
 
 #include <unordered_map>
+#include <unordered_set>
 
 namespace utau::core {
 
@@ -67,6 +68,36 @@ std::string romajiToHiragana(const std::string& input) {
         return prefix + it->second;
     }
     return input;
+}
+
+std::string kanaToRomaji(const std::string& kana) {
+    static const auto table = [] {
+        std::unordered_map<std::string, std::string> out;
+        for (const auto& [romaji, hira] : romajiTable()) {
+            // Other spellings of syllables that are in the table under their usual one.
+            static const std::unordered_set<std::string> other{"si", "zi", "ti", "tu", "hu", "jya", "jyu", "jyo", "fye", "nn"};
+            if (!other.count(romaji)) out[hira] = romaji;
+        }
+        // Sounds of foreign words, and kana that sound like another one.
+        for (const auto& [hira, romaji] : std::initializer_list<std::pair<const char*, const char*>>{
+                 {"ぢ", "ji"}, {"づ", "zu"}, {"てぃ", "tyi"}, {"てぇ", "tye"}, {"てゃ", "tya"}, {"てゅ", "tyu"}, {"てょ", "tyo"},
+                 {"でぃ", "dyi"}, {"でぇ", "dye"}, {"でゃ", "dya"}, {"でゅ", "dyu"}, {"でょ", "dyo"}, {"とぅ", "tu"}, {"どぅ", "du"},
+                 {"すぃ", "si"}, {"ずぃ", "zi"}, {"うぅ", "wu"}, {"うぉ", "wo"}, {"いぃ", "yi"}, {"ゐ", "wi"}, {"ゑ", "we"}}) {
+            out[hira] = romaji;
+        }
+        return out;
+    }();
+    std::string hira;
+    for (size_t i = 0; i < kana.size(); i += 3) {
+        if (i + 2 >= kana.size() || static_cast<unsigned char>(kana[i]) != 0xE3) return {};
+        unsigned code = 0x3000u | (static_cast<unsigned char>(kana[i + 1]) & 0x3Fu) << 6 | (static_cast<unsigned char>(kana[i + 2]) & 0x3Fu);
+        if (code >= 0x30A1 && code <= 0x30F3) code -= 0x60;
+        hira += static_cast<char>(0xE3);
+        hira += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+        hira += static_cast<char>(0x80 | (code & 0x3F));
+    }
+    const auto it = table.find(hira);
+    return it == table.end() ? std::string() : it->second;
 }
 
 std::string extractTrailingVowel(const std::string& lyric) {
