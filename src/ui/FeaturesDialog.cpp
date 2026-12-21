@@ -4,8 +4,11 @@
 #include "ui/FeatureManager.hpp"
 #include "ui/Translator.hpp"
 
+#include <QClipboard>
 #include <QDialogButtonBox>
 #include <QFrame>
+#include <QGuiApplication>
+#include <QProcess>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
@@ -27,7 +30,34 @@ QString kindText(const QString& kind) {
     if (kind == "builtin") return T("Built in");
     if (kind == "utau-plugin") return T("UTAU plugin");
     if (kind == "toolkit") return T("Toolkit (installed with uv)");
+    if (kind == "system") return T("Program you install yourself");
     return T("Download");
+}
+
+/// For a program this computer must install itself (no download here): shows the command, which can be
+/// copied, or run in Terminal on macOS. UTAU FLOSS does not run it, because it may ask for a password.
+void showSetup(QWidget* parent, const FeatureInfo& f) {
+    const QString command = f.setup.toHtmlEscaped().replace('\n', QStringLiteral("<br>"));
+    QMessageBox box(QMessageBox::Information, T("Install %1").arg(f.name),
+                    T("UTAU FLOSS cannot download %1 for this computer. Install it yourself, then reopen this window:")
+                            .arg(f.name.toHtmlEscaped()) +
+                        QStringLiteral("<br><br><code>%1</code>").arg(command),
+                    QMessageBox::NoButton, parent);
+    box.setTextFormat(Qt::RichText);
+    QPushButton* copy = box.addButton(T("Copy command"), QMessageBox::ActionRole);
+    QPushButton* terminal = nullptr;
+#if defined(Q_OS_MACOS)
+    terminal = box.addButton(T("Open in Terminal"), QMessageBox::ActionRole);
+#endif
+    box.addButton(QMessageBox::Close);
+    box.exec();
+    if (box.clickedButton() == copy) {
+        QGuiApplication::clipboard()->setText(f.setup);
+    } else if (terminal && box.clickedButton() == terminal) {
+        const QString line = f.setup.section('\n', 0, 0);
+        QProcess::startDetached(QStringLiteral("osascript"),
+                                {QStringLiteral("-e"), QStringLiteral("tell application \"Terminal\" to do script \"%1\"").arg(line)});
+    }
 }
 
 } // namespace
@@ -143,21 +173,24 @@ void FeaturesDialog::refresh() {
         const bool installed = m_manager->isInstalled(f->id);
         const bool available = m_manager->isAvailable(f->id);
         const bool working = busy && m_manager->busyId() == f->id;
+        const bool managed = m_manager->isManaged(f->id);
+        const bool setupOnly = f->url.isEmpty(); // this computer installs it itself
         if (!working) row.bar->hide();
         if (working) {
             // status text comes from stateChanged
         } else if (installed) {
-            row.status->setText(builtin ? T("On") : T("Installed"));
+            row.status->setText(builtin ? T("On") : managed ? T("Installed") : T("Found on this computer"));
         } else if (!available) {
             row.status->setText(T("Not available for this computer"));
         } else {
             row.status->setText(builtin ? T("Off") : QString());
         }
-        row.action->setText(working ? T("Cancel") : builtin ? (installed ? T("Turn off") : T("Turn on")) : T("Install"));
+        const QString installText = setupOnly ? T("How to install") : T("Install");
+        row.action->setText(working ? T("Cancel") : builtin ? (installed ? T("Turn off") : T("Turn on")) : installText);
         row.action->setVisible(working || builtin || (!installed && available));
         row.action->setEnabled(working || !busy);
         row.remove->setText(T("Remove"));
-        row.remove->setVisible(!builtin && installed && !working);
+        row.remove->setVisible(!builtin && managed && !working);
         row.remove->setEnabled(!busy);
     }
 }
@@ -172,6 +205,11 @@ void FeaturesDialog::onAction(const QString& id) {
     }
     if (f->kind == "builtin") {
         m_manager->setEnabled(id, !m_manager->isInstalled(id));
+        return;
+    }
+    if (f->url.isEmpty()) { // nothing to download here: show how to install it
+        showSetup(this, *f);
+        refresh();
         return;
     }
     // Everything that will be downloaded, with its source, so nothing is fetched unseen.

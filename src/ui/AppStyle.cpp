@@ -19,7 +19,7 @@ namespace {
 
 constexpr const char* kStyleSheet = R"(
 QMenuBar { background: @window; color: @ink; padding: 0 4px; spacing: 0; border: none; }
-QMenuBar::item { background: transparent; padding: 6px 10px; }
+QMenuBar::item { background: transparent; padding: 0 10px; }
 QMenuBar::item:selected { background: @tint; }
 QPushButton { background: @control; color: @ink; border: 1px solid @border; border-radius: 8px; padding: 4px 9px; }
 QPushButton:hover { background: @hover; }

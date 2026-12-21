@@ -3,6 +3,10 @@
   <!-- UTF-8 file names: the app keeps paths as UTF-8 strings, so Windows must read them that way. -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
+      <!-- DPI aware: Windows lays the window out at the real pixel density instead of stretching
+           a small bitmap, which made the text blurry and pushed the menu bar off the top. -->
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
       <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
     </windowsSettings>
   </application>

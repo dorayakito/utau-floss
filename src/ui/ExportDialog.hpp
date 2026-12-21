@@ -42,13 +42,14 @@ struct ExportInfo {
     double cursorSec = 0.0;     ///< Where the playhead is
     QString folder;             ///< Where the files go, by default
     bool mp3Available = false;  ///< This build has the MP3 encoder
+    bool ffmpegAvailable = false; ///< FFmpeg is installed in Features, or on this computer
 };
 
 /// What the person chose.
 struct ExportRequest {
     enum class Scope { Mix, Stems };      ///< One file with everything, or one per layer
     enum class Range { Whole, Selection, FromCursor };
-    enum class Format { Wav, Mp3 };
+    enum class Format { Wav, Flac, Mp3, Ogg, M4a };
 
     Scope scope = Scope::Mix;
     std::vector<int> layers;              ///< Indexes of the layers that are checked
@@ -64,6 +65,23 @@ struct ExportRequest {
     QString folder;
     QString nameTemplate; ///< {projeto} and {camada}
 };
+
+/// Formats that FFmpeg writes (from a WAV of the song).
+inline bool needsFfmpeg(ExportRequest::Format f) {
+    return f == ExportRequest::Format::Flac || f == ExportRequest::Format::Ogg || f == ExportRequest::Format::M4a;
+}
+
+/// File extension of a format, with the dot.
+inline QString exportExtension(ExportRequest::Format f) {
+    switch (f) {
+    case ExportRequest::Format::Flac: return QStringLiteral(".flac");
+    case ExportRequest::Format::Mp3: return QStringLiteral(".mp3");
+    case ExportRequest::Format::Ogg: return QStringLiteral(".ogg");
+    case ExportRequest::Format::M4a: return QStringLiteral(".m4a");
+    case ExportRequest::Format::Wav: break;
+    }
+    return QStringLiteral(".wav");
+}
 
 /// The export options: which layers, the range, the format and where the files go.
 class ExportDialog : public QDialog {

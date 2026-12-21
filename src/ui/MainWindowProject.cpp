@@ -15,7 +15,10 @@
 #include <set>
 #include <cmath>
 #include "core/Mp3.hpp"
+#include "core/Ffmpeg.hpp"
+#include "core/TempFiles.hpp"
 #include "ui/ExportDialog.hpp"
+#include "ui/FeatureManager.hpp"
 #include "ui/ExportProgressDialog.hpp"
 #include <algorithm>
 #include "core/UstParser.hpp"
@@ -470,6 +473,7 @@ void MainWindow::onExportWav() {
     info.cursorSec = info.tempo.secondsAt(m_pianoRoll->playheadTick());
     info.folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + QLatin1Char('/') + info.projectName;
     info.mp3Available = core::mp3Available();
+    info.ffmpegAvailable = !m_features->executablePath(QStringLiteral("ffmpeg")).isEmpty();
 
     ExportDialog dlg(info, this);
     if (dlg.exec() != QDialog::Accepted) return;
@@ -486,6 +490,15 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     if (req.range == ExportRequest::Range::FromCursor) { startSec = info.cursorSec; endSec = std::max(info.wholeSec, info.cursorSec); }
     const int startTick = static_cast<int>(std::llround(info.tempo.ticksAt(startSec)));
     const bool mp3 = req.format == ExportRequest::Format::Mp3;
+    const bool viaFfmpeg = needsFfmpeg(req.format);
+    const std::string ffmpeg = viaFfmpeg ? m_features->executablePath(QStringLiteral("ffmpeg")).toStdString() : std::string();
+    if (viaFfmpeg && ffmpeg.empty()) {
+        statusBar()->showMessage(T("This format needs FFmpeg. Install it in the Features menu."));
+        return;
+    }
+    const core::FfmpegCodec codec = req.format == ExportRequest::Format::Ogg   ? core::FfmpegCodec::Ogg
+                                    : req.format == ExportRequest::Format::M4a ? core::FfmpegCodec::M4a
+                                                                               : core::FfmpegCodec::Flac;
     const int outCh = req.stereo ? 2 : 1;
     const std::set<int> checked(req.layers.begin(), req.layers.end());
 
@@ -499,7 +512,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     };
     const QString folder = req.folder;
     QDir().mkpath(folder);
-    const QString ext = mp3 ? QStringLiteral(".mp3") : QStringLiteral(".wav");
+    const QString ext = exportExtension(req.format);
     if (req.scope == ExportRequest::Scope::Mix) {
         Job job;
         job.project = m_project;
@@ -553,10 +566,22 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             if (progress.cancel.load()) break;
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
             const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);
-            progress.stage.store(static_cast<int>(mp3 ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
+            progress.stage.store(static_cast<int>(mp3 || viaFfmpeg ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
             std::string err;
-            const bool ok = mp3 ? core::saveMp3(job.path.toStdString(), rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err)
-                                : core::saveWav(job.path.toStdString(), rendered.sampleRate, samples, wavFormat, &err, outCh);
+            bool ok = false;
+            if (viaFfmpeg) {
+                // FFmpeg reads a WAV of the song and writes the chosen format; 32-bit float is not a FLAC depth.
+                const std::filesystem::path wav = core::uniqueTempPath("export-", ".wav");
+                const core::WavFormat pcm = wavFormat == core::WavFormat::Float32 ? core::WavFormat::Pcm24 : wavFormat;
+                ok = !wav.empty() && core::saveWav(wav.string(), rendered.sampleRate, samples, pcm, &err, outCh) &&
+                     core::encodeWithFfmpeg(ffmpeg, wav.string(), job.path.toStdString(), codec, &err);
+                std::error_code ec;
+                if (!wav.empty()) std::filesystem::remove(wav, ec);
+            } else if (mp3) {
+                ok = core::saveMp3(job.path.toStdString(), rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err);
+            } else {
+                ok = core::saveWav(job.path.toStdString(), rendered.sampleRate, samples, wavFormat, &err, outCh);
+            }
             if (!ok) {
                 error = err;
                 break;

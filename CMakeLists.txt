@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
-project(utau-rt VERSION 0.1.0 LANGUAGES C CXX)
+# The release workflow sets this from the tag (v0.1.1 -> 0.1.1, v0.2.0-beta.3 -> 0.2.0-beta.3),
+# so the updater compares the real version. CMake's project() takes only the numeric part.
+set(UTAU_VERSION_STRING "0.1.0" CACHE STRING "Version of the program, e.g. 0.2.0 or 0.2.0-beta.3")
+string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" UTAU_VERSION_CORE "${UTAU_VERSION_STRING}")
+project(utau-rt VERSION ${UTAU_VERSION_CORE} LANGUAGES C CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -195,6 +199,7 @@ add_library(utau_core STATIC
     src/core/UtauPlugin.hpp
     src/core/WavFile.cpp
     src/core/Mp3.cpp
+    src/core/Ffmpeg.cpp
     src/core/Mp3.hpp
     src/core/WavFile.hpp
 )
@@ -377,8 +382,8 @@ target_link_libraries(utau-rt PRIVATE
     Qt6::OpenGLWidgets
     Qt6::Widgets
 )
-# The version shown in About and checked by the updater comes from project(VERSION).
-target_compile_definitions(utau-rt PRIVATE UTAU_VERSION="${PROJECT_VERSION}")
+# The full version (with any pre-release tag) is what the updater compares with GitHub's releases.
+target_compile_definitions(utau-rt PRIVATE UTAU_VERSION="${UTAU_VERSION_STRING}")
 
 
 target_compile_options(utau-rt PRIVATE

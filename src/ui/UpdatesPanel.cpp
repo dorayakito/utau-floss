@@ -68,11 +68,11 @@ UpdatesPanel::UpdatesPanel(QWidget* parent)
     root->addWidget(m_changes, 1);
 
     connect(m_channel, &QComboBox::currentIndexChanged, this, [this]() {
-        QSettings().setValue(kChannelKey, m_channel->currentData().toString());
+        QSettings("utau-rt", "utau-rt").setValue(kChannelKey, m_channel->currentData().toString());
         checkNow();
     });
     connect(m_autoCheck, &QCheckBox::toggled, this, [](bool on) {
-        QSettings().setValue(kAutoCheckKey, on);
+        QSettings("utau-rt", "utau-rt").setValue(kAutoCheckKey, on);
     });
     connect(m_checkButton, &QPushButton::clicked, this, &UpdatesPanel::checkNow);
     connect(m_installButton, &QPushButton::clicked, this, &UpdatesPanel::installLatest);

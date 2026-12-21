@@ -105,7 +105,67 @@
           "sha256": "86be6ea030cf96a75bc47127792fa0971a34d97092f972173f9a3c5b0afa0a19",
           "size": 175422275,
           "strip": 1
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-win64-dml.zip",
+          "sha256": "a6963f4923ee9912631f554adac29446e1e687050f1c2fd076a55528c86fc39d",
+          "size": 183486127,
+          "strip": 1,
+          "library": "melos-server.exe"
         }
+      }
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "package",
+      "name": "FFmpeg",
+      "version": "build 2026-12-20",
+      "description": "Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3.",
+      "author": "FFmpeg developers (builds from FFmpeg-Builds)",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://ffmpeg.org",
+      "library": "bin/ffmpeg",
+      "detect": "ffmpeg",
+      "requirement": "Used only when you export FLAC, OGG or M4A",
+      "setup": {
+        "macos": "brew install ffmpeg"
+      },
+      "downloads": {
+        "windows-x86_64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-win64-lgpl.zip",
+          "sha256": "c37e2f4cfd65263bb9664d295004c80092297fa8f8839af4f1972ca6f4c00cdf",
+          "size": 179597018,
+          "strip": 1,
+          "library": "bin/ffmpeg.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-linux64-lgpl.tar.xz",
+          "sha256": "b4841a740445c833dcf8ed5238f4d878feff220601c5be820ed10d3052415f8d",
+          "size": 59159460,
+          "strip": 1
+        },
+        "aarch64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-linuxarm64-lgpl.tar.xz",
+          "sha256": "f705c01cf068043a9a624d700f9755878f62d2f7414390510a6b23412272651f",
+          "size": 50561424,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "wine",
+      "kind": "system",
+      "name": "Wine",
+      "version": "",
+      "description": "Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.",
+      "author": "WineHQ",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://www.winehq.org",
+      "detect": "wine",
+      "hide": ["windows"],
+      "setup": {
+        "macos": "brew install --cask wine-stable",
+        "linux": "sudo apt install wine64   (Debian, Ubuntu)\nsudo dnf install wine   (Fedora)\nsudo pacman -S wine   (Arch)"
       }
     },
     {

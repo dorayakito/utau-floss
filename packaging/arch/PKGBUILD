@@ -1,0 +1,28 @@
+# UTAU FLOSS for Arch Linux. Build it with: makepkg -si (run inside packaging/arch).
+# The release workflow sets pkgver and _fullver from the tag. pacman does not accept a hyphen
+# in pkgver, so _fullver keeps the whole version ("0.2.0-beta.1") for the program.
+pkgname=utau-floss
+_fullver=0.1.0
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Free and open source UTAU-style vocal synthesizer'
+arch=('x86_64')
+url='https://github.com/dorayakito/utau-floss'
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-svg' 'zlib' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja')
+options=('!debug')
+_repo="$startdir/../.."
+
+build() {
+    cmake -S "$_repo" -B "$srcdir/build" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF \
+        -DUTAU_VERSION_STRING="$_fullver"
+    cmake --build "$srcdir/build"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

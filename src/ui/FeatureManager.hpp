@@ -26,7 +26,9 @@ struct FeatureInfo {
     QString license;
     QString homepage;
     QString requirement;   ///< Extra requirement shown to the user (e.g. Wine)
-    QString library;       ///< For runtime libraries: path of the .so / .dylib inside the install folder
+    QString library;       ///< For runtime libraries and programs: path inside the install folder
+    QString detect;        ///< Program looked for on this computer ("ffmpeg", "wine"), used when not installed here
+    QString setup;         ///< Command to install it by hand on this system, when there is no download here
     QStringList dependencies;
     // Download for this machine; empty url = not available here.
     QString url;
@@ -48,7 +50,10 @@ public:
     const FeatureInfo* find(const QString& id) const;
 
     bool isInstalled(const QString& id) const;  ///< Built-in: switched on. Others: unpacked.
-    bool isAvailable(const QString& id) const;  ///< Has a download for this machine (or is built in)
+    bool isAvailable(const QString& id) const;  ///< Has a download or a setup command for this machine (or is built in)
+    bool isManaged(const QString& id) const;    ///< Installed by UTAU FLOSS (so it can remove it)
+    /// The program to run: the installed copy, else one this computer already has; empty when none.
+    QString executablePath(const QString& id) const;
     QString installDir(const QString& id) const;
     /// Not installed dependencies of `id` followed by `id` itself, in install order.
     QStringList installPlan(const QString& id) const;

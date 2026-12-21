@@ -962,3 +962,15 @@ End of phrases: automatic R %1, automatic breath %2.	Fim das frases: R automáti
 on	ligado
 off	desligado
 %1: %2 aliases, not validated yet	%1: %2 aliases, ainda não validado
+Program you install yourself	Programa que você instala
+Found on this computer	Encontrado neste computador
+How to install	Como instalar
+UTAU FLOSS cannot download %1 for this computer. Install it yourself, then reopen this window:	O UTAU FLOSS não consegue baixar %1 para este computador. Instale-o você mesmo e depois reabra esta janela:
+Copy command	Copiar comando
+Open in Terminal	Abrir no Terminal
+Needs FFmpeg. Install it in the Features menu.	Precisa do FFmpeg. Instale-o no menu Recursos.
+This format needs FFmpeg. Install it in the Features menu.	Este formato precisa do FFmpeg. Instale-o no menu Recursos.
+Encoding...	Codificando...
+Used only when you export FLAC, OGG or M4A	Usado só quando você exporta FLAC, OGG ou M4A
+Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3.
+Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.	Roda programas do Windows neste computador: reamostradores e wavtools .exe, e os plugins do Windows como o Contextual ん. Não é preciso no Windows.

@@ -1,0 +1,30 @@
+app-id: io.github.dorayakito.utau_floss
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+command: utau-rt
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --socket=pulseaudio
+  - --filesystem=xdg-documents
+build-options:
+  # yaml-cpp is downloaded by CMake while it configures.
+  build-args:
+    - --share=network
+modules:
+  - name: utau-floss
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+    build-commands:
+      # Flatpak exports the desktop entry and the icon only under the app-id.
+      - mv /app/share/applications/utau-rt.desktop /app/share/applications/io.github.dorayakito.utau_floss.desktop
+      - sed -i 's/^Icon=utau-rt$/Icon=io.github.dorayakito.utau_floss/' /app/share/applications/io.github.dorayakito.utau_floss.desktop
+      - mv /app/share/icons/hicolor/scalable/apps/utau-rt.svg /app/share/icons/hicolor/scalable/apps/io.github.dorayakito.utau_floss.svg
+    sources:
+      - type: dir
+        path: ../..

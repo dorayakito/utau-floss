@@ -3,6 +3,8 @@
 #include "ui/FeatureManager.hpp"
 #include "ui/Translator.hpp"
 #include "core/Archive.hpp"
+#include "core/Process.hpp"
+#include "core/UtauPlugin.hpp"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -38,6 +40,28 @@ QString findTool(const QString& name) {
         if (info.isFile() && info.isExecutable()) return info.filePath();
     }
     return {};
+}
+
+/// The platform name the catalog uses for "setup" commands and "hide".
+QString platformOs() {
+#if defined(Q_OS_MACOS)
+    return QStringLiteral("macos");
+#elif defined(Q_OS_WIN)
+    return QStringLiteral("windows");
+#else
+    return QStringLiteral("linux");
+#endif
+}
+
+/// A copy of the program the computer already has (the catalog's "detect" name), empty when none.
+QString systemPath(const FeatureInfo& f) {
+    if (f.detect.isEmpty()) return {};
+    if (f.detect == "wine") return QString::fromStdString(core::findWine());
+#ifdef Q_OS_WIN
+    return findTool(f.detect + ".exe");
+#else
+    return findTool(f.detect);
+#endif
 }
 
 /// Installs the toolkit from its unpacked folder with uv. Empty when it worked, else the reason.
@@ -85,6 +109,9 @@ void FeatureManager::loadCatalog() {
     const QJsonArray list = QJsonDocument::fromJson(f.readAll()).object().value("features").toArray();
     for (const QJsonValue& v : list) {
         const QJsonObject o = v.toObject();
+        bool hidden = false; // e.g. Wine is not needed on Windows
+        for (const QJsonValue& h : o.value("hide").toArray()) hidden = hidden || h.toString() == platformOs();
+        if (hidden) continue;
         FeatureInfo info;
         info.id = o.value("id").toString();
         info.kind = o.value("kind").toString();
@@ -96,6 +123,8 @@ void FeatureManager::loadCatalog() {
         info.homepage = o.value("homepage").toString();
         info.requirement = o.value("requirement").toString();
         info.library = o.value("library").toString();
+        info.detect = o.value("detect").toString();
+        info.setup = o.value("setup").toObject().value(platformOs()).toString();
         for (const QJsonValue& r : o.value("requires").toArray()) info.dependencies << r.toString();
         const QJsonObject downloads = o.value("downloads").toObject();
         QJsonObject d = downloads.value(platformKey()).toObject();
@@ -124,20 +153,33 @@ QString FeatureManager::installDir(const QString& id) const {
     return dataRoot() + "/features/" + id;
 }
 
+bool FeatureManager::isManaged(const QString& id) const {
+    const FeatureInfo* f = find(id);
+    if (!f || f->kind == "builtin") return false;
+    if (!QFile::exists(installDir(id) + "/" + kManifest)) return false;
+    // A runtime library built for another system does not count as installed.
+    return f->library.isEmpty() || QFile::exists(installDir(id) + "/" + f->library);
+}
+
+QString FeatureManager::executablePath(const QString& id) const {
+    const FeatureInfo* f = find(id);
+    if (!f) return {};
+    if (isManaged(id) && !f->library.isEmpty()) return installDir(id) + "/" + f->library;
+    return systemPath(*f);
+}
+
 bool FeatureManager::isInstalled(const QString& id) const {
     const FeatureInfo* f = find(id);
     if (!f) return false;
-    if (f->kind == "builtin") return QSettings().value("features/" + id + "/enabled", false).toBool();
-    // A runtime library built for another system does not count as installed.
-    if (!f->library.isEmpty() && !QFile::exists(installDir(id) + "/" + f->library)) return false;
-    return QFile::exists(installDir(id) + "/" + kManifest);
+    if (f->kind == "builtin") return QSettings("utau-rt", "utau-rt").value("features/" + id + "/enabled", false).toBool();
+    return isManaged(id) || !systemPath(*f).isEmpty(); // installed here, or a copy the computer already has
 }
 
 bool FeatureManager::isAvailable(const QString& id) const {
     const FeatureInfo* f = find(id);
     if (!f) return false;
     if (f->kind == "builtin") return true;
-    if (f->url.isEmpty()) return false;
+    if (f->url.isEmpty() && f->setup.isEmpty()) return false; // nothing to download or to run here
     for (const QString& dep : f->dependencies) {
         if (!isAvailable(dep)) return false;
     }
@@ -159,7 +201,7 @@ QStringList FeatureManager::installPlan(const QString& id) const {
 }
 
 void FeatureManager::setEnabled(const QString& id, bool on) {
-    QSettings().setValue("features/" + id + "/enabled", on);
+    QSettings("utau-rt", "utau-rt").setValue("features/" + id + "/enabled", on);
     emit changed();
 }
 
@@ -274,7 +316,15 @@ void FeatureManager::unpack(const FeatureInfo& f, const QString& archive) {
     auto error = std::make_shared<std::string>();
     auto ok = std::make_shared<bool>(false);
     QThread* worker = QThread::create([archive, staging, info, error, ok]() {
-        *ok = core::extractArchive(archive.toStdString(), staging.toStdString(), *error, info.strip);
+        if (archive.endsWith(".tar.xz")) {
+            // the built-in reader has no xz: the system tar does it (macOS and Linux both have one)
+            const int code = core::runProcess({"tar", "-xJf", archive.toStdString(), "-C", staging.toStdString(),
+                                               "--strip-components=" + std::to_string(info.strip)});
+            *ok = code == 0;
+            if (!*ok) *error = "tar could not unpack the download.";
+        } else {
+            *ok = core::extractArchive(archive.toStdString(), staging.toStdString(), *error, info.strip);
+        }
         // a toolkit is a Python program: uv installs it into its own environment, from the unpacked folder
         if (*ok && info.kind == "toolkit") {
             const std::string why = installToolkitWithUv(staging);

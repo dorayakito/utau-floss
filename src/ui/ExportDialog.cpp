@@ -194,16 +194,17 @@ ExportDialog::ExportDialog(const ExportInfo& info, QWidget* parent) : QDialog(pa
     m_range->button(1)->setEnabled(m_info.hasSelection);
     connect(m_range, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
 
-    // Format: WAV now; MP3 when this build has its encoder. FLAC and OGG need codecs not built in yet.
-    m_format = segments(this, {QStringLiteral("WAV"), QStringLiteral("FLAC"), QStringLiteral("MP3"), QStringLiteral("OGG")},
-                        {53, 53, 53, 52}, kRight, kCardY);
+    // Format: WAV and MP3 are written here; FLAC, OGG and M4A need FFmpeg (a feature, or installed on the computer).
+    m_format = segments(this, {QStringLiteral("WAV"), QStringLiteral("FLAC"), QStringLiteral("MP3"), QStringLiteral("OGG"),
+                               QStringLiteral("M4A")},
+                        {42, 42, 42, 42, 43}, kRight, kCardY);
     m_format->button(0)->setChecked(true);
-    m_format->button(1)->setEnabled(false);
-    m_format->button(1)->setToolTip(T("Not in this build yet"));
     m_format->button(2)->setEnabled(m_info.mp3Available);
     m_format->button(2)->setToolTip(m_info.mp3Available ? QString() : T("This build has no MP3 encoder"));
-    m_format->button(3)->setEnabled(false);
-    m_format->button(3)->setToolTip(T("Not in this build yet"));
+    for (int id : {1, 3, 4}) {
+        m_format->button(id)->setEnabled(m_info.ffmpegAvailable);
+        m_format->button(id)->setToolTip(m_info.ffmpegAvailable ? QString() : T("Needs FFmpeg. Install it in the Features menu."));
+    }
     connect(m_format, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
 
     // Bits, sample rate (the bank's), channels.
@@ -269,7 +270,9 @@ ExportRequest ExportDialog::request() const {
     }
     r.respectMuteSolo = m_respect->isChecked();
     r.range = static_cast<ExportRequest::Range>(std::max(0, m_range->checkedId()));
-    r.format = m_format->checkedId() == 2 ? ExportRequest::Format::Mp3 : ExportRequest::Format::Wav;
+    const ExportRequest::Format formats[] = {ExportRequest::Format::Wav, ExportRequest::Format::Flac, ExportRequest::Format::Mp3,
+                                             ExportRequest::Format::Ogg, ExportRequest::Format::M4a};
+    r.format = formats[std::clamp(m_format->checkedId(), 0, 4)];
     r.wavFormat = m_bits->checkedId() == 0 ? core::WavFormat::Pcm16 : m_bits->checkedId() == 2 ? core::WavFormat::Float32 : core::WavFormat::Pcm24;
     r.stereo = m_channels->checkedId() == 1;
     r.normalize = m_normalize->isChecked();
@@ -294,7 +297,7 @@ double ExportDialog::rangeEndSec(ExportRequest::Range r) const {
 }
 
 QStringList ExportDialog::outputNames(const ExportRequest& r) const {
-    const QString ext = r.format == ExportRequest::Format::Mp3 ? QStringLiteral(".mp3") : QStringLiteral(".wav");
+    const QString ext = exportExtension(r.format);
     QStringList names;
     if (r.scope == ExportRequest::Scope::Mix) {
         names << m_info.projectName + ext;
@@ -313,8 +316,11 @@ double ExportDialog::estimateBytes(const ExportRequest& r) const {
     const double seconds = std::max(0.0, rangeEndSec(r.range) - rangeStartSec(r.range)) + r.tailMs / 1000.0;
     const double channels = r.stereo ? 2.0 : 1.0;
     if (r.format == ExportRequest::Format::Mp3) return seconds * r.mp3Kbps * 125.0;
+    if (r.format == ExportRequest::Format::Ogg) return seconds * 190 * 125.0;
+    if (r.format == ExportRequest::Format::M4a) return seconds * 256 * 125.0;
     const double bytes = r.wavFormat == core::WavFormat::Pcm16 ? 2.0 : r.wavFormat == core::WavFormat::Pcm24 ? 3.0 : 4.0;
-    return seconds * 44100.0 * channels * bytes;
+    const double wav = seconds * 44100.0 * channels * bytes;
+    return r.format == ExportRequest::Format::Flac ? wav * 0.6 : wav; // FLAC keeps about 60 % of the WAV
 }
 
 void ExportDialog::refresh() {

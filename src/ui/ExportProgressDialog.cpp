@@ -87,7 +87,7 @@ void ExportProgressDialog::refresh() {
     switch (stage) {
     case ExportProgress::Stage::Finishing: m_detail->setText(T("Mixing and normalizing...")); break;
     case ExportProgress::Stage::Writing: m_detail->setText(T("Writing WAV...")); break;
-    case ExportProgress::Stage::Encoding: m_detail->setText(T("Encoding MP3...")); break;
+    case ExportProgress::Stage::Encoding: m_detail->setText(T("Encoding...")); break;
     case ExportProgress::Stage::Rendering: break;
     }
 }
