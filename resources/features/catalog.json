@@ -20,7 +20,9 @@
       "author": "asoqwer (UtauV)",
       "license": "Not stated by the author",
       "homepage": "https://github.com/emeraldsingers/UtauV_Packages",
-      "requires": ["onnxruntime"],
+      "requires": [
+        "onnxruntime"
+      ],
       "downloads": {
         "any": {
           "url": "https://github.com/emeraldsingers/UtauV_Packages/releases/download/curve_v1.3/autopitchcurve.oudep",
@@ -46,6 +48,13 @@
           "size": 38721388,
           "strip": 1,
           "library": "lib/libonnxruntime.1.32.0.dylib"
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip",
+          "sha256": "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127",
+          "size": 96945131,
+          "strip": 1,
+          "library": "lib/onnxruntime.dll"
         },
         "aarch64": {
           "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-aarch64-1.32.0.tgz",

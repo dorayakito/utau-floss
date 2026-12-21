@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdio>
 #include <sstream>
 
 namespace utau::core {
@@ -43,6 +45,7 @@ std::vector<std::string> splitLines(const std::string& text) {
 bool isKnownKey(const std::string& key) {
     for (const auto& k : utauColorKeys()) if (key == k.key) return true;
     for (const auto& k : extensionColorKeys()) if (key == k.key) return true;
+    for (const auto& k : interfaceColorKeys()) if (key == k.key) return true;
     return false;
 }
 
@@ -50,6 +53,37 @@ ColorTheme themeFromTable(const std::string& name, std::initializer_list<std::pa
     ColorTheme t;
     t.name = name;
     for (const auto& [key, rgb] : table) t.colors[key] = rgb;
+    return t;
+}
+
+/// The colors a built-in theme is made of. What is missing is worked out from them.
+struct ThemeSeed {
+    const char* name;
+    uint32_t window, toolbar, panel, text, dim, accent;
+    uint32_t row, blackRow, blackKey;
+    uint32_t note, selected, pitch;
+    uint32_t bar, beat;
+};
+
+ColorTheme fromSeed(const ThemeSeed& s) {
+    const bool dark = contrastRatio(s.window, 0xFFFFFF) > contrastRatio(s.window, 0x000000);
+    const uint32_t rest = blend(s.dim, s.row, 0.4);
+    ColorTheme t = themeFromTable(s.name, {
+        {"COLOR_PIANO1", dark ? blend(s.panel, 0xFFFFFF, 0.14) : s.row}, {"COLOR_PIANO2", s.blackKey},
+        {"COLOR_ROLL1", s.row}, {"COLOR_ROLL2", s.blackRow}, {"COLOR_SHADOW", blend(s.blackRow, s.text, 0.08)},
+        {"COLOR_SEPA1", s.bar}, {"COLOR_SEPA2", s.beat},
+        {"COLOR_BACK", s.window}, {"COLOR_FORE", s.text},
+        {"COLOR_NOTE_NOR", s.note}, {"COLOR_NOTE_TOP", s.selected}, {"COLOR_NOTE_SEL", s.selected},
+        {"COLOR_NOTE_TNOR", s.text}, {"COLOR_NOTE_TTOP", s.text}, {"COLOR_NOTE_TSEL", s.text},
+        {"COLOR_NOTE_RNOR", rest}, {"COLOR_NOTE_RTOP", blend(rest, s.selected, 0.5)}, {"COLOR_NOTE_RSEL", blend(rest, s.selected, 0.4)},
+        {"COLOR_PTCH_NOR", s.pitch}, {"COLOR_PTCH_SEL", s.pitch},
+        {"COLOR_TEMPO_ALL", s.accent}, {"COLOR_TEMPO_NOR", s.accent},
+        {"UTAURT_CANVAS", blend(s.window, s.panel, 0.5)}, {"UTAURT_PANEL", s.panel},
+        {"UTAURT_LANE_BACK", blend(s.row, s.panel, 0.25)}, {"UTAURT_LANE_LINE", blend(s.panel, s.text, 0.1)},
+        {"UTAURT_WINDOW", s.window}, {"UTAURT_TOOLBAR", s.toolbar},
+        {"UTAURT_TEXT", s.text}, {"UTAURT_DIM_TEXT", s.dim}, {"UTAURT_ACCENT", s.accent},
+    });
+    t.darkInterface = dark;
     return t;
 }
 
@@ -92,14 +126,99 @@ const std::vector<ColorKeyInfo>& extensionColorKeys() {
         {"UTAURT_LANE_BACK", "Parameter lane background", 0xF0F3F7},
         {"UTAURT_LANE_LINE", "Parameter lane guide lines", 0xD0D7E0},
         {"UTAURT_LANE_TEXT", "Parameter lane text", 0x28303A},
+        {"UTAURT_LANE_VALUE", "Parameter lane values", 0x007FAE},
+        {"UTAURT_CROSSFADE", "Crossfades", 0x33698A},
+        {"UTAURT_VOWEL", "Vowels", 0xA9D8EA},
+        {"UTAURT_CONSONANT", "Consonants", 0xF2C27A},
+        {"UTAURT_WAVE", "Waveform", 0x2386A8},
+        {"UTAURT_WAVE_SEL", "Waveform (selected)", 0xB0278C},
     };
     return keys;
+}
+
+const std::vector<ColorKeyInfo>& interfaceColorKeys() {
+    static const std::vector<ColorKeyInfo> keys = {
+        {"UTAURT_WINDOW", "Window and menus", 0xF6F8FA},
+        {"UTAURT_TOOLBAR", "Toolbar", 0xE0E0E0},
+        {"UTAURT_CONTROL", "Buttons", 0xFBFCFD},
+        {"UTAURT_FIELD", "Text fields and lists", 0xFFFFFF},
+        {"UTAURT_TEXT", "Window text", 0x232832},
+        {"UTAURT_DIM_TEXT", "Secondary text", 0x56606E},
+        {"UTAURT_ACCENT", "Highlight", 0x2855BE},
+    };
+    return keys;
+}
+
+uint32_t blend(uint32_t a, uint32_t b, double t) {
+    uint32_t out = 0;
+    for (int shift : {16, 8, 0}) {
+        const double x = (a >> shift) & 0xFF, y = (b >> shift) & 0xFF;
+        out |= static_cast<uint32_t>(std::lround(x + (y - x) * t)) << shift;
+    }
+    return out;
+}
+
+double colorDistance(uint32_t a, uint32_t b) {
+    double sum = 0.0;
+    for (int shift : {16, 8, 0}) {
+        const double d = static_cast<double>((a >> shift) & 0xFF) - static_cast<double>((b >> shift) & 0xFF);
+        sum += d * d;
+    }
+    return std::sqrt(sum);
+}
+
+double contrastRatio(uint32_t a, uint32_t b) {
+    const auto luminance = [](uint32_t rgb) {
+        const auto channel = [&](int shift) {
+            const double v = ((rgb >> shift) & 0xFF) / 255.0;
+            return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+    };
+    const double x = luminance(a) + 0.05, y = luminance(b) + 0.05;
+    return std::max(x, y) / std::min(x, y);
+}
+
+uint32_t readableOn(uint32_t color, uint32_t back, double ratio) {
+    const uint32_t end = contrastRatio(0xFFFFFF, back) > contrastRatio(0x000000, back) ? 0xFFFFFF : 0x000000;
+    for (int step = 0; step < 20; ++step) {
+        const uint32_t c = blend(color, end, step / 20.0);
+        if (contrastRatio(c, back) >= ratio) return c;
+    }
+    return end;
 }
 
 uint32_t ColorTheme::color(const std::string& key) const {
     if (const auto v = find(key)) return *v;
     for (const auto& k : utauColorKeys()) if (key == k.key) return k.utauDefault;
-    for (const auto& k : extensionColorKeys()) if (key == k.key) return k.utauDefault;
+    const auto isDark = [](uint32_t c) { return contrastRatio(c, 0xFFFFFF) > contrastRatio(c, 0x000000); };
+    // The window follows the ruler, and the lanes the rows of the piano roll.
+    const uint32_t window = key == "UTAURT_WINDOW" ? color("COLOR_BACK") : color("UTAURT_WINDOW");
+    if (key == "UTAURT_WINDOW") return window;
+    if (key == "UTAURT_TEXT") return readableOn(color("COLOR_FORE"), window, 7.0);
+    if (key == "UTAURT_DIM_TEXT") return readableOn(blend(color("UTAURT_TEXT"), window, 0.25), window, 5.0);
+    if (key == "UTAURT_ACCENT") return readableOn(color("COLOR_TEMPO_ALL"), window, 3.0);
+    if (key == "UTAURT_CONTROL") return blend(window, 0xFFFFFF, isDark(window) ? 0.08 : 0.6);
+    if (key == "UTAURT_FIELD") return isDark(window) ? blend(window, 0x000000, 0.25) : blend(window, 0xFFFFFF, 0.85);
+    if (key == "UTAURT_PANEL") return blend(window, color("UTAURT_TEXT"), 0.08);
+    if (key == "UTAURT_TOOLBAR") return blend(color("UTAURT_PANEL"), color("COLOR_NOTE_NOR"), 0.2);
+
+    if (key == "UTAURT_CANVAS") return color("COLOR_ROLL2");
+    if (key == "UTAURT_LANE_LINE") return color("COLOR_SHADOW");
+    const uint32_t lane = key == "UTAURT_LANE_BACK" ? color("COLOR_ROLL1") : color("UTAURT_LANE_BACK");
+    if (key == "UTAURT_LANE_BACK") return lane;
+    const uint32_t far = isDark(lane) ? 0xFFFFFF : 0x000000;
+    if (key == "UTAURT_LANE_TEXT") return readableOn(color("COLOR_FORE"), lane, 4.5);
+    if (key == "UTAURT_LANE_VALUE") return readableOn(blend(color("COLOR_NOTE_NOR"), far, 0.15), lane, 3.0);
+    if (key == "UTAURT_CROSSFADE") return readableOn(blend(color("UTAURT_LANE_VALUE"), color("UTAURT_LANE_TEXT"), 0.3), lane, 3.0);
+    if (key == "UTAURT_VOWEL") return blend(color("COLOR_NOTE_NOR"), lane, 0.62);
+    if (key == "UTAURT_CONSONANT") {
+        // Orange, unless the notes (and so the vowels) already are.
+        const uint32_t orange = isDark(lane) ? 0x8A6230 : 0xF2C27A;
+        return colorDistance(orange, color("UTAURT_VOWEL")) >= 70.0 ? orange : blend(color("COLOR_NOTE_SEL"), lane, 0.5);
+    }
+    if (key == "UTAURT_WAVE") return blend(color("COLOR_NOTE_NOR"), far, 0.2);
+    if (key == "UTAURT_WAVE_SEL") return blend(color("COLOR_NOTE_SEL"), far, 0.2);
     return 0;
 }
 
@@ -150,10 +269,18 @@ std::vector<ColorTheme> builtinColorThemes() {
         {"UTAURT_CANVAS", 0xEBEEF2}, {"UTAURT_PANEL", 0xE4E7EC},
         {"UTAURT_LANE_BACK", 0xF0F3F7}, {"UTAURT_LANE_LINE", 0xD0D7E0}, {"UTAURT_LANE_TEXT", 0x28303A},
     });
+    for (const auto* keys : {&extensionColorKeys(), &interfaceColorKeys()}) {
+        for (const auto& k : *keys) utauRt.colors[k.key] = k.utauDefault;
+    }
 
     ColorTheme standard;
     standard.name = "UTAU Standard";
     for (const auto& k : utauColorKeys()) standard.colors[k.key] = k.utauDefault;
+    for (const auto& [key, rgb] : std::initializer_list<std::pair<const char*, uint32_t>>{
+             {"UTAURT_WINDOW", 0xF0F0F0}, {"UTAURT_PANEL", 0xE2E2E2}, {"UTAURT_TOOLBAR", 0xC3D3EA},
+             {"UTAURT_ACCENT", 0x1F4FD0}, {"UTAURT_LANE_LINE", 0xD0D0D0}}) {
+        standard.colors[key] = rgb;
+    }
 
     ColorTheme dark = themeFromTable("Dark", {
         {"COLOR_PIANO1", 0x3A3E46}, {"COLOR_PIANO2", 0x1C1E23},
@@ -168,8 +295,29 @@ std::vector<ColorTheme> builtinColorThemes() {
         {"UTAURT_CANVAS", 0x181A1E}, {"UTAURT_PANEL", 0x24272D},
         {"UTAURT_LANE_BACK", 0x1E2126}, {"UTAURT_LANE_LINE", 0x3A3F48}, {"UTAURT_LANE_TEXT", 0xC8CED6},
     });
+    for (const auto& [key, rgb] : std::initializer_list<std::pair<const char*, uint32_t>>{
+             {"UTAURT_WINDOW", 0x22252A}, {"UTAURT_TOOLBAR", 0x363A42}, {"UTAURT_CONTROL", 0x32363D},
+             {"UTAURT_FIELD", 0x1A1C20}, {"UTAURT_TEXT", 0xDDE2E8}, {"UTAURT_DIM_TEXT", 0xA3ABB6}, {"UTAURT_ACCENT", 0x5B9BFF}}) {
+        dark.colors[key] = rgb;
+    }
     dark.darkInterface = true;
-    return {utauRt, standard, dark};
+
+    std::vector<ColorTheme> themes = {utauRt, standard, dark};
+    static constexpr ThemeSeed kSeeds[] = {
+        // name, window, toolbar, panel, text, dim, accent, | rows, keys, | note, selected, pitch, | bar, beat
+        {"Sakura",        0xFFF6F9, 0xF6C3D5, 0xFBE3EB, 0x3B1F2B, 0x7A4F61, 0xC2306E, 0xFFFBFC, 0xFBEAF0, 0x6B4454, 0xF06C9B, 0x8A4FD0, 0x7A2E9E, 0xD63C7C, 0xF0B4CB},
+        {"Matcha",        0xF6FAF1, 0xC2DBA9, 0xE2EDD5, 0x22301C, 0x52643F, 0x3F7A2E, 0xFBFDF8, 0xEBF3E2, 0x45543A, 0x6DB33F, 0xD9822B, 0xB5442A, 0x4F8F3A, 0xB9D6A3},
+        {"Lavender",      0xF8F6FE, 0xCFC4F0, 0xE7E1F8, 0x2A2440, 0x5E5580, 0x6A48C8, 0xFCFBFF, 0xEFEBFB, 0x4C4468, 0x8F72E8, 0xE0559B, 0xC93A5B, 0x7A52D9, 0xC6B8EF},
+        {"Sky",           0xF3F9FE, 0xAFD6F2, 0xDCEBF7, 0x16293A, 0x46607A, 0x1769B5, 0xFAFDFF, 0xE6F1FA, 0x3B5268, 0x2E9BE6, 0xF0803C, 0xD0402E, 0x1F7FCB, 0xA9CFEC},
+        {"Paper",         0xFAF5E9, 0xDFCDA6, 0xEFE5CE, 0x3A2E1E, 0x6E5B40, 0x9A5518, 0xFDFAF2, 0xF3EBDA, 0x584A38, 0xC98A3C, 0x3F7F93, 0xA83A26, 0xB0692A, 0xDCC79E},
+        {"Midnight",      0x141B2E, 0x24345C, 0x1B2540, 0xDCE5F7, 0x9DB0D4, 0x6EA2FF, 0x18213A, 0x121A2E, 0x0B1120, 0x4B8DFF, 0xFF9F5A, 0xFF7A8A, 0x6C7FE0, 0x2F4170},
+        {"Forest",        0x17211B, 0x2A4534, 0x1E2C24, 0xDDEBE0, 0x9DB8A6, 0x5CC98A, 0x1B2720, 0x151F19, 0x0D1510, 0x43B581, 0xF2C14E, 0xFF8360, 0x5FA777, 0x31493B},
+        {"Neon",          0x17122A, 0x3A1F63, 0x211A3B, 0xEBE4FF, 0xB5A6DC, 0xFF5FC4, 0x1B1533, 0x140F27, 0x0B0818, 0x22D3EE, 0xFF4FB8, 0xFFE14D, 0xC04BFF, 0x3E3068},
+        {"Mocha",         0x2A211C, 0x4D3A2E, 0x352A23, 0xF1E5DA, 0xC2AB98, 0xE5A165, 0x2F2520, 0x261D19, 0x181210, 0xD08C54, 0x7FC0B0, 0xFF7F6A, 0xA8714A, 0x503E33},
+        {"High Contrast", 0x000000, 0x1C1C1C, 0x101010, 0xFFFFFF, 0xE0E0E0, 0xFFD800, 0x0C0C0C, 0x000000, 0x000000, 0x00C8FF, 0xFFD800, 0xFF6B5E, 0xFFFFFF, 0x6A6A6A},
+    };
+    for (const ThemeSeed& seed : kSeeds) themes.push_back(fromSeed(seed));
+    return themes;
 }
 
 bool isBuiltinColorTheme(const std::string& name) {
@@ -221,8 +369,10 @@ std::string writeColorThemeList(const std::vector<ColorTheme>& themes) {
         out << '[' << t.name << "]\r\n";
         for (const auto& k : utauColorKeys()) out << k.key << '=' << formatVbColor(t.color(k.key)) << "\r\n";
         out << "TransformTitle=" << t.transformTitle << "\r\n";
-        for (const auto& k : extensionColorKeys()) {
-            if (const auto v = t.find(k.key)) out << k.key << '=' << formatVbColor(*v) << "\r\n";
+        for (const auto* keys : {&extensionColorKeys(), &interfaceColorKeys()}) {
+            for (const auto& k : *keys) {
+                if (const auto v = t.find(k.key)) out << k.key << '=' << formatVbColor(*v) << "\r\n";
+            }
         }
         if (t.darkInterface) out << "UTAURT_DARK_UI=1\r\n";
     }

@@ -7,6 +7,8 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QProcess>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -27,12 +29,40 @@ QString dataRoot() {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 }
 
-/// Catalog key of this machine's download: "aarch64", "x86_64"... on Linux, "macos-aarch64"... on macOS.
+/// A program the user installed: on PATH, or in the usual folders of uv, cargo and Homebrew.
+QString findTool(const QString& name) {
+    QStringList dirs = QString::fromLocal8Bit(qgetenv("PATH")).split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    dirs << QDir::homePath() + "/.local/bin" << QDir::homePath() + "/.cargo/bin" << "/opt/homebrew/bin" << "/usr/local/bin";
+    for (const QString& dir : dirs) {
+        const QFileInfo info(dir + "/" + name);
+        if (info.isFile() && info.isExecutable()) return info.filePath();
+    }
+    return {};
+}
+
+/// Installs the toolkit from its unpacked folder with uv. Empty when it worked, else the reason.
+std::string installToolkitWithUv(const QString& folder) {
+    const QString uv = findTool("uv");
+    if (uv.isEmpty()) return "uv is not installed. Install it from https://docs.astral.sh/uv/ and try again.";
+    QProcess p;
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.start(uv, {"tool", "install", "--force", "--python", "3.12", folder});
+    if (!p.waitForStarted(10000)) return "uv could not be started.";
+    if (!p.waitForFinished(-1) || p.exitCode() != 0) {
+        return "uv could not install the toolkit: " + p.readAll().right(600).toStdString();
+    }
+    return {};
+}
+
+/// Catalog key of this machine's download: "aarch64", "x86_64"... on Linux, "macos-aarch64"... on macOS,
+/// "windows-x86_64"... on Windows (a Linux library would not load there).
 QString platformKey() {
     QString a = QSysInfo::currentCpuArchitecture();
     if (a == "arm64") a = QStringLiteral("aarch64");
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS)
     a.prepend("macos-");
+#elif defined(Q_OS_WIN)
+    a.prepend("windows-");
 #endif
     return a;
 }
@@ -245,6 +275,11 @@ void FeatureManager::unpack(const FeatureInfo& f, const QString& archive) {
     auto ok = std::make_shared<bool>(false);
     QThread* worker = QThread::create([archive, staging, info, error, ok]() {
         *ok = core::extractArchive(archive.toStdString(), staging.toStdString(), *error, info.strip);
+        // a toolkit is a Python program: uv installs it into its own environment, from the unpacked folder
+        if (*ok && info.kind == "toolkit") {
+            const std::string why = installToolkitWithUv(staging);
+            if (!why.empty()) { *ok = false; *error = why; }
+        }
     });
     QPointer<FeatureManager> self(this);
     connect(worker, &QThread::finished, this, [self, worker, archive, staging, dest, info, error, ok]() {
@@ -253,7 +288,7 @@ void FeatureManager::unpack(const FeatureInfo& f, const QString& archive) {
         if (!self) return;
         if (!*ok) {
             QDir(staging).removeRecursively();
-            self->fail(T("Could not unpack: %1").arg(QString::fromStdString(*error)));
+            self->fail(T("Could not install: %1").arg(QString::fromStdString(*error)));
             return;
         }
         QSaveFile manifest(staging + "/" + kManifest);

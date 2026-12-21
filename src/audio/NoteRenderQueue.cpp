@@ -5,6 +5,10 @@
 #include <cmath>
 #include <set>
 
+#ifdef __APPLE__
+#include <pthread/qos.h>
+#endif
+
 namespace utau::audio::detail {
 namespace {
 
@@ -43,7 +47,12 @@ std::string keyFor(const ResampleRequest& req) {
     return key;
 }
 
-unsigned coreCount() { return std::clamp(std::thread::hardware_concurrency(), 1u, 8u); }
+std::atomic<unsigned> g_threadLimit{0};
+
+unsigned coreCount() {
+    const unsigned limit = g_threadLimit.load(std::memory_order_relaxed);
+    return limit > 0 ? std::min(limit, 32u) : std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+}
 
 /// Lets as many notes render at once as there are cores, over all the tracks, the earliest first.
 class RenderTurn {
@@ -76,6 +85,8 @@ private:
 };
 
 } // namespace
+
+void setRenderThreadLimit(unsigned threads) { g_threadLimit.store(threads, std::memory_order_relaxed); }
 
 void NoteCache::clear() {
     std::lock_guard lock(m_mutex);
@@ -144,6 +155,10 @@ NoteRenderQueue::~NoteRenderQueue() {
 }
 
 void NoteRenderQueue::worker() {
+#ifdef __APPLE__
+    // Pre-rendering is background work: the interface gets the cores when both need them.
+    pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
+#endif
     for (;;) {
         std::unique_lock lock(m_mutex);
         m_ready.wait(lock, [&] { return m_stop || !m_tasks.empty(); });

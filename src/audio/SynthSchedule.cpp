@@ -16,13 +16,8 @@
 
 namespace utau::audio::detail {
 
-double ticksToSeconds(int ticks, double tempo) {
-    const double beats = static_cast<double>(ticks) / static_cast<double>(core::kTicksPerBeat);
-    return beats * (60.0 / std::max(20.0, tempo));
-}
-
 std::vector<int> buildPitchCurveCents(const std::vector<core::Note>& sortedNotes, size_t noteIndex,
-                                      double startSec, double durationSec, double tempo, bool mode2) {
+                                      double startSec, double durationSec, const core::TempoMap& tempo, bool mode2) {
     // The sample of a note sounds outside the span where the note owns the pitch: its
     // preutterance plays over the end of the previous note, and the next note's glide starts
     // before this one ends. pitchLineAtTime follows the line across them, as the piano roll does.
@@ -77,7 +72,7 @@ double desiredCrossfadeSec(const ScheduledNote& nxt, double minCrossfadeSec) {
 /// landing its consonant on the note start. Pitch comes from the CV note (same origIdx). When
 /// no transition exists (e.g. VCV or CV banks) the schedule is left unchanged.
 void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<core::Note>& sorted,
-                         VoicebankCache& cache, double projectTempo) {
+                         VoicebankCache& cache, const core::TempoMap& projectTempo) {
     if (sched.empty() || !cache.autoVcv()) return;
     std::vector<ScheduledNote> out;
     out.reserve(sched.size() * 2);
@@ -94,7 +89,7 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
             std::string key;
             if (k > 0) {
                 const int gapTicks = curNote.startTick - sched[k - 1].endTick;
-                const double gapSec = (gapTicks > 0) ? ticksToSeconds(gapTicks, projectTempo) : 0.0;
+                const double gapSec = (gapTicks > 0) ? projectTempo.secondsBetween(sched[k - 1].endTick, gapTicks) : 0.0;
                 if (gapTicks >= -20 && gapSec <= 0.025) {
                     const std::string vowel = core::extractTrailingVowel(sched[k - 1].phoneme);
                     if (!vowel.empty()) key = vowel + " " + consonant;
@@ -154,7 +149,7 @@ struct NoteSounds {
 /// that the sound it leads into begins with the next sample; when they do not fit, all give up the
 /// same share of their heads.
 void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector<NoteSounds>& sounds,
-                            const std::vector<core::Note>& sorted, VoicebankCache& cache, double projectTempo, double originSec) {
+                            const std::vector<core::Note>& sorted, VoicebankCache& cache, const core::TempoMap& projectTempo, double originSec) {
     constexpr double kShortestSec = 0.015;
     struct Part { ScheduledNote item; double lead = 0.0, rest = 0.0; }; // before and after its preutterance
     const auto make = [&](const ScheduledNote& main, const std::vector<core::Phonemizer::Sound>& wanted, bool ending) {
@@ -215,7 +210,7 @@ void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector
     const auto joined = [&](size_t k) { // note k follows note k - 1 without a rest
         if (k == 0 || k >= sched.size()) return false;
         const int gap = sched[k].startTick - sched[k - 1].endTick;
-        return gap >= -20 && (gap <= 0 || ticksToSeconds(gap, projectTempo) <= 0.025);
+        return gap >= -20 && (gap <= 0 || projectTempo.secondsBetween(sched[k - 1].endTick, gap) <= 0.025);
     };
 
     std::vector<std::vector<ScheduledNote>> before(sched.size());
@@ -266,7 +261,7 @@ void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector
 
 /// Spreads the syllables of a word over the "+" notes after it ("+~" and "+*" only hold). The ones
 /// left over share the last note evenly.
-std::vector<ScheduledNote> splitSyllables(ScheduledNote whole, size_t syllables, const std::vector<core::Note>& sorted, double projectTempo) {
+std::vector<ScheduledNote> splitSyllables(ScheduledNote whole, size_t syllables, const std::vector<core::Note>& sorted, const core::TempoMap& projectTempo) {
     const double endSec = whole.nominalEndSec;
     const int endTick = whole.endTick;
     const auto ties = std::exchange(whole.tied, {});
@@ -280,7 +275,7 @@ std::vector<ScheduledNote> splitSyllables(ScheduledNote whole, size_t syllables,
             next.origIdx = tie.origIdx;
             next.startTick = note.startTick;
             next.nominalStartSec = tie.nominalStartSec;
-            next.noteTempo = note.tempoOverride.value_or(projectTempo);
+            next.noteTempo = projectTempo.bpmAt(note.startTick);
             next.continues = true;
             out.push_back(std::move(next));
         } else {
@@ -319,6 +314,7 @@ std::vector<ScheduledNote> splitSyllables(ScheduledNote whole, size_t syllables,
 /// start/end of every audible note. Shared by rendering and the UI's transition view.
 std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std::vector<core::Note>& sorted,
                                          VoicebankCache& cache, int startTick, double originSec, double minCrossfadeSec) {
+    const core::TempoMap tempo = core::tempoMapOf(project);
     // Pass 1: Note filtering, alias resolution, & timeline scheduling
     std::vector<ScheduledNote> sched;
     sched.reserve(sorted.size());
@@ -334,6 +330,17 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         }
     }
     const auto phonemizer = cache.phonemizer();
+    // The release and the breath a phonemizer puts where a phrase ends can each be turned off.
+    const bool keepReleases = cache.autoReleases(), keepBreaths = cache.autoBreaths();
+    const auto trimEnding = [&](std::vector<core::Phonemizer::Sound>& end, const core::Phonemizer::Syllable& syllable) {
+        if (keepReleases && keepBreaths) return;
+        const bool open = syllable.finals.empty();
+        std::erase_if(end, [&](const core::Phonemizer::Sound& s) {
+            if (s.intoNext) return false;
+            if (core::isBreathAlias(s.alias)) return !keepBreaths;
+            return !keepReleases && open && core::isReleaseAlias(s.alias);
+        });
+    };
     std::vector<NoteSounds> sounds; // one per item of `sched`, with a phonemizer
     const auto rest = [](const core::Note& n) { return n.lyric == "R" || n.lyric == "r" || n.lyric.empty(); };
     for (size_t origIdx = first; origIdx < sorted.size(); ++origIdx) {
@@ -342,9 +349,9 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             continue;
         }
         // Sung as part of the note it extends (added to that item below).
-        if (core::isTiedToPrevious(sorted, origIdx, project.tempo)) continue;
+        if (core::isTiedToPrevious(sorted, origIdx, tempo)) continue;
         size_t lastIdx = origIdx;
-        while (core::isTiedToPrevious(sorted, lastIdx + 1, project.tempo)) ++lastIdx;
+        while (core::isTiedToPrevious(sorted, lastIdx + 1, tempo)) ++lastIdx;
         const core::Note& lastNote = sorted[lastIdx];
 
         ScheduledNote item;
@@ -352,12 +359,12 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         item.startTick = note.startTick;
         item.endTick = lastNote.startTick + lastNote.lengthTicks;
         item.phoneme = note.lyric;
-        item.noteTempo = note.tempoOverride.value_or(project.tempo);
-        item.nominalStartSec = ticksToSeconds(note.startTick, project.tempo) - originSec;
-        item.durSec = std::max(0.01, ticksToSeconds(note.lengthTicks, item.noteTempo));
+        item.noteTempo = tempo.bpmAt(note.startTick);
+        item.nominalStartSec = tempo.secondsAt(note.startTick) - originSec;
+        item.durSec = std::max(0.01, tempo.secondsBetween(note.startTick, note.lengthTicks));
         for (size_t i = origIdx + 1; i <= lastIdx; ++i) {
-            const double partStart = ticksToSeconds(sorted[i].startTick, project.tempo) - originSec;
-            const double partDur = ticksToSeconds(sorted[i].lengthTicks, sorted[i].tempoOverride.value_or(project.tempo));
+            const double partStart = tempo.secondsAt(sorted[i].startTick) - originSec;
+            const double partDur = tempo.secondsBetween(sorted[i].startTick, sorted[i].lengthTicks);
             item.tied.push_back({i, partStart});
             item.durSec = std::max(item.durSec, partStart + partDur - item.nominalStartSec);
         }
@@ -366,7 +373,7 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         std::vector<ScheduledNote> items;
         std::vector<core::Phonemizer::Syllable> syllables;
         if (phonemizer && !core::isContinuationLyric(note.lyric)) syllables = phonemizer->read(note.lyric);
-        if (syllables.size() > 1) items = splitSyllables(std::move(item), syllables.size(), sorted, project.tempo);
+        if (syllables.size() > 1) items = splitSyllables(std::move(item), syllables.size(), sorted, tempo);
         else items.push_back(std::move(item));
 
         for (size_t part = 0; part < items.size(); ++part) {
@@ -379,7 +386,7 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             double gapSec = 0.0;
             if (k > 0) {
                 gapTicks = item.startTick - sched[k - 1].endTick;
-                gapSec = (gapTicks > 0) ? ticksToSeconds(gapTicks, project.tempo) : 0.0;
+                gapSec = (gapTicks > 0) ? tempo.secondsBetween(sched[k - 1].endTick, gapTicks) : 0.0;
                 if (gapTicks >= -20 && gapSec <= 0.025) {
                     prevLyric = sched[k - 1].phoneme;
                 }
@@ -397,10 +404,11 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                         next = syllables[part + 1];
                     } else if (size_t i = lastIdx + 1; i < sorted.size() && !rest(sorted[i]) && !core::isContinuationLyric(sorted[i].lyric)) {
                         const int gap = sorted[i].startTick - item.endTick;
-                        if (gap >= -20 && (gap <= 0 || ticksToSeconds(gap, project.tempo) <= 0.025)) next = phonemizer->read(sorted[i].lyric).front();
+                        if (gap >= -20 && (gap <= 0 || tempo.secondsBetween(item.endTick, gap) <= 0.025)) next = phonemizer->read(sorted[i].lyric).front();
                     }
                     auto found = phonemizer->sing(prevLyric.empty() ? nullptr : &sounds[k - 1].syllable, s.syllable, next ? &*next : nullptr,
                                                   [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
+                    if (!next) trimEnding(found.end, s.syllable);
                     if (found.hold && k > 0 && !sched[k - 1].isFallback) {
                         // Sung by the sample of the note before, as if this one were a "+".
                         ScheduledNote& held = sched[k - 1];
@@ -508,8 +516,8 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         }
     }
 
-    if (phonemizer) insertPhonemizerSounds(sched, sounds, sorted, cache, project.tempo, originSec);
-    else insertVcTransitions(sched, sorted, cache, project.tempo);
+    if (phonemizer) insertPhonemizerSounds(sched, sounds, sorted, cache, tempo, originSec);
+    else insertVcTransitions(sched, sorted, cache, tempo);
 
     // Right-to-left resolution of actualEndSec[k], effOverlapSec[k+1], and hasNextOverlap[k]
     if (!sched.empty()) {

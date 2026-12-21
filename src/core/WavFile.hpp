@@ -20,4 +20,11 @@ bool loadWavFile(const std::string& filePath, WavData& out, std::string* errorMs
 bool saveWavFile16(const std::string& filePath, int sampleRate, const std::vector<float>& samples,
                    std::string* errorMsg = nullptr, int channels = 1);
 
+/// How the samples of a WAV file are stored.
+enum class WavFormat { Pcm16, Pcm24, Float32 };
+
+/// Writes a mono or stereo interleaved WAV file in the given format.
+bool saveWav(const std::string& filePath, int sampleRate, const std::vector<float>& samples, WavFormat format,
+             std::string* errorMsg = nullptr, int channels = 1);
+
 } // namespace utau::core

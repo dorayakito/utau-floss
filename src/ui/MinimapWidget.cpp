@@ -1,10 +1,12 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MinimapWidget.hpp"
+#include "ui/AppStyle.hpp"
 #include "ui/PianoRollWidget.hpp"
 #include "ui/Translator.hpp"
 
 #include <QContextMenuEvent>
+#include <QGuiApplication>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -18,14 +20,15 @@ namespace utau::ui {
 
 namespace {
 constexpr double kEdgeGrabPx = 5.0;
-constexpr double kMinPitchSpan = 24.0;
-constexpr double kPadPx = 3.0; ///< Around the map, so that the box is never cut at the borders
+constexpr double kMinPitchSpan = 12.0;
+constexpr double kLeftPx = 68.0; ///< Starts where the piano roll does, after the keyboard
+constexpr double kRightPx = 3.0, kPadPx = 5.0;
 constexpr double kVerticalSlop = 6.0; ///< Sideways drags do not change the pitch until this much
 } // namespace
 
 MinimapWidget::MinimapWidget(PianoRollWidget* roll, QWidget* parent)
     : QWidget(parent), m_roll(roll) {
-    setMapHeight(64);
+    setMapHeight(34);
     setMouseTracking(true);
     setAttribute(Qt::WA_OpaquePaintEvent);
     setToolTip(T("Click or drag to move through the song, drag the sides of the box to zoom"));
@@ -64,8 +67,8 @@ void MinimapWidget::syncWithRoll() {
     update();
 }
 
-double MinimapWidget::xOf(double tick, double extent) const { return kPadPx + tick / extent * (width() - 2.0 * kPadPx); }
-double MinimapWidget::tickAt(double x, double extent) const { return (x - kPadPx) / std::max(1.0, width() - 2.0 * kPadPx) * extent; }
+double MinimapWidget::xOf(double tick, double extent) const { return kLeftPx + tick / extent * (width() - kLeftPx - kRightPx); }
+double MinimapWidget::tickAt(double x, double extent) const { return (x - kLeftPx) / std::max(1.0, width() - kLeftPx - kRightPx) * extent; }
 
 double MinimapWidget::yOf(double pitch) const {
     return kPadPx + (m_highPitch - pitch) / (m_highPitch - m_lowPitch) * (height() - 2.0 * kPadPx);
@@ -78,14 +81,11 @@ double MinimapWidget::pitchAt(double y) const {
 QRectF MinimapWidget::viewBox(const State& s) const {
     const double x1 = xOf(s.start, s.extent);
     const double x2 = std::max(x1 + 4.0, xOf(s.end, s.extent));
-    // While dragging the scale is held, so the box can reach past it: keep it whole inside.
-    const double y1 = std::clamp(yOf(s.top), 1.5, height() - 8.0);
-    const double y2 = std::clamp(yOf(s.bottom), y1 + 5.0, height() - 2.5);
-    return QRectF(QPointF(x1, y1), QPointF(x2, y2)).intersected(QRectF(1.0, 1.0, width() - 2.0, height() - 3.0));
+    return QRectF(QPointF(x1, 1.0), QPointF(std::min<double>(x2, width() - 1.0), height() - 1.0));
 }
 
 bool MinimapWidget::fitPitchRange(const State& s) {
-    double low = s.bottom, high = s.top;
+    double low = 1e9, high = -1e9;
     const auto measure = [&](const std::vector<core::Note>& notes) {
         for (const auto& n : notes) {
             if (n.lyric == "R" || n.lyric == "r") continue;
@@ -95,6 +95,7 @@ bool MinimapWidget::fitPitchRange(const State& s) {
     };
     measure(m_roll->notes());
     for (const auto& g : m_roll->ghostTracks()) measure(g.notes);
+    if (high < low) low = high = (s.top + s.bottom) / 2.0;
     const double extra = std::max(0.0, kMinPitchSpan - (high - low)) / 2.0;
     low -= extra;
     high += extra;
@@ -106,40 +107,32 @@ bool MinimapWidget::fitPitchRange(const State& s) {
 
 void MinimapWidget::renderContent(const State& s) {
     const qreal dpr = devicePixelRatioF();
-    m_content = QPixmap(size() * dpr);
-    m_content.setDevicePixelRatio(dpr);
     const auto style = m_roll->overviewStyle();
-    m_content.fill(style.background);
-
-    QPainter p(&m_content);
-    // Bar lines, thinned out until they are readable.
-    constexpr int kBar = core::kTicksPerBeat * 4;
-    int step = kBar;
-    while (xOf(step, s.extent) - xOf(0, s.extent) < 28.0) step *= 2;
-    QColor bar = style.line;
-    bar.setAlpha(80); // quieter than the notes and the playhead
-    p.setPen(QPen(bar, 0));
-    for (double tick = step; tick < s.extent; tick += step) {
-        const double x = std::floor(xOf(tick, s.extent)) + 0.5;
-        p.drawLine(QPointF(x, 0), QPointF(x, height()));
-    }
-
-    const double noteH = std::max(2.0, yOf(0.0) - yOf(1.0));
-    const auto draw = [&](const std::vector<core::Note>& notes, const QColor& color) {
-        for (const auto& n : notes) {
-            if (n.lyric == "R" || n.lyric == "r") continue;
-            const double x = xOf(n.startTick, s.extent);
-            // A width is a difference of positions: xOf() alone includes the margin.
-            const double w = std::max(1.0 / dpr, xOf(n.startTick + n.lengthTicks, s.extent) - x - 0.4);
-            p.fillRect(QRectF(x, yOf(n.noteNum) - noteH / 2.0, w, noteH), color);
+    const double noteH = std::clamp(yOf(0.0) - yOf(1.0), 2.0, 3.5);
+    // Twice: what the view shows is lit, the rest is faint.
+    for (const bool lit : {false, true}) {
+        QPixmap& map = lit ? m_lit : m_content;
+        map = QPixmap(size() * dpr);
+        map.setDevicePixelRatio(dpr);
+        map.fill(!lit ? style.background : style.dark ? style.background.lighter(150) : look().field);
+        QPainter p(&map);
+        const auto draw = [&](const std::vector<core::Note>& notes, QColor color) {
+            color.setAlphaF(color.alphaF() * (lit ? 1.0f : 0.47f));
+            for (const auto& n : notes) {
+                if (n.lyric == "R" || n.lyric == "r") continue;
+                const double x = xOf(n.startTick, s.extent);
+                // A width is a difference of positions: xOf() alone includes the margin.
+                const double w = std::max(1.0 / dpr, xOf(n.startTick + n.lengthTicks, s.extent) - x - 0.8);
+                p.fillRect(QRectF(x, yOf(n.noteNum) - noteH / 2.0, w, noteH), color);
+            }
+        };
+        for (const auto& g : m_roll->ghostTracks()) {
+            QColor c = g.color;
+            c.setAlphaF(static_cast<float>(0.45 * std::clamp(g.opacity, 0.1, 1.0)));
+            draw(g.notes, c);
         }
-    };
-    for (const auto& g : m_roll->ghostTracks()) {
-        QColor c = g.color;
-        c.setAlphaF(static_cast<float>(0.45 * std::clamp(g.opacity, 0.1, 1.0)));
-        draw(g.notes, c);
+        draw(m_roll->notes(), style.note);
     }
-    draw(m_roll->notes(), style.note);
     m_contentState = s;
 }
 
@@ -155,26 +148,22 @@ void MinimapWidget::paintEvent(QPaintEvent* /*event*/) {
     const auto style = m_roll->overviewStyle();
     QPainter p(this);
     p.drawPixmap(0, 0, m_content);
-
-    const QRectF box = viewBox(s);
     p.setRenderHint(QPainter::Antialiasing);
-    QColor shade = style.frame;
-    shade.setAlpha(style.dark ? 70 : 38);
-    QPainterPath outside;
-    outside.addRect(QRectF(rect()));
+    const QRectF box = viewBox(s);
     QPainterPath inside;
-    inside.addRect(box);
-    p.fillPath(outside.subtracted(inside), shade);
-    p.setPen(QPen(style.accent, 1.5));
+    inside.addRoundedRect(box, 2, 2);
+    p.save();
+    p.setClipPath(inside);
+    p.drawPixmap(0, 0, m_lit);
+    p.restore();
+    p.setPen(QPen(look().accent, 1.4));
     p.setBrush(Qt::NoBrush);
-    p.drawRect(box);
+    p.drawPath(inside);
 
+    if (s.playhead <= 0) return;
     const double px = std::clamp(xOf(s.playhead, s.extent), 0.5, width() - 0.5);
-    p.setPen(QPen(style.playhead, 2.0));
+    p.setPen(QPen(style.playhead, 1.5));
     p.drawLine(QPointF(px, 0), QPointF(px, height()));
-
-    p.setPen(QPen(style.line, 1));
-    p.drawLine(0, height() - 1, width(), height() - 1);
 }
 
 MinimapWidget::Drag MinimapWidget::hitTest(const QPointF& pos, const State& s) const {
@@ -211,8 +200,13 @@ void MinimapWidget::mousePressEvent(QMouseEvent* event) {
 
 void MinimapWidget::mouseMoveEvent(QMouseEvent* event) {
     const QPointF pos = event->position();
+    // A release can get lost (a menu or another window took it): without the button down, the drag is over.
+    if (m_drag != Drag::None && !(QGuiApplication::mouseButtons() & Qt::LeftButton)) {
+        m_drag = Drag::None;
+    }
     const State s = readState();
-    const double tick = std::max(0.0, tickAt(pos.x(), s.extent));
+    // The cursor may leave the map while the button is down: the view stops at the map's ends, not beyond the song.
+    const double tick = std::clamp(tickAt(pos.x(), s.extent), 0.0, s.extent);
     switch (m_drag) {
     case Drag::None: {
         const Drag over = hitTest(pos, s);
@@ -248,7 +242,7 @@ void MinimapWidget::setMapHeight(int height) {
 
 void MinimapWidget::contextMenuEvent(QContextMenuEvent* event) {
     QMenu menu(this);
-    const std::pair<QString, int> sizes[] = {{T("Small"), 44}, {T("Medium"), 64}, {T("Large"), 110}};
+    const std::pair<QString, int> sizes[] = {{T("Small"), 34}, {T("Medium"), 64}, {T("Large"), 110}};
     for (const auto& [name, h] : sizes) {
         auto* act = menu.addAction(name, this, [this, h = h]() {
             setMapHeight(h);

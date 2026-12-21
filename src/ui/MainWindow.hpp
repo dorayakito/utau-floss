@@ -6,22 +6,41 @@
 #include <unordered_map>
 #include "audio/CrossfadeTools.hpp"
 #include "audio/AudioPlayer.hpp"
+#include "audio/BackingAudio.hpp"
 #include "audio/Hifisampler.hpp"
+#include "audio/JunctionAnalysis.hpp"
 #include "audio/SynthEngine.hpp"
 #include "audio/VoicebankCache.hpp"
 #include "core/Models.hpp"
 #include "core/UtauPlugin.hpp"
+#include "ui/CommandPalette.hpp"
+#include "ui/ExportDialog.hpp"
+#include "ui/PianoRollWidget.hpp"
 #include "ui/SettingsDialog.hpp"
+#include "ui/StartPage.hpp"
 
+class QStackedWidget;
+class QAbstractTableModel;
+class QTableView;
+class QLineEdit;
+
+#include <QHash>
 #include <QMainWindow>
+#include <QMap>
+#include <QSet>
 
+#include <array>
 #include <memory>
 #include <atomic>
+#include <span>
 #include <thread>
 #include <vector>
 
+class QButtonGroup;
 class QCheckBox;
 class QCloseEvent;
+class QDragEnterEvent;
+class QDropEvent;
 class QComboBox;
 class QDoubleSpinBox;
 class QGroupBox;
@@ -33,6 +52,9 @@ class QListWidget;
 class QListWidgetItem;
 class QMenu;
 class QProgressBar;
+class QScrollArea;
+class QSlider;
+class QPushButton;
 class QSpinBox;
 class QTabWidget;
 class QTimer;
@@ -47,12 +69,19 @@ struct Curve;
 }
 
 namespace utau::ui {
+class SearchField;
 
 class FeatureManager;
 
 class OtoEditorWidget;
 class MinimapWidget;
-class PianoRollWidget;
+class IconKey;
+class JunctionBalloon;
+class JunctionPanel;
+class MetalToolBar;
+class SidePanel;
+class ReferencePanel;
+class PitchPointPanel;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -63,20 +92,39 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override; ///< An audio file dropped on the window is the instrumental
+    void dropEvent(QDropEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
-    void changeEvent(QEvent* event) override;
 
 private slots:
     void onNewProject();
     void onOpenUst();
     void onImportUstx();
+    /// Opens a project of another format through core::importProjectFile.
+    void openImportedPath(const QString& path);
+    void showEditor();  ///< The piano roll and its tools, instead of the start page
+    QWidget* buildBankPage();   ///< The voice bank page: the summary, the problems and the entry editor
+    void validateBank();        ///< Checks the bank and lists what needs attention
+    void showPage(int index);   ///< Piano roll (0) or voice bank (1)
+    void stopAudioWork();       ///< Stop playback, or the background render when not playing
+    void applyBankFilter();     ///< Rows of the alias table for the filter and the search
+    void refreshStartBanks();   ///< The cards of the voicebanks under the singers folder
+    void validateStartBank(const QString& dir);
+    void openStartBank(const QString& dir);
+    void chooseBankFolder();
+    void showReferencePanel();  ///< Opens the reference page of the side panel
+    void createReferenceLayer(); ///< A new layer with the notes proposed from the reference
+    void showStart();   ///< The start page, with the recent projects
     void onSaveUst();
     void onSaveUstAs();
     void onAutosave();
     void onExportWav();
+    void runExport(const ExportRequest& req, const ExportInfo& info);
     void onLoadOtoIni();
     void onLoadVoicebankDir();
     void onOpenSettings();
+    void openCommandPalette();
+    std::vector<CommandPalette::Item> paletteItems();
     void onUndo();
     void onRedo();
     void onPlayToggle();
@@ -86,6 +134,14 @@ private slots:
     void onNoteSelected(int noteId);
     void onNotesChanged();
     void onInspectorEdited();
+    /// Copies the voice color chosen in one of the two combos to the other one.
+    void mirrorVoiceColor(QComboBox* from);
+    /// Vibrato on the selected notes, or off again when they all have it.
+    void toggleVibratoOnSelection();
+    /// The same edits, shown on the piano roll only while a knob is turned: no undo step, no recount.
+    void previewInspectorEdit();
+    /// Writes the notes as the inspector wants them into `out`. False if they are the ones already on the roll.
+    bool inspectorEdits(std::vector<core::Note>& out);
     void onOtoItemClicked(QListWidgetItem* item);
     void onOtoItemActivated(QListWidgetItem* item);
     void onOtoEntryEdited(const core::OtoEntry& updated);
@@ -95,6 +151,13 @@ private slots:
     void onKeyAuditionRequested(int midiNote);
 
 private:
+    /// Right click on notes (MainWindowNoteMenu.cpp): the menu, the edits it makes, and the ones it needs.
+    void showNoteContextMenu(const QList<int>& ids, const QPoint& globalPos, const QPoint& pos);
+    /// Applies `edit` to the notes `ids`, as one undo step. Returns how many of them changed.
+    int editNotes(const QList<int>& ids, const std::function<void(core::Note&)>& edit);
+    /// Converts the lyrics of the notes `ids`; rests and conversions that give nothing stay.
+    void convertLyrics(const QList<int>& ids, const std::function<std::string(const std::string&)>& convert);
+    void editOtoOfNote(int noteId);
     void setupMenuBar();
     void buildFileMenu();
     void buildEditMenu();
@@ -106,13 +169,54 @@ private:
     void buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2);
     void setupCentralUi();
     QWidget* buildLaneBar(QWidget* parent);
-    /// Lists in the lane selector the flags the current resampler understands.
-    void rebuildFlagLanes();
+    /// Every lane there is, with the flags the current resampler understands.
+    std::vector<PianoRollWidget::Lane> laneCatalog() const;
+    void loadLanes();
+    void saveLanes() const;
+    void showLanes(); ///< Those of the current mode, in the piano roll and in the bar
+    void toggleLane(const QString& tag);
+    void setEditMode(int mode);
+    void chooseMode(int mode); ///< As if its button was clicked
+
+    void setupJunctions();
+    void stopWork();
+    void scheduleAnalysis(); ///< The notes or the voice changed
+    void resumeWork();
+    void startAnalysis();
+    void startFix();
+    const audio::JunctionReport* junctionReport(int noteId) const;
+    QString junctionTitle(const audio::JunctionReport& r) const;
+    audio::JunctionKind shownKind(const audio::JunctionReport& r) const; ///< Good when it was ignored
+    void showJunctions();
+    void selectJunction(int noteId, bool selectNotes);
+    void showFix();
+    void placeBalloon();
+    void stepJunction(int dir);
+    void applyJunctionFix();
+    void ignoreJunction();
+    std::span<const float> junctionClip(const audio::JunctionReport& r) const;
+    void startLoop();
+    void listenToJunctions();
+    void onAuditionTick();
+    void stopAudition();
+    void runCommand(const QString& name);
+    QHash<QString, QAction*> menuCommands() const;
     QWidget* buildSidePanel();
     QGroupBox* createLayersPanel(QWidget* parent);
     void onLayerContextMenu(const QPoint& pos);
     void onLayerDoubleClicked(QListWidgetItem* item);
     bool chooseLayerColor(int idx); ///< Opens the color picker; true if the color changed
+
+    // The instrumental: an audio file played along with the project, shown as a band under the ruler.
+    QWidget* createBackingRow(QWidget* parent); ///< The "♪" row on top of the Layers list
+    void onImportBacking();                      ///< Asks for a file and loads it
+    void startBackingLoad(const std::string& path, bool fromUser, bool keepSettings);
+    void removeBacking();
+    void syncBackingFromProject(); ///< After a project is opened, or undo/redo: load what the project names
+    void applyBacking();           ///< Shows the project's instrumental in the roll, the player and the row
+    void pushBackingToPlayer();    ///< Tells the player where and how loud it plays
+    void updateBackingRow();
+    void scheduleBackingUndo();    ///< One undo step for a run of small changes (spin box, slider)
     void setupShortcuts();
     void applySettings();
     void loadDemoProject();
@@ -121,6 +225,8 @@ private:
     bool maybeSaveChanges();
     void setDirty(bool dirty);
     void updateWindowTitle();
+    void placeFileLabel();
+    void applyColorTheme();
     void refreshRecentMenu();
     void syncInspectorFromNote(int noteId);
     void pushUndoSnapshot();
@@ -133,6 +239,21 @@ private:
     QString scanSingersFolder();
     void loadVoicebankDirectory(const QString& dir);
     void applyMode2PointsToSelected();
+    void applyAutoVibratoToSelected();
+    void setAutoVcv(bool on);
+    /// Turns the phonemizer's release ("a R") and breath at the end of phrases on or off, and keeps it.
+    void setAutoEndings(bool releases, bool breaths);
+    void updateDurationLabel();
+    void updatePhonemizerLabel();
+    QPushButton* m_autoVcvBtn = nullptr;
+    QPushButton* m_durationBtn = nullptr;
+    QPushButton* m_phonemizerBtn = nullptr;
+    QList<QWidget*> m_transitionBarItems; ///< Transitions tools of the second toolbar row
+    QList<QWidget*> m_voiceBarItems;      ///< Voice tools of the second toolbar row
+    QComboBox* m_resamplerCombo = nullptr;
+    void updateModeBars(); ///< Shows the tools of the current mode in the second toolbar row
+    QList<QWidget*> m_noteBarItems; ///< Notes and Transitions tools of the second toolbar row
+    QList<QWidget*> m_pitchBarItems; ///< Pitch tools of the second toolbar row
     void clearPitchOnSelected();
     /// The classic UTAU envelope buttons. They act on the selected notes when there are two or
     /// more, and on the whole layer otherwise.
@@ -156,6 +277,8 @@ private:
     void syncTimingFields(); ///< Preutterance, overlap and STP of the selected note
     void refreshCrossfades();
     void showCrossfades(const std::vector<audio::NoteTiming>& timings);
+    void showEnvelopes(const std::vector<audio::NoteTiming>& timings); ///< The line over each note
+    void showGhosts(const std::vector<audio::NoteTiming>& timings);   ///< VC transitions under the notes
     void showPhonemes(const std::vector<audio::NoteTiming>& timings); ///< Fills the Phonemes lane
     void showVoicebankProfile();
     void refreshPluginsMenu();
@@ -164,7 +287,7 @@ private:
     void runHarmonyGenerator();
     void runAutoPitch();
     /// Lets the user shape the predicted curve, previewing it on the piano roll, and applies it.
-    void refineAutoPitch(const core::autopitch::Curve& curve, double tempo);
+    void refineAutoPitch(const core::autopitch::Curve& curve, const core::TempoMap& tempo);
     void runUtauPlugin(const core::UtauPluginInfo& plugin);
     void openPrefixMapDialog();
     void setupPhonemizers();
@@ -214,6 +337,8 @@ private:
     std::shared_ptr<std::unique_ptr<core::OnnxModel>> m_autoPitchModel;
     bool m_autoPitchRunning = false;
     QTabWidget* m_tabs = nullptr;
+    int m_bankPageIndex = 1;   ///< Index of the voice bank page in m_tabs
+    CommandPalette* m_palette = nullptr; ///< The command search (Ctrl+K)
     PianoRollWidget* m_pianoRoll = nullptr;
     MinimapWidget* m_minimap = nullptr;
     OtoEditorWidget* m_otoEditor = nullptr;
@@ -234,7 +359,6 @@ private:
 
     QLabel* m_vbIconLabel = nullptr;
     QComboBox* m_toolCombo = nullptr;
-    QComboBox* m_paramCombo = nullptr;
     QDoubleSpinBox* m_bpmSpin = nullptr;
     QComboBox* m_snapCombo = nullptr;
     QComboBox* m_lengthCombo = nullptr;
@@ -244,7 +368,14 @@ private:
 
     QLineEdit* m_lyricEdit = nullptr;
     QLabel* m_aliasLabel = nullptr;
+    QComboBox* m_inspectorColorCombo = nullptr; ///< Voice color in the note inspector
     QComboBox* m_voiceColorCombo = nullptr;
+    QPushButton* m_abBtn = nullptr; ///< Comparar A/B: plays the voice color (A) or Default (B)
+    bool m_voiceCompareB = false;
+    int m_installedResampler = -1; ///< The resampler mode the synth has now
+    void updateToolBarLayout(); ///< Fits the toolbar to its width: compact search, then Search/Reference/Export to row 2
+    void installResampler(int mode);
+    void refreshResamplerCombo(); ///< The toolbar list: built-in ones, hifisampler when installed, and the external ones ///< Makes the synth use this resampler mode
     QDoubleSpinBox* m_preutterSpin = nullptr;
     QDoubleSpinBox* m_overlapSpin = nullptr;
     QDoubleSpinBox* m_stpSpin = nullptr;
@@ -271,8 +402,89 @@ private:
 
     QListWidget* m_otoList = nullptr;
     QListWidget* m_layersList = nullptr;
+    std::shared_ptr<const audio::BackingAudio> m_backingAudio; ///< What the project's instrumental decoded to
+    std::string m_backingLoading;  ///< Path being decoded now, "" = none
+    int m_backingLoadId = 0;
+    bool m_backingMissing = false; ///< The project names a file that cannot be loaded
+    bool m_updatingBackingRow = false;
+    QTimer* m_backingUndoTimer = nullptr;
+    QWidget* m_backingEmpty = nullptr;
+    QWidget* m_backingFull = nullptr;
+    QLabel* m_backingName = nullptr;
+    QPushButton* m_backingMute = nullptr;
+    QPushButton* m_backingLocate = nullptr;
+    QSlider* m_backingGain = nullptr;
+    QLabel* m_backingGainLabel = nullptr;
+    QDoubleSpinBox* m_backingOffset = nullptr;
     QComboBox* m_singerCombo = nullptr;
+
+    MetalToolBar* m_toolBar = nullptr;
+    QScrollArea* m_toolScroll = nullptr;
+    QWidget* m_toolRight = nullptr;          ///< Search, Reference and Export WAV
+    SearchField* m_toolSearch = nullptr;
+    QHBoxLayout* m_toolRow1 = nullptr;
+    QHBoxLayout* m_toolRow2 = nullptr;
+    bool m_updatingToolBar = false;
+    bool m_toolRightInRow2 = false;
+    IconKey* m_playKey = nullptr;
+    QButtonGroup* m_modeGroup = nullptr;
+    QLabel* m_fileLabel = nullptr;
+    QLabel* m_statusLabel = nullptr;
+    QTimer* m_statusTimer = nullptr;
+    SidePanel* m_sidePanel = nullptr;
+    QWidget* m_laneBar = nullptr;
+    std::vector<QWidget*> m_laneChips;
+    QStringList m_favoriteLanes;
+    QStackedWidget* m_pages = nullptr;
+    StartPage* m_startPage = nullptr;
+    QWidget* m_editorPage = nullptr;
+    QLabel* m_bankSummary = nullptr;
+    QListWidget* m_bankIssues = nullptr;
+    QPushButton* m_pageRollBtn = nullptr;
+    QAbstractTableModel* m_bankModel = nullptr;
+    QTableView* m_bankTable = nullptr;
+    QLineEdit* m_bankSearch = nullptr;
+    QPushButton* m_bankFilterBtns[3] = {nullptr, nullptr, nullptr};
+    int m_bankFilter = 0;       ///< 0 all, 1 with problems, 2 used in the song
+    QMap<QString, int> m_bankChecks; ///< Folder of a checked bank -> its errors and warnings
+    std::set<int> m_problemEntries; ///< Entries with an error or a warning, from the last check
+    QPushButton* m_pageBankBtn = nullptr;
+    std::array<QStringList, 4> m_modeLanes; ///< Tags of the lanes open in Notes, Pitch, Transitions and Voice
+    QMap<QString, int> m_laneHeights;
+    int m_editMode = 2;
+
+    /// What was heard in the last background render of the layer.
+    struct Analysis {
+        std::vector<audio::NoteTiming> timings;
+        std::vector<float> audio, peaks;
+        std::vector<audio::JunctionReport> reports;
+        QHash<int, QString> nearest; ///< Closest alias, for the notes without a sample
+    };
+    std::shared_ptr<const Analysis> m_analysis;
+    std::shared_ptr<const audio::JunctionFix> m_fix; ///< For the selected junction
+    JunctionPanel* m_junctionPanel = nullptr;
+    ReferencePanel* m_referencePanel = nullptr; ///< The notes of a reference recording
+    PitchPointPanel* m_pointPanel = nullptr;
+    int m_pointPage = -1;
+    int m_referencePage = -1;
+    JunctionBalloon* m_balloon = nullptr;
+    int m_junctionPage = 0, m_bankPage = 0; ///< In the side panel
+    int m_selectedJunction = -1; ///< Id of its second note
+    bool m_pickJunction = true;  ///< Select the first one to review when the analysis ends
+    QSet<QString> m_ignoredJunctions;
+    QTimer* m_analysisTimer = nullptr;
+    QTimer* m_auditionTimer = nullptr;
+    std::thread m_workThread;
+    std::atomic<bool> m_workCancel{false};
+    std::uint64_t m_workId = 0;
+    bool m_analysisStale = true;
+    bool m_phonemesReady = false; ///< The sounds of the samples were located, so asking again is quick
+    bool m_exporting = false;
+    bool m_looping = false, m_listening = false;
+    std::vector<std::pair<size_t, int>> m_listenStarts; ///< First frame and note of each junction
+
     bool m_updatingInspector = false;
+    bool m_inspectorPreviewing = false; ///< A knob is turned: the roll shows values not committed yet
     /// Value each inspector box got from the active note; a box that differs was edited by the user.
     std::unordered_map<const QObject*, double> m_inspectorShown;
 };

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/Models.hpp"
+#include "core/TempoMap.hpp"
 
 #include <array>
 #include <limits>
@@ -35,10 +36,10 @@ inline std::string setFlagValue(const std::string& flags, char key, int value, i
 }
 
 /// Evaluates one note's own pitch in MIDI note units (fractional) at `timeSec`, within a sorted
-/// list of notes at `tempo` BPM. In Mode2 it starts where an adjacent previous note leaves off
+/// list of notes on the project's `tempo` map. In Mode2 it starts where an adjacent previous note leaves off
 /// (bend, control points and vibrato included). The note's own vibrato is not included.
 double evaluatePitchAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                           double timeSec, double tempo, bool mode2);
+                           double timeSec, const TempoMap& tempo, bool mode2);
 
 /// One vertex of the classic UTAU volume envelope.
 struct EnvelopePoint {
@@ -60,49 +61,49 @@ void ensureDefaultMode2Points(Note& note, const Note* prevNote);
 
 /// True when `prev` (the note just before `cur` in time) is close enough for an automatic Mode2
 /// portamento into `cur`. Evaluation and the editor both use this, so they always agree.
-bool isAutoPortamentoNeighbor(const Note& cur, const Note& prev, double tempo);
+bool isAutoPortamentoNeighbor(const Note& cur, const Note& prev, const TempoMap& tempo);
 
 /// Time span (ms, relative to the note start) that the note's Mode2 curve and Mode1 pitch bend
 /// occupy, including the portamento that starts before the note and control points past its end.
 /// The piano roll draws the whole span so nothing outside the note is lost.
-void pitchCurveExtentMs(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo,
+void pitchCurveExtentMs(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo,
                         bool mode2, double& minMs, double& maxMs);
 
 /// True when the note and the one right before it are sung as one line: neither is a rest and
 /// there is no real gap between them.
-bool arePitchNeighbors(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo);
+bool arePitchNeighbors(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo);
 
 /// True for the lyrics that extend the note before them ("+", "-", and OpenUtau's "+~" and "+*").
 bool isContinuationLyric(const std::string& lyric);
 
 /// True when the note extends the one right before it: the two are sung as a single sound, with
 /// the phoneme of the first. Chains ("a" "+" "+") are tied link by link.
-bool isTiedToPrevious(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo);
+bool isTiedToPrevious(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo);
 
 /// Classic UTAU ignores the height of a note's first Mode2 point (PBS) when another note is sung
 /// right before it: the curve starts at that note's pitch. Files therefore leave it out or at 0.
 /// Fills it in for `count` notes from `first`; any other height is a deliberate jump and is kept.
-void snapMode2Starts(std::vector<Note>& sortedNotes, double tempo, size_t first = 0,
+void snapMode2Starts(std::vector<Note>& sortedNotes, const TempoMap& tempo, size_t first = 0,
                      size_t count = static_cast<size_t>(-1));
 
 /// The pitch that sounds at `timeSec` while `noteIndex` is being rendered, vibrato included: that
 /// of the note that owns the instant. In Mode2 a note takes over where its curve starts (before
 /// its own start), so this can be the previous or the next note. Same line the piano roll draws.
 double pitchLineAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                       double timeSec, double tempo, bool mode2);
+                       double timeSec, const TempoMap& tempo, bool mode2);
 
 /// A sequence of pitchLineAtTime queries on one immutable track. Retains the active
 /// note and Mode2 segment between samples. Seeking backwards restarts at the source.
 class PitchCursor {
 public:
-    PitchCursor(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo, bool mode2)
+    PitchCursor(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo, bool mode2)
         : m_notes(sortedNotes), m_source(noteIndex), m_tempo(tempo), m_mode2(mode2) {}
     double at(double timeSec);
 
 private:
     const std::vector<Note>& m_notes;
     const size_t m_source;
-    const double m_tempo;
+    const TempoMap m_tempo; // by value: a few segments, and the cursor outlives the caller's temporaries
     const bool m_mode2;
 
     size_t m_owner = 0;
@@ -117,12 +118,12 @@ private:
 
 /// Like pitchCurveExtentMs, but ending where an adjacent next note takes over: the part of the
 /// line that belongs to this note.
-void pitchSpanMs(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo,
+void pitchSpanMs(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo,
                  bool mode2, double& minMs, double& maxMs);
 
 /// The note's Mode1 bend (cents) at `localMs`, plus what it carries over from the previous note.
 double effectiveBendCents(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                          double localMs, double tempo, bool mode2);
+                          double localMs, const TempoMap& tempo, bool mode2);
 
 /// A freehand pitch stroke, written as Mode1 bend into whichever notes own the time it covers.
 /// Notes must be sorted by start. Times are ms on the project timeline.
@@ -132,11 +133,11 @@ public:
 
     /// Writes a straight segment from (ms0, v0) to (ms1, v1).
     void draw(std::vector<Note>& sortedNotes, double ms0, double v0, double ms1, double v1,
-              double tempo, bool mode2, Value kind);
+              const TempoMap& tempo, bool mode2, Value kind);
 
     /// Ends the stroke: where it stopped near a junction, it is blended into the curve around it
     /// instead of leaving a step.
-    void finish(std::vector<Note>& sortedNotes, double tempo, bool mode2);
+    void finish(std::vector<Note>& sortedNotes, const TempoMap& tempo, bool mode2);
 
 private:
     bool m_any = false;

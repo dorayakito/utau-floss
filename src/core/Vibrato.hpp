@@ -4,6 +4,7 @@
 // Note vibrato: pitch and volume of the vibrato curve, following OpenUtau's UVibrato so that
 // values carry over between the two programs. All "pct" fields are percentages as in the UI.
 #include "core/Models.hpp"
+#include "core/TempoMap.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,15 @@
 namespace utau::core {
 
 constexpr double kVibPi = 3.14159265358979323846;
+
+/// Tail of a note that gets vibrato from the vibrato button and brush.
+constexpr double kVibratoOnLengthPct = 60.0;
+
+/// Turns a note's vibrato on (its tail, with the depth it has, or 35 ct) or off. Period and fades stay.
+inline void setVibrato(Note& note, bool on) {
+    note.vibratoLengthPct = on ? kVibratoOnLengthPct : 0.0;
+    if (on && note.vibratoDepthCents <= 0.0) note.vibratoDepthCents = 35.0;
+}
 
 struct VibratoSample {
     double pitchCents = 0.0; ///< Offset added to the note's pitch
@@ -57,11 +67,10 @@ inline VibratoSample evaluateVibrato(const Note& note, double noteRelSec, double
 /// Vibrato pitch (cents) of `note` at `tSec` seconds on the project timeline, the time base used
 /// by evaluatePitchAtTime. The synth and the piano roll both use this, so what is drawn is what
 /// is rendered. Zero outside the note's vibrato span.
-inline double vibratoCentsAtTime(const Note& note, double tSec, double tempo) {
+inline double vibratoCentsAtTime(const Note& note, double tSec, const TempoMap& tempo) {
     if (note.vibratoLengthPct <= 0.0) return 0.0;
-    const double noteTempo = std::max(20.0, note.tempoOverride.value_or(tempo));
-    const double startSec = (static_cast<double>(note.startTick) / kTicksPerBeat) * (60.0 / std::max(20.0, tempo));
-    const double durSec = (static_cast<double>(note.lengthTicks) / static_cast<double>(kTicksPerBeat)) * (60.0 / noteTempo);
+    const double startSec = tempo.secondsAt(note.startTick);
+    const double durSec = tempo.secondsBetween(note.startTick, note.lengthTicks);
     return evaluateVibrato(note, tSec - startSec, durSec).pitchCents;
 }
 

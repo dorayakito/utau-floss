@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/AudioPlayer.hpp"
+#include "audio/BackingAudio.hpp"
 #include "miniaudio/miniaudio.h"
 
 #include <algorithm>
@@ -90,20 +91,35 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
         if (toCopy > 0) {
             std::memcpy(out, self->m_streamBuffer.data() + cursor * ch, toCopy * ch * sizeof(float));
         }
+        // The instrumental is added by frame number, so that it stops and goes on with the stream.
+        const bool backing = self->m_backing && ch == 2;
+        const auto addBacking = [&](size_t frames) {
+            if (backing) mixBacking(out, frames, *self->m_backing, self->m_backingOrigin + static_cast<long long>(cursor), self->m_backingGain);
+        };
         if (toCopy < frameCount) {
             std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
             if (!open) {
-                // Stream finished: play out what is left, then stop.
+                // Stream finished: the instrumental may still have its ending to play.
+                const long long next = self->m_backingOrigin + static_cast<long long>(cursor + toCopy);
+                if (backing && next < static_cast<long long>(self->m_backing->size() / 2)) {
+                    addBacking(frameCount);
+                    self->advance(cursor, cursor + frameCount);
+                    return;
+                }
+                // Play out what is left, then stop.
+                addBacking(toCopy);
                 self->advance(cursor, cursor + toCopy);
                 self->m_playing.store(false, std::memory_order_release);
                 return;
             }
             // Underrun: the renderer is behind. Keep the cursor at the last sample played and
             // re-prime, so the audio pauses in sync instead of skipping ahead.
+            addBacking(toCopy);
             self->advance(cursor, cursor + toCopy);
             self->m_primed.store(false, std::memory_order_release);
             return;
         }
+        addBacking(toCopy);
         self->advance(cursor, cursor + toCopy);
         return;
     }
@@ -238,6 +254,13 @@ bool AudioPlayer::startStream(int sampleRate, int channels) {
         }
     }
     return true;
+}
+
+void AudioPlayer::setBacking(std::shared_ptr<const std::vector<float>> stereo, long long originFrame, float gain) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_backing = std::move(stereo);
+    m_backingOrigin = originFrame;
+    m_backingGain = gain;
 }
 
 void AudioPlayer::pushStreamSamples(const std::vector<float>& samples) {

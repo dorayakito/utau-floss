@@ -26,6 +26,7 @@ QString sizeText(qint64 bytes) {
 QString kindText(const QString& kind) {
     if (kind == "builtin") return T("Built in");
     if (kind == "utau-plugin") return T("UTAU plugin");
+    if (kind == "toolkit") return T("Toolkit (installed with uv)");
     return T("Download");
 }
 

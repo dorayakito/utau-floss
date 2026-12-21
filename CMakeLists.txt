@@ -18,9 +18,23 @@ if(MSVC)
     add_compile_options(/utf-8)
 endif()
 
+# Builds for hunting bugs (not for release): memory errors and undefined behaviour, or data races.
+option(UTAU_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(UTAU_TSAN "Build with ThreadSanitizer" OFF)
+if(UTAU_SANITIZE AND UTAU_TSAN)
+    message(FATAL_ERROR "UTAU_SANITIZE and UTAU_TSAN cannot be combined")
+endif()
+if(UTAU_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+elseif(UTAU_TSAN)
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=thread)
+endif()
+
 include(CheckIPOSupported)
 check_ipo_supported(RESULT UTAU_HAS_IPO)
-if(UTAU_HAS_IPO AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(UTAU_HAS_IPO AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT UTAU_SANITIZE AND NOT UTAU_TSAN)
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 endif()
 
@@ -56,6 +70,10 @@ find_package(Threads REQUIRED)
 find_package(ZLIB REQUIRED)
 # Part of libc on glibc, a separate library on macOS.
 find_package(Iconv REQUIRED)
+
+# MP3 export is optional: it needs the LAME encoder (Homebrew: brew install lame).
+find_path(LAME_INCLUDE_DIR lame/lame.h)
+find_library(LAME_LIBRARY mp3lame)
 
 file(GLOB UTAU_WORLD_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/*.cpp)
 add_library(world_core STATIC ${UTAU_WORLD_SOURCES})
@@ -132,8 +150,12 @@ add_library(utau_core STATIC
     src/core/FrqFile.cpp
     src/core/FrqFile.hpp
     src/core/JapanesePhonemizer.cpp
+    src/core/LyricText.cpp
+    src/core/LyricText.hpp
     src/core/JapanesePhonemizer.hpp
     src/core/Models.hpp
+    src/core/TempoMap.hpp
+    src/core/TempoMap.cpp
     src/core/OtoParser.cpp
     src/core/OtoParser.hpp
     src/core/Phonemes.cpp
@@ -148,11 +170,21 @@ add_library(utau_core STATIC
     src/core/Process.hpp
     src/core/StringUtils.hpp
     src/core/UstParser.cpp
+    src/core/BankCheck.cpp
+    src/core/BankCheck.hpp
+    src/core/ReferenceNotes.cpp
+    src/core/ReferenceNotes.hpp
     src/core/ColorTheme.cpp
     src/core/ColorTheme.hpp
     src/core/TempFiles.cpp
     src/core/TempFiles.hpp
     src/core/UstxParser.cpp
+    src/core/ProjectImport.cpp
+    src/core/ProjectImport.hpp
+    src/core/JsonLite.cpp
+    src/core/JsonLite.hpp
+    src/core/XmlLite.cpp
+    src/core/XmlLite.hpp
     src/core/UstxParser.hpp
     src/core/UstParser.hpp
     src/core/UstWriter.cpp
@@ -162,6 +194,8 @@ add_library(utau_core STATIC
     src/core/UtauPlugin.cpp
     src/core/UtauPlugin.hpp
     src/core/WavFile.cpp
+    src/core/Mp3.cpp
+    src/core/Mp3.hpp
     src/core/WavFile.hpp
 )
 
@@ -171,6 +205,11 @@ target_include_directories(utau_core PUBLIC
 # ONNX Runtime: headers only. The library is downloaded by the AutoPitch feature and dlopen'ed.
 target_include_directories(utau_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/onnxruntime/include)
 target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Iconv ${CMAKE_DL_LIBS})
+if(LAME_LIBRARY AND LAME_INCLUDE_DIR)
+    target_compile_definitions(utau_core PRIVATE UTAU_HAS_LAME=1)
+    target_include_directories(utau_core PRIVATE ${LAME_INCLUDE_DIR})
+    target_link_libraries(utau_core PUBLIC ${LAME_LIBRARY})
+endif()
 
 target_compile_options(utau_core PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
@@ -180,6 +219,8 @@ target_compile_options(utau_core PRIVATE
 add_library(utau_audio STATIC
     src/audio/AudioPlayer.cpp
     src/audio/AudioPlayer.hpp
+    src/audio/BackingAudio.cpp
+    src/audio/BackingAudio.hpp
     src/audio/ClassicResamplers.cpp
     src/audio/CrossfadeTools.cpp
     src/audio/CrossfadeTools.hpp
@@ -193,6 +234,8 @@ add_library(utau_audio STATIC
     src/audio/Resampler.hpp
     src/audio/ResamplerInternal.hpp
     src/audio/SynthEngine.cpp
+    src/audio/JunctionAnalysis.cpp
+    src/audio/JunctionAnalysis.hpp
     src/audio/SynthFallback.cpp
     src/audio/SynthInternal.hpp
     src/audio/SynthSchedule.cpp
@@ -202,7 +245,11 @@ add_library(utau_audio STATIC
     src/audio/Wavtool.cpp
     src/audio/Wavtool.hpp
     src/audio/miniaudio_impl.cpp
+    src/audio/decoders_impl.cpp
+    third_party/stb_vorbis/stb_vorbis.c
 )
+# The single-header decoders (WAV, MP3, Ogg Vorbis) are third party code: no warnings from them.
+set_source_files_properties(src/audio/decoders_impl.cpp third_party/stb_vorbis/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "-w")
 
 target_include_directories(utau_audio PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -243,6 +290,30 @@ add_executable(utau-rt
     src/ui/MainWindowFeatures.cpp
     src/ui/KnobWidget.cpp
     src/ui/KnobWidget.hpp
+    src/ui/AppStyle.cpp
+    src/ui/AppStyle.hpp
+    src/ui/JunctionBalloon.cpp
+    src/ui/JunctionBalloon.hpp
+    src/ui/JunctionMarks.hpp
+    src/ui/JunctionPanel.cpp
+    src/ui/JunctionPanel.hpp
+    src/ui/MainWindowJunctions.cpp
+    src/ui/MainWindowBacking.cpp
+    src/ui/MainWindowLanes.cpp
+    src/ui/CommandPalette.cpp
+    src/ui/ExportDialog.cpp
+    src/ui/ExportDialog.hpp
+    src/ui/ExportProgressDialog.cpp
+    src/ui/ExportProgressDialog.hpp
+    src/ui/StartPage.cpp
+    src/ui/ReferencePanel.cpp
+    src/ui/PitchPointPanel.cpp
+    src/ui/PitchPointPanel.hpp
+    src/ui/ReferencePanel.hpp
+    src/ui/StartPage.hpp
+    src/ui/CommandPalette.hpp
+    src/ui/ToolBarControls.cpp
+    src/ui/ToolBarControls.hpp
     src/ui/MinimapWidget.cpp
     src/ui/MetalToolBar.hpp
     src/ui/MinimapWidget.hpp
@@ -257,12 +328,21 @@ add_executable(utau-rt
     src/ui/MainWindowVoicebank.cpp
     src/ui/MainWindowProject.cpp
     src/ui/MainWindowSetup.cpp
+    src/ui/MainWindowMenus.cpp
+    src/ui/MainWindowToolBar.cpp
+    src/ui/MainWindowInspector.cpp
     src/ui/OtoEditorWidget.cpp
     src/ui/OtoEditorWidget.hpp
     src/ui/MainWindowPhonemizer.cpp
     src/ui/PianoRollEnvelope.cpp
     src/ui/PianoRollInput.cpp
+    src/ui/PianoRollLanes.cpp
     src/ui/PianoRollPaint.cpp
+    src/ui/PianoRollBrushes.cpp
+    src/ui/PianoRollNoteEdit.cpp
+    src/ui/PianoRollLyricEdit.cpp
+    src/ui/PianoRollPitchPoints.cpp
+    src/ui/MainWindowNoteMenu.cpp
     src/ui/PianoRollPhonemes.cpp
     src/ui/PianoRollWidget.cpp
     src/ui/RenderProgressOverlay.cpp
@@ -307,7 +387,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)

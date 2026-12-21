@@ -1,0 +1,459 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/ExportDialog.hpp"
+#include "ui/AppStyle.hpp"
+#include "ui/Translator.hpp"
+
+#include <QAbstractButton>
+#include <QButtonGroup>
+#include <QComboBox>
+#include <QFileDialog>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPushButton>
+
+#include <algorithm>
+#include <cmath>
+
+namespace utau::ui {
+
+namespace {
+
+// The mockup is 860 x 724 and its coordinates are used as they are. Every position below is
+// measured from the dialog's top left corner (the mockup's point minus 290, 70).
+constexpr int kWidth = 860, kHeight = 724;
+constexpr int kLeft = 28, kRight = 452;
+constexpr int kCardY = 128, kCardW = 186, kCardH = 70;
+constexpr int kLayerY = 250, kLayerPitch = 38;
+constexpr int kSegmentH = 26;
+
+/// A check box of the mockup: a 16 px square with a tick in the accent color.
+class Check : public QAbstractButton {
+public:
+    explicit Check(QWidget* parent) : QAbstractButton(parent) {
+        setCheckable(true);
+        setFixedSize(16, 16);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const Look& l = look();
+        if (isChecked()) {
+            p.setPen(QPen(l.accent, 1.0));
+            p.setBrush(l.accent);
+            p.drawRoundedRect(QRectF(0.5, 0.5, 15, 15), 3, 3);
+            p.setPen(QPen(l.onAccent, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(Qt::NoBrush);
+            p.drawPolyline(QPolygonF() << QPointF(4, 8.5) << QPointF(6.5, 11) << QPointF(11.5, 5));
+        } else {
+            p.setPen(QPen(l.border, 1.0));
+            p.setBrush(l.field);
+            p.drawRoundedRect(QRectF(0.5, 0.5, 15, 15), 3, 3);
+        }
+    }
+};
+
+/// The switch of the mockup: 34 x 18, the knob to the right when it is on.
+class Toggle : public QAbstractButton {
+public:
+    explicit Toggle(QWidget* parent) : QAbstractButton(parent) {
+        setCheckable(true);
+        setFixedSize(34, 18);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const Look& l = look();
+        const QColor track = isChecked() ? l.accent : mix(l.border, l.field, 0.25);
+        p.setPen(Qt::NoPen);
+        p.setBrush(isEnabled() ? track : mix(track, l.window, 0.5));
+        p.drawRoundedRect(QRectF(0, 0, 34, 18), 9, 9);
+        p.setBrush(l.field);
+        p.drawEllipse(QPointF(isChecked() ? 25.0 : 9.0, 9.0), 7, 7);
+    }
+
+private:
+    static QColor mix(const QColor& a, const QColor& b, double t) {
+        return QColor::fromRgbF(a.redF() * t + b.redF() * (1 - t), a.greenF() * t + b.greenF() * (1 - t),
+                                a.blueF() * t + b.blueF() * (1 - t));
+    }
+};
+
+/// One of the two choices of "O que exportar": a radio, a title and a line of text.
+class Card : public QAbstractButton {
+public:
+    Card(const QString& title, const QString& detail, QWidget* parent) : QAbstractButton(parent), m_title(title), m_detail(detail) {
+        setCheckable(true);
+        setFixedSize(kCardW, kCardH);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const Look& l = look();
+        const bool on = isChecked();
+        p.setPen(on ? QPen(l.accent, 1.6) : QPen(l.border, 1.0));
+        p.setBrush(on ? l.tint : l.control);
+        p.drawRoundedRect(QRectF(0.8, 0.8, width() - 1.6, height() - 1.6), 6, 6);
+        p.setPen(QPen(on ? l.accent : l.border, 1.6));
+        p.setBrush(l.field);
+        p.drawEllipse(QPointF(20, 24), 8, 8);
+        if (on) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(l.accent);
+            p.drawEllipse(QPointF(20, 24), 4, 4);
+        }
+        p.setFont(uiFont(12, true));
+        p.setPen(l.ink);
+        p.drawText(QPointF(36, 29), m_title);
+        p.setFont(uiFont(12));
+        p.setPen(l.dim);
+        p.drawText(QPointF(36, 48), m_detail);
+    }
+
+private:
+    QString m_title, m_detail;
+};
+
+/// A row of choices, as the segmented buttons of the mockup. The widths come from the mockup.
+QButtonGroup* segments(QWidget* parent, const QStringList& labels, const std::vector<int>& widths, int x, int y) {
+    auto* group = new QButtonGroup(parent);
+    group->setExclusive(true);
+    int at = x;
+    for (int i = 0; i < labels.size(); ++i) {
+        auto* b = new QPushButton(labels[i], parent);
+        b->setCheckable(true);
+        b->setCursor(Qt::PointingHandCursor);
+        b->setFocusPolicy(Qt::NoFocus);
+        const bool first = i == 0, last = i == labels.size() - 1;
+        b->setObjectName(first ? QStringLiteral("segmentLeft") : last ? QStringLiteral("segmentRight") : QStringLiteral("segment"));
+        b->setGeometry(at, y, widths[static_cast<size_t>(i)], kSegmentH);
+        at += widths[static_cast<size_t>(i)];
+        group->addButton(b, i);
+    }
+    return group;
+}
+
+QString minutes(double sec) {
+    const int whole = static_cast<int>(std::floor(sec + 0.5));
+    return QStringLiteral("%1:%2").arg(whole / 60).arg(whole % 60, 2, 10, QLatin1Char('0'));
+}
+
+QString megabytes(double bytes) {
+    return QLocale().toString(bytes / 1048576.0, 'f', 1) + QStringLiteral(" MB");
+}
+
+} // namespace
+
+ExportDialog::ExportDialog(const ExportInfo& info, QWidget* parent) : QDialog(parent), m_info(info) {
+    setWindowTitle(T("Export"));
+    setFixedSize(kWidth, kHeight);
+    setModal(true);
+    setStyleSheet(QStringLiteral("QDialog { background: transparent; }"));
+
+    // What to export: one mix, or one file per layer.
+    auto* mixCard = new Card(T("Mix"), T("One file with everything"), this);
+    mixCard->setGeometry(kLeft, kCardY, kCardW, kCardH);
+    auto* stemCard = new Card(T("One track per layer"), T("To mix in the DAW"), this);
+    stemCard->setGeometry(224, kCardY, kCardW, kCardH);
+    m_scope = new QButtonGroup(this);
+    m_scope->addButton(mixCard, 0);
+    m_scope->addButton(stemCard, 1);
+    mixCard->setChecked(true);
+    connect(m_scope, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
+
+    // The layers, each with its check box.
+    for (size_t i = 0; i < m_info.layers.size(); ++i) {
+        auto* check = new Check(this);
+        check->setGeometry(kLeft, kLayerY + static_cast<int>(i) * kLayerPitch, 16, 16);
+        // A muted layer is left out; the others are checked.
+        check->setChecked(!m_info.layers[i].muted);
+        connect(check, &QAbstractButton::toggled, this, [this](bool) { refresh(); });
+        m_layerChecks.push_back(check);
+    }
+
+    // Respect the mute and solo of the layers.
+    m_respect = new Toggle(this);
+    m_respect->setGeometry(kLeft, 368, 34, 18);
+    m_respect->setChecked(true);
+    connect(m_respect, &QAbstractButton::toggled, this, [this](bool) { refresh(); });
+
+    // The range of the song to export.
+    m_range = segments(this, {T("Whole song"), T("Selection"), T("From cursor to end")}, {110, 90, 150}, kLeft, 456);
+    m_range->button(0)->setChecked(true);
+    m_range->button(1)->setEnabled(m_info.hasSelection);
+    connect(m_range, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
+
+    // Format: WAV now; MP3 when this build has its encoder. FLAC and OGG need codecs not built in yet.
+    m_format = segments(this, {QStringLiteral("WAV"), QStringLiteral("FLAC"), QStringLiteral("MP3"), QStringLiteral("OGG")},
+                        {53, 53, 53, 52}, kRight, kCardY);
+    m_format->button(0)->setChecked(true);
+    m_format->button(1)->setEnabled(false);
+    m_format->button(1)->setToolTip(T("Not in this build yet"));
+    m_format->button(2)->setEnabled(m_info.mp3Available);
+    m_format->button(2)->setToolTip(m_info.mp3Available ? QString() : T("This build has no MP3 encoder"));
+    m_format->button(3)->setEnabled(false);
+    m_format->button(3)->setToolTip(T("Not in this build yet"));
+    connect(m_format, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
+
+    // Bits, sample rate (the bank's), channels.
+    m_bits = segments(this, {QStringLiteral("16"), QStringLiteral("24"), T("32 float")}, {37, 40, 69}, 562, 168);
+    m_bits->button(1)->setChecked(true);
+    connect(m_bits, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
+
+    m_channels = segments(this, {T("Mono"), T("Stereo")}, {126, 69}, 562, 240);
+    m_channels->button(1)->setChecked(true);
+    connect(m_channels, &QButtonGroup::idClicked, this, [this](int) { refresh(); });
+
+    m_normalize = new Toggle(this);
+    m_normalize->setGeometry(562, 280, 34, 18);
+    connect(m_normalize, &QAbstractButton::toggled, this, [this](bool on) {
+        m_normalizeDb->setEnabled(on);
+        refresh();
+    });
+    m_normalizeDb = new QComboBox(this);
+    m_normalizeDb->setGeometry(608, 276, 90, kSegmentH);
+    m_normalizeDb->addItems({QStringLiteral("-1,0 dBFS"), QStringLiteral("-0,1 dBFS"), QStringLiteral("-3,0 dBFS")});
+    m_normalizeDb->setEnabled(false);
+    connect(m_normalizeDb, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
+
+    m_tail = new QComboBox(this);
+    m_tail->setGeometry(608, 312, 90, kSegmentH);
+    m_tail->addItems({QStringLiteral("0 ms"), QStringLiteral("250 ms"), QStringLiteral("500 ms"), QStringLiteral("1000 ms"), QStringLiteral("2000 ms")});
+    m_tail->setCurrentIndex(2);
+    connect(m_tail, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
+
+    // Where the files go, and what they are called.
+    m_folder = new QLineEdit(m_info.folder, this);
+    m_folder->setGeometry(562, 384, 178, kSegmentH);
+    m_folder->setReadOnly(true);
+    m_chooseFolder = new QPushButton(T("Choose..."), this);
+    m_chooseFolder->setGeometry(746, 384, 86, kSegmentH);
+    connect(m_chooseFolder, &QPushButton::clicked, this, [this]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, T("Export"), m_folder->text());
+        if (!dir.isEmpty()) m_folder->setText(dir);
+    });
+
+    m_name = new QLineEdit(QStringLiteral("{projeto} - {camada}"), this);
+    m_name->setGeometry(562, 420, 270, kSegmentH);
+    connect(m_name, &QLineEdit::textChanged, this, [this](const QString&) { refresh(); });
+
+    // Footer.
+    m_cancel = new QPushButton(T("Cancel"), this);
+    m_cancel->setGeometry(578, 678, 98, 30);
+    connect(m_cancel, &QPushButton::clicked, this, &QDialog::reject);
+    m_export = new QPushButton(T("Export"), this);
+    m_export->setObjectName("primary");
+    m_export->setGeometry(682, 678, 150, 30);
+    m_export->setDefault(true);
+    connect(m_export, &QPushButton::clicked, this, &QDialog::accept);
+
+    refresh();
+}
+
+ExportRequest ExportDialog::request() const {
+    ExportRequest r;
+    r.scope = m_scope->checkedId() == 1 ? ExportRequest::Scope::Stems : ExportRequest::Scope::Mix;
+    for (size_t i = 0; i < m_layerChecks.size(); ++i) {
+        if (m_layerChecks[i]->isChecked()) r.layers.push_back(static_cast<int>(i));
+    }
+    r.respectMuteSolo = m_respect->isChecked();
+    r.range = static_cast<ExportRequest::Range>(std::max(0, m_range->checkedId()));
+    r.format = m_format->checkedId() == 2 ? ExportRequest::Format::Mp3 : ExportRequest::Format::Wav;
+    r.wavFormat = m_bits->checkedId() == 0 ? core::WavFormat::Pcm16 : m_bits->checkedId() == 2 ? core::WavFormat::Float32 : core::WavFormat::Pcm24;
+    r.stereo = m_channels->checkedId() == 1;
+    r.normalize = m_normalize->isChecked();
+    const double targets[] = {-1.0, -0.1, -3.0};
+    r.normalizeDb = targets[std::clamp(m_normalizeDb->currentIndex(), 0, 2)];
+    const int tails[] = {0, 250, 500, 1000, 2000};
+    r.tailMs = tails[std::clamp(m_tail->currentIndex(), 0, 4)];
+    r.folder = m_folder->text();
+    r.nameTemplate = m_name->text().trimmed();
+    return r;
+}
+
+double ExportDialog::rangeStartSec(ExportRequest::Range r) const {
+    if (r == ExportRequest::Range::Selection) return m_info.selectionStartSec;
+    if (r == ExportRequest::Range::FromCursor) return m_info.cursorSec;
+    return 0.0;
+}
+
+double ExportDialog::rangeEndSec(ExportRequest::Range r) const {
+    if (r == ExportRequest::Range::Selection) return m_info.selectionEndSec;
+    return std::max(m_info.wholeSec, m_info.cursorSec);
+}
+
+QStringList ExportDialog::outputNames(const ExportRequest& r) const {
+    const QString ext = r.format == ExportRequest::Format::Mp3 ? QStringLiteral(".mp3") : QStringLiteral(".wav");
+    QStringList names;
+    if (r.scope == ExportRequest::Scope::Mix) {
+        names << m_info.projectName + ext;
+        return names;
+    }
+    for (int i : r.layers) {
+        QString name = r.nameTemplate;
+        name.replace(QStringLiteral("{projeto}"), m_info.projectName)
+            .replace(QStringLiteral("{camada}"), m_info.layers[static_cast<size_t>(i)].name);
+        names << name + ext;
+    }
+    return names;
+}
+
+double ExportDialog::estimateBytes(const ExportRequest& r) const {
+    const double seconds = std::max(0.0, rangeEndSec(r.range) - rangeStartSec(r.range)) + r.tailMs / 1000.0;
+    const double channels = r.stereo ? 2.0 : 1.0;
+    if (r.format == ExportRequest::Format::Mp3) return seconds * r.mp3Kbps * 125.0;
+    const double bytes = r.wavFormat == core::WavFormat::Pcm16 ? 2.0 : r.wavFormat == core::WavFormat::Pcm24 ? 3.0 : 4.0;
+    return seconds * 44100.0 * channels * bytes;
+}
+
+void ExportDialog::refresh() {
+    // The buttons say how many files they make, and the export needs a folder and a name.
+    const ExportRequest r = request();
+    const int files = outputNames(r).size();
+    m_export->setText(files == 1 ? T("Export 1 file") : T("Export %1 files").arg(files));
+    m_export->setEnabled(files > 0 && !m_folder->text().isEmpty() && !r.nameTemplate.isEmpty());
+    update();
+}
+
+void ExportDialog::mousePressEvent(QMouseEvent* event) {
+    // The close mark at the top right.
+    if (QRectF(826 - 4, 26 - 4, 16, 16).contains(event->position())) reject();
+    QDialog::mousePressEvent(event);
+}
+
+void ExportDialog::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    const Look& l = look();
+
+    // The window.
+    p.setPen(QPen(l.edge, 1.0));
+    p.setBrush(l.window);
+    p.drawRoundedRect(QRectF(0.5, 0.5, kWidth - 1.0, kHeight - 1.0), 8, 8);
+
+    // Header.
+    p.setPen(l.ink);
+    p.setFont(uiFont(19, true));
+    p.drawText(QPointF(kLeft, 40), T("Export"));
+    p.setFont(uiFont(12.5));
+    p.setPen(l.dim);
+    p.drawText(QPointF(kLeft, 62), T("%1, %2, %3 layers").arg(m_info.projectName, minutes(m_info.wholeSec), QString::number(m_info.layers.size())));
+    p.setPen(QPen(l.dim, 1.6));
+    p.drawLine(QPointF(826, 26), QPointF(836, 36));
+    p.drawLine(QPointF(836, 26), QPointF(826, 36));
+    p.setPen(QPen(l.line, 1.0));
+    p.drawLine(QPointF(0, 82.5), QPointF(kWidth, 82.5));
+    p.drawLine(QPointF(0, 660.5), QPointF(kWidth, 660.5));
+
+    // Section titles.
+    p.setPen(l.ink);
+    p.setFont(uiFont(13.5, true));
+    p.drawText(QPointF(kLeft, 116), T("What to export"));
+    p.drawText(QPointF(kLeft, 232), T("Layers"));
+    p.drawText(QPointF(kLeft, 444), T("Range"));
+    p.drawText(QPointF(kRight, 116), T("Format"));
+    p.drawText(QPointF(kRight, 372), T("Destination"));
+
+    // Layers: swatch, name, and what it does in the mix.
+    p.setFont(uiFont(12.5, true));
+    for (size_t i = 0; i < m_info.layers.size(); ++i) {
+        const ExportLayer& layer = m_info.layers[i];
+        const int y = kLayerY + static_cast<int>(i) * kLayerPitch;
+        p.setPen(Qt::NoPen);
+        p.setBrush(layer.color);
+        p.drawRoundedRect(QRectF(56, y, 16, 16), 3, 3);
+        const bool checked = m_layerChecks[i]->isChecked();
+        p.setFont(uiFont(12.5, true));
+        p.setPen(checked ? l.ink : l.dim);
+        p.drawText(QPointF(82, y + 13), layer.name);
+        p.setFont(uiFont(12));
+        p.setPen(l.dim);
+        QString detail;
+        if (layer.muted) detail = T("muted");
+        else if (layer.solo) detail = T("solo");
+        else {
+            const int pan = static_cast<int>(std::lround(layer.pan * 100.0));
+            const QString side = pan == 0 ? T("center") : pan < 0 ? T("left %1").arg(-pan) : T("right %1").arg(pan);
+            detail = QStringLiteral("%1%, %2").arg(static_cast<int>(std::lround(layer.volume * 100.0))).arg(side);
+        }
+        p.drawText(QRectF(200, y, 210, 26), Qt::AlignRight | Qt::AlignVCenter, detail);
+        p.setPen(QPen(l.line, 1.0));
+        p.drawLine(QPointF(kLeft, y + 26.5), QPointF(410, y + 26.5));
+    }
+
+    // Respect mute and solo.
+    p.setFont(uiFont(12.5));
+    p.setPen(l.ink);
+    p.drawText(QPointF(72, 382), T("Respect mute and solo"));
+    p.setFont(uiFont(12));
+    p.setPen(l.dim);
+    QString mutedName;
+    for (const ExportLayer& layer : m_info.layers) if (layer.muted) { mutedName = layer.name; break; }
+    if (!mutedName.isEmpty() && m_respect->isChecked()) p.drawText(QPointF(kLeft, 408), T("%1 is muted and stays out.").arg(mutedName));
+
+    // Range: its length and the tail.
+    const auto range = static_cast<ExportRequest::Range>(std::max(0, m_range->checkedId()));
+    const double start = rangeStartSec(range), end = rangeEndSec(range);
+    const double beatsSec = 60.0 / m_info.tempo.bpmAt(m_info.tempo.ticksAt(start)); // the tempo where the range starts
+    const int bars = static_cast<int>(std::ceil((end - start) / (beatsSec * 4.0)));
+    p.drawText(QPointF(kLeft, 504), T("%1 to %2, %3 bars, plus %4 s of tail")
+                                       .arg(minutes(start), minutes(end), QString::number(bars))
+                                       .arg(QLocale().toString(request().tailMs / 1000.0, 'f', 1)));
+
+    // Format column.
+    p.setPen(l.dim);
+    p.setFont(uiFont(12.5));
+    p.drawText(QPointF(kRight, 185), T("Bits"));
+    p.drawText(QPointF(kRight, 221), T("Sample rate"));
+    p.drawText(QPointF(kRight, 257), T("Channels"));
+    p.drawText(QPointF(kRight, 293), T("Normalize"));
+    p.drawText(QPointF(kRight, 329), T("Tail"));
+
+    // Sample rate: the bank's, as the field shows it.
+    p.setPen(QPen(l.border, 1.0));
+    p.setBrush(l.field);
+    p.drawRoundedRect(QRectF(562.5, 204.5, 180, kSegmentH), 3, 3);
+    p.setPen(l.ink);
+    p.drawText(QRectF(570, 204, 170, kSegmentH), Qt::AlignVCenter, T("44.1 kHz, the bank's"));
+
+    // Destination.
+    p.setPen(l.dim);
+    p.drawText(QPointF(kRight, 401), T("Folder"));
+    p.drawText(QPointF(kRight, 437), T("Name"));
+    p.setFont(uiFont(11.5, true));
+    p.drawText(QPointF(562, 464), T("Preview"));
+
+    // The files that will be written, with their size.
+    const ExportRequest r = request();
+    const QStringList names = outputNames(r);
+    p.setFont(uiFont(12));
+    const double bytes = estimateBytes(r);
+    for (int i = 0; i < names.size() && i < 2; ++i) {
+        const int y = 476 + i * 26;
+        p.setPen(QPen(l.dim, 1.2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(QRectF(562.5, y + 0.5, 11, 13), 1, 1);
+        p.setPen(l.ink);
+        p.drawText(QPointF(582, y + 12), names[i]);
+        p.setPen(l.dim);
+        p.drawText(QRectF(732, y, 100, 14), Qt::AlignRight | Qt::AlignVCenter, megabytes(bytes));
+    }
+    const double total = bytes * names.size();
+    p.setPen(l.dim);
+    p.drawText(QPointF(kLeft, 698), names.size() == 1 ? T("1 file, about %1").arg(megabytes(total))
+                                                       : T("%1 files, about %2").arg(names.size()).arg(megabytes(total)));
+
+}
+
+} // namespace utau::ui

@@ -107,7 +107,6 @@ struct Note {
     double stpMs = 0.0;
     std::optional<double> preUtteranceOverrideMs;
     std::optional<double> voiceOverlapOverrideMs;
-    std::optional<double> tempoOverride;
 
     bool operator==(const Note&) const = default;
     /// Optional automation inside the note: value (0..200) at `offsetMs` from the note start,
@@ -147,6 +146,23 @@ struct Track {
     bool operator==(const Track&) const = default;
 };
 
+/// An instrumental played along with the singing: an audio file placed on the project's timeline.
+struct BackingTrack {
+    std::string path;       ///< Empty: there is none
+    double offsetMs = 0.0;  ///< Positive: the audio starts later than the project's start
+    double gainDb = 0.0;
+    bool muted = false;
+
+    bool operator==(const BackingTrack&) const = default;
+};
+
+/// A tempo change: from `tick` on the project runs at `bpm`, until the next change.
+struct TempoChange {
+    int tick = 0;
+    double bpm = 120.0;
+    bool operator==(const TempoChange&) const = default;
+};
+
 /// Top-level UTAU-RT project.
 ///
 /// Notes live exclusively inside `tracks` (single source of truth). A project
@@ -154,13 +170,15 @@ struct Track {
 /// currently being edited.
 struct Project {
     std::string name = "Untitled";
-    double tempo = 120.0;
+    double tempo = 120.0;                 ///< Tempo at the start of the project
+    std::vector<TempoChange> tempoChanges; ///< Later tempos, sorted by tick (see TempoMap)
     std::string globalFlags;
     std::string voiceDir;
     std::vector<Track> tracks{Track{}};
     int activeTrackIndex = 0;
     bool mode2 = true;
     std::string phonemizer; ///< File name without extension; empty = automatic
+    BackingTrack backing;
 
     /// Guarantees the "at least one track" invariant and a valid active index.
     void normalizeTracks() {

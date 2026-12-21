@@ -152,7 +152,7 @@ void MainWindow::runAutoPitch() {
     }
 
     const std::vector<core::Note> notes = m_pianoRoll->notes();
-    const double tempo = m_project.tempo;
+    const core::TempoMap tempo = core::tempoMapOf(m_project); // the notes keep their seconds through the changes
 
     m_autoPitchRunning = true;
     QPointer<QProgressDialog> progress = new QProgressDialog(T("AutoPitch is drawing the pitch curve..."), QString(), 0, 0, this);
@@ -203,7 +203,7 @@ void MainWindow::runAutoPitch() {
     progress->show();
 }
 
-void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, double tempo) {
+void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core::TempoMap& tempo) {
     const std::vector<core::Note> original = m_pianoRoll->notes();
     const auto& selSet = m_pianoRoll->selectedNoteIds();
     const std::vector<int> selected(selSet.begin(), selSet.end());

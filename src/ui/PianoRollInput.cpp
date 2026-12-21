@@ -3,34 +3,64 @@
 // PianoRollWidget: mouse, wheel and keyboard input.
 #include "ui/PianoRollWidget.hpp"
 #include "ui/Translator.hpp"
-#include "core/PitchCurve.hpp"
 #include <QScrollBar>
 
 #include <QKeyEvent>
 #include <QHelpEvent>
-#include <QLineEdit>
-#include <QMenu>
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QToolTip>
-#include <QTreeWidget>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
 
+
 namespace utau::ui {
 
 void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
     const QPoint pos = event->pos();
-    const int gridBottom = viewportHeight() - kParamLaneHeight;
+    const int gridBottom = this->gridBottom();
     const bool leftButton = event->button() == Qt::LeftButton;
+    if (leftButton) {
+        if (const int grip = laneGripAt(pos); grip >= 0) {
+            useLane(grip);
+            m_dragMode = DragMode::LaneResize;
+            m_dragLaneBottom = laneRect(grip).bottom() + 1;
+            return;
+        }
+    }
+    const int lane = laneAt(pos.y());
+    if (lane >= 0) {
+        useLane(lane);
+        if (pos.x() < kKeyWidth) {
+            if (leftButton) pressLaneHeader(pos, lane);
+            return;
+        }
+    } else if (leftButton) {
+        JunctionCluster cluster;
+        if (hitTestJunctionCluster(pos, &cluster) >= 0) {
+            m_hoverNoteId = -1;
+            zoomIntoCluster(cluster);
+            return;
+        }
+        if (const int junction = hitTestJunction(pos); junction >= 0) {
+            m_hoverNoteId = -1;
+            emit junctionClicked(junction);
+            return;
+        }
+    }
 
+    if (leftButton && inBackingBand(pos)) {
+        m_dragMode = DragMode::Backing;
+        m_backingDragX = pos.x();
+        return;
+    }
     if (leftButton && pos.x() >= kKeyWidth && pos.y() < kRulerHeight) {
         pressRuler(pos);
         return;
     }
-    if (leftButton && pos.x() < kKeyWidth && pos.y() >= kRulerHeight && pos.y() < gridBottom) {
+    if (leftButton && pos.x() < kKeyWidth && pos.y() >= headerHeight() && pos.y() < gridBottom) {
         emit keyAuditionRequested(yToNote(pos.y()));
         return;
     }
@@ -39,6 +69,7 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         if (leftButton) {
             m_dragMode = DragMode::Crossfade;
             m_dragCrossfadeIdx = xfIdx;
+            m_dragCrossfadeScale = crossfadeSpan(m_crossfades[static_cast<size_t>(xfIdx)]).pxPerMs;
             update();
             return;
         }
@@ -70,7 +101,7 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         return;
     }
 
-    if (pos.x() < kKeyWidth || pos.y() < kRulerHeight || pos.y() >= gridBottom) {
+    if (pos.x() < kKeyWidth || pos.y() < headerHeight() || pos.y() >= gridBottom) {
         return;
     }
 
@@ -80,11 +111,16 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
     }
     if (!leftButton) return;
 
+    if (m_tool == EditTool::Erase || m_tool == EditTool::Vibrato) {
+        beginBrush(pos);
+        return;
+    }
     if (m_tool == EditTool::DrawPitch) {
         beginDrawPitch(event);
         return;
     }
-    if (m_tool == EditTool::DrawNote) {
+    // The pencil draws on empty space; on a note it moves or resizes it, as the arrow does.
+    if (m_tool == EditTool::DrawNote && hitTestNote(pos) < 0) {
         beginDrawNote(pos);
         return;
     }
@@ -133,64 +169,20 @@ void PianoRollWidget::showGridContextMenu(const QPoint& pos) {
             if (note.id == m_selectedNoteId) break;
         }
     }
-    if (targetNote) showNoteMenu(*targetNote, pos);
-}
-
-void PianoRollWidget::showPitchPointMenu(core::Note& note, int ptIdx, const QPoint& pos) {
-    core::Note* n = &note;
-    QMenu menu(this);
-    auto setCurve = [this, n, ptIdx](core::PitchCurveType ct) {
-        n->pitchPoints[static_cast<size_t>(ptIdx)].curveType = ct;
-        emit notesChanged();
+    if (!targetNote) return;
+    // Right-clicking a selected note acts on the whole selection; any other note becomes the selection.
+    if (m_selectedIds.count(targetNote->id) == 0) {
+        m_selectedIds = {targetNote->id};
+        m_selectedNoteId = targetNote->id;
+        emit noteSelected(targetNote->id);
         update();
-    };
-    menu.addAction(T("Curve: S-Curve"), [setCurve]() { setCurve(core::PitchCurveType::S); });
-    menu.addAction(T("Curve: Linear"), [setCurve]() { setCurve(core::PitchCurveType::Linear); });
-    menu.addAction(T("Curve: R-Curve (Ease-Out)"), [setCurve]() { setCurve(core::PitchCurveType::R); });
-    menu.addAction(T("Curve: J-Curve (Ease-In)"), [setCurve]() { setCurve(core::PitchCurveType::J); });
-    if (n->pitchPoints.size() > 1) {
-        menu.addSeparator();
-        menu.addAction(T("Delete Control Point"), [this, n, ptIdx]() {
-            n->pitchPoints.erase(n->pitchPoints.begin() + ptIdx);
-            emit notesChanged();
-            update();
-        });
     }
-    menu.exec(mapToGlobal(pos));
-}
-
-void PianoRollWidget::showNoteMenu(core::Note& note, const QPoint& pos) {
-    core::Note* targetNote = &note;
-    QMenu menu(this);
-    menu.addAction(T("Add Pitch Control Point Here"), [this, targetNote, pos]() {
-        const double msPerTick = 60000.0 / (std::max(20.0, m_tempo) * core::kTicksPerBeat);
-        const double clickMs = (xToTick(pos.x()) - targetNote->startTick) * msPerTick;
-        const double pitchOff = std::clamp(yToPitch(pos.y()) - targetNote->noteNum, -24.0, 24.0);
-        if (targetNote->pitchPoints.empty()) {
-            targetNote->pbsTimeMs = std::min(0.0, clickMs - 40.0);
-            targetNote->pbsPitchSemis = 0.0;
-            targetNote->pitchPoints.push_back({std::max(10.0, clickMs - targetNote->pbsTimeMs), pitchOff, core::PitchCurveType::S});
-        } else {
-            double endMs = targetNote->pbsTimeMs;
-            for (const auto& pt : targetNote->pitchPoints) endMs += pt.widthMs;
-            const double width = std::max(10.0, clickMs - endMs);
-            targetNote->pitchPoints.push_back({width, pitchOff, core::PitchCurveType::S});
-        }
-        emit notesChanged();
-        update();
-    });
-    menu.addAction(T("Reset Portamento"), [this, targetNote]() {
-        targetNote->pitchPoints.clear();
-        syncAutoMode2Connections();
-        emit notesChanged();
-        update();
-    });
-    menu.addAction(T("Clear PitchBend (Mode1)"), [this, targetNote]() {
-        targetNote->pitchBend.clear();
-        emit notesChanged();
-        update();
-    });
-    menu.exec(mapToGlobal(pos));
+    // The clicked note comes first: the items about one note act on it.
+    QList<int> ids{targetNote->id};
+    for (int id : m_selectedIds) {
+        if (id != targetNote->id) ids << id;
+    }
+    emit noteMenuRequested(ids, mapToGlobal(pos), pos);
 }
 
 void PianoRollWidget::beginDrawPitch(QMouseEvent* event) {
@@ -220,25 +212,6 @@ void PianoRollWidget::beginDrawPitch(QMouseEvent* event) {
     mouseMoveEvent(event);
 }
 
-void PianoRollWidget::beginDrawNote(const QPoint& pos) {
-    core::Note note;
-    note.id = nextNoteId();
-    note.startTick = snapTick(xToTick(pos.x()));
-    note.lengthTicks = std::max(m_snapTicks, m_defaultLengthTicks);
-    note.noteNum = yToNote(pos.y());
-    note.lyric = "a";
-    m_notes.push_back(note);
-    m_selectedNoteId = note.id;
-    m_selectedIds = {note.id};
-    m_dragMode = DragMode::DrawNewNote;
-    m_dragNoteId = note.id;
-    m_dragStartPos = pos;
-    m_dragModified = true;
-    emit noteSelected(note.id);
-    emit noteAuditionRequested(note);
-    update();
-}
-
 void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
     const QPoint pos = event->pos();
 
@@ -251,12 +224,13 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
         m_selectedNoteId = ptNoteId;
         m_selectedIds = {ptNoteId};
         emit noteSelected(ptNoteId);
+        emit pitchPointSelected(ptNoteId, ptIdx);
         update();
         return;
     }
 
-    bool onRightEdge = false;
-    const int hitId = hitTestNote(pos, onRightEdge);
+    NoteEdge edge = NoteEdge::None;
+    const int hitId = hitTestNote(pos, &edge);
     if (hitId >= 0) {
         if (event->modifiers() & Qt::ShiftModifier) {
             if (m_selectedIds.erase(hitId)) {
@@ -274,7 +248,9 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
 
         if (const auto* n = findNoteById(hitId)) {
             m_dragNoteId = hitId;
-            m_dragMode = onRightEdge ? DragMode::ResizeRight : DragMode::Move;
+            m_dragMode = edge == NoteEdge::Right  ? DragMode::ResizeRight
+                         : edge == NoteEdge::Left ? DragMode::ResizeLeft
+                                                  : DragMode::Move;
             m_dragStartPos = pos;
             m_dragOrigNotes = m_notes;
             m_dragOrigStartTick = n->startTick;
@@ -290,6 +266,7 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
             m_selectedNoteId = -1;
             emit noteSelected(-1);
         }
+        if (m_selectedJunction >= 0) emit junctionClicked(-1);
         m_dragMode = DragMode::RubberBand;
         m_dragStartPos = pos;
         m_dragCurPos = pos;
@@ -321,7 +298,7 @@ void PianoRollWidget::strokePitch(double tick0, double v0, double tick1, double 
     if (!std::is_sorted(m_notes.begin(), m_notes.end(), byStart)) {
         std::stable_sort(m_notes.begin(), m_notes.end(), byStart);
     }
-    m_pitchStroke.draw(m_notes, ticksToMs(tick0), v0, ticksToMs(tick1), v1, m_tempo, m_mode2, kind);
+    m_pitchStroke.draw(m_notes, timeMs(tick0), v0, timeMs(tick1), v1, m_tempo, m_mode2, kind);
 }
 
 void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
@@ -331,19 +308,46 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
         endStaleDrag();
         return;
     }
+    if (m_dragMode == DragMode::Brush) {
+        brushAt(pos);
+        return;
+    }
 
     if (m_dragMode == DragMode::None) {
         updateHoverCursor(pos);
         return;
     }
 
+    if (m_dragMode == DragMode::Backing) {
+        // Shift: a tenth of the distance, for the last milliseconds.
+        const double scale = (event->modifiers() & Qt::ShiftModifier) ? 0.1 : 1.0;
+        // The pixels moved, as real time at the place they are (the tempo may change along the score).
+        m_backingOffsetMs += spanMs(xToTickF(m_backingDragX), xToTickF(pos.x())) * scale;
+        m_backingDragX = pos.x();
+        emit backingOffsetChanged(m_backingOffsetMs);
+        update();
+        return;
+    }
+
     if (m_dragMode == DragMode::Crossfade) {
         if (m_dragCrossfadeIdx >= 0 && m_dragCrossfadeIdx < static_cast<int>(m_crossfades.size())) {
-            const auto& xf = m_crossfades[static_cast<size_t>(m_dragCrossfadeIdx)];
-            setCrossfadeLength(m_dragCrossfadeIdx, ticksToMs(std::max(0.0, xToTickF(pos.x()) - xf.startTick)));
-            m_dragModified = true;
+            // Both ends move the same way from the middle, where the note starts.
+            if (const core::Note* next = noteById(m_crossfades[static_cast<size_t>(m_dragCrossfadeIdx)].nextNoteId)) {
+                setCrossfadeLength(m_dragCrossfadeIdx, 2.0 * std::abs(pos.x() - tickToXF(next->startTick)) / m_dragCrossfadeScale);
+                m_dragModified = true;
+            }
         }
         update();
+        return;
+    }
+
+    if (m_dragMode == DragMode::LaneResize) {
+        // The lanes below stay where they are.
+        if (m_laneIdx >= 0) {
+            m_lanes[static_cast<size_t>(m_laneIdx)].height = std::clamp(m_dragLaneBottom - pos.y(), kMinLaneHeight, kMaxLaneHeight);
+            updateScrollBars();
+            update();
+        }
         return;
     }
 
@@ -396,25 +400,88 @@ void PianoRollWidget::endStaleDrag() {
 }
 
 void PianoRollWidget::updateHoverCursor(const QPoint& pos) {
-    const int gridBottom = viewportHeight() - kParamLaneHeight;
+    const int lane = laneAt(pos.y());
+    bool needsRepaint = false;
+    if (lane != m_hoverLane) {
+        m_hoverLane = lane;
+        needsRepaint = true;
+    }
+    auto setHoverNote = [&](int id) {
+        if (m_hoverNoteId != id) {
+            m_hoverNoteId = id;
+            needsRepaint = true;
+        }
+    };
+    if (inBackingBand(pos)) {
+        setHoverNote(-1);
+        setCursor(Qt::SizeHorCursor);
+        if (needsRepaint) update();
+        return;
+    }
+    if (laneGripAt(pos) >= 0) {
+        setHoverNote(-1);
+        setCursor(Qt::SizeVerCursor);
+        if (needsRepaint) update();
+        return;
+    }
+    if (lane >= 0) useLane(lane);
+    if (lane >= 0 && pos.x() < kKeyWidth) {
+        setHoverNote(-1);
+        setCursor(pos.y() > laneRect(lane).bottom() - 22 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+        if (needsRepaint) update();
+        return;
+    }
+    if (lane < 0 && (hitTestJunctionCluster(pos) >= 0 || hitTestJunction(pos) >= 0)) {
+        setHoverNote(-1);
+        setCursor(Qt::PointingHandCursor);
+        if (needsRepaint) update();
+        return;
+    }
     int ptId = -1, ptIdx = -1;
-    bool onRightEdge = false;
-    const int hitId = hitTestNote(pos, onRightEdge);
+    NoteEdge edge = NoteEdge::None;
+    const int hitId = (lane < 0 && pos.x() >= kKeyWidth && pos.y() >= headerHeight()) ? hitTestNote(pos, &edge) : -1;
+    setHoverNote(hitId);
+    // The Mode2 point under the pointer gets the balloon, as the point being dragged does.
+    int hoverNote = -1, hoverIdx = -1;
+    if (lane < 0 && hitTestPitchPoint(pos, hoverNote, hoverIdx) && hoverIdx >= 0) {
+    } else {
+        hoverNote = -1;
+        hoverIdx = -1;
+    }
+    if (hoverNote != m_hoverPitchNoteId || hoverIdx != m_hoverPitchIdx) {
+        m_hoverPitchNoteId = hoverNote;
+        m_hoverPitchIdx = hoverIdx;
+        needsRepaint = true;
+    }
     int envId = -1, envIdx = -1;
     if (hitTestCrossfadeHandle(pos) >= 0 || hitTestPhonemeHandle(pos) >= 0) {
         setCursor(Qt::SizeHorCursor);
-    } else if (pos.y() >= gridBottom && m_paramMode == ParamMode::Envelope &&
+    } else if (lane >= 0 && m_paramMode == ParamMode::Envelope &&
                hitTestEnvelopePoint(pos, envId, envIdx)) {
         setCursor(Qt::SizeAllCursor);
+    } else if (lane >= 0) {
+        setCursor(Qt::ArrowCursor);
     } else if (hitTestPitchPoint(pos, ptId, ptIdx)) {
         setCursor(Qt::PointingHandCursor);
-    } else if (hitId >= 0 && onRightEdge) {
+    } else if (hitId >= 0 && edge != NoteEdge::None) {
         setCursor(Qt::SizeHorCursor);
     } else if (hitId >= 0) {
         setCursor(Qt::OpenHandCursor);
     } else {
         setCursor(m_tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
     }
+    if (needsRepaint) update();
+}
+
+void PianoRollWidget::leaveEvent(QEvent* event) {
+    if (m_hoverNoteId != -1 || m_hoverLane != -1 || m_hoverPitchIdx != -1) {
+        m_hoverNoteId = -1;
+        m_hoverLane = -1;
+        m_hoverPitchNoteId = -1;
+        m_hoverPitchIdx = -1;
+        update();
+    }
+    QOpenGLWidget::leaveEvent(event);
 }
 
 void PianoRollWidget::dragRubberBand(const QPoint& pos) {
@@ -432,12 +499,14 @@ void PianoRollWidget::dragRubberBand(const QPoint& pos) {
 }
 
 void PianoRollWidget::dragParamLane(const QPoint& pos) {
-    const int gridBottom = viewportHeight() - kParamLaneHeight;
+    const QRect area = paramLaneRect();
     const int clickTick = xToTick(pos.x());
     if (m_paramMode == ParamMode::PitchBend) {
-        const int midY = gridBottom + kParamLaneHeight / 2;
-        const double norm = std::clamp(static_cast<double>(midY - pos.y()) / (kParamLaneHeight * 0.44), -1.0, 1.0);
-        const double cents = norm * 1200.0;
+        const int midY = area.top() + area.height() / 2;
+        // 300 cents per half lane (the drawing uses the same scale): a pixel is about 8 cents, so the
+        // bend moves smoothly. The full +-1200 stays reachable by dragging past the lane.
+        const double norm = std::clamp(static_cast<double>(midY - pos.y()) / (area.height() * 0.44), -4.0, 4.0);
+        const double cents = norm * kPitchBendCentsPerHalfLane;
         if (m_lastParamTick < 0) {
             m_lastParamTick = clickTick;
             m_lastParamVal = cents;
@@ -450,8 +519,7 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
         return;
     }
     if (m_paramMode == ParamMode::Flag) {
-        const double norm = 1.0 - std::clamp(static_cast<double>(pos.y() - gridBottom - 4) / (kParamLaneHeight - 10), 0.0, 1.0);
-        const int newVal = static_cast<int>(std::round(m_flagMin + norm * (m_flagMax - m_flagMin)));
+        const int newVal = static_cast<int>(std::round(laneYToValue(pos.y(), m_flagMin, m_flagMax)));
         for (auto& n : m_notes) {
             if (clickTick >= n.startTick && clickTick <= n.startTick + n.lengthTicks) {
                 n.flags = core::setFlagValue(n.flags, m_flagKey, newVal, m_flagAbsent);
@@ -464,8 +532,7 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
     }
     // Curve stroke: the pointer's value is interpolated tick by tick and written into the note
     // that owns each tick, so the drawn line continues across notes (as in the lane's curve).
-    const double ratio = 1.0 - std::clamp(static_cast<double>(pos.y() - gridBottom - 4) / (kParamLaneHeight - 10), 0.0, 1.0);
-    const double val = ratio * 200.0;
+    const double val = laneYToValue(pos.y(), 0.0, 200.0);
     if (m_lastParamTick < 0) {
         m_lastParamTick = clickTick;
         m_lastParamVal = val;
@@ -484,7 +551,7 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
         if (!owner) continue;
         if (automated) {
             auto& curve = (m_paramMode == ParamMode::Intensity) ? owner->intensityCurve : owner->modulationCurve;
-            const double offset = ticksToMs(cur) - ticksToMs(owner->startTick);
+            const double offset = spanMs(owner->startTick, cur);
             // Replace a point at (almost) the same time, then keep the curve sorted by time.
             curve.erase(std::remove_if(curve.begin(), curve.end(), [&](const core::ValuePoint& pt) {
                 return std::abs(pt.offsetMs - offset) < 1.0;
@@ -518,66 +585,16 @@ void PianoRollWidget::dragFreePitch(const QPoint& pos) {
     update();
 }
 
-void PianoRollWidget::dragNote(const QPoint& pos) {
-    auto* n = findNoteById(m_dragNoteId);
-    if (!n) return;
-
-    const double pxPerTick = m_pixelsPerBeat / static_cast<double>(core::kTicksPerBeat);
-    const double msPerTick = 60000.0 / (std::max(20.0, m_tempo) * core::kTicksPerBeat);
-
-    if (m_dragMode == DragMode::DrawNewNote) {
-        const int endTick = snapTick(xToTick(pos.x()));
-        n->lengthTicks = std::max(m_snapTicks, endTick - n->startTick);
-        m_dragModified = true;
-        update();
-        return;
-    }
-
-    if (m_dragMode == DragMode::PitchPoint) {
-        const double noteStartMs = n->startTick * msPerTick;
-        const double clickMs = xToTick(pos.x()) * msPerTick - noteStartMs;
-        const double pitchOffset = std::clamp(yToPitch(pos.y()) - n->noteNum, -24.0, 24.0);
-        if (m_dragPointIdx < 0) {
-            n->pbsTimeMs = clickMs;
-            n->pbsPitchSemis = pitchOffset;
-        } else if (static_cast<size_t>(m_dragPointIdx) < n->pitchPoints.size()) {
-            double prevMs = n->pbsTimeMs;
-            for (int i = 0; i < m_dragPointIdx; ++i) {
-                prevMs += n->pitchPoints[static_cast<size_t>(i)].widthMs;
-            }
-            n->pitchPoints[static_cast<size_t>(m_dragPointIdx)].widthMs = std::max(5.0, clickMs - prevMs);
-            n->pitchPoints[static_cast<size_t>(m_dragPointIdx)].pitchOffsetSemis = pitchOffset;
-        }
-        m_dragModified = true;
-        update();
-        return;
-    }
-
-    const int deltaTicks = static_cast<int>(std::round((pos.x() - m_dragStartPos.x()) / pxPerTick));
-
-    if (m_dragMode == DragMode::Move) {
-        const int deltaRows = static_cast<int>(std::round(static_cast<double>(pos.y() - m_dragStartPos.y()) / m_rowHeight));
-        const int snappedDeltaTicks = snapTick(m_dragOrigStartTick + deltaTicks) - m_dragOrigStartTick;
-        for (size_t i = 0; i < m_notes.size() && i < m_dragOrigNotes.size(); ++i) {
-            if (m_selectedIds.count(m_notes[i].id) > 0 || m_notes[i].id == m_dragNoteId) {
-                m_notes[i].startTick = std::max(0, m_dragOrigNotes[i].startTick + snappedDeltaTicks);
-                m_notes[i].noteNum = std::clamp(m_dragOrigNotes[i].noteNum - deltaRows, kMinNote, kMaxNote);
-            }
-        }
-        if (n->noteNum != m_lastAuditionedPitch) {
-            m_lastAuditionedPitch = n->noteNum;
-            emit noteAuditionRequested(*n);
-        }
-    } else if (m_dragMode == DragMode::ResizeRight) {
-        const int rawLen = m_dragOrigLengthTicks + deltaTicks;
-        n->lengthTicks = std::max(m_snapTicks, snapTick(rawLen));
-    }
-
-    m_dragModified = true;
-    update();
-}
-
 void PianoRollWidget::mouseReleaseEvent(QMouseEvent* /*event*/) {
+    if (m_dragMode == DragMode::Brush) {
+        finishBrush();
+        return;
+    }
+    if (m_dragMode == DragMode::Backing) {
+        m_dragMode = DragMode::None;
+        emit backingOffsetCommitted();
+        return;
+    }
     if (m_dragMode == DragMode::RubberBand) {
         if ((m_dragCurPos - m_dragStartPos).manhattanLength() <= 4) {
             m_playheadTick = snapTick(xToTick(m_dragStartPos.x()));
@@ -589,6 +606,7 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* /*event*/) {
     if (m_dragMode != DragMode::None) {
         m_pitchStroke.finish(m_notes, m_tempo, m_mode2);
         const bool wasModified = m_dragModified;
+        if (m_dragMode == DragMode::LaneResize) emit laneResized();
         m_dragMode = DragMode::None;
         m_dragNoteId = -1;
         m_dragPointIdx = -1;
@@ -610,12 +628,32 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* /*event*/) {
 void PianoRollWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     if (event->button() != Qt::LeftButton) return;
     const QPoint pos = event->pos();
-    if (pos.x() < kKeyWidth || pos.y() < kRulerHeight || pos.y() > viewportHeight() - kParamLaneHeight) {
+    if (inBackingBand(pos)) { // double click: back to the project's start
+        m_backingOffsetMs = 0.0;
+        emit backingOffsetChanged(0.0);
+        emit backingOffsetCommitted();
+        update();
+        return;
+    }
+    if (pos.x() < kKeyWidth || pos.y() < headerHeight() || pos.y() > gridBottom()) {
         return;
     }
 
-    bool dummy = false;
-    const int hitId = hitTestNote(pos, dummy);
+    // Double-clicking a junction mark (or cluster) jumps directly to Near zoom, centered on the junction.
+    JunctionCluster cluster;
+    if (hitTestJunctionCluster(pos, &cluster) >= 0 && !cluster.noteIds.empty()) {
+        const int targetId = cluster.noteIds.front();
+        zoomToJunctionNear(targetId);
+        emit junctionClicked(targetId);
+        return;
+    }
+    if (const int junction = hitTestJunction(pos); junction >= 0) {
+        zoomToJunctionNear(junction);
+        emit junctionClicked(junction);
+        return;
+    }
+
+    const int hitId = hitTestNote(pos);
     if (hitId >= 0) {
         beginInlineLyricEdit(hitId);
         return;
@@ -624,7 +662,9 @@ void PianoRollWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     core::Note note;
     note.id = nextNoteId();
     note.startTick = snapTick(xToTick(pos.x()));
-    note.lengthTicks = std::max(m_snapTicks, m_defaultLengthTicks);
+    const int limit = freeEndAt(note.startTick);
+    if (limit < 0 || limit <= note.startTick) return;
+    note.lengthTicks = std::min(std::max(m_snapTicks, m_defaultLengthTicks), limit - note.startTick);
     note.noteNum = yToNote(pos.y());
     note.lyric = "a";
 
@@ -659,7 +699,7 @@ void PianoRollWidget::zoomVerticallyAt(double steps, double anchorY) {
     if (whole == 0) return;
     m_rowZoomAccum -= whole;
 
-    const double anchorOffset = std::max(0.0, anchorY - kRulerHeight);
+    const double anchorOffset = std::max(0.0, anchorY - headerHeight());
     const double anchorRow = (anchorOffset + m_scrollY) / m_rowHeight;
     int h = m_rowHeight;
     for (; whole != 0; whole += (whole > 0 ? -1 : 1)) {
@@ -742,58 +782,27 @@ bool PianoRollWidget::event(QEvent* event) {
     }
     if (event->type() == QEvent::ToolTip) {
         const auto* help = static_cast<QHelpEvent*>(event);
-        bool onEdge = false;
-        const NoteAlias* alias = help->pos().x() >= kKeyWidth ? noteAlias(hitTestNote(help->pos(), onEdge)) : nullptr;
-        if (alias && m_dragMode == DragMode::None) QToolTip::showText(help->globalPos(), alias->detail, this);
-        else QToolTip::hideText();
+        if (m_dragMode == DragMode::None && help->pos().x() >= kKeyWidth) {
+            JunctionCluster cluster;
+            if (hitTestJunctionCluster(help->pos(), &cluster) >= 0) {
+                QToolTip::showText(help->globalPos(),
+                                   T("%1 junctions — click to zoom in").arg(cluster.noteIds.size()), this);
+                return true;
+            }
+            const int hitId = hitTestNote(help->pos());
+            const core::Note* note = hitId >= 0 ? noteById(hitId) : nullptr;
+            const bool customBalloon = note && note->lyric != "R" && note->lyric != "r" &&
+                                       noteWidthPx(*note) < kLodNearPx && m_selectedJunction != note->id;
+            const NoteAlias* alias = (!customBalloon && hitId >= 0) ? noteAlias(hitId) : nullptr;
+            if (alias) {
+                QToolTip::showText(help->globalPos(), alias->detail, this);
+                return true;
+            }
+        }
+        QToolTip::hideText();
         return true;
     }
     return QOpenGLWidget::event(event);
-}
-
-bool PianoRollWidget::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() == QEvent::Wheel && (watched == m_aliasList || watched == m_aliasList->viewport())) {
-        // The list keeps the wheel even at its ends: what it leaves would scroll the piano roll.
-        const auto* wheel = static_cast<QWheelEvent*>(event);
-        QScrollBar* bar = m_aliasList->verticalScrollBar();
-        const int rowHeight = std::max(1, m_aliasList->sizeHintForRow(0));
-        const double px = wheel->pixelDelta().isNull() ? wheel->angleDelta().y() / 120.0 * 3.0 * rowHeight
-                                                       : wheel->pixelDelta().y();
-        m_aliasWheelPx += px;
-        const int moved = static_cast<int>(m_aliasWheelPx);
-        m_aliasWheelPx -= moved;
-        bar->setValue(bar->value() - moved);
-        event->accept();
-        return true;
-    }
-    if (watched != m_inlineEdit || event->type() != QEvent::KeyPress) return QOpenGLWidget::eventFilter(watched, event);
-    const auto* key = static_cast<QKeyEvent*>(event);
-    switch (key->key()) {
-    case Qt::Key_Return:
-    case Qt::Key_Enter: // handled here: the line edit would pass it on, and Enter opens the editor
-        commitInlineLyricEdit();
-        return true;
-    case Qt::Key_Tab:
-    case Qt::Key_Backtab:
-        editAdjacentLyric(key->key() == Qt::Key_Backtab || (key->modifiers() & Qt::ShiftModifier) ? -1 : 1);
-        return true;
-    case Qt::Key_Down:
-    case Qt::Key_Up:
-        moveAliasChoice(key->key() == Qt::Key_Down ? 1 : -1);
-        return true;
-    case Qt::Key_PageDown:
-    case Qt::Key_PageUp:
-        moveAliasChoice(key->key() == Qt::Key_PageDown ? 9 : -9);
-        return true;
-    case Qt::Key_Escape: // leave the lyric as it was
-        m_aliasList->hide();
-        m_inlineEditNoteId = -1;
-        m_inlineEdit->hide();
-        setFocus();
-        return true;
-    default:
-        return QOpenGLWidget::eventFilter(watched, event);
-    }
 }
 
 void PianoRollWidget::keyPressEvent(QKeyEvent* event) {

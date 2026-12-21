@@ -1,13 +1,12 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/ColorThemeEditor.hpp"
+#include "ui/AppStyle.hpp"
 #include "ui/Translator.hpp"
 #include "core/Encoding.hpp"
 
 #include <QCheckBox>
 #include <QColorDialog>
-#include <QGuiApplication>
-#include <QPalette>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
@@ -68,9 +67,15 @@ std::vector<core::ColorTheme> loadUserColorThemes() {
     std::string raw;
     if (!readSmallFile(userThemesPath(), raw)) return {};
     auto themes = core::parseColorThemeList(core::toUtf8(raw));
-    themes.erase(std::remove_if(themes.begin(), themes.end(), [](const core::ColorTheme& t) {
-        return core::isBuiltinColorTheme(t.name);
-    }), themes.end());
+    // A theme of the user's may have the name of a built-in one that came later.
+    for (auto& t : themes) {
+        const std::string base = t.name;
+        const auto taken = [&](const std::string& name) {
+            return core::isBuiltinColorTheme(name) ||
+                   std::any_of(themes.begin(), themes.end(), [&](const core::ColorTheme& o) { return &o != &t && o.name == name; });
+        };
+        for (int i = 2; core::isBuiltinColorTheme(t.name) || (t.name != base && taken(t.name)); ++i) t.name = base + " " + std::to_string(i);
+    }
     return themes;
 }
 
@@ -85,13 +90,16 @@ std::vector<core::ColorTheme> allColorThemes() {
     return themes;
 }
 
-bool systemIsDark() {
-    return QGuiApplication::palette().color(QPalette::Window).lightnessF() < 0.5;
-}
-
 QString resolvedColorThemeName(const QString& name) {
     if (!name.isEmpty()) return name;
     return systemIsDark() ? QStringLiteral("Dark") : QStringLiteral("UTAU-RT");
+}
+
+QString colorThemeTitle(const core::ColorTheme& theme) {
+    const QString name = QString::fromStdString(theme.name);
+    // The default theme keeps its old name in settings and theme files.
+    if (name == QLatin1String("UTAU-RT")) return QStringLiteral("UTAU FLOSS");
+    return core::isBuiltinColorTheme(theme.name) ? T(theme.name.c_str()) : name;
 }
 
 core::ColorTheme findColorTheme(const QString& requested) {
@@ -144,6 +152,7 @@ ColorThemeEditor::ColorThemeEditor(const QString& activeTheme, QWidget* parent)
         }
     };
     addKeys(core::utauColorKeys(), T("Piano roll"));
+    addKeys(core::interfaceColorKeys(), T("Window"));
     addKeys(core::extensionColorKeys(), T("Lanes"));
     scroll->setWidget(gridHost);
     root->addWidget(scroll, 1);
@@ -205,8 +214,7 @@ void ColorThemeEditor::rebuildCombo(const QString& select) {
         m_combo->addItem(T("Automatic (light/dark from system)"), QString());
         for (const auto& t : m_themes) {
             const QString name = QString::fromStdString(t.name);
-            // The default theme keeps its old name in settings and theme files.
-            m_combo->addItem(name == QLatin1String("UTAU-RT") ? QStringLiteral("UTAU FLOSS") : name);
+            m_combo->addItem(colorThemeTitle(t));
             m_combo->setItemData(m_combo->count() - 1, name);
         }
         int idx = 0;
@@ -227,7 +235,7 @@ void ColorThemeEditor::refreshSwatches() {
     for (auto& [key, btn] : m_swatches) {
         const QColor c = toQColor(t->color(key));
         const QColor textColor = c.lightnessF() < 0.5 ? Qt::white : Qt::black;
-        btn->setText(QString::fromStdString(core::formatVbColor(t->color(key))));
+        btn->setText(QString::fromStdString(core::formatVbColor(t->color(key))).replace('&', "&&")); // "&H..." is no shortcut
         btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid #777; padding: 3px; }")
                                .arg(c.name(), textColor.name()));
     }
@@ -300,7 +308,7 @@ void ColorThemeEditor::onDelete() {
                               T("Delete the theme \"%1\"?").arg(QString::fromStdString(t->name))) != QMessageBox::Yes) {
         return;
     }
-    m_themes.erase(m_themes.begin() + m_combo->currentIndex());
+    m_themes.erase(m_themes.begin() + (t - m_themes.data())); // not the combo index: "Automatic" comes first there
     rebuildCombo(QString::fromStdString(m_themes.front().name));
 }
 

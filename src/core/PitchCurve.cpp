@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/PitchCurve.hpp"
 
+#include "core/TempoMap.hpp"
 #include "core/Vibrato.hpp"
 
 #include <algorithm>
@@ -15,10 +16,6 @@ namespace utau::core {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
-
-double ticksToSec(int ticks, double tempo) {
-    return (static_cast<double>(ticks) / kTicksPerBeat) * (60.0 / std::max(20.0, tempo));
-}
 
 double interpSegment(double t, PitchCurveType type) {
     t = std::clamp(t, 0.0, 1.0);
@@ -134,15 +131,15 @@ bool isRest(const Note& n) { return n.lyric.empty() || n.lyric == "R" || n.lyric
 
 /// Use the same tolerance as the voicebank's adjacent-phoneme lookup. Rests in imported
 /// tracks can be represented by a gap instead of an explicit "R" note.
-bool areAdjacent(const Note& cur, const Note& prev, double tempo) {
+bool areAdjacent(const Note& cur, const Note& prev, const TempoMap& tempo) {
     if (isRest(cur) || isRest(prev)) return false;
     const int64_t gap = static_cast<int64_t>(cur.startTick) - prev.startTick - prev.lengthTicks;
-    return gap >= -20 && static_cast<double>(gap) <= 0.025 * kTicksPerBeat * std::max(20.0, tempo) / 60.0;
+    return gap >= -20 && static_cast<double>(gap) <= 0.025 * kTicksPerBeat * tempo.bpmAt(cur.startTick) / 60.0;
 }
 
 } // namespace
 
-bool isAutoPortamentoNeighbor(const Note& cur, const Note& prev, double tempo) {
+bool isAutoPortamentoNeighbor(const Note& cur, const Note& prev, const TempoMap& tempo) {
     return cur.portamentoMs > 1.0 && areAdjacent(cur, prev, tempo);
 }
 
@@ -150,13 +147,13 @@ namespace {
 
 constexpr double kBendStepMs = 5.0;
 
-double noteStartMs(const Note& n, double tempo) {
+double noteStartMs(const Note& n, const TempoMap& tempo) {
     // Match the scheduler: a local override changes duration, not the preceding timeline.
-    return ticksToSec(n.startTick, tempo) * 1000.0;
+    return tempo.secondsAt(n.startTick) * 1000.0;
 }
 
 /// Evaluate a Mode2 curve in chronological order. The first segment starts at PBS.
-double mode2OffsetAt(const std::vector<Note>& notes, size_t idx, double localMs, double tempo,
+double mode2OffsetAt(const std::vector<Note>& notes, size_t idx, double localMs, const TempoMap& tempo,
                      size_t& i, double& startMs) {
     const Note& note = notes[idx];
     const auto& points = note.pitchPoints;
@@ -183,7 +180,7 @@ double mode2OffsetAt(const std::vector<Note>& notes, size_t idx, double localMs,
     return value;
 }
 
-double mode2OffsetAt(const std::vector<Note>& notes, size_t idx, double localMs, double tempo) {
+double mode2OffsetAt(const std::vector<Note>& notes, size_t idx, double localMs, const TempoMap& tempo) {
     size_t i = 0;
     double startMs = notes[idx].pbsTimeMs;
     return mode2OffsetAt(notes, idx, localMs, tempo, i, startMs);
@@ -204,7 +201,7 @@ double bendAt(const Note& note, double localMs) {
 }
 
 /// Local time (ms, <= 0) at which the note takes the pitch over from the one before it.
-double takeoverMs(const std::vector<Note>& notes, size_t idx, double tempo) {
+double takeoverMs(const std::vector<Note>& notes, size_t idx, const TempoMap& tempo) {
     // Only the first point matters here, even on a dense hand-drawn curve.
     const Note& n = notes[idx];
     double first = n.pitchBend.empty() ? 0.0 : std::min(0.0, n.pbStartMs);
@@ -235,7 +232,7 @@ double joinGain(const Note& note, double elapsedMs) {
 /// Keeps the line unbroken at the takeover. The Mode2 curve only links the two note numbers, so
 /// whatever else the previous note was doing there (bend, control points, vibrato) is carried
 /// into this note and fades out along its first glide.
-Join joinAt(const std::vector<Note>& notes, size_t idx, double localMs, double tempo) {
+Join joinAt(const std::vector<Note>& notes, size_t idx, double localMs, const TempoMap& tempo) {
     Join out;
     // Very short notes can chain thousands of overlapping portamentos. Accumulate their
     // contributions with the product of the intervening fades in constant stack space.
@@ -261,7 +258,7 @@ Join joinAt(const std::vector<Note>& notes, size_t idx, double localMs, double t
 
 } // namespace
 
-bool arePitchNeighbors(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo) {
+bool arePitchNeighbors(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo) {
     return noteIndex > 0 && noteIndex < sortedNotes.size() &&
            areAdjacent(sortedNotes[noteIndex], sortedNotes[noteIndex - 1], tempo);
 }
@@ -270,11 +267,11 @@ bool isContinuationLyric(const std::string& lyric) {
     return lyric == "+" || lyric == "-" || lyric == "+~" || lyric == "+*";
 }
 
-bool isTiedToPrevious(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo) {
+bool isTiedToPrevious(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo) {
     return arePitchNeighbors(sortedNotes, noteIndex, tempo) && isContinuationLyric(sortedNotes[noteIndex].lyric);
 }
 
-void snapMode2Starts(std::vector<Note>& sortedNotes, double tempo, size_t first, size_t count) {
+void snapMode2Starts(std::vector<Note>& sortedNotes, const TempoMap& tempo, size_t first, size_t count) {
     for (size_t i = first; i < sortedNotes.size() && i - first < count; ++i) {
         Note& note = sortedNotes[i];
         if (note.pitchPoints.empty() || std::abs(note.pbsPitchSemis) > 1e-6) continue;
@@ -285,7 +282,7 @@ void snapMode2Starts(std::vector<Note>& sortedNotes, double tempo, size_t first,
 }
 
 double evaluatePitchAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                           double timeSec, double tempo, bool mode2) {
+                           double timeSec, const TempoMap& tempo, bool mode2) {
     if (noteIndex >= sortedNotes.size()) return 60.0;
     const Note& note = sortedNotes[noteIndex];
     const double localMs = timeSec * 1000.0 - noteStartMs(note, tempo);
@@ -299,7 +296,7 @@ double evaluatePitchAtTime(const std::vector<Note>& sortedNotes, size_t noteInde
 }
 
 double pitchLineAtTime(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                       double timeSec, double tempo, bool mode2) {
+                       double timeSec, const TempoMap& tempo, bool mode2) {
     return PitchCursor(sortedNotes, noteIndex, tempo, mode2).at(timeSec);
 }
 
@@ -350,13 +347,13 @@ double PitchCursor::at(double timeSec) {
 }
 
 double effectiveBendCents(const std::vector<Note>& sortedNotes, size_t noteIndex,
-                          double localMs, double tempo, bool mode2) {
+                          double localMs, const TempoMap& tempo, bool mode2) {
     if (noteIndex >= sortedNotes.size()) return 0.0;
     return bendAt(sortedNotes[noteIndex], localMs) +
            (mode2 ? joinAt(sortedNotes, noteIndex, localMs, tempo).bendCents : 0.0);
 }
 
-void pitchSpanMs(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo,
+void pitchSpanMs(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo,
                  bool mode2, double& minMs, double& maxMs) {
     pitchCurveExtentMs(sortedNotes, noteIndex, tempo, mode2, minMs, maxMs);
     if (mode2 && arePitchNeighbors(sortedNotes, noteIndex + 1, tempo)) {
@@ -385,7 +382,7 @@ size_t ensureSample(Note& note, double localMs) {
 
 /// Turns the bend carried over from the previous note into this note's own samples, without
 /// changing the line, so that samples written next land exactly where they are drawn.
-void bakeJoin(std::vector<Note>& notes, size_t idx, double tempo) {
+void bakeJoin(std::vector<Note>& notes, size_t idx, const TempoMap& tempo) {
     if (!arePitchNeighbors(notes, idx, tempo)) return;
     Note& note = notes[idx];
     const double t0 = takeoverMs(notes, idx, tempo);
@@ -419,7 +416,7 @@ void fadeStep(Note& note, size_t from, int dir, double cents, double lengthMs) {
 } // namespace
 
 void PitchStroke::draw(std::vector<Note>& notes, double ms0, double v0, double ms1, double v1,
-                       double tempo, bool mode2, Value kind) {
+                       const TempoMap& tempo, bool mode2, Value kind) {
     if (ms0 > ms1) {
         std::swap(ms0, ms1);
         std::swap(v0, v1);
@@ -466,7 +463,7 @@ void PitchStroke::draw(std::vector<Note>& notes, double ms0, double v0, double m
         const double ownMs = startMs + (mode2 ? takeoverMs(notes, order[k], tempo) : 0.0);
         begins[k] = arePitchNeighbors(notes, order[k], tempo) ? ownMs : std::min(ownMs, prevEndMs);
         if (k > 0) begins[k] = std::max(begins[k], begins[k - 1]);
-        prevEndMs = std::max(prevEndMs, startMs + ticksToSec(n.lengthTicks, n.tempoOverride.value_or(tempo)) * 1000.0);
+        prevEndMs = std::max(prevEndMs, startMs + tempo.secondsBetween(n.startTick, n.lengthTicks) * 1000.0);
     }
 
     const auto endOf = [&](size_t k) {
@@ -520,7 +517,7 @@ void PitchStroke::draw(std::vector<Note>& notes, double ms0, double v0, double m
     }
 }
 
-void PitchStroke::finish(std::vector<Note>& notes, double tempo, bool mode2) {
+void PitchStroke::finish(std::vector<Note>& notes, const TempoMap& tempo, bool mode2) {
     constexpr double kBlendMs = 60.0;
     if (!m_any) return;
     m_any = false;
@@ -582,14 +579,13 @@ void PitchStroke::finish(std::vector<Note>& notes, double tempo, bool mode2) {
     }
 }
 
-void pitchCurveExtentMs(const std::vector<Note>& sortedNotes, size_t noteIndex, double tempo,
+void pitchCurveExtentMs(const std::vector<Note>& sortedNotes, size_t noteIndex, const TempoMap& tempo,
                         bool mode2, double& minMs, double& maxMs) {
     minMs = 0.0;
     maxMs = 0.0;
     if (noteIndex >= sortedNotes.size()) return;
     const Note& note = sortedNotes[noteIndex];
-    const double noteTempo = note.tempoOverride.value_or(tempo);
-    maxMs = ticksToSec(note.lengthTicks, noteTempo) * 1000.0;
+    maxMs = tempo.secondsBetween(note.startTick, note.lengthTicks) * 1000.0;
 
     if (mode2) {
         if (!note.pitchPoints.empty()) {

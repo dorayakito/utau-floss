@@ -221,6 +221,7 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     layerBtns->addWidget(soloLayerBtn);
     layerBtns->addWidget(ghostLayerBtn, 1);
     layersLayout->addLayout(layerBtns);
+    layersLayout->addWidget(createBackingRow(layersGroup)); // the instrumental, above the layers
 
     auto* layerList = new LayerListWidget(layersGroup);
     layerList->setDragEnabled(true);
@@ -368,6 +369,7 @@ void MainWindow::refreshLayersList() {
         m_layersList->setCurrentRow(m_project.activeTrackIndex);
     }
     m_layersList->blockSignals(false);
+    syncBackingFromProject(); // refreshed on open, undo and redo, like the layers
 }
 
 void MainWindow::updateGhostTracks() {

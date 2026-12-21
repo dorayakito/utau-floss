@@ -2,38 +2,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "ui/AppStyle.hpp"
+
 #include <QLinearGradient>
 #include <QPainter>
-#include <QToolBar>
+#include <QWidget>
+
+#include <algorithm>
+#include <utility>
 
 namespace utau::ui {
 
-/// Tool bar with the brushed metal look of the classic UTAU: light at the top, a darker band at the
-/// bottom. On a dark desktop the metal is dark too, so that the texts stay readable.
-class MetalToolBar : public QToolBar {
+/// The strip of tools, with the brushed metal look of the classic UTAU: light at the top, a darker
+/// band at the bottom.
+class MetalToolBar : public QWidget {
 public:
-    using QToolBar::QToolBar;
+    using QWidget::QWidget;
 
 protected:
     void paintEvent(QPaintEvent* /*event*/) override {
-        const bool dark = palette().color(QPalette::Window).lightnessF() < 0.5;
-        const auto gray = [dark](int light, int night) {
-            const int v = dark ? night : light;
-            return QColor(v, v, dark ? v + 3 : v);
+        // Lighter at the top and darker at the bottom than the theme's color, less so on dark ones.
+        const QColor base = look().toolbar;
+        const double depth = look().dark ? 0.45 : 1.0;
+        const auto shade = [&](int by) {
+            const auto channel = [&](int v) { return std::clamp(v + static_cast<int>(by * depth), 0, 255); };
+            return QColor(channel(base.red()), channel(base.green()), channel(base.blue()));
         };
         QLinearGradient metal(0, 0, 0, height());
-        metal.setColorAt(0.00, gray(252, 96));
-        metal.setColorAt(0.10, gray(238, 80));
-        metal.setColorAt(0.45, gray(224, 66));
-        metal.setColorAt(0.52, gray(212, 58));
-        metal.setColorAt(0.92, gray(188, 44));
-        metal.setColorAt(1.00, gray(172, 36));
+        for (const auto& [at, by] : {std::pair(0.0, 28), {0.1, 14}, {0.45, 0}, {0.52, -12}, {0.92, -36}, {1.0, -52}}) {
+            metal.setColorAt(at, shade(by));
+        }
         QPainter p(this);
         p.fillRect(rect(), metal);
-        // Edges: light catches the top, and the bottom casts a shadow over the piano roll.
-        p.fillRect(QRect(0, 0, width(), 1), gray(255, 122));
-        p.fillRect(QRect(0, height() - 2, width(), 1), gray(214, 58));
-        p.fillRect(QRect(0, height() - 1, width(), 1), gray(130, 18));
+        p.fillRect(QRect(0, height() - 1, width(), 1), shade(-94));
     }
 };
 

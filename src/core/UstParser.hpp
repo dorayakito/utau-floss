@@ -4,6 +4,7 @@
 
 #include "core/Models.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,9 +21,10 @@ struct UstPendingPitch {
     std::vector<PitchCurveType> pbm;
 };
 
-/// Parses a single key=value property line of a Note in classic .ust format.
+/// Parses a single key=value property line of a Note in classic .ust format. A `Tempo=` line is
+/// not stored on the note: it is a tempo change, which the reader puts on the project's timeline.
 void parseUstNoteProperty(const std::string& key, const std::string& val,
-                          Note& note, UstPendingPitch& pending, double defaultTempo = 120.0);
+                          Note& note, UstPendingPitch& pending, std::optional<double>& noteTempo);
 
 /// Resolves pending Mode2 PBW/PBY/PBM vectors onto `note.pitchPoints`.
 void finalizeUstNotePitch(Note& note, UstPendingPitch& pending);

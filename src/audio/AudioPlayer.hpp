@@ -27,6 +27,14 @@ public:
     /// Rendered audio required before streaming playback starts (see kDefaultStreamPrimeSec).
     void setStreamPrimeSec(double sec) { m_streamPrimeSec = sec; }
 
+    /// Opens the output device ahead of time, so that the first play does not wait for the audio system.
+    bool prepareDevice(int sampleRate, int channels) { return ensureDevice(sampleRate, channels); }
+
+    /// An instrumental that plays along with the stream: its frame `originFrame` sounds with frame 0 of the
+    /// stream (negative: it starts later), at a linear `gain`. Interleaved stereo at the device rate; null
+    /// removes it. It keeps playing after the stream's own audio ends, until it ends too.
+    void setBacking(std::shared_ptr<const std::vector<float>> stereo, long long originFrame, float gain);
+
     bool playBuffer(std::vector<float> samples, int sampleRate, int channels = 1);
     bool startStream(int sampleRate, int channels = 1);
     void pushStreamSamples(const std::vector<float>& samples);
@@ -50,6 +58,9 @@ private:
     std::mutex m_mutex;
     std::shared_ptr<const std::vector<float>> m_buffer;
     std::vector<float> m_streamBuffer;
+    std::shared_ptr<const std::vector<float>> m_backing; ///< Guarded by m_mutex
+    long long m_backingOrigin = 0;
+    float m_backingGain = 1.0f;
     std::atomic<size_t> m_cursor{0};
     std::atomic<size_t> m_blockStart{0};    ///< Last block given to the device, and when
     std::atomic<int64_t> m_blockTimeNs{0};  ///< 0 while the block is being written

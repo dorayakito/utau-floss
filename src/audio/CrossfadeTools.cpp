@@ -130,12 +130,12 @@ int setCrossfadeLengths(std::vector<core::Note>& notes, const std::vector<NoteTi
     return count;
 }
 
-int applyEnvelopePreset(std::vector<core::Note>& notes, EnvelopePreset preset, double tempo,
+int applyEnvelopePreset(std::vector<core::Note>& notes, EnvelopePreset preset, const core::TempoMap& tempo,
                         const std::unordered_set<int>& selected) {
     int count = 0;
     for (auto& n : notes) {
         if (!selected.count(n.id) || n.lyric == "R" || n.lyric == "r") continue;
-        const double durMs = n.lengthTicks * 60000.0 / (std::max(20.0, tempo) * core::kTicksPerBeat);
+        const double durMs = tempo.secondsBetween(n.startTick, n.lengthTicks) * 1000.0;
         core::Envelope& e = n.envelope;
         double start = 100.0, middle = 100.0, end = 100.0, middleMs = 0.0;
         switch (preset) {

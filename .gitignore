@@ -22,4 +22,6 @@ compile_commands.json
 !/tests/RenderTests.cpp
 !/tests/WavtoolTests.cpp
 !/tests/PitchTests.cpp
+!/tests/JunctionTests.cpp
+!/tests/ColorThemeTests.cpp
 !/tests/UstTests.cpp

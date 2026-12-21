@@ -159,16 +159,16 @@ bool loadWavFile(const std::string& filePath, WavData& out, std::string* errorMs
     return true;
 }
 
-bool saveWavFile16(const std::string& filePath, int sampleRate, const std::vector<float>& samples,
-                   std::string* errorMsg, int channels) {
+bool saveWav(const std::string& filePath, int sampleRate, const std::vector<float>& samples, WavFormat format,
+             std::string* errorMsg, int channels) {
     const int ch = std::clamp(channels, 1, 2);
     std::ofstream file(filePath, std::ios::binary);
     if (!file) {
         if (errorMsg) *errorMsg = "Não foi possível criar o arquivo WAV.";
         return false;
     }
-
-    const uint32_t dataSize = static_cast<uint32_t>(samples.size() * sizeof(int16_t));
+    const int bytes = format == WavFormat::Pcm16 ? 2 : format == WavFormat::Pcm24 ? 3 : 4;
+    const uint32_t dataSize = static_cast<uint32_t>(samples.size() * static_cast<size_t>(bytes));
     const uint32_t riffSize = 36 + dataSize;
 
     file.write("RIFF", 4);
@@ -177,23 +177,38 @@ bool saveWavFile16(const std::string& filePath, int sampleRate, const std::vecto
 
     file.write("fmt ", 4);
     writeU32(file, 16);
-    writeU16(file, 1); // PCM
+    writeU16(file, format == WavFormat::Float32 ? 3 : 1); // IEEE float or PCM
     writeU16(file, static_cast<uint16_t>(ch));
     writeU32(file, static_cast<uint32_t>(sampleRate));
-    writeU32(file, static_cast<uint32_t>(sampleRate * ch * 2));
-    writeU16(file, static_cast<uint16_t>(ch * 2));
-    writeU16(file, 16);
+    writeU32(file, static_cast<uint32_t>(sampleRate * ch * bytes));
+    writeU16(file, static_cast<uint16_t>(ch * bytes));
+    writeU16(file, static_cast<uint16_t>(bytes * 8));
 
     file.write("data", 4);
     writeU32(file, dataSize);
 
     for (float s : samples) {
         const float clamped = std::clamp(s, -1.0f, 1.0f);
-        const int16_t pcm = static_cast<int16_t>(std::lrint(clamped * 32767.0f));
-        writeU16(file, static_cast<uint16_t>(pcm));
+        if (format == WavFormat::Float32) {
+            uint32_t bits = 0;
+            std::memcpy(&bits, &s, 4);
+            writeU32(file, bits);
+        } else if (format == WavFormat::Pcm16) {
+            writeU16(file, static_cast<uint16_t>(static_cast<int16_t>(std::lrint(clamped * 32767.0f))));
+        } else {
+            const auto pcm = static_cast<int32_t>(std::lrint(static_cast<double>(clamped) * 8388607.0));
+            const auto u = static_cast<uint32_t>(pcm);
+            file.put(static_cast<char>(u & 0xFF));
+            file.put(static_cast<char>((u >> 8) & 0xFF));
+            file.put(static_cast<char>((u >> 16) & 0xFF));
+        }
     }
-
     return static_cast<bool>(file);
+}
+
+bool saveWavFile16(const std::string& filePath, int sampleRate, const std::vector<float>& samples,
+                   std::string* errorMsg, int channels) {
+    return saveWav(filePath, sampleRate, samples, WavFormat::Pcm16, errorMsg, channels);
 }
 
 } // namespace utau::core

@@ -8,6 +8,7 @@
 // StAkira and the OpenUtau / UtauV contributors. The model itself is downloaded separately.
 
 #include "core/Models.hpp"
+#include "core/TempoMap.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -67,7 +68,7 @@ struct Curve {
 
 /// Predicts the curve for `notes` (rests are ignored). With `selectedIds` non-empty only that
 /// range (plus the configured padding) is produced.
-bool predict(const std::vector<Note>& notes, const std::vector<int>& selectedIds, double bpm, const Config& cfg,
+bool predict(const std::vector<Note>& notes, const std::vector<int>& selectedIds, const TempoMap& tempo, const Config& cfg,
              const ChunkRunner& run, Curve& out, std::string& error);
 
 /// How much of the predicted curve to keep, by where in the phrase it falls. 1.0 = as predicted.
@@ -82,12 +83,12 @@ struct Shape {
 };
 
 /// Applies `shape` to a predicted curve. Cheap enough to run on every move of a slider.
-Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, double tempo, const Shape& shape);
+Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, const TempoMap& tempo, const Shape& shape);
 
 /// Writes `curve` into the Mode1 PitchBend (5 ms samples) of every note it covers; a note keeps
 /// the samples after its end up to the next note, so the release is not cut. Returns the
 /// number of notes changed.
-int applyToNotes(std::vector<Note>& notes, const Curve& curve, double tempo, const std::vector<int>& selectedIds);
+int applyToNotes(std::vector<Note>& notes, const Curve& curve, const TempoMap& tempo, const std::vector<int>& selectedIds);
 
 // Exposed for tests.
 std::string normalizePhoneme(const std::string& lyric);

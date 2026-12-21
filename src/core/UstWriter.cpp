@@ -5,6 +5,7 @@
 #include "core/UstParser.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <iomanip>
 #include <locale>
 #include <sstream>
@@ -47,9 +48,6 @@ void writeUstNoteBody(std::ostream& os, const Note& note, bool includeEmptyOverr
         os << "VoiceOverlap=" << *note.voiceOverlapOverrideMs << "\n";
     } else if (includeEmptyOverrides) {
         os << "VoiceOverlap=\n";
-    }
-    if (note.tempoOverride.has_value()) {
-        os << "Tempo=" << *note.tempoOverride << "\n";
     }
 
     // Envelope
@@ -118,7 +116,10 @@ bool singleLine(const std::string& s) {
     return s.find_first_of("\r\n\0", 0, 3) == std::string::npos;
 }
 
-bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sectionsLeft) {
+/// Writes a track's notes. The project's tempo changes go on the first note that starts at or after
+/// each change, as classic UTAU reads them; the exact list in the header keeps any tick.
+bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sectionsLeft,
+                     const std::vector<TempoChange>& tempoChanges) {
     if (notes.size() > static_cast<size_t>(sectionsLeft)) return false;
     // Reorder references only. A note can own thousands of bend and automation points.
     std::vector<const Note*> sorted;
@@ -130,6 +131,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
     }
 
     int cursorTick = 0, previousStart = 0, secIdx = 0;
+    size_t nextChange = 0;
     auto writeSectionHeader = [&os, &secIdx]() {
         os << "[#" << std::setw(4) << std::setfill('0') << secIdx++ << "]\n";
     };
@@ -146,6 +148,11 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         }
         writeSectionHeader();
         writeUstNoteBody(os, note, false);
+        std::optional<double> tempoHere;
+        while (nextChange < tempoChanges.size() && tempoChanges[nextChange].tick <= note.startTick) {
+            tempoHere = tempoChanges[nextChange++].bpm;
+        }
+        if (tempoHere) os << "Tempo=" << *tempoHere << "\n";
         if (note.startTick < cursorTick) {
             os << "Delta=" << note.startTick - previousStart << "\nDuration=" << note.lengthTicks << "\n";
         }
@@ -195,13 +202,21 @@ std::string serializeUst(const Project& project) {
     const std::vector<Track>& tracks = project.tracks.empty() ? kFallback : project.tracks;
     const bool writeMeta = tracks.size() > 1 || !hasDefaultTrackMeta(tracks.front());
     if (tracks.size() > kMaxUstTracks || !singleLine(project.name) || !singleLine(project.voiceDir) ||
-        !singleLine(project.globalFlags) || !singleLine(project.phonemizer)) return {};
+        !singleLine(project.globalFlags) || !singleLine(project.phonemizer) || !singleLine(project.backing.path)) return {};
 
     std::ostringstream os;
     os.imbue(std::locale::classic());
     os << std::setprecision(15);
     os << "[#SETTING]\nCharset=UTF-8\nUtauRtVersion=1\n";
     os << "Tempo=" << project.tempo << "\n";
+    if (!project.tempoChanges.empty()) {
+        os << "UtauRtTempoChanges=";
+        for (size_t i = 0; i < project.tempoChanges.size(); ++i) {
+            if (i > 0) os << ";";
+            os << project.tempoChanges[i].tick << ":" << project.tempoChanges[i].bpm;
+        }
+        os << "\n";
+    }
     os << "Tracks=" << tracks.size() << "\n";
     os << "ProjectName=" << project.name << "\n";
     if (!project.voiceDir.empty()) {
@@ -212,6 +227,12 @@ std::string serializeUst(const Project& project) {
     }
     if (!project.phonemizer.empty()) os << "UtauRtPhonemizer=" << project.phonemizer << "\n";
     os << "Mode2=" << (project.mode2 ? "True" : "False") << "\n";
+    if (!project.backing.path.empty()) {
+        os << "UtauRtBackingPath=" << project.backing.path << "\n";
+        os << "UtauRtBackingOffsetMs=" << project.backing.offsetMs << "\n";
+        os << "UtauRtBackingGainDb=" << project.backing.gainDb << "\n";
+        os << "UtauRtBackingMuted=" << (project.backing.muted ? "True" : "False") << "\n";
+    }
     if (tracks.size() > 1 && project.activeTrackIndex > 0) {
         os << "UtauRtActiveTrack=" << project.activeTrackIndex << "\n";
     }
@@ -221,7 +242,7 @@ std::string serializeUst(const Project& project) {
         const auto& track = tracks[i];
         if (!singleLine(track.name) || !singleLine(track.globalFlags) || !singleLine(track.color)) return {};
         if (i > 0) writeTrackMeta(os, track, i);
-        if (!writeTrackNotes(os, track.notes, sectionsLeft)) return {};
+        if (!writeTrackNotes(os, track.notes, sectionsLeft, project.tempoChanges)) return {};
         if (i == 0 && writeMeta) writeTrackMeta(os, track, i);
     }
     if (!os || os.tellp() > static_cast<std::streamoff>(kMaxUstBytes)) return {};

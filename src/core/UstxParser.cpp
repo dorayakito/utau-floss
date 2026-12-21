@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/UstxParser.hpp"
+#include "core/TempoMap.hpp"
 
 #include <yaml-cpp/yaml.h>
 
@@ -129,14 +130,19 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
     project.name = singleLine(readOr<std::string>(root, "name", "Untitled"));
     project.tracks.clear();
 
-    // Tempo: the first tempo marker sets the project tempo; later markers are not imported.
+    // Tempo: the first marker sets the project tempo; each later one is a change at its position (ticks).
     const YAML::Node tempos = root["tempos"];
+    std::vector<TempoChange> tempoChanges;
     if (tempos && tempos.IsSequence() && tempos.size() > 0) {
         project.tempo = std::clamp(readOr<double>(tempos[0], "bpm", 120.0), 20.0, 400.0);
-        if (tempos.size() > 1) out.warnings.push_back("Tempo changes are not imported; only the first tempo is used.");
+        for (size_t i = 1; i < tempos.size(); ++i) {
+            tempoChanges.push_back({readOr<int>(tempos[i], "position", 0),
+                                    std::clamp(readOr<double>(tempos[i], "bpm", 120.0), 20.0, 400.0)});
+        }
     } else {
         project.tempo = std::clamp(readOr<double>(root, "bpm", 120.0), 20.0, 400.0);
     }
+    project.tempoChanges = normalizedTempoChanges(project.tempo, tempoChanges);
 
     // Tracks: names only. Singer and phonemizer are not mapped to a voicebank folder.
     const YAML::Node tracks = root["tracks"];

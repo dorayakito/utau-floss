@@ -7,6 +7,7 @@
 #include "audio/VoicebankCache.hpp"
 #include "core/PitchCurve.hpp"
 #include "core/Models.hpp"
+#include "core/TempoMap.hpp"
 
 #include <memory>
 #include <string>
@@ -14,16 +15,14 @@
 
 namespace utau::audio::detail {
 
-double ticksToSeconds(int ticks, double tempo);
-
 /// Pitch offsets (cents, 5 ms steps) for the item of note `noteIndex`, from `startSec` for
 /// `durationSec`: pitch bends, portamento into the next note and the note's own vibrato.
 std::vector<int> buildPitchCurveCents(const std::vector<core::Note>& sortedNotes, size_t noteIndex,
-                                      double startSec, double durationSec, double tempo, bool mode2);
+                                      double startSec, double durationSec, const core::TempoMap& tempo, bool mode2);
 
 /// Formant-synthesized vowel used when no voicebank sample is available for a note.
 std::vector<float> synthFallbackVowel(const std::vector<core::Note>& sortedNotes, size_t noteIndex,
-                                      double durationSec, double tempo, bool mode2,
+                                      double durationSec, const core::TempoMap& tempo, bool mode2,
                                       const core::ParsedFlags& flags, int sampleRate);
 
 /// A "+" note sung as part of the item of the note it extends.
@@ -38,7 +37,7 @@ struct ScheduledNote {
     int startTick = 0;
     int endTick = 0;            ///< End of the last note covered
     std::string phoneme;        ///< Lyric being sung: what the next note's transition comes from
-    double noteTempo = 120.0;
+    double noteTempo = 120.0; ///< Tempo at the note (the resampler's !tempo flag)
     double nominalStartSec = 0.0;
     double durSec = 0.0;
     double nominalEndSec = 0.0;

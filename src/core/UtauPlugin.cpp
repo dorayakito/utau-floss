@@ -239,7 +239,8 @@ bool applyPluginTempUst(const std::string& filePath,
         if (!inEntry || cur.type == SecType::Ignore) continue;
         const auto eq = line.find('=');
         if (eq == std::string::npos) continue;
-        parseUstNoteProperty(trim(line.substr(0, eq)), trim(line.substr(eq + 1)), cur.note, pendingPitch);
+        std::optional<double> ignoredTempo; // the plugin sees the project's tempo, not per-note tempo
+        parseUstNoteProperty(trim(line.substr(0, eq)), trim(line.substr(eq + 1)), cur.note, pendingPitch, ignoredTempo);
     }
     flushEntry();
 

@@ -23,6 +23,11 @@ struct PhonemeName {
 /// "dja", "- ka"). Neighbouring consonants are one sound. Empty when the spelling is not understood.
 std::vector<PhonemeName> phonemesOfAlias(const std::string& alias);
 
+/// The alias without the voicebank's own marks: the longest of `prefixes` it starts with and the longest of
+/// `suffixes` it ends with ("S_a ts" with the prefix "S_" is "a ts"). A mark that would leave nothing stays.
+std::string aliasWithoutAffixes(const std::string& alias, const std::vector<std::string>& prefixes,
+                                const std::vector<std::string>& suffixes);
+
 /// A sound located in a sample.
 struct PhonemeSegment {
     PhonemeKind kind = PhonemeKind::Vowel;

@@ -85,13 +85,13 @@ void testSegmentsAndSeeks() {
 void testVibrato() {
     Note n;
     n.startTick = 480;
-    n.tempoOverride = 60.0;
+    const TempoMap tempo(120.0, {{480, 60.0}}); // the note starts a tempo change to 60 bpm
     n.vibratoLengthPct = 100.0;
     n.vibratoPeriodMs = 1000.0;
     n.vibratoDepthCents = 80.0;
     n.vbrFadeInPct = n.vbrFadeOutPct = 80.0;
     n.vibratoVolLinkPct = -100.0;
-    check(vibratoCentsAtTime(n, 0.750, 120.0), 25.0, "tempo override retains scheduled start");
+    check(vibratoCentsAtTime(n, 0.750, tempo), 25.0, "tempo change keeps the scheduled start");
     check(evaluateVibrato(n, 0.750, 1.0).pitchCents, -25.0, "overlapping fades");
     check(evaluateVibrato(n, 0.750, 1.0).gain, 1.0625, "inverted volume link");
     n.vbrFadeOutPct = 0.0;

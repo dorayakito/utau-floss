@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PianoRollWidget: crossfades and envelope editing.
 #include "ui/PianoRollWidget.hpp"
+#include "ui/AppStyle.hpp"
+#include "ui/JunctionMarks.hpp"
 #include "ui/Translator.hpp"
 #include "core/PitchCurve.hpp"
 
@@ -37,18 +39,11 @@ double PianoRollWidget::xToTickF(double x) const {
     return (x - kKeyWidth + m_scrollX) / pxPerTick;
 }
 
-double PianoRollWidget::ticksToMs(double ticks) const {
-    return ticks * 60000.0 / (std::max(20.0, m_tempo) * core::kTicksPerBeat);
-}
-
 double PianoRollWidget::noteDurMs(const core::Note& note) const {
-    return std::max(1.0, ticksToMs(note.lengthTicks));
+    return std::max(1.0, spanMs(note.startTick, note.startTick + note.lengthTicks));
 }
 
-QRect PianoRollWidget::paramLaneRect() const {
-    const int gridBottom = viewportHeight() - kParamLaneHeight;
-    return QRect(kKeyWidth, gridBottom, viewportWidth() - kKeyWidth, kParamLaneHeight);
-}
+QRect PianoRollWidget::paramLaneRect() const { return laneRect(m_laneIdx); }
 
 // Lane mapping shared by drawing and editing: 0..150% spans the lane height.
 PianoRollWidget::Ties PianoRollWidget::findTies() const {
@@ -115,21 +110,36 @@ bool PianoRollWidget::hitTestEnvelopePoint(const QPoint& pos, int& outNoteId, in
     return outNoteId >= 0;
 }
 
-double PianoRollWidget::crossfadeHandleY() const {
-    return viewportHeight() - kParamLaneHeight + 14.0;
+PianoRollWidget::CrossfadeSpan PianoRollWidget::crossfadeSpan(const Crossfade& xf) const {
+    // Real crossfades are a few pixels wide at most zooms, so they are widened to be seen and grabbed.
+    const double ms = spanMs(xf.startTick, xf.endTick);
+    const core::Note* prev = noteById(xf.prevNoteId);
+    const core::Note* next = noteById(xf.nextNoteId);
+    CrossfadeSpan span;
+    if (!prev || !next) return span;
+    const double pxPerTick = m_pixelsPerBeat / static_cast<double>(core::kTicksPerBeat);
+    const double room = 0.8 * pxPerTick * std::min(prev->lengthTicks, next->lengthTicks);
+    span.pxPerMs = std::max(0.84, pxPerTick / std::max(1e-9, spanMs(xf.startTick, xf.startTick + 1.0)));
+    if (ms * span.pxPerMs > room) span.pxPerMs = room / std::max(1.0, ms);
+    const double center = tickToXF(next->startTick), half = std::max(3.0, ms * span.pxPerMs / 2.0);
+    span.left = center - half;
+    span.right = center + half;
+    return span;
 }
 
 int PianoRollWidget::hitTestCrossfadeHandle(const QPoint& pos) const {
-    if (m_paramMode != ParamMode::Crossfade || pos.y() < viewportHeight() - kParamLaneHeight) return -1;
+    if (m_paramMode != ParamMode::Crossfade || !paramLaneRect().contains(pos)) return -1;
+    int best = -1;
+    double nearest = kHandleRadius + 3.5;
     for (size_t i = 0; i < m_crossfades.size(); ++i) {
-        const auto& xf = m_crossfades[i];
-        // The whole lane height around the crossfade end grabs it, not only the diamond.
-        const double hx = std::max(tickToXF(xf.startTick) + 2.0, tickToXF(xf.endTick));
-        if (std::abs(hx - pos.x()) <= kHandleRadius + 3) {
-            return static_cast<int>(i);
+        const CrossfadeSpan span = crossfadeSpan(m_crossfades[i]);
+        const double d = std::min(std::abs(span.left - pos.x()), std::abs(span.right - pos.x()));
+        if (d < nearest) {
+            nearest = d;
+            best = static_cast<int>(i);
         }
     }
-    return -1;
+    return best;
 }
 
 core::Note* PianoRollWidget::adjacentNote(const core::Note& note, bool next) {
@@ -193,7 +203,7 @@ void PianoRollWidget::setCrossfadeLength(int crossfadeIdx, double lengthMs) {
     const double ms = std::clamp(lengthMs, 0.0, noteDurMs(*next) * 0.75);
     next->voiceOverlapOverrideMs = ms;
     xf.explicitLength = true;
-    xf.endTick = xf.startTick + ms * (std::max(20.0, m_tempo) * core::kTicksPerBeat) / 60000.0;
+    xf.endTick = tickAfterMs(xf.startTick, ms);
     if (m_envelopeLink) {
         next->envelope.p1 = 0.0;
         next->envelope.p2 = ms;
@@ -204,103 +214,47 @@ void PianoRollWidget::setCrossfadeLength(int crossfadeIdx, double lengthMs) {
     }
 }
 
-void PianoRollWidget::drawTransitionEnvelope(QPainter& p, const Crossfade& xf, double top, double bottom,
-                                             const QColor& outgoing, const QColor& incoming) const {
-    const auto noteOf = [&](int id) {
-        return std::find_if(m_notes.begin(), m_notes.end(), [id](const core::Note& n) { return n.id == id; });
-    };
-    const auto prev = noteOf(xf.prevNoteId), next = noteOf(xf.nextNoteId);
-    if (prev == m_notes.end() || next == m_notes.end() || xf.endTick <= xf.startTick) return;
-    const double x1 = tickToXF(xf.startTick);
-    const double x2 = std::max(x1 + 2.0, tickToXF(xf.endTick));
-    const double pxPerMs = m_pixelsPerBeat * std::max(20.0, m_tempo) / 60000.0;
-    const core::Envelope& out = prev->envelope;
-    const core::Envelope& in = next->envelope;
-    const double limit = std::max(40.0, 2.0 * (x2 - x1)); // long fades leave the picture
-    const auto yAt = [&](double percent) { return bottom - std::clamp(percent, 0.0, 115.0) / 100.0 * (bottom - top); };
-    const auto back = [&](double ms) { return x2 - std::min(limit, ms * pxPerMs); };
-    const auto ahead = [&](double ms) { return x1 + std::min(limit, ms * pxPerMs); };
-    const QPointF p3(back(out.p3 + out.p4), yAt(out.v3)), p4(back(out.p4), yAt(out.v4));
-    const QPointF p1(ahead(in.p1), yAt(in.v1)), p2(ahead(in.p1 + in.p2), yAt(in.v2));
-    p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(outgoing, 1.4));
-    p.drawPolyline(QPolygonF({p3 - QPointF(8, 0), p3, p4, QPointF(x2, bottom)}));
-    p.setPen(QPen(incoming, 1.4));
-    p.drawPolyline(QPolygonF({QPointF(x1, bottom), p1, p2, p2 + QPointF(8, 0)}));
-    for (const auto& [pos, color] : {std::pair(p3, outgoing), std::pair(p4, outgoing), std::pair(p1, incoming), std::pair(p2, incoming)}) {
-        p.setPen(QPen(color, 1.2));
-        p.setBrush(Qt::white);
-        p.drawEllipse(pos, 2.2, 2.2);
-    }
-}
-
 void PianoRollWidget::drawCrossfadeLane(QPainter& p, const QRect& area) {
-    // Footer lane: each transition is an X (outgoing note fades out, incoming fades in), so the
-    // overlap stays readable without covering the notes and the pitch curve in the grid.
-    if (m_crossfades.empty()) return;
-    p.save();
-    p.setClipRect(area);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    const double top = crossfadeHandleY();
-    const double bottom = area.bottom() - 8.0;
-    QFont f = p.font();
-    f.setPointSizeF(f.pointSizeF() * 0.85);
-    p.setFont(f);
-
-    const double pxPerMs = m_pixelsPerBeat * std::max(20.0, m_tempo) / 60000.0;
+    // Each transition is an X: the outgoing note fades out while the incoming one fades in.
+    const double top = area.top() + 22.0, bottom = area.bottom() - 23.0;
+    const double labelY = area.bottom() - 7.0;
+    // The kind of each junction, by note, built once for the lane.
+    std::unordered_map<int, audio::JunctionKind> kinds;
+    for (const auto& j : m_junctions) kinds.emplace(j.noteId, j.kind);
+    const auto kindOf = [&](int noteId) {
+        const auto it = kinds.find(noteId);
+        return it == kinds.end() ? audio::JunctionKind::Good : it->second;
+    };
     for (size_t i = 0; i < m_crossfades.size(); ++i) {
         const auto& xf = m_crossfades[i];
-        if (xf.endTick <= xf.startTick) continue;
-        const double x1 = tickToXF(xf.startTick);
-        const double x2 = std::max(x1 + 2.0, tickToXF(xf.endTick));
-        if (x2 < area.left() - 40 || x1 > area.right()) continue;
-        const bool active = static_cast<int>(i) == m_dragCrossfadeIdx;
-        const core::Note* prev = findNoteById(xf.prevNoteId);
-        const core::Note* next = findNoteById(xf.nextNoteId);
-        if (!prev || !next) continue;
-        const bool selected = m_selectedIds.count(next->id) > 0;
-
-        // The shaded X is the crossfade that sounds.
-        const QColor line = xf.explicitLength ? QColor(214, 102, 20) : QColor(232, 150, 60);
-        QColor fill = line;
-        fill.setAlpha(active || selected ? 90 : 45);
-        p.setPen(Qt::NoPen);
-        p.setBrush(fill);
-        p.drawPolygon(QPolygonF({QPointF(x1, top), QPointF(x2, bottom), QPointF(x1, bottom)}));
-        p.drawPolygon(QPolygonF({QPointF(x1, bottom), QPointF(x2, top), QPointF(x2, bottom)}));
-
-        // The lines are the two notes' envelopes, with their points: what P2P3 and P1P4 place.
-        drawTransitionEnvelope(p, xf, top, bottom, QColor(70, 110, 190), line);
-
-        // Drag handle at the crossfade end: solid when the length was set, hollow when automatic
-        const QPointF h(x2, top);
-        const QPolygonF diamond({h + QPointF(0, -kHandleRadius), h + QPointF(kHandleRadius, 0),
-                                 h + QPointF(0, kHandleRadius), h + QPointF(-kHandleRadius, 0)});
-        p.setPen(QPen(QColor(90, 45, 10), 1.0));
-        p.setBrush(xf.explicitLength ? line : QColor(255, 255, 255));
-        p.drawPolygon(diamond);
-
-        // Texts, as far as the next transition leaves room
-        const double room = i + 1 < m_crossfades.size() ? tickToXF(m_crossfades[i + 1].startTick) - x2 - 16.0 : 1e9;
-        const core::Envelope& out = prev->envelope;
-        const core::Envelope& in = next->envelope;
-        const bool inner = in.p1 <= 0.0 && in.p2 > 0.0 && out.p4 <= 0.0 && out.p3 > 0.0;
-        const bool outer = in.p1 > 0.0 && in.p2 <= 0.0 && out.p4 > 0.0 && out.p3 <= 0.0;
-        const double lenPx = x2 - x1;
-        const bool fits = std::abs((inner ? in.p2 : in.p1) * pxPerMs - lenPx) < 1.5 &&
-                          std::abs((inner ? out.p3 : out.p4) * pxPerMs - lenPx) < 1.5;
-        const QString length = T("%1 ms").arg(std::lround(ticksToMs(xf.endTick - xf.startTick)));
-        const QString rows[] = {length, xf.explicitLength ? QString() : T("auto"),
-                                fits && inner ? QStringLiteral("P2P3") : fits && outer ? QStringLiteral("P1P4") : QString()};
-        double y = top + 4;
-        p.setPen(QColor(90, 45, 10));
-        for (const QString& text : rows) {
-            if (text.isEmpty()) continue;
-            if (p.fontMetrics().horizontalAdvance(text) <= room) p.drawText(QPointF(x2 + 8, y), text);
-            y += p.fontMetrics().height();
-        }
+        if (xf.endTick <= xf.startTick || !noteById(xf.prevNoteId) || !noteById(xf.nextNoteId)) continue;
+        const CrossfadeSpan span = crossfadeSpan(xf);
+        if (span.right < area.left() - 40 || span.left > area.right() + 40) continue;
+        const audio::JunctionKind kind = kindOf(xf.nextNoteId);
+        const bool review = kind != audio::JunctionKind::Good && kind != audio::JunctionKind::Missing;
+        const QColor color = review ? markColors(m_palette.dark).review : m_palette.crossfade;
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(color, static_cast<int>(i) == m_dragCrossfadeIdx ? 2.6 : 1.8));
+        p.drawPolyline(QPolygonF({QPointF(span.left - 12, top), QPointF(span.left, top), QPointF(span.right, bottom)}));
+        p.drawPolyline(QPolygonF({QPointF(span.left, bottom), QPointF(span.right, top), QPointF(span.right + 12, top)}));
+        // Filled once the length is set by hand.
+        p.setPen(QPen(color, 1.4));
+        p.setBrush(xf.explicitLength ? color : QColor(Qt::white));
+        for (double x : {span.left, span.right}) p.drawRect(QRectF(x - 3, top - 3, 6, 6));
+        p.setFont(uiFont(11, review));
+        p.setPen(color);
+        const QString text = T("%1 ms").arg(std::lround(spanMs(xf.startTick, xf.endTick)));
+        p.drawText(QPointF((span.left + span.right - p.fontMetrics().horizontalAdvance(text)) / 2.0, labelY), text);
     }
-    p.restore();
+    p.setFont(uiFont(11));
+    p.setPen(markColors(m_palette.dark).missing);
+    for (const auto& n : m_notes) {
+        const NoteAlias* alias = noteAlias(n.id);
+        if (!alias || !alias->missing) continue;
+        const QRectF box(tickToXF(n.startTick), area.top(), n.lengthTicks * m_pixelsPerBeat / core::kTicksPerBeat, area.height());
+        const QString text = T("no data");
+        if (p.fontMetrics().horizontalAdvance(text) < box.width()) p.drawText(box.translated(0, 1), Qt::AlignCenter, text);
+    }
 }
 
 } // namespace utau::ui

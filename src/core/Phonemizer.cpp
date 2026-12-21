@@ -540,6 +540,24 @@ std::vector<Phonemizer::Syllable> Phonemizer::read(const std::string& rawLyric) 
     std::string text = whole.lyric;
     if (text.size() > 1 && text.front() == '?') whole.literal = text = trim(text.substr(1));
     else if (m_spacedAliases && text.find(' ') != std::string::npos) whole.literal = text;
+    if (text.find(',') != std::string::npos) {
+        // "k an, an t, t a, a rw": each comma-separated piece is one alias of the oto.ini, sung in turn
+        // over this note and the "+" notes after it. The spaces inside a piece belong to the alias name.
+        // A single piece ("Don't,") is ordinary lyric with punctuation, so it is phonemized as usual.
+        std::vector<Syllable> pieces;
+        std::istringstream in(text);
+        for (std::string piece; std::getline(in, piece, ',');) {
+            piece = trim(piece);
+            if (piece.empty()) continue;
+            Syllable s = whole;
+            s.literal = std::move(piece);
+            pieces.push_back(std::move(s));
+        }
+        if (pieces.size() > 1) {
+            for (Syllable& s : pieces) s.part = true;
+            return pieces;
+        }
+    }
     const bool literal = !whole.literal.empty();
 
     Strings sounds;
@@ -697,6 +715,25 @@ Phonemizer::Result Phonemizer::sing(const Syllable* prev, const Syllable& cur, c
     for (auto& s : r.note) s.intoNext = false;
     if (!cur.empty()) r.end = apply(m_end, v, first, last, exists).value_or(std::vector<Sound>{});
     return r;
+}
+
+bool isBreathAlias(const std::string& alias) {
+    std::string a = alias;
+    while (!a.empty() && a.back() == ' ') a.pop_back();
+    for (const char* kana : {"\xE6\x81\xAF", "\xE5\x90\xB8"}) { // 息, 吸
+        const std::string k(kana);
+        if (a.size() >= k.size() && a.compare(a.size() - k.size(), k.size(), k) == 0) return true;
+    }
+    const size_t cut = a.find_last_of(" _");
+    std::string last = cut == std::string::npos ? a : a.substr(cut + 1);
+    std::transform(last.begin(), last.end(), last.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return last == "br" || last == "brs" || last == "breath" || last == "hh";
+}
+
+bool isReleaseAlias(const std::string& alias) {
+    std::string a = alias;
+    while (!a.empty() && a.back() == ' ') a.pop_back();
+    return !a.empty() && (a.back() == 'R' || a.back() == '-');
 }
 
 } // namespace utau::core

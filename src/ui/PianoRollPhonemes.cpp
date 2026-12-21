@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PianoRollWidget: the Phonemes lane, where each vowel and consonant is stretched on its own.
 #include "ui/PianoRollWidget.hpp"
+#include "core/ColorTheme.hpp"
+#include "ui/AppStyle.hpp"
+#include "ui/JunctionMarks.hpp"
 #include "ui/Translator.hpp"
 
 #include <QMenu>
@@ -14,14 +17,27 @@ namespace utau::ui {
 
 namespace {
 
+/// The same hue, stronger and deeper.
+QColor outlineOf(const QColor& fill) {
+    float h = 0, s = 0, v = 0;
+    fill.getHsvF(&h, &s, &v);
+    if (v < 0.6f) return fill.lighter(150); // a dark theme
+    return QColor::fromHsvF(std::max(0.0f, h), std::min(1.0f, s + 0.47f), v * 0.68f);
+}
+
+QColor textOn(const QColor& fill) {
+    const QColor dark(0x23, 0x28, 0x32);
+    return core::contrastRatio(fill.rgb() & 0xFFFFFF, dark.rgb() & 0xFFFFFF) >= 4.5 ? dark : QColor(Qt::white);
+}
+
+} // namespace
+
+namespace {
+
 constexpr int kGrabPx = 6;
 
 int& stretchOf(core::Note& note, core::PhonemeKind kind) {
     return kind == core::PhonemeKind::Consonant ? note.consonantStretch : note.vowelStretch;
-}
-
-QColor colorOf(core::PhonemeKind kind) {
-    return kind == core::PhonemeKind::Consonant ? QColor(224, 124, 48) : QColor(58, 138, 200);
 }
 
 } // namespace
@@ -60,7 +76,7 @@ void PianoRollWidget::dragPhoneme(const QPoint& pos) {
     const PhonemeHandle& h = m_dragPhoneme;
     const double side = h.tick < h.edgeTick ? -1.0 : 1.0;
     const double ticks = side * (h.tick + xToTickF(pos.x()) - xToTickF(m_dragStartPos.x()) - h.edgeTick);
-    int percent = static_cast<int>(std::lround(100.0 * ticksToMs(std::max(0.0, ticks)) / std::max(1.0, h.naturalMs)));
+    int percent = static_cast<int>(std::lround(100.0 * spanMs(h.edgeTick, h.edgeTick + std::max(0.0, ticks)) / std::max(1.0, h.naturalMs)));
     if (std::abs(percent - 100) <= 3) percent = 100;
     percent = std::clamp(percent, core::kMinPhonemeStretch, core::kMaxPhonemeStretch);
     if (pos.x() == m_dragStartPos.x() && !m_dragModified) return;
@@ -92,89 +108,94 @@ void PianoRollWidget::showPhonemeMenu(int handleIdx, const QPoint& pos) {
     menu.exec(mapToGlobal(pos));
 }
 
-void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
-    p.save();
-    p.setClipRect(area);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    const double top = area.top() + 18.0;
-    const double bottom = area.bottom() - 8.0;
-    QFont labelFont = p.font();
-    labelFont.setBold(true);
-    QFont valueFont = p.font();
-    valueFont.setPointSizeF(valueFont.pointSizeF() * 0.85);
+std::vector<PianoRollWidget::PhonemeBlock> PianoRollWidget::phonemeBlocks() const {
+    // In the order they sound, each one up to where the next begins. The tail of the previous vowel
+    // that some samples bring ("a" of "a い") continues that vowel: it fills up to the next sound.
+    std::vector<const Phoneme*> order;
+    for (const Phoneme& ph : m_phonemes) {
+        if (ph.kind != core::PhonemeKind::Silence) order.push_back(&ph);
+    }
+    std::stable_sort(order.begin(), order.end(), [](const Phoneme* a, const Phoneme* b) { return a->startTick < b->startTick; });
+    std::vector<PhonemeBlock> blocks;
+    const double gap = core::kTicksPerBeat / 16.0;
+    double sounding = -1.0; // up to where some sound that already began is still heard
+    for (size_t i = 0; i < order.size(); ++i) {
+        const Phoneme& ph = *order[i];
+        // Two samples can share a sound (the "g" of "i g" and of ご): it is heard, and drawn, once,
+        // up to where the longer of them ends.
+        double end = ph.endTick;
+        while (i + 1 < order.size() && order[i + 1]->label == ph.label && order[i + 1]->kind == ph.kind &&
+               order[i + 1]->startTick <= end + gap) {
+            end = std::max(end, order[++i]->endTick);
+        }
+        sounding = std::max({sounding, end, order[i]->endTick});
+        // A short sound inside a longer one ("ny" of "i ny" in the "n" of に) ends before it: what is
+        // still heard after it belongs to this block, so the lane only breaks where nothing sounds.
+        end = std::max(end, sounding);
+        if (i + 1 < order.size()) end = std::min(end, order[i + 1]->startTick);
+        if (end > ph.startTick) blocks.push_back({ph.kind, ph.label, ph.startTick, end});
+    }
+    return blocks;
+}
 
-    if (m_phonemes.empty()) {
+void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
+    const double top = area.top() + 20.0;
+    const double height = std::max(16.0, area.height() - 44.0);
+    const double baseline = top + height / 2.0 + 4.0;
+    p.setFont(uiFont(12));
+    if (m_phonemes.empty() && m_noteAliases.empty()) {
         p.setPen(m_palette.laneText);
         p.drawText(area, Qt::AlignCenter, T("No voicebank samples here: load a voicebank to see its vowels and consonants"));
-        p.restore();
         return;
     }
 
-    for (const Phoneme& ph : m_phonemes) {
-        if (ph.kind == core::PhonemeKind::Silence) continue;
-        const double x1 = tickToXF(ph.startTick), x2 = tickToXF(ph.endTick);
+    for (const PhonemeBlock& b : phonemeBlocks()) {
+        const double x1 = tickToXF(b.startTick);
+        const double x2 = tickToXF(b.endTick);
+        if (x2 - x1 < 0.5 || x2 < area.left() || x1 > area.right()) continue;
+        const bool consonant = b.kind == core::PhonemeKind::Consonant;
+        p.setPen(QPen(outlineOf(consonant ? m_palette.consonant : m_palette.vowel), 1.0));
+        p.setBrush(consonant ? m_palette.consonant : m_palette.vowel);
+        p.drawRect(QRectF(x1, top, x2 - x1, height));
+        const double w = p.fontMetrics().horizontalAdvance(b.label);
+        if (w + 2 > x2 - x1) continue;
+        p.setPen(textOn(consonant ? m_palette.consonant : m_palette.vowel));
+        p.drawText(QPointF((x1 + x2 - w) / 2.0, baseline), b.label);
+    }
+
+    for (const auto& n : m_notes) {
+        const NoteAlias* alias = noteAlias(n.id);
+        if (!alias || !alias->missing) continue;
+        const double x1 = tickToXF(n.startTick), x2 = tickToXF(n.startTick + n.lengthTicks);
         if (x2 < area.left() || x1 > area.right()) continue;
-        const bool selected = m_selectedIds.count(ph.noteId) > 0;
-        QColor line = colorOf(ph.kind);
-        QColor fill = line;
-        fill.setAlpha(ph.lead ? 22 : selected ? 120 : 70);
-        line.setAlpha(ph.lead ? 90 : 230);
-        const QRectF box(x1, top, std::max(1.0, x2 - x1), bottom - top);
-        p.setPen(QPen(line, 1.0, ph.lead ? Qt::DashLine : Qt::SolidLine));
-        p.setBrush(fill);
-        p.drawRect(box);
+        QPen dashed(markColors(m_palette.dark).missing, 1.2);
+        dashed.setDashPattern({4 / 1.2, 3 / 1.2});
+        p.setPen(dashed);
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(x1 + 1, top, x2 - x1 - 2, height));
+        p.drawText(QPointF((x1 + x2 - p.fontMetrics().horizontalAdvance(QStringLiteral("—"))) / 2.0, baseline), QStringLiteral("—"));
     }
 
-    // Envelopes of the transitions, in colors that stand out from both kinds of sound.
-    const QColor outgoing = m_palette.dark ? QColor(214, 150, 240) : QColor(128, 44, 160);
-    const QColor incoming = m_palette.dark ? QColor(120, 214, 150) : QColor(20, 118, 66);
-    for (const Crossfade& xf : m_crossfades) {
-        if (tickToXF(xf.endTick) < area.left() - 60 || tickToXF(xf.startTick) > area.right() + 60) continue;
-        drawTransitionEnvelope(p, xf, top, bottom, outgoing, incoming);
-    }
-
-    // Names and lengths go last, so no line crosses them.
-    for (const Phoneme& ph : m_phonemes) {
-        if (ph.kind == core::PhonemeKind::Silence) continue;
-        const double x1 = tickToXF(ph.startTick), x2 = tickToXF(ph.endTick);
-        if (x2 < area.left() || x1 > area.right()) continue;
-        const QRectF box(x1, top, std::max(1.0, x2 - x1), bottom - top);
-        p.setPen(m_palette.laneText);
-        p.setFont(labelFont);
-        if (p.fontMetrics().horizontalAdvance(ph.label) + 2 <= box.width()) {
-            p.drawText(QRectF(box.left(), top + 4, box.width(), 18), Qt::AlignCenter, ph.label);
-        }
-        if (ph.lead) continue;
-        const QString ms = T("%1 ms").arg(std::lround(ticksToMs(ph.endTick - ph.startTick)));
-        p.setFont(valueFont);
-        if (p.fontMetrics().horizontalAdvance(ms) + 2 <= box.width()) {
-            p.drawText(QRectF(box.left(), top + 24, box.width(), 16), Qt::AlignCenter, ms);
-        }
-    }
-
-    // Handles: solid once the sound is stretched, hollow at its recorded length.
-    p.setFont(valueFont);
+    // Handles appear with the mouse over the lane, and stay on the sounds that are stretched.
+    p.setFont(uiFont(11));
+    const bool hover = m_hoverLane == m_laneIdx;
     for (const PhonemeHandle& h : m_phonemeHandles) {
         const double x = tickToXF(h.tick);
         if (x < area.left() - 40 || x > area.right() + 40) continue;
-        const auto it = std::find_if(m_notes.begin(), m_notes.end(), [&](const core::Note& n) { return n.id == h.noteId; });
-        if (it == m_notes.end()) continue;
-        const int percent = h.kind == core::PhonemeKind::Consonant ? it->consonantStretch : it->vowelStretch;
+        const core::Note* note = noteById(h.noteId);
+        if (!note) continue;
+        const int percent = h.kind == core::PhonemeKind::Consonant ? note->consonantStretch : note->vowelStretch;
         const bool dragged = m_dragMode == DragMode::Phoneme && m_dragPhoneme.noteId == h.noteId && m_dragPhoneme.kind == h.kind;
-        const QColor color = colorOf(h.kind);
-        p.setPen(QPen(color.darker(130), dragged ? 2.4 : 1.6));
-        p.drawLine(QPointF(x, top), QPointF(x, bottom));
-        p.setPen(QPen(color.darker(160), 1.0));
-        p.setBrush(percent != 100 ? color : QColor(255, 255, 255));
-        p.drawRoundedRect(QRectF(x - 3.0, (top + bottom) / 2.0 + 6.0, 6.0, 14.0), 2.0, 2.0);
-        if (percent != 100 || dragged) {
-            const QString text = QString("%1%").arg(percent);
-            const double w = p.fontMetrics().horizontalAdvance(text);
-            p.setPen(m_palette.laneText);
-            p.drawText(QPointF(x - w / 2.0, top - 4.0), text);
-        }
+        if (!hover && !dragged && percent == 100) continue;
+        const QColor color = outlineOf(h.kind == core::PhonemeKind::Consonant ? m_palette.consonant : m_palette.vowel);
+        p.setPen(QPen(color, 1.4));
+        p.setBrush(percent != 100 ? color : QColor(Qt::white));
+        p.drawRect(QRectF(x - 3, top + height - 3, 6, 6));
+        if (percent == 100 && !dragged) continue;
+        const QString text = QStringLiteral("%1%").arg(percent);
+        p.setPen(m_palette.laneText);
+        p.drawText(QPointF(x - p.fontMetrics().horizontalAdvance(text) / 2.0, top + height + 15.0), text);
     }
-    p.restore();
 }
 
 } // namespace utau::ui

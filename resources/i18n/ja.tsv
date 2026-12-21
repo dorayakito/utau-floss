@@ -559,3 +559,109 @@ Pitch Offset (t: -120..120)	ピッチ補正 (t: -120..120)
 A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.	とても自然な音のニューラルリサンプラーです。インストール後、設定のレンダリングで選べます。内蔵のものより遅く、最初の音符はモデルの読み込みを待ちます。
 Uses about 600 MB of memory while it sings	歌唱中に約600 MBのメモリを使います
 Wine not found: .exe tools need it.	Wineが見つかりません: .exeツールには必要です。
+Loop	ループ
+Before	変更前
+After	変更後
+With the suggested change	提案された変更を適用
+Apply to this junction	このつなぎ目に適用
+Ignore	無視
+Listen to all in sequence	すべて順番に聴く
+review	要確認
+good	良好
+no sample	音源なし
+Click a mark in the piano roll	ピアノロールの印をクリック
+end of %1	%1 の終わり
+start of %1	%1 の始まり
+No junction selected	つなぎ目が未選択です
+Timbre	音色
+Volume	音量
+Spectrum on both sides of the junction	つなぎ目の両側のスペクトル
+Suggested change	提案
+Only here. The oto.ini does not change.	ここだけの変更です。oto.iniは変わりません。
+To review	要確認
+1 item	1 件
+%1 items	%1 件
+Green marks in the piano roll: good junctions.	ピアノロールの緑の印: 良好なつなぎ目
+%1 ms	%1 ms
+Calculating...	計算中...
+Timbre jump	音色の段差
+Pitch jump	ピッチの段差
+Volume drops at the start of %1	%1 の入りで音量が下がる
+Volume rises at the start of %1	%1 の入りで音量が上がる
+Missing alias	エイリアスなし
+Missing alias. Closest: %1	エイリアスなし。最も近いもの: %1
+Load a voicebank to check the junctions.	つなぎ目を調べるには音源を読み込んでください。
+Nothing to review.	確認するものはありません。
+%1 junctions: %2 to review, %3 without a sample, %4 good	つなぎ目 %1: 要確認 %2、音源なし %3、良好 %4
+bar %1, beat %2	%1 小節 %2 拍
+timbre jump	音色の段差
+volume jump	音量の段差
+pitch jump	ピッチの段差
+The voicebank has nothing close to this lyric.	この歌詞に近い音が音源にありません。
+Lyric	歌詞
+Overlap	オーバーラップ
+Preutterance	先行発声
+Nothing to adjust.	調整は不要です。
+No change to this note makes the junction better.	この音符の調整では改善しません。
+Junction adjusted.	つなぎ目を調整しました。
++ Add lane	+ レーンを追加
+Favorites	お気に入り
+Play / Pause	再生 / 一時停止
+No command matches "%1".	「%1」に一致するコマンドはありません。
+Tempo	テンポ
+Quantize	クオンタイズ
+Arrow (1)	矢印 (1)
+Pencil: draw notes (2 / B)	鉛筆: 音符を描く (2 / B)
+Pencil: draw pitch (3 / P)	鉛筆: ピッチを描く (3 / P)
+Search command	コマンドを検索
+Link envelopes	エンベロープを連結
+Goes through the junctions to review, or through all of them when none is left	要確認のつなぎ目を順に移動します。なければすべてを移動します
+‹ Previous junction	‹ 前のつなぎ目
+Next junction ›	次のつなぎ目 ›
+Show waves	波形を表示
+Waveform of each note, as it is rendered	レンダリングされた各音符の波形
+Bank	音源
+Junctions	つなぎ目
+Transitions	トランジション
+Voice	音源
+no data	データなし
+Select an oto.ini entry with a valid WAV to inspect.	有効なWAVを持つoto.iniの項目を選んでください。
+Theme	テーマ
+Window	ウィンドウ
+Window and menus	ウィンドウとメニュー
+Toolbar	ツールバー
+Buttons	ボタン
+Text fields and lists	入力欄とリスト
+Window text	ウィンドウの文字
+Secondary text	補助の文字
+Highlight	強調色
+Parameter lane values	レーンの値
+Crossfades	クロスフェード
+Vowels	母音
+Consonants	子音
+Waveform	波形
+Waveform (selected)	波形 (選択)
+UTAU Standard	UTAU標準配色
+Dark	ダーク
+Sakura	桜
+Matcha	抹茶
+Lavender	ラベンダー
+Sky	空
+Paper	紙
+Midnight	真夜中
+Forest	森
+Neon	ネオン
+Mocha	モカ
+High Contrast	ハイコントラスト
+crossfade %1 ms	クロスフェード %1 ms
+good junction	良好なつなぎ目
+%1 junctions — click to zoom in	つなぎ目 %1 件 — クリックで拡大
+Commands	コマンド
+Settings	設定
+Go to %1	%1 に移動
+↑ ↓ navigate	↑ ↓ 移動
+Enter run	Enter 実行
+Tab see options	Tab オプション
+%1 results	%1 件
+Minimum crossfade	最小クロスフェード
+Settings › Synthesis	設定 › 合成

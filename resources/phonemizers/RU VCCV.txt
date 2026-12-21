@@ -252,7 +252,8 @@ first, !c2 => - {c1}{v} | - {c1}{v.other} | - {c1}{v.full}
 first, c1 != silent => (- {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
 first => ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
 ({p} {c1} | {p.other} {c1} | {p.full} {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
-!v => {p} {c1} | {p.full} {c1} > ({cl} -)
+!v => ({p} {c1} | {p.full} {c1}) > {cl} -
+!v => {p} {c1} | {p.full} {c1}
 !v => {cl} - | - {cl}
 
 [end]

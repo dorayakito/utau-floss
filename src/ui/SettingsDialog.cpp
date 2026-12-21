@@ -33,6 +33,11 @@ AppSettings AppSettings::load() {
     AppSettings s;
     s.resamplerMode = qs.value("engine/resamplerMode", 0).toInt();
     s.externalResamplerPath = qs.value("engine/externalResamplerPath").toString();
+    s.externalResamplers = qs.value("engine/externalResamplerList").toStringList();
+    if (!s.externalResamplerPath.isEmpty() && !s.externalResamplers.contains(s.externalResamplerPath)) {
+        s.externalResamplers.prepend(s.externalResamplerPath); // chosen before the list existed
+    }
+    s.renderThreads = std::clamp(qs.value("engine/renderThreads", 0).toInt(), 0, 32);
     s.wavtoolMode = qs.value("engine/wavtoolMode", 0).toInt();
     s.externalWavtoolPath = qs.value("engine/externalWavtoolPath").toString();
     s.f0Method = qs.value("engine/f0Method", 2).toInt();
@@ -40,6 +45,8 @@ AppSettings AppSettings::load() {
     // The old key was always written, with 30 as its default: only another value was a choice.
     const double oldMinimum = qs.value("engine/minCrossfadeMs", 30.0).toDouble();
     s.minCrossfadeMs = qs.value("engine/otoCrossfadeFloorMs", oldMinimum == 30.0 ? 0.0 : oldMinimum).toDouble();
+    s.phonemizerReleases = qs.value("phonemizer/autoReleases", true).toBool();
+    s.phonemizerBreaths = qs.value("phonemizer/autoBreaths", true).toBool();
     s.noteCacheMb = qs.value("cache/noteMb", 128).toInt();
     s.diskCacheMb = qs.value("cache/diskMb", 1000).toInt();
     s.audioDevice = qs.value("audio/device").toString();
@@ -49,14 +56,29 @@ AppSettings AppSettings::load() {
     s.auditionOnClick = qs.value("general/auditionOnClick", true).toBool();
     s.followPlayhead = qs.value("view/followPlayhead", true).toBool();
     s.showMinimap = qs.value("view/minimap", true).toBool();
-    s.minimapHeight = std::clamp(qs.value("view/minimapHeight", 64).toInt(), 40, 160);
+    s.minimapHeight = std::clamp(qs.value("view/minimapHeight", 34).toInt(), 34, 160);
+    s.showWaves = qs.value("view/waves", true).toBool();
     s.showAliases = qs.value("view/aliases", true).toBool();
     s.followContinuous = qs.value("view/followContinuous", true).toBool();
+    s.followVertical = qs.value("view/followVertical", true).toBool();
+    s.followSmoothing = std::clamp(qs.value("view/followSmoothing", 1).toInt(), 0, 3);
     s.envelopeLink = qs.value("edit/envelopeLink", true).toBool();
     s.undoSteps = qs.value("edit/undoSteps", 128).toInt();
     s.autosaveMinutes = qs.value("edit/autosaveMinutes", 0).toInt();
+    s.abResamplerMode = qs.value("compare/resamplerMode", 4).toInt();
+    s.abFlags = qs.value("compare/flags", QStringLiteral("g-8 B20 P86")).toString();
     s.colorTheme = qs.value("ui/colorTheme", QString()).toString() /* empty = automatic */;
+    // Once, with the redesigned window: the colors and the thin map it was drawn with.
+    if (qs.value("ui/layoutVersion", 1).toInt() < 2) {
+        s.colorTheme = QStringLiteral("UTAU-RT");
+        s.minimapHeight = 34;
+        qs.setValue("ui/colorTheme", s.colorTheme);
+        qs.setValue("view/minimapHeight", s.minimapHeight);
+        qs.setValue("ui/layoutVersion", 2);
+    }
     s.language = qs.value("ui/language").toString();
+    s.uiScalePercent = qs.value("ui/scalePercent", 0).toInt();
+    s.antialiasing = qs.value("ui/antialiasing", 4).toInt();
     s.singersDir = qs.value("paths/singersDir").toString();
     s.lastVoicebankDir = qs.value("paths/lastVoicebankDir").toString();
     s.recentProjects = qs.value("files/recentProjects").toStringList();
@@ -67,11 +89,15 @@ void AppSettings::save() const {
     QSettings qs("utau-rt", "utau-rt");
     qs.setValue("engine/resamplerMode", resamplerMode);
     qs.setValue("engine/externalResamplerPath", externalResamplerPath);
+    qs.setValue("engine/externalResamplerList", externalResamplers);
+    qs.setValue("engine/renderThreads", renderThreads);
     qs.setValue("engine/wavtoolMode", wavtoolMode);
     qs.setValue("engine/externalWavtoolPath", externalWavtoolPath);
     qs.setValue("engine/f0Method", f0Method);
     qs.setValue("engine/maxPsolaStretch", maxPsolaStretch);
     qs.setValue("engine/otoCrossfadeFloorMs", minCrossfadeMs);
+    qs.setValue("phonemizer/autoReleases", phonemizerReleases);
+    qs.setValue("phonemizer/autoBreaths", phonemizerBreaths);
     qs.setValue("cache/noteMb", noteCacheMb);
     qs.setValue("cache/diskMb", diskCacheMb);
     qs.setValue("audio/device", audioDevice);
@@ -82,13 +108,20 @@ void AppSettings::save() const {
     qs.setValue("view/followPlayhead", followPlayhead);
     qs.setValue("view/minimap", showMinimap);
     qs.setValue("view/minimapHeight", minimapHeight);
+    qs.setValue("view/waves", showWaves);
     qs.setValue("view/aliases", showAliases);
     qs.setValue("view/followContinuous", followContinuous);
+    qs.setValue("view/followVertical", followVertical);
+    qs.setValue("view/followSmoothing", followSmoothing);
     qs.setValue("edit/envelopeLink", envelopeLink);
     qs.setValue("edit/undoSteps", undoSteps);
     qs.setValue("edit/autosaveMinutes", autosaveMinutes);
+    qs.setValue("compare/resamplerMode", abResamplerMode);
+    qs.setValue("compare/flags", abFlags);
     qs.setValue("ui/colorTheme", colorTheme);
     qs.setValue("ui/language", language);
+    qs.setValue("ui/scalePercent", uiScalePercent);
+    qs.setValue("ui/antialiasing", antialiasing);
     qs.setValue("paths/singersDir", singersDir);
     qs.setValue("paths/lastVoicebankDir", lastVoicebankDir);
     qs.setValue("files/recentProjects", recentProjects);
@@ -116,7 +149,7 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWi
     tabs->addTab(buildAudioTab(current), T("Audio"));
     tabs->addTab(buildEditorTab(current), T("Editor"));
     tabs->addTab(buildPathsTab(current), T("Paths"));
-    tabs->addTab(buildAdvancedTab(current), T("Advanced"));
+    tabs->addTab(buildAdvancedTab(current, hifisampler), T("Advanced"));
     root->addWidget(tabs);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
@@ -245,6 +278,15 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
 
     stretchForm->addRow(T("PSOLA stretch limit:"), m_maxStretchSpin);
     stretchForm->addRow(T("Min crossfade:"), m_minCrossfadeSpin);
+
+    m_releasesCheck = new QCheckBox(T("Automatic R at the end of phrases"), stretchGroup);
+    m_releasesCheck->setChecked(current.phonemizerReleases);
+    m_releasesCheck->setToolTip(T("The phonemizer ends each phrase with a release such as \"a R\" or \"a -\"."));
+    m_breathsCheck = new QCheckBox(T("Automatic breath at the end of phrases"), stretchGroup);
+    m_breathsCheck->setChecked(current.phonemizerBreaths);
+    m_breathsCheck->setToolTip(T("The phonemizer ends each phrase with a breath such as \"a BR\" or \"息\", when the voicebank has one."));
+    stretchForm->addRow(T("Phonemizer:"), m_releasesCheck);
+    stretchForm->addRow(QString(), m_breathsCheck);
     root->addWidget(stretchGroup);
 
     auto* wineLabel = new QLabel(
@@ -261,9 +303,63 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     return page;
 }
 
-QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current) {
+QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifisampler) {
     auto* page = new QWidget(this);
     auto* root = new QVBoxLayout(page);
+
+    // Interface: how big it is and how smooth the piano roll's edges are. Both are read when the program starts.
+    auto* uiGroup = new QGroupBox(T("Interface"), page);
+    auto* uiForm = new QFormLayout(uiGroup);
+    m_scaleCombo = new QComboBox(uiGroup);
+    m_scaleCombo->addItem(T("Automatic (system)"), 0);
+    for (const int percent : {75, 90, 100, 110, 125, 150, 175, 200}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
+    if (m_scaleCombo->findData(current.uiScalePercent) < 0) m_scaleCombo->addItem(QString("%1%").arg(current.uiScalePercent), current.uiScalePercent);
+    m_scaleCombo->setCurrentIndex(std::max(0, m_scaleCombo->findData(current.uiScalePercent)));
+    m_scaleCombo->setToolTip(T("Size of the whole interface. Lower it on a small screen, raise it on a large one or a high-resolution display."));
+    m_aaCombo = new QComboBox(uiGroup);
+    m_aaCombo->addItem(T("Off (fastest)"), 0);
+    m_aaCombo->addItem("2x", 2);
+    m_aaCombo->addItem("4x", 4);
+    m_aaCombo->addItem("8x", 8);
+    m_aaCombo->setCurrentIndex(std::max(0, m_aaCombo->findData(current.antialiasing)));
+    m_aaCombo->setToolTip(T("Smooth edges of the piano roll. Off is lighter on a slow graphics card."));
+    const auto restartNote = [&](QWidget* field) {
+        auto* line = new QHBoxLayout();
+        auto* note = new QLabel(T("Applies after restart."), uiGroup);
+        note->setEnabled(false);
+        line->addWidget(field, 1);
+        line->addWidget(note);
+        return line;
+    };
+    uiForm->addRow(T("Interface scale:"), restartNote(m_scaleCombo));
+    uiForm->addRow(T("Piano roll antialiasing:"), restartNote(m_aaCombo));
+    root->addWidget(uiGroup);
+
+    auto* perfGroup = new QGroupBox(T("Performance"), page);
+    auto* perfForm = new QFormLayout(perfGroup);
+    m_threadsSpin = new QSpinBox(perfGroup);
+    m_threadsSpin->setRange(0, 32);
+    m_threadsSpin->setSpecialValueText(T("Automatic"));
+    m_threadsSpin->setValue(std::clamp(current.renderThreads, 0, 32));
+    m_threadsSpin->setToolTip(T("Notes rendered at the same time. Fewer leaves the computer free for the editor while it plays."));
+    perfForm->addRow(T("Render threads:"), m_threadsSpin);
+    root->addWidget(perfGroup);
+
+    // Comparar A/B plays the song again with this resampler and these flags (B).
+    auto* abGroup = new QGroupBox(T("Compare A/B"), page);
+    auto* abForm = new QFormLayout(abGroup);
+    m_abResamplerCombo = new QComboBox(abGroup);
+    m_abResamplerCombo->addItem(T("Tainah (WORLD)"), 0);
+    m_abResamplerCombo->addItem(T("world4utau (w4u)"), 3);
+    m_abResamplerCombo->addItem(T("macres"), 4);
+    m_abResamplerCombo->addItem(T("TD-PSOLA"), 1);
+    if (hifisampler || current.abResamplerMode == 5) m_abResamplerCombo->addItem(T("hifisampler"), 5);
+    m_abResamplerCombo->setCurrentIndex(std::max(0, m_abResamplerCombo->findData(current.abResamplerMode)));
+    m_abFlagsEdit = new QLineEdit(current.abFlags, abGroup);
+    m_abFlagsEdit->setPlaceholderText(QStringLiteral("g-8 B20 P86"));
+    abForm->addRow(T("Resampler B:"), m_abResamplerCombo);
+    abForm->addRow(T("Flags B:"), m_abFlagsEdit);
+    root->addWidget(abGroup);
 
     auto* cacheGroup = new QGroupBox(T("Cache"), page);
     auto* cacheForm = new QFormLayout(cacheGroup);
@@ -390,11 +486,16 @@ AppSettings SettingsDialog::settings() const {
     AppSettings out = m_base;
     out.resamplerMode = m_resampCombo->currentData().toInt();
     out.externalResamplerPath = m_resampPathEdit->text().trimmed();
+    if (!out.externalResamplerPath.isEmpty() && !out.externalResamplers.contains(out.externalResamplerPath)) {
+        out.externalResamplers.prepend(out.externalResamplerPath);
+    }
     out.wavtoolMode = m_wtCombo->currentData().toInt();
     out.externalWavtoolPath = m_wtPathEdit->text().trimmed();
     out.f0Method = m_f0Combo->currentData().toInt();
     out.maxPsolaStretch = m_maxStretchSpin->value();
     out.minCrossfadeMs = m_minCrossfadeSpin->value();
+    out.phonemizerReleases = m_releasesCheck->isChecked();
+    out.phonemizerBreaths = m_breathsCheck->isChecked();
     out.noteCacheMb = m_noteCacheSpin->value();
     out.diskCacheMb = m_diskCacheSpin->value();
     out.audioDevice = m_deviceCombo->currentData().toString();
@@ -406,6 +507,11 @@ AppSettings SettingsDialog::settings() const {
     out.autosaveMinutes = m_autosaveSpin->value();
     out.colorTheme = m_themeEditor->activeThemeName();
     out.language = m_languageCombo->currentData().toString();
+    out.uiScalePercent = m_scaleCombo->currentData().toInt();
+    out.antialiasing = m_aaCombo->currentData().toInt();
+    out.renderThreads = m_threadsSpin->value();
+    out.abResamplerMode = m_abResamplerCombo->currentData().toInt();
+    out.abFlags = m_abFlagsEdit->text().trimmed();
     out.singersDir = m_singersDirEdit->text().trimmed();
     return out;
 }

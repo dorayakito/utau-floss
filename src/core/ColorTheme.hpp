@@ -28,6 +28,8 @@ struct ColorKeyInfo {
 const std::vector<ColorKeyInfo>& utauColorKeys();
 /// UTAU-RT extension keys (footer lanes and canvas); optional in a theme.
 const std::vector<ColorKeyInfo>& extensionColorKeys();
+/// More extension keys: the rest of the window (menus, toolbar, side panel); optional too.
+const std::vector<ColorKeyInfo>& interfaceColorKeys();
 
 struct ColorTheme {
     std::string name;
@@ -35,7 +37,8 @@ struct ColorTheme {
     std::string transformTitle;             ///< UTAU window title text (kept for round-trips)
     bool darkInterface = false;             ///< UTAU-RT: also darken the rest of the window
 
-    /// Color for `key`: the theme's own value, else the legacy UTAU standard one.
+    /// Color for `key`: the theme's own value, else the legacy UTAU standard one. The keys UTAU does
+    /// not have are worked out from those it has, so that its themes also color the window.
     uint32_t color(const std::string& key) const;
     std::optional<uint32_t> find(const std::string& key) const;
 };
@@ -45,7 +48,17 @@ std::optional<uint32_t> parseVbColor(const std::string& text);
 /// 0xRRGGBB -> "&HBBGGRR" (upper case, 6 digits).
 std::string formatVbColor(uint32_t rgb);
 
-/// Built-in themes: UTAU-RT (default look), UTAU Standard (legacy colors) and Dark.
+/// a*(1-t) + b*t, per channel.
+uint32_t blend(uint32_t a, uint32_t b, double t);
+/// WCAG contrast ratio, from 1 (same) to 21 (black on white).
+double contrastRatio(uint32_t a, uint32_t b);
+/// `color`, moved towards black or white only as far as it takes to reach `ratio` on `back`.
+uint32_t readableOn(uint32_t color, uint32_t back, double ratio);
+
+/// How far apart two colors are, from 0 to about 441.
+double colorDistance(uint32_t a, uint32_t b);
+
+/// Built-in themes: UTAU-RT (default look), UTAU Standard (legacy colors), Dark and the others.
 std::vector<ColorTheme> builtinColorThemes();
 bool isBuiltinColorTheme(const std::string& name);
 

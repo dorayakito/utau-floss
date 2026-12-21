@@ -11,6 +11,7 @@
 
 #include <memory>
 #include <vector>
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -63,6 +64,14 @@ public:
     void setAutoVcv(bool enabled) { m_autoVcv = enabled; }
     bool autoVcv() const { return m_autoVcv; }
 
+    /// What a phonemizer may add where a phrase ends: the release ("a R", "a -") and the breath ("a BR").
+    void setAutoEndings(bool releases, bool breaths) {
+        m_autoReleases = releases;
+        m_autoBreaths = breaths;
+    }
+    bool autoReleases() const { return m_autoReleases; }
+    bool autoBreaths() const { return m_autoBreaths; }
+
     /// Formulas that choose the aliases of each note; null for the built-in choice. Can be replaced
     /// while a song renders: each render keeps the one it started with.
     void setPhonemizer(std::shared_ptr<const core::Phonemizer> phonemizer) {
@@ -105,7 +114,10 @@ private:
     std::unordered_map<std::string, core::PrefixMap> m_colorPrefixMaps;
     std::unordered_map<std::string, core::PrefixMap> m_colorNearestPitch;
     bool m_hasCharacterYamlSubbanks = false;
-    bool m_autoVcv = true;
+    // Set from the interface, read by the render threads.
+    std::atomic<bool> m_autoVcv{true};
+    std::atomic<bool> m_autoReleases{true};
+    std::atomic<bool> m_autoBreaths{true};
     std::shared_ptr<const core::Phonemizer> m_phonemizer;
     std::unordered_map<std::string, core::OtoEntry> m_otoByAlias;
     /// Aliases written with a shared folder prefix (e.g. "F4_か"): lookups fall back to these.

@@ -50,7 +50,7 @@ protected:
 
         if (!m_wav || m_wav->samples.empty()) {
             p.setPen(QColor(160, 170, 182));
-            p.drawText(rect(), Qt::AlignCenter, "Select an oto.ini entry with a valid WAV to inspect.");
+            p.drawText(rect(), Qt::AlignCenter, T("Select an oto.ini entry with a valid WAV to inspect."));
             return;
         }
 
@@ -313,6 +313,9 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     auto* mainLayout = new QVBoxLayout(this);
 
     m_fileLabel = new QLabel(T("No entry selected (hover waveform and use Q/W/E/R/T or drag markers)"), this);
+    // A long file name wraps instead of widening the window.
+    m_fileLabel->setWordWrap(true);
+    m_fileLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     mainLayout->addWidget(m_fileLabel);
 
     m_waveform = new OtoWaveformWidget(this);

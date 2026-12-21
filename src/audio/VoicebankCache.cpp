@@ -309,6 +309,7 @@ void VoicebankCache::setPrefixMap(core::PrefixMap pm, const std::string& voiceCo
         }
         m_colorPrefixMaps[voiceColor] = std::move(pm);
     }
+    m_phonemeCache.clear(); // the sounds are read without the map's prefixes and suffixes
     updateNearestPitch();
 }
 
@@ -545,9 +546,26 @@ std::shared_ptr<const std::vector<core::PhonemeSegment>> VoicebankCache::getPhon
         std::lock_guard<std::mutex> lock(m_mutex);
         if (const auto it = m_phonemeCache.find(key); it != m_phonemeCache.end()) return it->second;
     }
+    // The sounds are read from the alias: the prefixes and suffixes of the prefix.map, of the
+    // character.yaml subbanks and of the bank's folders are not sounds ("S_a ts" sings "a ts").
+    core::OtoEntry spoken = oto;
+    {
+        std::vector<std::string> prefixes, suffixes;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        prefixes = m_bankPrefixes;
+        const auto collect = [&](const core::PrefixMap& pm) {
+            for (const auto& [note, ps] : pm.entries()) {
+                if (!ps.prefix.empty()) prefixes.push_back(ps.prefix);
+                if (!ps.suffix.empty()) suffixes.push_back(ps.suffix);
+            }
+        };
+        collect(m_prefixMap);
+        for (const auto& [color, pm] : m_colorPrefixMaps) collect(pm);
+        spoken.alias = core::aliasWithoutAffixes(oto.alias, prefixes, suffixes);
+    }
     const auto wav = getWav(oto.wavFile);
     auto found = std::make_shared<const std::vector<core::PhonemeSegment>>(
-        wav ? core::detectPhonemes(*wav, oto) : std::vector<core::PhonemeSegment>{});
+        wav ? core::detectPhonemes(*wav, spoken) : std::vector<core::PhonemeSegment>{});
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_phonemeCache.try_emplace(std::move(key), std::move(found)).first->second;
 }

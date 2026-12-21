@@ -5,8 +5,18 @@
 #include "core/TempFiles.hpp"
 
 #include "core/UstxParser.hpp"
+#include "core/ProjectImport.hpp"
+#include <QLabel>
 #include <QDir>
+#include <QStackedWidget>
 #include <QStandardPaths>
+#include <QDir>
+#include <limits>
+#include <set>
+#include <cmath>
+#include "core/Mp3.hpp"
+#include "ui/ExportDialog.hpp"
+#include "ui/ExportProgressDialog.hpp"
 #include <algorithm>
 #include "core/UstParser.hpp"
 #include "core/UstWriter.hpp"
@@ -80,6 +90,8 @@ void MainWindow::updateWindowTitle() {
         ? "Untitled"
         : QFileInfo(m_currentUstPath).fileName();
     setWindowTitle(T("%1%2 - UTAU FLOSS").arg(m_isDirty ? "*" : "").arg(fileLabel));
+    m_fileLabel->setText((m_isDirty ? QStringLiteral("*") : QString()) + fileLabel);
+    placeFileLabel();
 }
 
 void MainWindow::refreshRecentMenu() {
@@ -147,6 +159,17 @@ void MainWindow::pushUndoSnapshot() {
 }
 
 void MainWindow::resetHistory() {
+    // Called when another project is opened.
+    m_ignoredJunctions.clear();
+    m_analysis.reset();
+    m_fix.reset();
+    m_selectedJunction = -1;
+    m_pickJunction = true;
+    m_pianoRoll->setWaveform({}, 1.0);
+    m_pianoRoll->setPhonemes({}, {});
+    showJunctions();
+    m_pickJunction = true;
+    m_pianoRoll->showNotesFromTop();
     syncActiveTrackFromRoll();
     m_undoStack.clear();
     m_redoStack.clear();
@@ -168,7 +191,7 @@ void MainWindow::applyProjectToUi() {
     m_globalFlagsEdit->setText(QString::fromStdString(m_project.globalFlags));
     m_globalFlagsEdit->blockSignals(false);
 
-    m_pianoRoll->setTempo(m_project.tempo);
+    m_pianoRoll->setTempoMap(core::tempoMapOf(m_project));
     m_pianoRoll->setMode2(m_project.mode2);
     refreshLayersList();
     const auto& active = m_project.activeTrack();
@@ -179,8 +202,19 @@ void MainWindow::applyProjectToUi() {
     m_applyingHistory = prevApplying;
 }
 
+void MainWindow::showEditor() {
+    m_pages->setCurrentWidget(m_editorPage);
+}
+
+void MainWindow::showStart() {
+    m_startPage->setRecent(m_settings.recentProjects);
+    refreshStartBanks();
+    m_pages->setCurrentIndex(0); // the start page, in its scroll area
+}
+
 void MainWindow::onNewProject() {
     if (!maybeSaveChanges()) return;
+    showEditor();
     onStop();
     m_currentUstPath.clear();
     m_project = core::Project{};
@@ -233,9 +267,19 @@ bool readLegacyCurves(const QString& path, core::Project& project) {
 
 } // namespace
 
+namespace {
+
+/// The file dialog filter: every format the project import reads, then each one on its own.
+QString projectFileFilter() {
+    return T("Projects (*.ust *.ustx *.mid *.midi *.svp *.musicxml *.xml);;UTAU Sequence (*.ust);;OpenUtau Project (*.ustx);;"
+             "MIDI (*.mid *.midi);;Synthesizer V Studio (*.svp);;MusicXML (*.musicxml *.xml);;All Files (*)");
+}
+
+} // namespace
+
 void MainWindow::onOpenUst() {
     if (!maybeSaveChanges()) return;
-    const QString path = QFileDialog::getOpenFileName(this, T("Open .ust File"), QString(), T("UTAU Sequence (*.ust);;All Files (*)"));
+    const QString path = QFileDialog::getOpenFileName(this, T("Open Project"), QString(), projectFileFilter());
     if (!path.isEmpty()) {
         openUstPath(path);
     }
@@ -243,32 +287,38 @@ void MainWindow::onOpenUst() {
 
 void MainWindow::onImportUstx() {
     if (!maybeSaveChanges()) return;
-    const QString path = QFileDialog::getOpenFileName(this, T("Import OpenUtau Project"), QString(),
-                                                      T("OpenUtau Project (*.ustx);;All Files (*)"));
+    const QString path = QFileDialog::getOpenFileName(this, T("Import Project"), QString(), projectFileFilter());
     if (path.isEmpty()) return;
+    showEditor();
+    openImportedPath(path);
+}
 
-    core::UstxImportResult result;
+void MainWindow::openImportedPath(const QString& path) {
+    core::ProjectImport imported;
     std::string error;
-    if (!core::loadUstxFile(path.toStdString(), result, error)) {
+    if (!core::importProjectFile(path.toStdString(), imported, error)) {
         QMessageBox::warning(this, T("Import Failed"), QString::fromStdString(error));
         return;
     }
 
     onStop();
-    m_project = std::move(result.project);
+    m_project = std::move(imported.project);
     // An imported project has no .ust file yet, so the next save asks for a location.
     m_currentUstPath.clear();
     applyProjectToUi();
     resetHistory();
     setDirty(true);
 
-    if (!result.warnings.empty()) {
+    if (!imported.warnings.empty()) {
         QStringList lines;
-        for (const auto& w : result.warnings) lines << QString::fromStdString(w);
+        for (const auto& w : imported.warnings) lines << QString::fromStdString(w);
         QMessageBox::information(this, T("Imported with notes"),
                                  T("Some features were not imported:\n\n- ") + lines.join("\n- "));
     }
-    statusBar()->showMessage(T("Imported %1").arg(path));
+    size_t totalNotes = 0;
+    for (const auto& t : m_project.tracks) totalNotes += t.notes.size();
+    statusBar()->showMessage(T("Imported %1 (%2 notes, %3 layers)")
+                                 .arg(path).arg(totalNotes).arg(m_project.tracks.size()));
 }
 
 void MainWindow::openUstPath(const QString& path) {
@@ -277,6 +327,11 @@ void MainWindow::openUstPath(const QString& path) {
         m_settings.recentProjects.removeAll(path);
         m_settings.save();
         refreshRecentMenu();
+        return;
+    }
+    showEditor();
+    if (QFileInfo(path).suffix().compare("ust", Qt::CaseInsensitive) != 0) {
+        openImportedPath(path);
         return;
     }
 
@@ -353,38 +408,187 @@ bool MainWindow::saveUstToPath(const QString& path) {
     return false;
 }
 
-void MainWindow::onExportWav() {
-    const QString path = QFileDialog::getSaveFileName(this, T("Export WAV"), "output.wav", T("WAV Audio (*.wav)"));
-    if (path.isEmpty()) return;
+namespace {
 
+/// The samples as the file gets them: the channels asked for, the range plus its tail, normalized.
+std::vector<float> finishExport(const audio::RenderResult& rendered, double startSec, double endSec, const ExportRequest& req) {
+    const int rate = rendered.sampleRate;
+    const size_t srcCh = static_cast<size_t>(std::max(1, rendered.channels));
+    const size_t outCh = req.stereo ? 2 : 1;
+    const size_t frames = rendered.samples.size() / srcCh;
+    const auto want = static_cast<size_t>(std::llround((endSec - startSec + req.tailMs / 1000.0) * rate));
+    std::vector<float> out(want * outCh, 0.0f);
+    for (size_t f = 0; f < std::min(frames, want); ++f) {
+        const float* in = &rendered.samples[f * srcCh];
+        if (outCh == 2) {
+            out[f * 2] = in[0];
+            out[f * 2 + 1] = srcCh == 2 ? in[1] : in[0];
+        } else {
+            float sum = 0.0f;
+            for (size_t c = 0; c < srcCh; ++c) sum += in[c];
+            out[f] = sum / static_cast<float>(srcCh);
+        }
+    }
+    if (req.normalize) {
+        float peak = 0.0f;
+        for (float v : out) peak = std::max(peak, std::abs(v));
+        if (peak > 1e-9f) {
+            const auto gain = static_cast<float>(std::pow(10.0, req.normalizeDb / 20.0) / peak);
+            for (float& v : out) v *= gain;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+void MainWindow::onExportWav() {
     onStop();
     syncActiveTrackFromRoll();
 
-    // Render off the UI thread so the footer progress bar stays live; user input is
-    // held back until the export finishes.
-    audio::RenderResult rendered;
-    std::atomic<bool> finished{false};
-    m_renderProgress.reset();
-    const core::Project projSnap = m_project;
+    ExportInfo info;
+    info.projectName = m_currentUstPath.isEmpty() ? T("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
+    info.tempo = core::tempoMapOf(m_project);
+    int lastEnd = 0;
+    for (const auto& t : m_project.tracks) {
+        info.layers.push_back({QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), t.volume, t.pan, t.muted, t.solo});
+        for (const auto& n : t.notes) lastEnd = std::max(lastEnd, n.startTick + n.lengthTicks);
+    }
+    info.wholeSec = info.tempo.secondsAt(lastEnd);
+    const auto& selected = m_pianoRoll->selectedNoteIds();
+    if (!selected.empty()) {
+        int from = std::numeric_limits<int>::max(), to = 0;
+        for (const auto& n : m_pianoRoll->notes()) {
+            if (!selected.count(n.id)) continue;
+            from = std::min(from, n.startTick);
+            to = std::max(to, n.startTick + n.lengthTicks);
+        }
+        info.hasSelection = to > from;
+        info.selectionStartSec = info.tempo.secondsAt(from);
+        info.selectionEndSec = info.tempo.secondsAt(to);
+    }
+    info.cursorSec = info.tempo.secondsAt(m_pianoRoll->playheadTick());
+    info.folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + QLatin1Char('/') + info.projectName;
+    info.mp3Available = core::mp3Available();
+
+    ExportDialog dlg(info, this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    runExport(dlg.request(), info);
+}
+
+void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
+    if (req.layers.empty()) {
+        statusBar()->showMessage(T("Nothing to export: no layer is checked."));
+        return;
+    }
+    double startSec = 0.0, endSec = info.wholeSec;
+    if (req.range == ExportRequest::Range::Selection) { startSec = info.selectionStartSec; endSec = info.selectionEndSec; }
+    if (req.range == ExportRequest::Range::FromCursor) { startSec = info.cursorSec; endSec = std::max(info.wholeSec, info.cursorSec); }
+    const int startTick = static_cast<int>(std::llround(info.tempo.ticksAt(startSec)));
+    const bool mp3 = req.format == ExportRequest::Format::Mp3;
+    const int outCh = req.stereo ? 2 : 1;
+    const std::set<int> checked(req.layers.begin(), req.layers.end());
+
+    // One job per file. Each renders a copy of the song where only the layers it needs are heard.
+    struct Job { QString path; core::Project project; };
+    std::vector<Job> jobs;
+    const auto applyChoice = [&](core::Project& project) {
+        if (!req.respectMuteSolo) {
+            for (auto& t : project.tracks) { t.muted = false; t.solo = false; }
+        }
+    };
+    const QString folder = req.folder;
+    QDir().mkpath(folder);
+    const QString ext = mp3 ? QStringLiteral(".mp3") : QStringLiteral(".wav");
+    if (req.scope == ExportRequest::Scope::Mix) {
+        Job job;
+        job.project = m_project;
+        applyChoice(job.project);
+        for (int i = 0; i < static_cast<int>(job.project.tracks.size()); ++i) {
+            if (!checked.count(i)) job.project.tracks[static_cast<size_t>(i)].muted = true;
+        }
+        job.path = folder + QLatin1Char('/') + info.projectName + ext;
+        jobs.push_back(std::move(job));
+    } else {
+        for (int i : req.layers) {
+            if (i < 0 || i >= static_cast<int>(m_project.tracks.size())) continue;
+            Job job;
+            job.project = m_project;
+            applyChoice(job.project);
+            for (int j = 0; j < static_cast<int>(job.project.tracks.size()); ++j) {
+                auto& t = job.project.tracks[static_cast<size_t>(j)];
+                t.muted = j != i;
+                t.solo = false;
+            }
+            QString name = req.nameTemplate;
+            name.replace(QStringLiteral("{projeto}"), info.projectName)
+                .replace(QStringLiteral("{camada}"), info.layers[static_cast<size_t>(i)].name);
+            job.path = folder + QLatin1Char('/') + name + ext;
+            jobs.push_back(std::move(job));
+        }
+    }
+
+    // Rendered off the UI thread. The dialog shows how far it got and can cancel it; it is modal, so the
+    // rest of the window waits until the export ends.
+    onStop();
+    stopWork();
+    m_exporting = true;
+    ExportProgress progress;
+    QStringList names;
+    for (const Job& job : jobs) names << job.path;
+    ExportProgressDialog dialog(progress, names, this);
+    dialog.show();
+    std::string error;
+    int written = 0;
+    const core::WavFormat wavFormat = req.wavFormat;
+    const double kbps = req.mp3Kbps;
     std::thread worker([&]() {
-        rendered = m_synth.renderProject(projSnap, m_vbCache, 0, &m_renderProgress);
-        finished.store(true, std::memory_order_release);
+        for (size_t i = 0; i < jobs.size() && !progress.cancel.load(); ++i) {
+            const Job& job = jobs[i];
+            progress.job.store(static_cast<int>(i));
+            progress.render.reset();
+            progress.stage.store(static_cast<int>(ExportProgress::Stage::Rendering));
+            const audio::RenderResult rendered =
+                m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel);
+            if (progress.cancel.load()) break;
+            progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
+            const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);
+            progress.stage.store(static_cast<int>(mp3 ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
+            std::string err;
+            const bool ok = mp3 ? core::saveMp3(job.path.toStdString(), rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err)
+                                : core::saveWav(job.path.toStdString(), rendered.sampleRate, samples, wavFormat, &err, outCh);
+            if (!ok) {
+                error = err;
+                break;
+            }
+            ++written;
+        }
+        progress.finished.store(true, std::memory_order_release);
     });
-    statusBar()->showMessage(T("Exporting WAV..."));
-    while (!finished.load(std::memory_order_acquire)) {
-        updateRenderProgress();
-        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents, 16);
+    statusBar()->showMessage(T("Exporting..."));
+    while (!progress.finished.load(std::memory_order_acquire)) {
+        dialog.refresh();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 16);
         QThread::msleep(8);
     }
     worker.join();
+    // hide(), not close(): a close of a dialog that is still open is taken as a cancel.
+    dialog.hide();
+    m_exporting = false;
+    resumeWork();
     updateRenderProgress();
 
-    std::string err;
-    if (core::saveWavFile16(path.toStdString(), rendered.sampleRate, rendered.samples, &err, rendered.channels)) {
-        statusBar()->showMessage(T("Audio exported to %1").arg(path));
-    } else {
-        QMessageBox::warning(this, T("WAV Export Error"), QString::fromStdString(err));
+    if (!error.empty()) {
+        QMessageBox::warning(this, T("WAV Export Error"), QString::fromStdString(error));
+        return;
     }
+    if (progress.cancel.load()) {
+        statusBar()->showMessage(written > 0 ? T("Export cancelled. %1 file(s) were written before that.").arg(written)
+                                             : T("Export cancelled."));
+        return;
+    }
+    if (written == 1) statusBar()->showMessage(T("Audio exported to %1").arg(jobs.front().path));
+    else statusBar()->showMessage(T("%1 files exported to %2").arg(written).arg(folder));
 }
 
 void MainWindow::restoreHistoryState(core::Project state) {
@@ -438,7 +642,7 @@ std::uint64_t MainWindow::cacheUsageBytes() const {
 }
 
 void MainWindow::clearAllCaches() {
-    if (m_playing) onStop(); else stopRenderThread();
+    stopAudioWork();
     const double mb = cacheUsageBytes() / (1024.0 * 1024.0);
     m_synth.clearCache();
     lt_cache_clear_disk();

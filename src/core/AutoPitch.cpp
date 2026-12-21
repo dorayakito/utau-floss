@@ -5,6 +5,7 @@
 
 #include "core/AutoPitch.hpp"
 #include "core/PitchCurve.hpp"
+#include "core/TempoMap.hpp"
 
 #include <yaml-cpp/yaml.h>
 
@@ -422,7 +423,7 @@ bool parseConfig(const std::string& configJson, const std::string& vocabJson, Co
     return true;
 }
 
-bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds, double bpm, const Config& cfg,
+bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds, const core::TempoMap& tempo, const Config& cfg,
              const ChunkRunner& run, Curve& out, std::string& error) {
     out = {};
     std::vector<Note> notes;
@@ -480,8 +481,7 @@ bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds
     const float intervalScale = cfg.intervalScale != 0.f ? cfg.intervalScale : 1.f;
     const float noteLenScale = cfg.noteLenScale != 0.f ? cfg.noteLenScale : 1.f;
     const float noteLenNorm = cfg.noteLenNorm != 0.f ? cfg.noteLenNorm : 1.f;
-    const float bpmC = std::max(1.f, static_cast<float>(bpm));
-    const float secPerTick = 60.f / (bpmC * static_cast<float>(cfg.ticksPerBeat));
+    const float bpmC = std::max(1.f, static_cast<float>(tempo.initialBpm()));
     const float timeScale = std::clamp(bpmC / (cfg.bpmScale > 0 ? cfg.bpmScale : 120.f), 0.f, 4.f);
     const float durSecScale = cfg.noteDurSecScale > 0 ? cfg.noteDurSecScale : 1.f;
 
@@ -514,7 +514,7 @@ bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds
             if (useClass && cfg.classCount > 0) tokenId = std::clamp<std::int64_t>(tokenId, 0, cfg.classCount - 1);
         }
         float durSecFeat = 0.f;
-        if (channels >= 12) durSecFeat = std::min(dur * secPerTick, cfg.noteDurSecClip) / durSecScale;
+        if (channels >= 12) durSecFeat = std::min(static_cast<float>(tempo.secondsBetween(pos, dur)), cfg.noteDurSecClip) / durSecScale;
 
         auto fill = [&](int t, float posFeature) {
             mask[static_cast<size_t>(t)] = 1.f;
@@ -680,11 +680,13 @@ bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds
     return true;
 }
 
-Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, double tempo, const Shape& shape) {
+Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, const core::TempoMap& tempo, const Shape& shape) {
     constexpr int kGridTicks = 5;
     constexpr double kPhraseGapMs = 120.0; // the same gap that still counts as one sung line
     if (curve.ticks.empty()) return curve;
-    const double msPerTick = 60000.0 / (std::max(20.0, tempo) * kTicksPerBeat);
+    // Milliseconds between two ticks, and the tick `ms` before or after another, on the tempo map.
+    const auto msBetween = [&tempo](double a, double b) { return (tempo.secondsAt(b) - tempo.secondsAt(a)) * 1000.0; };
+    const auto tickAfterMs = [&tempo](double tick, double ms) { return tempo.ticksAt(tempo.secondsAt(tick) + ms / 1000.0); };
     const int first = curve.ticks.front(), last = curve.ticks.back();
     const size_t count = static_cast<size_t>((last - first + kGridTicks - 1) / kGridTicks) + 1;
     const auto tickAt = [&](size_t i) { return std::min(last, first + static_cast<int>(i) * kGridTicks); };
@@ -699,18 +701,18 @@ Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, double temp
     struct Weights { float start = 0.f, change = 0.f, end = 0.f; };
     std::vector<Weights> w(count);
     const auto mark = [&](double anchor, double before, double after, double fullMs, double endMs, float Weights::*zone) {
-        const double lo = anchor - before / msPerTick, hi = anchor + after / msPerTick;
+        const double lo = tickAfterMs(anchor, -before), hi = tickAfterMs(anchor, after);
         const double firstI = std::max(0.0, std::floor((lo - first) / kGridTicks));
         for (size_t i = static_cast<size_t>(firstI); i < count && tickAt(i) <= hi; ++i) {
-            const double ms = std::abs(tickAt(i) - anchor) * msPerTick;
+            const double ms = std::abs(msBetween(anchor, tickAt(i)));
             const double u = std::clamp((ms - fullMs) / (endMs - fullMs), 0.0, 1.0);
             float& v = w[i].*zone;
             v = std::max(v, static_cast<float>(0.5 + 0.5 * std::cos(3.14159265358979323846 * u)));
         }
     };
     for (size_t k = 0; k < spans.size(); ++k) {
-        const bool opens = k == 0 || (spans[k].first - spans[k - 1].second) * msPerTick > kPhraseGapMs;
-        const bool closes = k + 1 == spans.size() || (spans[k + 1].first - spans[k].second) * msPerTick > kPhraseGapMs;
+        const bool opens = k == 0 || msBetween(spans[k - 1].second, spans[k].first) > kPhraseGapMs;
+        const bool closes = k + 1 == spans.size() || msBetween(spans[k].second, spans[k + 1].first) > kPhraseGapMs;
         if (opens) mark(spans[k].first, 100.0, 260.0, 150.0, 260.0, &Weights::start);
         else mark(spans[k].first, 170.0, 170.0, 100.0, 170.0, &Weights::change);
         if (closes) mark(spans[k].second, 220.0, 200.0, 220.0 * 0.5, 220.0, &Weights::end);
@@ -725,7 +727,8 @@ Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, double temp
         v[i] = interpCurve(curve, tickAt(i)) * gain * shape.amount;
     }
 
-    const double sigma = shape.smoothMs / (msPerTick * kGridTicks);
+    // Smoothing is set in grid steps: the grid's real length where the curve starts.
+    const double sigma = shape.smoothMs / (msBetween(first, first + kGridTicks) * 1.0);
     if (sigma > 0.05) {
         const int radius = static_cast<int>(std::ceil(sigma * 3.0));
         std::vector<double> kernel(static_cast<size_t>(radius) + 1);
@@ -757,7 +760,7 @@ Curve shapeCurve(const Curve& curve, const std::vector<Note>& notes, double temp
     return out;
 }
 
-int applyToNotes(std::vector<Note>& notes, const Curve& curve, double tempo, const std::vector<int>& selectedIds) {
+int applyToNotes(std::vector<Note>& notes, const Curve& curve, const core::TempoMap& tempo, const std::vector<int>& selectedIds) {
     if (curve.ticks.empty()) return 0;
     const std::unordered_set<int> sel(selectedIds.begin(), selectedIds.end());
     std::vector<size_t> order;
@@ -765,7 +768,7 @@ int applyToNotes(std::vector<Note>& notes, const Curve& curve, double tempo, con
         if (notes[i].lyric != "R" && notes[i].lyric != "r" && notes[i].lengthTicks > 0) order.push_back(i);
     }
     std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return notes[a].startTick < notes[b].startTick; });
-    const double msPerTick = 60000.0 / (std::max(20.0, tempo) * kTicksPerBeat);
+    const auto msBetween = [&tempo](double a, double b) { return (tempo.secondsAt(b) - tempo.secondsAt(a)) * 1000.0; };
     const int curveStart = curve.ticks.front(), curveEnd = curve.ticks.back();
     int changed = 0;
     for (size_t k = 0; k < order.size(); ++k) {
@@ -781,13 +784,13 @@ int applyToNotes(std::vector<Note>& notes, const Curve& curve, double tempo, con
         if (k > 0) {
             const Note& prev = notes[order[k - 1]];
             const double leadMs = n.pitchPoints.empty() ? n.portamentoMs * 0.5 : -n.pbsTimeMs;
-            preMs = std::min(std::max(0.0, leadMs), (n.startTick - prev.startTick) * msPerTick);
+            preMs = std::min(std::max(0.0, leadMs), msBetween(prev.startTick, n.startTick));
         }
-        const double noteMs = (spanEnd - n.startTick) * msPerTick + preMs;
+        const double noteMs = msBetween(n.startTick, spanEnd) + preMs;
         const size_t count = static_cast<size_t>(std::floor(noteMs / 5.0)) + 1;
         std::vector<double> pb(count);
         for (size_t s = 0; s < count; ++s) {
-            const double tick = n.startTick + (s * 5.0 - preMs) / msPerTick;
+            const double tick = tempo.ticksAt(tempo.secondsAt(n.startTick) + (s * 5.0 - preMs) / 1000.0);
             pb[s] = std::round(interpCurve(curve, tick) * 10.0) / 10.0;
         }
         n.pbStartMs = preMs > 0.0 ? -preMs : 0.0;

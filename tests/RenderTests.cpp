@@ -302,7 +302,16 @@ void crossfadeFromOto(Bank& bank) {
         t.notes[1].voiceOverlapOverrideMs = own;
         const auto timings = engine.computeNoteTimings(project({t}), t.notes, bank.cache);
         check(timings.size() == 2, "two items");
-        return timings[1].crossfadeInSec * 1000.0;
+        // The lines over the notes: one goes down while the other goes up, for as long as the crossfade.
+        const auto& out = timings[0];
+        const auto& in = timings[1];
+        const double fade = in.crossfadeInSec * 1000.0;
+        check(out.envelope.size() == 7 && in.envelope.size() == 7, "envelope points");
+        check(in.envelope[2].value == 1.0 && std::abs(in.envelope[2].timeMs - fade) < 1e-6, "the envelope rises with the crossfade");
+        const double end = out.envelope.back().timeMs;
+        check(std::abs(end - (out.actualEndSec - out.actualStartSec) * 1000.0) < 1e-6 && out.envelope.back().value == 0.0, "the envelope ends with the sound");
+        check(out.envelope[4].value == 1.0 && std::abs(end - out.envelope[4].timeMs - fade) < 1e-6, "the envelope falls with the crossfade");
+        return fade;
     };
     const auto is = [](double a, double b) { return std::abs(a - b) < 1e-6; };
     SynthEngine engine;
@@ -345,10 +354,20 @@ void aliasSounds() {
         {"a か", "V:a C:k V:a "}, {"か", "C:k V:a "}, {"カF4", "C:k V:a "}, {"F4_きゃ", "C:ky V:a "}, {"- ka", "C:k V:a "},
         {"n か", "V:n C:k V:a "}, {"s an", "C:s V:an "}, {"a s", "V:a C:s "}, {"n a", "C:n V:a "}, {"g eh", "C:g V:eh "},
         {"dja", "C:dj V:a "}, {"a -", "V:a S:- "}, {"s pl", "C:spl "}, {"u い", "V:u V:i "}, {"_l e", "C:l V:e "},
-        {"kaC#4", "C:k V:a "}, {"ん", "V:n "}, {"ção", "C:ç V:ão "}, {"", ""}};
+        {"kaC#4", "C:k V:a "}, {"ん", "V:n "}, {"ção", "C:ç V:ão "}, {"な", "C:n V:a "}, {"の", "C:n V:o "},
+        {"つ", "C:ts V:u "}, {"a ts", "V:a C:ts "}, {"- あ", "V:a "}, {"o な", "V:o C:n V:a "}, {"", ""}};
     for (const auto& [alias, want] : cases) {
         if (spell(alias) != want) std::cerr << alias << " -> " << spell(alias) << '\n';
         check(spell(alias) == want, "sounds of an alias");
+    }
+    const std::vector<std::string> prefixes{"S_", "S", "F4_"}, suffixes{"_強", "↑"};
+    const std::pair<const char*, const char*> marked[] = {
+        {"S_a ts", "a ts"}, {"S_- あ", "- あ"}, {"S_な", "な"}, {"なS", "なS"}, {"か_強", "か"}, {"a か↑", "a か"},
+        {"_強", "_強"}, {"Sa", "a"}, {"F4_S_か", "S_か"}, {"a k", "a k"}};
+    for (const auto& [alias, want] : marked) {
+        const std::string got = core::aliasWithoutAffixes(alias, prefixes, suffixes);
+        if (got != want) std::cerr << alias << " -> " << got << '\n';
+        check(got == want, "alias without the bank's prefixes and suffixes");
     }
 }
 

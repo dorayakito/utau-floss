@@ -1,55 +1,33 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/PianoRollWidget.hpp"
-#include "core/PitchCurve.hpp"
 
-#include <QHeaderView>
+#include <QTimer>
+
 #include <QLineEdit>
 #include <QTreeWidget>
 #include <QResizeEvent>
 #include <QScrollBar>
-#include <QStyle>
-#include <QStyleOptionSlider>
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
+
 
 namespace utau::ui {
-namespace {
-
-/// Repaints only when its handle moves by a pixel: while the view follows the playback the value
-/// changes on every frame, and each repaint sends a strip of the window to the GPU again.
-class RollScrollBar final : public QScrollBar {
-public:
-    using QScrollBar::QScrollBar;
-
-protected:
-    void sliderChange(SliderChange change) override {
-        if (change == SliderValueChange) {
-            QStyleOptionSlider opt;
-            initStyleOption(&opt);
-            const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &opt, QStyle::SC_ScrollBarSlider, this);
-            if (handle == m_handle) return;
-            m_handle = handle;
-        }
-        QScrollBar::sliderChange(change);
-    }
-
-private:
-    QRect m_handle;
-};
-
-} // namespace
 
 PianoRollWidget::PianoRollWidget(QWidget* parent)
     : QOpenGLWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
-    setMinimumSize(640, 420);
+    setMinimumSize(400, 240); // it scrolls; a larger minimum would make the window grow
     setColorTheme(core::builtinColorThemes().front());
 
-    m_hScroll = new RollScrollBar(Qt::Horizontal, this);
-    m_vScroll = new RollScrollBar(Qt::Vertical, this);
+    m_hScroll = new QScrollBar(Qt::Horizontal, this);
+    m_vScroll = new QScrollBar(Qt::Vertical, this);
+
+    m_hScroll->hide();
+    m_vScroll->hide();
 
     connect(m_hScroll, &QScrollBar::valueChanged, this, [this](int val) {
         m_scrollX = val;
@@ -107,23 +85,9 @@ void PianoRollWidget::replaceNotes(std::vector<core::Note> notes) {
 
 void PianoRollWidget::setEditTool(EditTool tool) {
     m_tool = tool;
-    setCursor(tool == EditTool::DrawPitch || tool == EditTool::DrawNote ? Qt::CrossCursor : Qt::ArrowCursor);
+    setCursor(tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
 }
 
-void PianoRollWidget::setParamMode(ParamMode mode) {
-    m_paramMode = mode;
-    update();
-}
-
-void PianoRollWidget::setFlagLane(const std::string& flagKey, const QString& label, int minVal, int maxVal, int absent) {
-    m_paramMode = ParamMode::Flag;
-    m_flagKey = flagKey;
-    m_flagAbsent = absent;
-    m_flagLabel = label;
-    m_flagMin = minVal;
-    m_flagMax = std::max(minVal + 1, maxVal);
-    update();
-}
 
 void PianoRollWidget::setSnapTicks(int ticks) {
     m_snapTicks = std::max(1, ticks);
@@ -154,16 +118,12 @@ void PianoRollWidget::setColorTheme(const core::ColorTheme& theme) {
     pl.restSel = c("COLOR_NOTE_RSEL");
     pl.pitch = c("COLOR_PTCH_NOR");       pl.pitchSel = c("COLOR_PTCH_SEL");
     pl.tempoInitial = c("COLOR_TEMPO_ALL"); pl.tempoChange = c("COLOR_TEMPO_NOR");
-    // UTAU-RT extensions: a UTAU theme without them gets lanes derived from its roll colors.
-    auto ext = [&](const char* key, const QColor& fallback) {
-        const auto v = theme.find(key);
-        return v ? QColor((*v >> 16) & 0xFF, (*v >> 8) & 0xFF, *v & 0xFF) : fallback;
-    };
-    pl.canvas = ext("UTAURT_CANVAS", pl.rowBlack);
-    pl.panel = ext("UTAURT_PANEL", pl.rulerBack.darker(104));
-    pl.laneBack = ext("UTAURT_LANE_BACK", pl.rowWhite);
-    pl.laneLine = ext("UTAURT_LANE_LINE", pl.rowDivider);
-    pl.laneText = ext("UTAURT_LANE_TEXT", pl.text);
+    pl.canvas = c("UTAURT_CANVAS");       pl.panel = c("UTAURT_PANEL");
+    pl.laneBack = c("UTAURT_LANE_BACK");  pl.laneLine = c("UTAURT_LANE_LINE");
+    pl.laneText = c("UTAURT_LANE_TEXT");  pl.laneValue = c("UTAURT_LANE_VALUE");
+    pl.crossfade = c("UTAURT_CROSSFADE");
+    pl.vowel = c("UTAURT_VOWEL");         pl.consonant = c("UTAURT_CONSONANT");
+    pl.wave = c("UTAURT_WAVE");           pl.waveSel = c("UTAURT_WAVE_SEL");
     pl.dark = pl.rowWhite.lightnessF() < 0.45;
     update();
 }
@@ -180,8 +140,8 @@ void PianoRollWidget::setDefaultNoteLengthTicks(int ticks) {
     m_defaultLengthTicks = std::max(15, ticks);
 }
 
-void PianoRollWidget::setTempo(double bpm) {
-    m_tempo = std::max(20.0, bpm);
+void PianoRollWidget::setTempoMap(const core::TempoMap& tempo) {
+    m_tempo = tempo;
     update();
 }
 
@@ -198,10 +158,41 @@ void PianoRollWidget::setVoicebankName(const QString& name) {
     update();
 }
 
+void PianoRollWidget::setBacking(std::shared_ptr<const audio::BackingAudio> audio, double offsetMs, bool muted) {
+    const bool bandChanges = (m_backing != nullptr) != (audio != nullptr);
+    m_backing = std::move(audio);
+    m_backingOffsetMs = offsetMs;
+    m_backingMuted = muted;
+    float peak = 0.0f;
+    if (m_backing) {
+        for (size_t i = 0; i < m_backing->peakMax.size(); ++i) peak = std::max({peak, m_backing->peakMax[i], -m_backing->peakMin[i]});
+    }
+    m_backingScale = peak > 0.01f ? 1.0f / peak : 1.0f;
+    if (bandChanges) updateScrollBars(); // the grid starts lower, or higher, now
+    update();
+}
+
+void PianoRollWidget::setBackingOffsetMs(double offsetMs) {
+    if (m_backingOffsetMs == offsetMs) return;
+    m_backingOffsetMs = offsetMs;
+    update();
+}
+
 void PianoRollWidget::setPlayheadTick(int tick) {
     const int clamped = std::max(0, tick);
     if (m_playheadTick == clamped) return;
+    const int oldX = tickToX(m_playheadTick);
     m_playheadTick = clamped;
+    // During playback only the playhead moves, many times a second: ask for just its old and new
+    // columns instead of the whole roll. A scroll repaints everything by itself. (Measured in the
+    // real app: a QOpenGLWidget always gets the whole widget as the paint rectangle, so this saves
+    // nothing on screen; it only helps when the roll is painted into a pixmap.)
+    if (m_playbackActive && isVisible()) {
+        const int newX = tickToX(clamped);
+        const int left = std::min(oldX, newX) - 2;
+        update(QRect(left, 0, std::max(oldX, newX) - left + 3, viewportHeight()));
+        return;
+    }
     update();
 }
 
@@ -212,37 +203,101 @@ void PianoRollWidget::setPlaybackActive(bool active) {
 }
 
 void PianoRollWidget::followPlayhead(bool force) {
-    if (!m_hScroll) return;
+    if (!m_hScroll || !m_vScroll) return;
     const int viewLeft = kKeyWidth;
     const int viewRight = viewportWidth();
     const int viewW = std::max(1, viewRight - viewLeft);
     const int x = tickToX(m_playheadTick);
     const double pxPerTick = m_pixelsPerBeat / static_cast<double>(core::kTicksPerBeat);
     const int playheadPx = static_cast<int>(std::lround(m_playheadTick * pxPerTick));
+    int goalX = m_hScroll->value();
 
     if (m_followContinuous) {
         // Hold the playhead at a third of the view; before it gets there the view stays at 0.
-        const int target = std::max(0, playheadPx - viewW / 3);
-        if (target > m_hScroll->maximum()) m_hScroll->setMaximum(target);
-        if (m_hScroll->value() != target) m_hScroll->setValue(target);
-        m_lastFollowX = tickToX(m_playheadTick);
-        return;
-    }
-
-    // Page flip when the playhead reaches 90% of the view; land it at 10% from the left.
-    const int flipX = viewLeft + static_cast<int>(viewW * 0.9);
-    const bool inView = x >= viewLeft && x <= viewRight;
-    const bool wasInView = m_lastFollowX >= viewLeft && m_lastFollowX <= viewRight;
-
-    const bool needsPage = force ? (x < viewLeft || x > flipX)
-                                 : (x > flipX && (inView || wasInView));
-    if (needsPage) {
-        const int target = playheadPx - static_cast<int>(viewW * 0.1);
-        // Extend the scroll range if playback runs past the last note
-        if (target > m_hScroll->maximum()) m_hScroll->setMaximum(target);
-        m_hScroll->setValue(std::max(0, target));
+        goalX = std::max(0, playheadPx - viewW / 3);
+        if (goalX > m_hScroll->maximum()) m_hScroll->setMaximum(goalX);
+    } else {
+        // Page flip when the playhead reaches 90% of the view; land it at 10% from the left.
+        const int flipX = viewLeft + static_cast<int>(viewW * 0.9);
+        const bool inView = x >= viewLeft && x <= viewRight;
+        const bool wasInView = m_lastFollowX >= viewLeft && m_lastFollowX <= viewRight;
+        const bool needsPage = force ? (x < viewLeft || x > flipX)
+                                     : (x > flipX && (inView || wasInView));
+        if (needsPage) {
+            goalX = std::max(0, playheadPx - static_cast<int>(viewW * 0.1));
+            // Extend the scroll range if playback runs past the last note
+            if (goalX > m_hScroll->maximum()) m_hScroll->setMaximum(goalX);
+        }
     }
     m_lastFollowX = tickToX(m_playheadTick);
+
+    moveCameraTo(goalX, m_followVertical ? followGoalY(m_vScroll->value()) : m_vScroll->value());
+}
+
+int PianoRollWidget::followGoalY(int currentY) const {
+    // The note sounding under the playhead: when its row leaves the middle of the view, the view
+    // moves so that the row sits in the middle again. Inside the middle there is no move, so the
+    // view does not shake on every note.
+    const int viewH = std::max(1, gridBottom() - headerHeight());
+    const int margin = viewH / 5;
+    const core::Note* sounding = nullptr;
+    for (const auto& n : m_notes) {
+        if (m_playheadTick >= n.startTick && m_playheadTick < n.startTick + n.lengthTicks) {
+            sounding = &n;
+            break;
+        }
+    }
+    if (!sounding) return currentY;
+    const int rowTop = (kMaxNote - sounding->noteNum) * m_rowHeight;
+    const int rowBottom = rowTop + m_rowHeight;
+    const bool inMiddle = rowTop - currentY >= margin && rowBottom - currentY <= viewH - margin;
+    if (inMiddle) return currentY;
+    const int goal = rowTop + m_rowHeight / 2 - viewH / 2;
+    return std::clamp(goal, 0, m_vScroll->maximum());
+}
+
+void PianoRollWidget::setFollowSmoothing(int tauMs) {
+    m_followTauMs = std::max(0, tauMs);
+    if (m_followTauMs == 0 && m_camTimer) m_camTimer->stop();
+}
+
+void PianoRollWidget::moveCameraTo(int x, int y) {
+    m_camGoalX = std::max(0, x);
+    m_camGoalY = std::max(0, y);
+    if (m_followTauMs <= 0) {
+        // Instant: set the scroll bars at once.
+        if (m_camTimer) m_camTimer->stop();
+        m_hScroll->setValue(m_camGoalX);
+        m_vScroll->setValue(m_camGoalY);
+        return;
+    }
+    if (!m_camTimer) {
+        m_camTimer = new QTimer(this);
+        m_camTimer->setInterval(16);
+        connect(m_camTimer, &QTimer::timeout, this, &PianoRollWidget::stepCamera);
+    }
+    if (!m_camTimer->isActive()) {
+        m_camClock.restart();
+        m_camTimer->start();
+    }
+}
+
+void PianoRollWidget::stepCamera() {
+    // Ease toward the goal: each step closes a share of the distance that depends on the time since
+    // the last one, so the speed does not change with the frame rate.
+    const double dt = std::min(100.0, static_cast<double>(m_camClock.restart()));
+    const double alpha = 1.0 - std::exp(-dt / m_followTauMs);
+    const auto ease = [alpha](int current, int goal) {
+        const double diff = goal - current;
+        if (std::abs(diff) <= 1.0) return goal;
+        const double step = diff * alpha;
+        return current + static_cast<int>(std::lround(std::abs(step) < 1.0 ? (diff > 0 ? 1.0 : -1.0) : step));
+    };
+    const int nx = ease(m_hScroll->value(), m_camGoalX);
+    const int ny = ease(m_vScroll->value(), m_camGoalY);
+    m_hScroll->setValue(nx);
+    m_vScroll->setValue(ny);
+    if (nx == m_camGoalX && ny == m_camGoalY) m_camTimer->stop();
 }
 
 int PianoRollWidget::contentEndTick() const {
@@ -257,7 +312,7 @@ int PianoRollWidget::contentEndTick() const {
 
 PianoRollWidget::ViewRange PianoRollWidget::viewRange() const {
     const double pxPerTick = m_pixelsPerBeat / static_cast<double>(core::kTicksPerBeat);
-    const int viewH = std::max(1, viewportHeight() - kRulerHeight - kParamLaneHeight);
+    const int viewH = std::max(1, gridBottom() - headerHeight());
     ViewRange v;
     v.startTick = m_scrollX / pxPerTick;
     v.endTick = (m_scrollX + std::max(1, viewportWidth() - kKeyWidth)) / pxPerTick;
@@ -284,7 +339,7 @@ void PianoRollWidget::zoomViewTo(double startTick, double endTick, bool keepEnd)
 
 PianoRollWidget::OverviewStyle PianoRollWidget::overviewStyle() const {
     OverviewStyle s;
-    s.background = m_palette.laneBack;
+    s.background = m_palette.canvas;
     s.line = m_palette.laneLine;
     s.note = noteBaseColor(core::Note{}, false);
     s.frame = m_palette.text;
@@ -317,7 +372,7 @@ std::uint64_t PianoRollWidget::overviewRevision() const {
 }
 
 void PianoRollWidget::setHorizontalZoom(double pixelsPerBeat) {
-    m_pixelsPerBeat = std::clamp(pixelsPerBeat, 32.0, 480.0);
+    m_pixelsPerBeat = std::clamp(pixelsPerBeat, 16.0, 480.0);
     updateScrollBars();
     update();
 }
@@ -444,16 +499,16 @@ int PianoRollWidget::xToTick(int x) const {
 }
 
 int PianoRollWidget::noteToY(int noteNum) const {
-    return kRulerHeight + (kMaxNote - noteNum) * m_rowHeight - m_scrollY;
+    return headerHeight() + (kMaxNote - noteNum) * m_rowHeight - m_scrollY;
 }
 
 int PianoRollWidget::yToNote(int y) const {
-    const int idx = (y - kRulerHeight + m_scrollY) / m_rowHeight;
+    const int idx = (y - headerHeight() + m_scrollY) / m_rowHeight;
     return std::clamp(kMaxNote - idx, kMinNote, kMaxNote);
 }
 
 double PianoRollWidget::yToPitch(int y) const {
-    return static_cast<double>(kMaxNote) - (static_cast<double>(y - kRulerHeight + m_scrollY) / m_rowHeight) + 0.5;
+    return static_cast<double>(kMaxNote) - (static_cast<double>(y - headerHeight() + m_scrollY) / m_rowHeight) + 0.5;
 }
 
 int PianoRollWidget::pitchToY(double pitch) const {
@@ -461,13 +516,17 @@ int PianoRollWidget::pitchToY(double pitch) const {
 }
 
 double PianoRollWidget::pitchToYF(double pitch) const {
-    return kRulerHeight + (kMaxNote - pitch + 0.5) * m_rowHeight - m_scrollY;
+    return headerHeight() + (kMaxNote - pitch + 0.5) * m_rowHeight - m_scrollY;
 }
 
 int PianoRollWidget::snapTick(int tick) const {
     if (m_snapTicks <= 1) return std::max(0, tick);
     const int snapped = static_cast<int>(std::round(static_cast<double>(tick) / m_snapTicks)) * m_snapTicks;
     return std::max(0, snapped);
+}
+
+double PianoRollWidget::noteWidthPx(const core::Note& note) const {
+    return tickToXF(note.startTick + note.lengthTicks) - tickToXF(note.startTick);
 }
 
 QRect PianoRollWidget::noteRect(const core::Note& note) const {
@@ -477,12 +536,17 @@ QRect PianoRollWidget::noteRect(const core::Note& note) const {
     return QRect(x1, y + 1, std::max(6, x2 - x1), m_rowHeight - 2);
 }
 
-int PianoRollWidget::hitTestNote(const QPoint& pos, bool& onRightEdge) const {
-    onRightEdge = false;
+int PianoRollWidget::hitTestNote(const QPoint& pos, NoteEdge* edge) const {
+    if (edge) *edge = NoteEdge::None;
     for (auto it = m_notes.rbegin(); it != m_notes.rend(); ++it) {
         const QRect r = noteRect(*it);
         if (r.contains(pos)) {
-            onRightEdge = (pos.x() >= r.right() - 7);
+            if (edge) {
+                // Each edge takes 7 px; a narrow note is split in two halves.
+                const int reach = std::min(7, r.width() / 2);
+                if (pos.x() >= r.right() - reach) *edge = NoteEdge::Right;
+                else if (pos.x() <= r.left() + reach) *edge = NoteEdge::Left;
+            }
             return it->id;
         }
     }
@@ -490,14 +554,13 @@ int PianoRollWidget::hitTestNote(const QPoint& pos, bool& onRightEdge) const {
 }
 
 bool PianoRollWidget::hitTestPitchPoint(const QPoint& pos, int& outNoteId, int& outPointIdx) const {
-    if (!m_mode2) return false;
-    const double msPerTick = 60000.0 / (std::max(20.0, m_tempo) * core::kTicksPerBeat);
+    if (!m_mode2 || !m_showPitchPoints || m_pixelsPerBeat < 36.0) return false;
     for (const auto& note : m_notes) {
         if (note.pitchPoints.empty()) continue;
-        const double noteStartMs = note.startTick * msPerTick;
-
+        const bool selected = m_selectedIds.count(note.id) > 0 || note.id == m_selectedNoteId;
+        if (!selected && noteWidthPx(note) < kLodNearPx) continue;
         // PBS point (-1)
-        const int pbsTick = static_cast<int>(std::round((noteStartMs + note.pbsTimeMs) / msPerTick));
+        const int pbsTick = static_cast<int>(std::round(tickAfterMs(note.startTick, note.pbsTimeMs)));
         const QPoint pbsPt(tickToX(pbsTick), pitchToY(note.noteNum + note.pbsPitchSemis));
         if ((pos - pbsPt).manhattanLength() <= 7) {
             outNoteId = note.id;
@@ -508,8 +571,10 @@ bool PianoRollWidget::hitTestPitchPoint(const QPoint& pos, int& outNoteId, int& 
         double curMs = note.pbsTimeMs;
         for (size_t i = 0; i < note.pitchPoints.size(); ++i) {
             curMs += note.pitchPoints[i].widthMs;
-            const int ptTick = static_cast<int>(std::round((noteStartMs + curMs) / msPerTick));
+            const int ptTick = static_cast<int>(std::round(tickAfterMs(note.startTick, curMs)));
             const QPoint pt(tickToX(ptTick), pitchToY(note.noteNum + note.pitchPoints[i].pitchOffsetSemis));
+            // The points run left to right, so past the pointer (with its reach) none can match.
+            if (pt.x() > pos.x() + 8) break;
             if ((pos - pt).manhattanLength() <= 7) {
                 outNoteId = note.id;
                 outPointIdx = static_cast<int>(i);
@@ -578,82 +643,10 @@ void PianoRollWidget::updateScrollBars() {
     m_hScroll->setValue(std::clamp(m_scrollX, 0, m_hScroll->maximum()));
 
     const int contentH = (kMaxNote - kMinNote + 1) * m_rowHeight;
-    const int viewH = std::max(1, viewportHeight() - kRulerHeight - kParamLaneHeight);
+    const int viewH = std::max(1, gridBottom() - headerHeight());
     m_vScroll->setRange(0, std::max(0, contentH - viewH));
     m_vScroll->setPageStep(viewH);
     m_vScroll->setValue(std::clamp(m_scrollY, 0, m_vScroll->maximum()));
-}
-
-void PianoRollWidget::beginInlineLyricEdit(int noteId) {
-    auto* note = findNoteById(noteId);
-    if (!note) return;
-    revealNote(noteId);
-    m_inlineEditNoteId = noteId;
-    placeInlineLyricEdit();
-    m_inlineEdit->setText(QString::fromStdString(note->lyric));
-    m_inlineEdit->selectAll();
-    m_inlineEdit->show();
-    m_inlineEdit->setFocus();
-}
-
-void PianoRollWidget::placeInlineLyricEdit() {
-    const auto* note = m_inlineEditNoteId >= 0 ? findNoteById(m_inlineEditNoteId) : nullptr;
-    if (!note) return;
-    const QRect r = noteRect(*note);
-    m_inlineEdit->setGeometry(r.x(), r.y(), std::max(64, r.width()), r.height());
-    if (m_aliasList->isHidden()) return;
-    const int rows = std::min(10, m_aliasList->topLevelItemCount());
-    const int w = std::min(340, std::max(120, viewportWidth() - kKeyWidth));
-    const int h = rows * std::max(1, m_aliasList->sizeHintForRow(0)) + 2 * m_aliasList->frameWidth();
-    const bool below = r.bottom() + 2 + h <= viewportHeight() || r.top() - 2 < h;
-    m_aliasList->setGeometry(std::clamp(r.x(), kKeyWidth, std::max(kKeyWidth, viewportWidth() - w)),
-                             below ? r.bottom() + 2 : r.top() - 2 - h, w, h);
-}
-
-void PianoRollWidget::showAliasChoices(bool related) {
-    m_aliasList->clear();
-    const auto* note = m_inlineEditNoteId >= 0 ? findNoteById(m_inlineEditNoteId) : nullptr;
-    std::vector<AliasChoice> choices;
-    if (note && m_aliasSource) {
-        std::string previous;
-        for (const auto* n : notesByTime()) {
-            if (n->startTick >= note->startTick) break;
-            const bool touches = n->startTick + n->lengthTicks >= note->startTick - 20;
-            previous = touches && !core::isContinuationLyric(n->lyric) ? n->lyric : touches ? previous : std::string();
-        }
-        choices = m_aliasSource(m_inlineEdit->text(), *note, previous, related);
-    }
-    if (choices.empty()) {
-        m_aliasList->hide();
-        return;
-    }
-    const QColor dim = palette().color(QPalette::Disabled, QPalette::Text);
-    QList<QTreeWidgetItem*> items;
-    for (const auto& c : choices) {
-        auto* item = new QTreeWidgetItem({c.alias, c.file});
-        item->setForeground(1, dim);
-        item->setToolTip(1, c.file);
-        items.push_back(item);
-    }
-    m_aliasList->addTopLevelItems(items);
-    m_aliasList->setColumnWidth(0, 120);
-    m_aliasList->setCurrentItem(nullptr); // typing on and pressing Enter keeps what was typed
-    m_aliasList->show();
-    m_aliasList->raise();
-    placeInlineLyricEdit();
-}
-
-void PianoRollWidget::moveAliasChoice(int step) {
-    if (m_aliasList->isHidden()) {
-        showAliasChoices(true);
-        return;
-    }
-    const int count = m_aliasList->topLevelItemCount();
-    const int current = m_aliasList->indexOfTopLevelItem(m_aliasList->currentItem());
-    const int next = current < 0 ? (step > 0 ? 0 : count - 1) : std::clamp(current + step, 0, count - 1);
-    auto* item = m_aliasList->topLevelItem(next);
-    m_aliasList->setCurrentItem(item);
-    m_inlineEdit->setText(item->text(0)); // what Enter and Tab will write
 }
 
 std::vector<const core::Note*> PianoRollWidget::notesByTime() const {
@@ -722,26 +715,6 @@ void PianoRollWidget::selectAdjacentNote(int dir, bool extend) {
     update();
 }
 
-void PianoRollWidget::editAdjacentLyric(int dir) {
-    const int from = m_inlineEditNoteId >= 0 ? m_inlineEditNoteId : m_selectedNoteId;
-    commitInlineLyricEdit();
-    const auto order = notesByTime();
-    const auto it = std::find_if(order.begin(), order.end(), [&](const core::Note* n) { return n->id == from; });
-    if (it == order.end()) return;
-    for (auto i = (it - order.begin()) + dir; i >= 0 && i < static_cast<std::ptrdiff_t>(order.size()); i += dir) {
-        const core::Note* n = order[static_cast<size_t>(i)];
-        if (n->lyric == "R" || n->lyric == "r") continue;
-        const int id = n->id;
-        m_selectedNoteId = id;
-        m_selectAnchorId = id;
-        m_selectedIds = {id};
-        emit noteSelected(id);
-        beginInlineLyricEdit(id);
-        update();
-        return;
-    }
-}
-
 void PianoRollWidget::revealNote(int noteId) {
     const auto* note = findNoteById(noteId);
     if (!note) return;
@@ -750,45 +723,14 @@ void PianoRollWidget::revealNote(int noteId) {
     if (r.left() < kKeyWidth || std::min(r.right(), r.left() + viewW / 2) > viewportWidth()) {
         m_hScroll->setValue(m_scrollX + r.left() - kKeyWidth - viewW / 4);
     }
-    const int bottom = viewportHeight() - kParamLaneHeight;
-    if (r.top() < kRulerHeight || r.bottom() > bottom) {
-        m_vScroll->setValue(m_scrollY + r.center().y() - (kRulerHeight + bottom) / 2);
+    const int bottom = gridBottom();
+    if (r.top() < headerHeight() || r.bottom() > bottom) {
+        m_vScroll->setValue(m_scrollY + r.center().y() - (headerHeight() + bottom) / 2);
     }
-}
-
-void PianoRollWidget::setNoteAliases(std::unordered_map<int, NoteAlias> aliases) {
-    m_noteAliases = std::move(aliases);
-    update();
-}
-
-const PianoRollWidget::NoteAlias* PianoRollWidget::noteAlias(int noteId) const {
-    const auto it = m_noteAliases.find(noteId);
-    return it == m_noteAliases.end() ? nullptr : &it->second;
-}
-
-void PianoRollWidget::commitInlineLyricEdit() {
-    m_aliasList->hide();
-    if (m_inlineEditNoteId < 0 || !m_inlineEdit->isVisible()) return;
-    const int id = m_inlineEditNoteId;
-    m_inlineEditNoteId = -1;
-    m_inlineEdit->hide();
-    if (auto* note = findNoteById(id)) {
-        const std::string newLyric = m_inlineEdit->text().trimmed().toStdString();
-        if (!newLyric.empty() && newLyric != note->lyric) {
-            note->lyric = newLyric;
-            emit notesChanged();
-            update();
-        }
-    }
-    setFocus();
 }
 
 void PianoRollWidget::resizeEvent(QResizeEvent* event) {
     QOpenGLWidget::resizeEvent(event);
-    m_vScroll->setGeometry(width() - kScrollBarSize, kRulerHeight,
-                           kScrollBarSize, height() - kRulerHeight - kScrollBarSize);
-    m_hScroll->setGeometry(kKeyWidth, height() - kScrollBarSize,
-                           width() - kKeyWidth - kScrollBarSize, kScrollBarSize);
     updateScrollBars();
 }
 

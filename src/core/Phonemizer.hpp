@@ -124,4 +124,10 @@ private:
     std::vector<Formula> m_note, m_end;
 };
 
+/// Sounds a phonemizer adds where a phrase ends, by their alias. A breath: "a BR", "a_hh", "a br", "息".
+bool isBreathAlias(const std::string& alias);
+/// A release into silence: "a R", "a_R", "aR", "a -", "a-". After a closed syllable such an alias
+/// also carries the final consonant ("as-"), so it is only a release after an open one.
+bool isReleaseAlias(const std::string& alias);
+
 } // namespace utau::core

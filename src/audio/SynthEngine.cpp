@@ -93,6 +93,25 @@ core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const Schedul
     return env;
 }
 
+/// The envelope with the crossfades in it. The built-in wavtool lets them replace an ordinary attack
+/// and release (see smoothEnvelope() in Wavtool.cpp); the others only use what is drawn.
+std::vector<core::EnvelopePoint> audibleEnvelope(core::Envelope env, double lengthMs, double fadeInMs, double fadeOutMs) {
+    if (fadeInMs > 0.0 && env.p1 + env.p2 <= fadeInMs + 1.0) {
+        env.p1 = env.v1 = 0.0;
+        env.p2 = fadeInMs;
+    }
+    const bool plainRelease = (env.p4 == 0.0 && env.v4 == 0.0) || (env.p3 == 0.0 && env.v4 == env.v3);
+    if (fadeOutMs > 0.0 && plainRelease) {
+        env.p4 = env.v4 = 0.0;
+        env.p3 = fadeOutMs;
+    }
+    const auto points = core::envelopePoints(env, lengthMs);
+    std::vector<core::EnvelopePoint> out(points.begin(), points.end());
+    double from = 0.0;
+    for (auto& pt : out) from = pt.timeMs = std::clamp(pt.timeMs, from, std::max(from, lengthMs)); // in a short note they cross
+    return out;
+}
+
 } // namespace
 
 SynthEngine::SynthEngine()
@@ -198,10 +217,10 @@ RenderResult SynthEngine::renderMix(const core::Project& project, VoicebankCache
 }
 
 RenderResult SynthEngine::renderProject(const core::Project& project, VoicebankCache& cache, int startTick,
-                                        RenderProgress* progress) const {
+                                        RenderProgress* progress, const std::atomic<bool>* cancel) const {
     const auto tracks = audibleTracks(project);
     beginProgress(progress, tracks, startTick);
-    return renderMix(project, cache, startTick, tracks, progress);
+    return renderMix(project, cache, startTick, tracks, progress, cancel);
 }
 
 bool SynthEngine::renderProjectStreaming(
@@ -284,6 +303,7 @@ RenderResult SynthEngine::renderTrack(
     const std::atomic<bool>* cancelFlag,
     const std::function<void(size_t safeFrames, const std::vector<float>& monoBuf)>* onSafeFrames,
     RenderProgress* progress) const {
+    const core::TempoMap tempo = core::tempoMapOf(project);
     RenderResult res;
     res.sampleRate = kDefaultSampleRate;
     if (trackNotes.empty()) return res;
@@ -293,7 +313,7 @@ RenderResult SynthEngine::renderTrack(
     std::vector<core::Note> copy;
     const auto& sorted = orderedNotes(trackNotes, copy);
 
-    const double originSec = ticksToSeconds(std::max(0, startTick), project.tempo);
+    const double originSec = tempo.secondsAt(std::max(0, startTick));
 
     std::vector<ScheduledNote> sched = buildSchedule(project, sorted, cache, startTick, originSec, m_minCrossfadeSec);
     if (sched.empty()) return res;
@@ -308,7 +328,7 @@ RenderResult SynthEngine::renderTrack(
     }
     const double totalSec = std::max(
         0.5,
-        std::max(ticksToSeconds(maxEndTick, project.tempo) + 0.5 - originSec, maxActualEndSec + 0.5));
+        std::max(tempo.secondsAt(maxEndTick) + 0.5 - originSec, maxActualEndSec + 0.5));
     res.samples.assign(static_cast<size_t>(totalSec * res.sampleRate), 0.0f);
 
     auto fadeOutPrevTail = [&](size_t endSample) {
@@ -351,7 +371,7 @@ RenderResult SynthEngine::renderTrack(
         req.maxStretch = m_maxPsolaStretch;
         req.pitchCurveCents = buildPitchCurveCents(
             sorted, s.origIdx, originSec + s.actualStartSec,
-            neededDurSec + phaseMarginMs / 1000.0, project.tempo, project.mode2);
+            neededDurSec + phaseMarginMs / 1000.0, tempo, project.mode2);
         return req;
     };
     // Keep a small, ordered window, including on long scores. Predict the phase
@@ -441,7 +461,7 @@ RenderResult SynthEngine::renderTrack(
 
         if (noteAudio.empty()) {
             const auto flags = core::parseFlags(trackFlags, note.flags);
-            noteAudio = synthFallbackVowel(sorted, s.origIdx, neededDurSec, project.tempo, project.mode2, flags, res.sampleRate);
+            noteAudio = synthFallbackVowel(sorted, s.origIdx, neededDurSec, tempo, project.mode2, flags, res.sampleRate);
         }
 
         // Vibrato volume (with volume link) is applied per sample here, after the cache, so the
@@ -450,8 +470,8 @@ RenderResult SynthEngine::renderTrack(
             const core::Note& part = j == 0 ? note : sorted[s.tied[j - 1].origIdx];
             if (part.vibratoLengthPct <= 0.0 || part.vibratoVolLinkPct == 0.0) continue;
             // Of the note, which may have other samples before this one.
-            const double partStartSec = ticksToSeconds(part.startTick, project.tempo) - originSec;
-            const double noteDurSec = ticksToSeconds(part.lengthTicks, part.tempoOverride.value_or(project.tempo));
+            const double partStartSec = tempo.secondsAt(part.startTick) - originSec;
+            const double noteDurSec = tempo.secondsBetween(part.startTick, part.lengthTicks);
             const double offsetSec = s.actualStartSec - partStartSec;
             const double rate = static_cast<double>(res.sampleRate);
             const auto indexAt = [&](double sec) {
@@ -468,7 +488,7 @@ RenderResult SynthEngine::renderTrack(
         const double overlapPitch = core::pitchLineAtTime(
             sorted, s.origIdx,
             originSec + std::max(0.0, s.actualStartSec) + 0.5 * s.effOverlapSec,
-            project.tempo, project.mode2);
+            tempo, project.mode2);
 
         WavtoolSegment seg;
         if (s.actualStartSec < 0.0) {
@@ -603,6 +623,10 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
             const ScheduledNote& p = sched[k - 1];
             t.prevNoteId = sorted[p.tied.empty() ? p.origIdx : p.tied.back().origIdx].id;
         }
+        const double nextFade = s.hasNextOverlap && k + 1 < sched.size() ? sched[k + 1].effOverlapSec : 0.0;
+        const bool fades = m_wavtool->needsPhaseMargin();
+        t.envelope = audibleEnvelope(itemEnvelope(sorted, s, nextFade), (s.actualEndSec - s.actualStartSec) * 1000.0,
+                                     fades ? t.crossfadeInSec * 1000.0 : 0.0, fades ? nextFade * 1000.0 : 0.0);
         if (withPhonemes && t.sampled) addPhonemes(t, sorted[s.origIdx], s, cache);
         out.push_back(std::move(t));
     }
@@ -616,8 +640,11 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
 
     core::Note previewNote = note;
     previewNote.startTick = 0;
+    // The preview is not on the timeline: it uses the tempo at the note.
+    const double noteBpm = core::tempoMapOf(project).bpmAt(note.startTick);
+    const core::TempoMap tempo(noteBpm);
     const double durSec = std::min(maxDurationMs / 1000.0,
-                                   std::max(0.12, ticksToSeconds(note.lengthTicks, project.tempo)));
+                                   std::max(0.12, tempo.secondsBetween(0, note.lengthTicks)));
     const std::vector<core::Note> single{previewNote};
     const core::ParsedFlags flags = core::parseFlags(project.globalFlags, note.flags);
 
@@ -645,7 +672,7 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
             req.intensityCurve = note.intensityCurve;
             req.modulationCurve = note.modulationCurve;
             req.flags = project.globalFlags + note.flags;
-            req.tempo = note.tempoOverride.value_or(project.tempo);
+            req.tempo = noteBpm;
             req.stpMs = note.stpMs;
             req.outSampleRate = res.sampleRate;
             req.f0Method = m_f0Method;
@@ -656,7 +683,7 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
         }
     }
 
-    res.samples = synthFallbackVowel(single, 0, durSec, project.tempo, false, flags, res.sampleRate);
+    res.samples = synthFallbackVowel(single, 0, durSec, tempo, false, flags, res.sampleRate);
     applyEdgeFades(res.samples, res.sampleRate);
     return res;
 }

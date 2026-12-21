@@ -14,6 +14,9 @@
 
 namespace utau::audio::detail {
 
+/// Notes rendered at once. 0 = as many as the processor has cores (at most 8).
+void setRenderThreadLimit(unsigned threads);
+
 using NoteAudio = std::shared_ptr<const std::vector<float>>;
 
 /// A hit only keeps the rendered samples alive. Reloading the same path with a

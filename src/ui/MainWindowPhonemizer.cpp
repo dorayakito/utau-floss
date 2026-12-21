@@ -225,6 +225,18 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     for (const QString& name : names) add(name, name);
     if (!current.isEmpty() && phonemizerPath(current).isEmpty()) add(T("%1 (not found)").arg(current), current);
     menu->addSeparator();
+    // What the phonemizer adds where a phrase ends; the built-in choice adds neither.
+    auto* releases = menu->addAction(T("Automatic R at the End of Phrases"));
+    releases->setCheckable(true);
+    releases->setChecked(m_vbCache.autoReleases());
+    releases->setEnabled(!current.isEmpty());
+    connect(releases, &QAction::toggled, this, [this](bool on) { setAutoEndings(on, m_vbCache.autoBreaths()); });
+    auto* breaths = menu->addAction(T("Automatic Breath at the End of Phrases"));
+    breaths->setCheckable(true);
+    breaths->setChecked(m_vbCache.autoBreaths());
+    breaths->setEnabled(!current.isEmpty());
+    connect(breaths, &QAction::toggled, this, [this](bool on) { setAutoEndings(m_vbCache.autoReleases(), on); });
+    menu->addSeparator();
     menu->addAction(T("Edit This Phonemizer"), this, &MainWindow::editPhonemizer)->setEnabled(!phonemizerPath(current).isEmpty());
     menu->addAction(T("New Phonemizer..."), this, &MainWindow::newPhonemizer);
     menu->addAction(T("Open Phonemizers Folder"), this, []() { QDesktopServices::openUrl(QUrl::fromLocalFile(userFolder())); });

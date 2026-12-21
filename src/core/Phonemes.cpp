@@ -92,6 +92,8 @@ void readKana(const std::vector<Symbol>& word, size_t& i, std::vector<PhonemeNam
     }
     const std::string vowel = extractTrailingVowel(syllable);
     std::string consonant = syllableConsonant(syllable);
+    // syllableConsonant leaves out the n of なにぬねの ("a n" is ん in a transition); here it is a sound.
+    if (consonant.empty() && std::string_view("なにぬねの").find(syllable) != std::string_view::npos) consonant = "n";
     const bool known = !consonant.empty() || std::string_view("あいうえおぁぃぅぇぉ").find(syllable) != std::string_view::npos;
     if (!known && !vowel.empty()) consonant = syllable; // unusual syllable: a consonant, spelled in kana
     if (!consonant.empty()) add(out, PhonemeKind::Consonant, consonant, true);
@@ -316,6 +318,22 @@ std::vector<PhonemeName> phonemesOfAlias(const std::string& alias) {
         }
     }
     return out;
+}
+
+std::string aliasWithoutAffixes(const std::string& alias, const std::vector<std::string>& prefixes,
+                                const std::vector<std::string>& suffixes) {
+    std::string_view s = alias;
+    size_t cut = 0;
+    for (const auto& p : prefixes) {
+        if (p.size() > cut && p.size() < s.size() && s.starts_with(p)) cut = p.size();
+    }
+    s.remove_prefix(cut);
+    cut = 0;
+    for (const auto& x : suffixes) {
+        if (x.size() > cut && x.size() < s.size() && s.ends_with(x)) cut = x.size();
+    }
+    s.remove_suffix(cut);
+    return std::string(s);
 }
 
 std::vector<PhonemeSegment> detectPhonemes(const WavData& wav, const OtoEntry& oto, bool usePreutterance) {

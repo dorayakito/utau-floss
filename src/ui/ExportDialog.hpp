@@ -1,0 +1,105 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "core/WavFile.hpp"
+
+#include "core/TempoMap.hpp"
+#include <QColor>
+#include <QDialog>
+#include <QString>
+
+#include <vector>
+
+class QAbstractButton;
+class QButtonGroup;
+class QComboBox;
+class QLineEdit;
+class QMouseEvent;
+class QPaintEvent;
+class QPushButton;
+
+namespace utau::ui {
+
+/// A layer as the export shows it.
+struct ExportLayer {
+    QString name;
+    QColor color;
+    double volume = 1.0;
+    double pan = 0.0; ///< -1 (left) .. 0 .. +1 (right)
+    bool muted = false;
+    bool solo = false;
+};
+
+/// What the dialog knows about the song.
+struct ExportInfo {
+    QString projectName;
+    std::vector<ExportLayer> layers;
+    core::TempoMap tempo; ///< The project's tempo map: seconds and ticks, for the ruler and the range
+    double wholeSec = 0.0;      ///< From the start to the end of the last note
+    bool hasSelection = false;  ///< Some notes are selected
+    double selectionStartSec = 0.0, selectionEndSec = 0.0;
+    double cursorSec = 0.0;     ///< Where the playhead is
+    QString folder;             ///< Where the files go, by default
+    bool mp3Available = false;  ///< This build has the MP3 encoder
+};
+
+/// What the person chose.
+struct ExportRequest {
+    enum class Scope { Mix, Stems };      ///< One file with everything, or one per layer
+    enum class Range { Whole, Selection, FromCursor };
+    enum class Format { Wav, Mp3 };
+
+    Scope scope = Scope::Mix;
+    std::vector<int> layers;              ///< Indexes of the layers that are checked
+    bool respectMuteSolo = true;
+    Range range = Range::Whole;
+    Format format = Format::Wav;
+    core::WavFormat wavFormat = core::WavFormat::Pcm24;
+    int mp3Kbps = 256;
+    bool stereo = true;
+    bool normalize = false;
+    double normalizeDb = -1.0;
+    int tailMs = 500;
+    QString folder;
+    QString nameTemplate; ///< {projeto} and {camada}
+};
+
+/// The export options: which layers, the range, the format and where the files go.
+class ExportDialog : public QDialog {
+    Q_OBJECT
+public:
+    ExportDialog(const ExportInfo& info, QWidget* parent);
+
+    ExportRequest request() const;
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+
+private:
+    void refresh();                        ///< Preview names and sizes, and the texts that depend on the choices
+    QStringList outputNames(const ExportRequest& r) const;
+    double rangeStartSec(ExportRequest::Range r) const;
+    double rangeEndSec(ExportRequest::Range r) const;
+    double estimateBytes(const ExportRequest& r) const;
+
+    ExportInfo m_info;
+    QButtonGroup* m_scope = nullptr;
+    QButtonGroup* m_range = nullptr;
+    QButtonGroup* m_format = nullptr;
+    QButtonGroup* m_bits = nullptr;
+    QButtonGroup* m_channels = nullptr;
+    std::vector<QAbstractButton*> m_layerChecks;
+    QAbstractButton* m_respect = nullptr;
+    QAbstractButton* m_normalize = nullptr;
+    QComboBox* m_normalizeDb = nullptr;
+    QComboBox* m_tail = nullptr;
+    QLineEdit* m_folder = nullptr;
+    QLineEdit* m_name = nullptr;
+    QPushButton* m_chooseFolder = nullptr;
+    QPushButton* m_cancel = nullptr;
+    QPushButton* m_export = nullptr;
+};
+
+} // namespace utau::ui

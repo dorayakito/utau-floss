@@ -68,7 +68,7 @@ private:
 
     PianoRollWidget* m_roll;
     Look m_look;                  ///< Painted, or about to be
-    QPixmap m_content;            ///< Grid and notes, redrawn only when they change
+    QPixmap m_content, m_lit;     ///< Notes, outside and inside the view: redrawn only when they change
     State m_contentState;
     double m_highPitch = 84.0;    ///< Pitch range shown
     double m_lowPitch = 48.0;

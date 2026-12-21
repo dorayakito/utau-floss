@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/UstParser.hpp"
 #include "core/PitchCurve.hpp"
+#include "core/TempoMap.hpp"
 #include "core/Encoding.hpp"
 #include "core/StringUtils.hpp"
 
@@ -81,7 +82,7 @@ PitchCurveType parseCurveType(std::string_view token) {
 } // namespace
 
 void parseUstNoteProperty(const std::string& key, const std::string& val,
-                          Note& currentNote, UstPendingPitch& pending, double defaultTempo) {
+                          Note& currentNote, UstPendingPitch& pending, std::optional<double>& noteTempo) {
     if (key == "Length") {
         currentNote.lengthTicks = std::max(1, parseIntOr(val, kTicksPerBeat));
     } else if (key == "Lyric") {
@@ -105,8 +106,8 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         if (val.empty()) currentNote.voiceOverlapOverrideMs.reset();
         else currentNote.voiceOverlapOverrideMs = number(val, 0.0);
     } else if (key == "Tempo") {
-        if (val.empty()) currentNote.tempoOverride.reset();
-        else currentNote.tempoOverride = bpm(val, defaultTempo);
+        if (val.empty()) noteTempo.reset();
+        else noteTempo = bpm(val, 120.0);
     } else if (key == "PBStart") {
         currentNote.pbStartMs = number(val, 0.0);
     } else if (key == "PitchBend" || key == "Pitches") {
@@ -200,6 +201,10 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
     int currentTick = 0;
     int previousStart = 0;
     int delta = -1, duration = -1;
+    std::optional<double> noteTempo;            // the current note's Tempo= line, if any
+    std::vector<TempoChange> tempoChanges;      // from the notes: a change holds from its note on
+    std::vector<TempoChange> exactTempoChanges; // from UtauRtTempoChanges, which keeps any tick
+    bool hasExactTempoChanges = false;
     int nextId = 1;
     size_t noteTrack = 0;   // track receiving note sections (advanced by [#TRACKEND])
     Track* metaTrack = nullptr; // track addressed by the current [#UTAURT_TRACK] section
@@ -231,6 +236,8 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
         }
         if (currentNote.lengthTicks > kMaxUstTick - currentTick) return false;
         currentNote.startTick = currentTick;
+        if (noteTempo) tempoChanges.push_back({currentTick, *noteTempo});
+        noteTempo.reset();
         previousStart = currentTick;
         currentTick += currentNote.lengthTicks;
         if (currentNote.lyric != "R" && currentNote.lyric != "r") {
@@ -281,6 +288,14 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
         if (currentSection == SectionType::Setting) {
             if (key == "Tempo") {
                 project.tempo = bpm(val, 120.0);
+            } else if (key == "UtauRtTempoChanges") {
+                // "tick:bpm;tick:bpm": the exact list the writer keeps, for changes that fall between notes.
+                hasExactTempoChanges = true;
+                for (const std::string& item : splitCsv(val, ';')) {
+                    const auto colon = item.find(':');
+                    if (colon == std::string::npos) continue;
+                    exactTempoChanges.push_back({parseIntOr(item.substr(0, colon), 0), bpm(item.substr(colon + 1), 0.0)});
+                }
             } else if (key == "ProjectName") {
                 project.name = val;
             } else if (key == "VoiceDir") {
@@ -296,11 +311,19 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
                 project.phonemizer = val;
             } else if (key == "UtauRtActiveTrack") {
                 project.activeTrackIndex = std::max(0, parseIntOr(val, 0));
+            } else if (key == "UtauRtBackingPath") {
+                project.backing.path = val;
+            } else if (key == "UtauRtBackingOffsetMs") {
+                project.backing.offsetMs = std::clamp(number(val, 0.0), -3600000.0, 3600000.0);
+            } else if (key == "UtauRtBackingGainDb") {
+                project.backing.gainDb = std::clamp(number(val, 0.0), -60.0, 12.0);
+            } else if (key == "UtauRtBackingMuted") {
+                project.backing.muted = (val == "True" || val == "true" || val == "1");
             }
         } else if (currentSection == SectionType::Note && hasPendingNote) {
             if (key == "Delta") delta = parseIntOr(val, -1);
             else if (key == "Duration") duration = parseIntOr(val, -1);
-            else parseUstNoteProperty(key, val, currentNote, pendingPitch, project.tempo);
+            else parseUstNoteProperty(key, val, currentNote, pendingPitch, noteTempo);
         } else if (currentSection == SectionType::TrackMeta) {
             if (key == "Index") {
                 const auto idx = static_cast<size_t>(parseIntOr(val, -1));
@@ -330,6 +353,8 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
     // Tracks are only created when a note or [#UTAURT_TRACK] section references them,
     // so the trailing [#TRACKEND] of a classic file never adds an empty layer.
     project.normalizeTracks();
+    project.tempoChanges = normalizedTempoChanges(project.tempo,
+                                                  hasExactTempoChanges ? exactTempoChanges : tempoChanges);
     out = std::move(project);
     embeddedCurves = embedded;
     return true;

@@ -4,6 +4,7 @@
 // The classic UTAU envelope buttons: ACPT, P2P3, P1P4 and OPT, as edits on a list of notes.
 #include "audio/SynthEngine.hpp"
 #include "core/Models.hpp"
+#include "core/TempoMap.hpp"
 
 #include <unordered_set>
 #include <vector>
@@ -45,7 +46,7 @@ int setCrossfadeLengths(std::vector<core::Note>& notes, const std::vector<NoteTi
 
 /// Volume shapes for the body of a note. The crossfades at both ends keep their lengths.
 enum class EnvelopePreset { Flat, SoftAttack, SoftEnding, Crescendo, Decrescendo, Accent };
-int applyEnvelopePreset(std::vector<core::Note>& notes, EnvelopePreset preset, double tempo,
+int applyEnvelopePreset(std::vector<core::Note>& notes, EnvelopePreset preset, const core::TempoMap& tempo,
                         const std::unordered_set<int>& selected);
 
 } // namespace utau::audio

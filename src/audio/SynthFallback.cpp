@@ -57,10 +57,10 @@ struct Resonator {
 } // namespace
 
 std::vector<float> synthFallbackVowel(const std::vector<core::Note>& sortedNotes, size_t noteIndex,
-                                      double durationSec, double tempo, bool mode2,
+                                      double durationSec, const core::TempoMap& tempo, bool mode2,
                                       const core::ParsedFlags& flags, int sampleRate) {
     const core::Note& note = sortedNotes[noteIndex];
-    const double noteStartSec = ticksToSeconds(note.startTick, tempo);
+    const double noteStartSec = tempo.secondsAt(note.startTick);
     core::PitchCursor pitchLine(sortedNotes, noteIndex, tempo, mode2);
     const size_t numSamples = static_cast<size_t>(std::max(1.0, durationSec * sampleRate));
     std::vector<float> out(numSamples, 0.0f);

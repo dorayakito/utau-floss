@@ -19,12 +19,16 @@ class ColorThemeEditor;
 struct AppSettings {
     // Engine
     int resamplerMode = 0; // 0 = Tainah, 1 = Builtin TD-PSOLA, 2 = External, 3 = world4utau, 4 = macres, 5 = hifisampler (Features)
-    QString externalResamplerPath;
+    QString externalResamplerPath;       ///< The external resampler in use (when the mode is External)
+    QStringList externalResamplers;      ///< External resamplers offered in the toolbar's list
+    int renderThreads = 0;               ///< Notes rendered at once; 0 = as many as the processor has cores
     int wavtoolMode = 0;   // 0 = Smooth, 1 = External, 2 = Classic
     QString externalWavtoolPath;
     int f0Method = 2;      // 2 = DIO (fast), 1 = Harvest (accurate)
     double maxPsolaStretch = 1.5; ///< PSOLA stretch ceiling; above it the note uses Tainah. 0 = no limit
     double minCrossfadeMs = 0.0; ///< Lengthens shorter oto.ini overlaps up to this; 0 = use the oto.ini as it is
+    bool phonemizerReleases = true; ///< The phonemizer ends phrases with a release ("a R", "a -")
+    bool phonemizerBreaths = true;  ///< The phonemizer ends phrases with a breath ("a BR", "息")
     int noteCacheMb = 128;        ///< Memory budget for rendered notes
     int diskCacheMb = 1000;       ///< Disk budget for the voice analysis cache
 
@@ -38,8 +42,11 @@ struct AppSettings {
     bool auditionOnClick = true;
     bool followPlayhead = true;
     bool followContinuous = true; ///< Smooth scrolling instead of page flips
+    bool followVertical = true;   ///< The camera also follows the sounding note up and down
+    int followSmoothing = 1; ///< Camera glide: 0 instant, 1 smooth, 2 very smooth, 3 slow
     bool showMinimap = true;
-    int minimapHeight = 64;
+    int minimapHeight = 34;
+    bool showWaves = true;        ///< Waveform under each note
     bool showAliases = true;
     bool envelopeLink = true;
     int undoSteps = 128;          ///< Undo history depth
@@ -48,11 +55,17 @@ struct AppSettings {
     // Colors
     QString colorTheme = "UTAU-RT"; ///< Piano roll theme name (see ColorThemeEditor)
     QString language;               ///< "" = system, "en", "pt_BR", "ja" (applied at startup)
+    int uiScalePercent = 0;         ///< Size of the interface: 0 = the system's, else 50..300 (applied at startup)
+    int antialiasing = 4;           ///< Samples of the piano roll's multisampling: 0, 2, 4 or 8 (applied at startup)
 
     // Paths
     QString singersDir;
     QString lastVoicebankDir;
     QStringList recentProjects;
+
+    // Comparar A/B: B renders with this resampler and these project flags (A is the current choice).
+    int abResamplerMode = 4;
+    QString abFlags = QStringLiteral("g-8 B20 P86");
 
     static AppSettings load();
     void save() const;
@@ -69,7 +82,7 @@ public:
 
 private:
     QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);
-    QWidget* buildAdvancedTab(const AppSettings& current);
+    QWidget* buildAdvancedTab(const AppSettings& current, bool hifisampler);
     QWidget* buildAppearanceTab(const AppSettings& current);
     QWidget* buildAudioTab(const AppSettings& current);
     QWidget* buildEditorTab(const AppSettings& current);
@@ -85,6 +98,8 @@ private:
     QComboBox* m_f0Combo = nullptr;
     QDoubleSpinBox* m_maxStretchSpin = nullptr;
     QDoubleSpinBox* m_minCrossfadeSpin = nullptr;
+    QCheckBox* m_releasesCheck = nullptr;
+    QCheckBox* m_breathsCheck = nullptr;
     QSpinBox* m_noteCacheSpin = nullptr;
     QSpinBox* m_diskCacheSpin = nullptr;
 
@@ -105,6 +120,13 @@ private:
     // Colors
     ColorThemeEditor* m_themeEditor = nullptr;
     QComboBox* m_languageCombo = nullptr;
+
+    // Advanced
+    QComboBox* m_scaleCombo = nullptr;
+    QComboBox* m_aaCombo = nullptr;
+    QSpinBox* m_threadsSpin = nullptr;
+    QComboBox* m_abResamplerCombo = nullptr;
+    QLineEdit* m_abFlagsEdit = nullptr;
 };
 
 } // namespace utau::ui

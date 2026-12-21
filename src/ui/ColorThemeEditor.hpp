@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// "Colors" tab of the settings: piano roll themes in the legacy UTAU / UTAU Colours format.
+// "Colors" tab of the settings: themes of the window and the piano roll, in the legacy UTAU / UTAU Colours format.
 
 #include "core/ColorTheme.hpp"
 
@@ -22,6 +22,7 @@ void saveUserColorThemes(const std::vector<core::ColorTheme>& themes);
 /// Built-in themes followed by the user's; the first one is the default.
 std::vector<core::ColorTheme> allColorThemes();
 core::ColorTheme findColorTheme(const QString& name);
+QString colorThemeTitle(const core::ColorTheme& theme); ///< As listed, in the language of the interface
 
 class ColorThemeEditor : public QWidget {
     Q_OBJECT

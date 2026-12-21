@@ -6,6 +6,7 @@
 #include "audio/VoicebankCache.hpp"
 #include "audio/Wavtool.hpp"
 #include "core/Models.hpp"
+#include "core/PitchCurve.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -79,6 +80,7 @@ struct NoteTiming {
     std::string wavFile;          ///< Sample of that entry
     bool ending = false;          ///< After the note's main sample: a final sound, or another syllable (phonemizer formulas)
     std::vector<int> tiedNoteIds; ///< "+" notes that hold this one
+    std::vector<core::EnvelopePoint> envelope; ///< Volume as it is heard, crossfades included. From actualStartSec
     std::vector<PhonemeSpan> phonemes;   ///< Only when asked for
     std::vector<PhonemeHandle> handles;  ///< Only when asked for
 };
@@ -122,8 +124,10 @@ public:
     size_t cacheMemoryBytes() const;
 
     /// Renders an entire project (or from `startTick` onward) into a mono/stereo float buffer.
+    /// `cancel`, when set to true, makes the render stop early: the result is then incomplete.
     RenderResult renderProject(const core::Project& project, VoicebankCache& cache,
-                               int startTick = 0, RenderProgress* progress = nullptr) const;
+                               int startTick = 0, RenderProgress* progress = nullptr,
+                               const std::atomic<bool>* cancel = nullptr) const;
 
     /// Progressively renders a project in chunks for low-latency streaming playback.
     /// Returns false if cancelled before completion.
@@ -161,9 +165,10 @@ private:
 
     std::shared_ptr<IResampler> m_resampler;
     std::shared_ptr<IWavtool> m_wavtool;
-    int m_f0Method = 2;
-    double m_maxPsolaStretch = 1.5;
-    double m_minCrossfadeSec = 0.0;
+    // Set from the interface, read by the render threads.
+    std::atomic<int> m_f0Method{2};
+    std::atomic<double> m_maxPsolaStretch{1.5};
+    std::atomic<double> m_minCrossfadeSec{0.0};
 
     mutable detail::NoteCache m_noteCache;
 };
