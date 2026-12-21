@@ -15,13 +15,3 @@ compile_commands.json
 
 # Third-party voicebanks (no redistribution license; keep local only)
 /cantores/
-
-# Development tests are local only (they depend on local voicebanks), except the
-# portable ones, which generate their own samples.
-/tests/*
-!/tests/RenderTests.cpp
-!/tests/WavtoolTests.cpp
-!/tests/PitchTests.cpp
-!/tests/JunctionTests.cpp
-!/tests/ColorThemeTests.cpp
-!/tests/UstTests.cpp
