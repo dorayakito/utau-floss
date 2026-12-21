@@ -95,6 +95,12 @@ jobs:
           if (-not $setup) { throw "The installer was not created" }
           Move-Item $setup.FullName "dist/utau-floss-$env:VERSION-windows-x64-setup.exe"
 
+      # Only when the installer build fails: shows NSIS's own error log in this job.
+      - name: NSIS log (if the installer failed)
+        if: failure()
+        shell: pwsh
+        run: Get-Content build/_CPack_Packages/win64/NSIS64/NSISOutput.log -ErrorAction SilentlyContinue
+
       # Installs silently into a temporary folder, then opens the installed program with no
       # Qt, vcpkg or build folder in PATH. Catches a missing file or a broken installer.
       - name: Install and start the installed program
@@ -177,7 +183,8 @@ jobs:
       - name: Build the disk image
         run: |
           cmake --install build --prefix "$PWD/stage"
-          APP="stage/UTAU FLOSS.app"
+          # CMake names the bundle after the target (utau-rt), not after MACOSX_BUNDLE_BUNDLE_NAME.
+          APP="stage/utau-rt.app"
           # The program must be the right processor, and must not point at this machine's paths.
           lipo -archs "$APP/Contents/MacOS/utau-rt" | grep -qw "${{ matrix.arch }}"
           if otool -L "$APP/Contents/MacOS/utau-rt" "$APP"/Contents/Frameworks/*.framework/Versions/A/* 2>/dev/null \
@@ -192,7 +199,7 @@ jobs:
           mv build/utau-floss-*.dmg "dist/utau-floss-${{ steps.version.outputs.version }}-macos-${{ matrix.arch }}.dmg"
 
       - name: Start the program
-        run: packaging/smoke-test.sh 15 "$PWD/stage/UTAU FLOSS.app/Contents/MacOS/utau-rt"
+        run: packaging/smoke-test.sh 15 "$PWD/stage/utau-rt.app/Contents/MacOS/utau-rt"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -291,6 +298,9 @@ jobs:
             arch: aarch64
     runs-on: ${{ matrix.runner }}
     container: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
     steps:
       # The container has no git yet, so the packages come before the checkout.
       - name: Build dependencies
@@ -350,6 +360,9 @@ jobs:
             arch: aarch64
     runs-on: ${{ matrix.runner }}
     container: fedora:42
+    defaults:
+      run:
+        shell: bash
     steps:
       # The container has no git yet, so the packages come before the checkout.
       - name: Build dependencies
@@ -398,6 +411,9 @@ jobs:
     name: Arch Linux .pkg.tar.zst
     runs-on: ubuntu-24.04
     container: archlinux:base
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Build dependencies
         run: |
@@ -452,6 +468,10 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: aarch64
     runs-on: ${{ matrix.runner }}
+    # The builder needs flatpak and flatpak-builder: this image has them, for the runtime in the manifest (6.8).
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.8
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
         with:
