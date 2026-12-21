@@ -541,10 +541,21 @@ if(WIN32)
     set(CPACK_NSIS_PACKAGE_NAME "UTAU FLOSS")
     set(CPACK_NSIS_DISPLAY_NAME "UTAU FLOSS")
     set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\utau-rt.exe")
-    set(CPACK_NSIS_CREATE_ICONS_EXTRA
-        "CreateShortCut \"$SMPROGRAMS\\\\UTAU FLOSS.lnk\" \"$INSTDIR\\\\bin\\\\utau-rt.exe\"")
-    set(CPACK_NSIS_DELETE_ICONS_EXTRA
-        "Delete \"$SMPROGRAMS\\\\UTAU FLOSS.lnk\"")
+    # The Start menu shortcut is made by CPack: the exe name plus the folder it lives in (bin).
+    set(CPACK_PACKAGE_EXECUTABLES "utau-rt" "UTAU FLOSS")
+    set(CPACK_NSIS_EXECUTABLES_DIRECTORY "bin")
+    # Look: the app icon on the installer and uninstaller, and dark side and header images.
+    set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.ico")
+    set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.ico")
+    set(CPACK_NSIS_BRANDING_TEXT "UTAU FLOSS")
+    # MUI_HEADERIMAGE itself is already set by the CPack template, so only the images are defined here.
+    # Absolute paths in quotes: makensis resolves File relative to its own working directory, not the .nsi file.
+    # makensis rejects forward slashes in File paths on Windows, so use backslashes (doubled for CPackConfig.cmake).
+    string(REPLACE "/" "\\\\" UTAU_NSIS_HEADER_BMP "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/header.bmp")
+    string(REPLACE "/" "\\\\" UTAU_NSIS_SIDE_BMP "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/sidebar.bmp")
+    set(CPACK_NSIS_DEFINES "!define MUI_HEADERIMAGE_BITMAP \\\"${UTAU_NSIS_HEADER_BMP}\\\"
+!define MUI_WELCOMEFINISHPAGE_BITMAP \\\"${UTAU_NSIS_SIDE_BMP}\\\"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP \\\"${UTAU_NSIS_SIDE_BMP}\\\"")
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     set(CPACK_DMG_VOLUME_NAME "UTAU FLOSS")
