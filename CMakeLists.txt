@@ -350,6 +350,11 @@ add_executable(utau-rt
     src/ui/PianoRollWidget.hpp
     src/ui/SettingsDialog.cpp
     src/ui/SettingsDialog.hpp
+    src/ui/UpdatesPanel.cpp
+    src/ui/UpdatesPanel.hpp
+    src/update/UpdateChecker.cpp
+    src/update/UpdateChecker.hpp
+    src/update/Version.hpp
     src/ui/VoicebankDialogs.cpp
     src/ui/VoicebankDialogs.hpp
 )
@@ -370,6 +375,8 @@ target_link_libraries(utau-rt PRIVATE
     Qt6::OpenGLWidgets
     Qt6::Widgets
 )
+# The version shown in About and checked by the updater comes from project(VERSION).
+target_compile_definitions(utau-rt PRIVATE UTAU_VERSION="${PROJECT_VERSION}")
 
 
 target_compile_options(utau-rt PRIVATE
@@ -387,7 +394,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)
@@ -402,7 +409,7 @@ if(BUILD_TESTING)
     endforeach()
     foreach(suite ${UTAU_TEST_SUITES_PRESENT})
         add_executable(utau_${suite}_tests tests/${suite}Tests.cpp)
-        target_link_libraries(utau_${suite}_tests PRIVATE utau_audio)
+        target_link_libraries(utau_${suite}_tests PRIVATE utau_audio Qt6::Core)
         add_test(NAME ${suite}Tests COMMAND utau_${suite}_tests)
         target_compile_definitions(utau_${suite}_tests PRIVATE UTAU_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()
@@ -438,7 +445,19 @@ endif()
 # ---------------------------------------------------------------------------
 # Install
 # ---------------------------------------------------------------------------
-install(TARGETS utau-rt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# On macOS the app is a bundle (UTAU FLOSS.app); elsewhere it is a plain executable.
+if(APPLE)
+    set_target_properties(utau-rt PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_BUNDLE_NAME "UTAU FLOSS"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.dorayakito.utau-floss"
+        MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    )
+    install(TARGETS utau-rt BUNDLE DESTINATION .)
+else()
+    install(TARGETS utau-rt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 if(MSVC)
     # Ship the Visual C++ runtime next to the .exe, so users need no separate installer.
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -468,3 +487,68 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.svg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+
+# ---------------------------------------------------------------------------
+# Self-contained desktop packages (Windows and macOS): Qt and its plugins are
+# copied into the install tree, so users install nothing else. Linux packages
+# get their Qt from the distribution (deb, rpm) or bundle it (AppImage, Flatpak).
+# ---------------------------------------------------------------------------
+if(WIN32 OR APPLE)
+    qt_generate_deploy_app_script(
+        TARGET utau-rt
+        OUTPUT_SCRIPT utau_deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${utau_deploy_script})
+endif()
+if(WIN32)
+    # zlib and iconv are DLLs from vcpkg; the installer must carry them.
+    if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        file(GLOB utau_vcpkg_dlls
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libz*.dll"
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/zlib*.dll"
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/iconv*.dll"
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libiconv*.dll")
+    endif()
+    if(utau_vcpkg_dlls)
+        install(FILES ${utau_vcpkg_dlls} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    else()
+        message(WARNING "zlib/iconv DLLs not found: the Windows package would miss them. Build with vcpkg.")
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
+# Packaging (cpack). The generators depend on the platform.
+# ---------------------------------------------------------------------------
+set(CPACK_PACKAGE_NAME "utau-floss")
+set(CPACK_PACKAGE_VENDOR "UTAU FLOSS")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Free and open source UTAU-style vocal synthesizer")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/dorayakito/utau-floss")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+set(CPACK_PACKAGE_FILE_NAME "utau-floss-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "UTAU FLOSS")
+
+if(WIN32)
+    set(CPACK_GENERATOR "NSIS64")
+    set(CPACK_NSIS_PACKAGE_NAME "UTAU FLOSS")
+    set(CPACK_NSIS_DISPLAY_NAME "UTAU FLOSS")
+    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\utau-rt.exe")
+    set(CPACK_NSIS_CREATE_ICONS_EXTRA
+        "CreateShortCut \"$SMPROGRAMS\\\\UTAU FLOSS.lnk\" \"$INSTDIR\\\\bin\\\\utau-rt.exe\"")
+    set(CPACK_NSIS_DELETE_ICONS_EXTRA
+        "Delete \"$SMPROGRAMS\\\\UTAU FLOSS.lnk\"")
+elseif(APPLE)
+    set(CPACK_GENERATOR "DragNDrop")
+    set(CPACK_DMG_VOLUME_NAME "UTAU FLOSS")
+    set(CPACK_DMG_FORMAT "UDZO")
+else()
+    set(CPACK_GENERATOR "DEB;RPM;TGZ")
+    set(CPACK_PACKAGE_CONTACT "UTAU FLOSS <https://github.com/dorayakito/utau-floss>")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+    set(CPACK_RPM_PACKAGE_AUTOREQ ON)
+endif()
+
+include(CPack)

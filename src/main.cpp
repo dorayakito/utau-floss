@@ -3,10 +3,14 @@
 #include "ui/AppStyle.hpp"
 #include "ui/MainWindow.hpp"
 #include "ui/Translator.hpp"
+#include "update/UpdateChecker.hpp"
 
 #include <QApplication>
+#include <QObject>
 #include <QSettings>
+#include <QStatusBar>
 #include <QSurfaceFormat>
+#include <QVector>
 
 int main(int argc, char* argv[]) {
     // Unlock VSync / FPS cap for GPU-accelerated Piano Roll rendering
@@ -25,7 +29,7 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
     app.setApplicationName("utau-rt");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion(UTAU_VERSION);
     // Matches utau-rt.desktop so the taskbar groups the window under its launcher/icon
     app.setDesktopFileName("utau-rt");
     utau::ui::applyAppStyle(app);
@@ -35,6 +39,21 @@ int main(int argc, char* argv[]) {
     utau::ui::MainWindow window;
     // Start maximized: the toolbar and the side panel need the room.
     window.showMaximized();
+
+    // Look for a newer version in the background, unless the user turned it off in Settings > Updates.
+    auto* updates = new utau::update::UpdateChecker(&app);
+    const QSettings settings("utau-rt", "utau-rt");
+    if (settings.value("updates/autoCheck", true).toBool()) {
+        const bool experimental = settings.value("updates/channel").toString() == QLatin1String("experimental");
+        QObject::connect(updates, &utau::update::UpdateChecker::checked, &window,
+            [&window](bool, const utau::update::Release& latest, const QVector<utau::update::Release>& newer) {
+                if (!newer.isEmpty()) {
+                    window.statusBar()->showMessage(
+                        utau::ui::T("Version %1 is available. See Settings > Updates.").arg(latest.tag));
+                }
+            });
+        updates->check(experimental ? utau::update::Channel::Experimental : utau::update::Channel::Stable);
+    }
 
     return app.exec();
 }

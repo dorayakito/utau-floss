@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/SettingsDialog.hpp"
+#include "ui/UpdatesPanel.hpp"
 #include "core/UtauPlugin.hpp"
 #include "ui/Translator.hpp"
 #include "ui/ColorThemeEditor.hpp"
@@ -150,6 +151,7 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWi
     tabs->addTab(buildEditorTab(current), T("Editor"));
     tabs->addTab(buildPathsTab(current), T("Paths"));
     tabs->addTab(buildAdvancedTab(current, hifisampler), T("Advanced"));
+    tabs->addTab(new UpdatesPanel(this), T("Updates"));
     root->addWidget(tabs);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
