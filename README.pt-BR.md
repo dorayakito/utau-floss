@@ -8,9 +8,9 @@
 
 <table align="center">
   <tr>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-beta.2/utau-floss-0.9.0-Windows-AMD64.exe"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_windows-installer-x64.png" width="190" alt="Instalador Windows x64" /></a></td>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.0-beta.1/utau-floss-macos-arm64.tar.gz"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_mac-dmg-arm64.png" width="190" alt="Mac Apple Silicon" /></a></td>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.0-beta.1/utau-floss-linux-x64.tar.gz"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.gz x64" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_windows-installer-x64.png" width="190" alt="Instalador Windows x64" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_mac-dmg-arm64.png" width="190" alt="Mac Apple Silicon" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.gz x64" /></a></td>
   </tr>
 </table>
 
