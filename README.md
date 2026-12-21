@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/languages.svg" alt="Languages in the repository: C++ 98.1%, CMake 1.3%, C 0.4%, Shell 0.3%" width="640">
+  <img src="docs/languages.svg" alt="Lines of code per language: C++ 35,448 (98.3%), CMake 526 (1.5%), Shell 93 (0.3%)" width="640">
 </p>
 
 UTAU FLOSS is a free/libre and open source (FLOSS) singing voice synthesizer for Windows, macOS and Linux. It follows the interface and workflow of [classic UTAU](https://utau2008.xrea.jp/), opens UTAU voicebanks and `.ust` files, and is written in C++20 and Qt 6.
