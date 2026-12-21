@@ -1,7 +1,10 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 #include "world_model.h"
 
+#include <cmath>
+
 #include "world/cheaptrick.h"
+#include "world/constantnumbers.h"
 #include "world/d4c.h"
 #include "world/dio.h"
 #include "world/harvest.h"
@@ -53,6 +56,21 @@ void estimate_f0_dio(const double *x, int length, const AnalysisSettings &s, Wor
     StoneMask(x, length, m.sample_rate, time_axis.data(), raw_f0.data(), frames, m.f0.data());
 }
 
+// D4C returns NaN where a band of the recording is digital silence (exact zeros: a noise gate,
+// silence inserted in an editor, a band-limited synthetic sample). NaN would reach the synthesis,
+// which then returns non-finite PCM, and the note would fall back to another engine. Such bins get
+// the values WORLD itself uses for unvoiced frames: fully aperiodic, and a near-zero envelope.
+void sanitize(WorldModel &m) {
+    for (auto &row : m.aperiodicity)
+        for (double &v : row)
+            if (!std::isfinite(v)) v = 1.0 - world::kMySafeGuardMinimum;
+    for (auto &row : m.spectrogram)
+        for (double &v : row)
+            if (!std::isfinite(v) || v < 0.0) v = world::kMySafeGuardMinimum;
+    for (double &v : m.f0)
+        if (!std::isfinite(v) || v < 0.0) v = 0.0;
+}
+
 } // namespace
 
 WorldModel analyze(const std::vector<double> &signal, int sample_rate, const AnalysisSettings &settings) {
@@ -83,6 +101,7 @@ WorldModel analyze(const std::vector<double> &signal, int sample_rate, const Ana
     m.aperiodicity.assign(frames, std::vector<double>(m.bins));
     auto aperiodicity = row_pointers(m.aperiodicity);
     D4C(x, length, sample_rate, time_axis.data(), m.f0.data(), frames, m.fft_size, &aperiodicity_option, aperiodicity.data());
+    sanitize(m);
     return m;
 }
 
