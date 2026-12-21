@@ -10,6 +10,8 @@
 
 #include <math.h>
 
+#include <vector>
+
 #include "world/common.h"
 #include "world/constantnumbers.h"
 #include "world/matlabfunctions.h"
@@ -42,13 +44,17 @@ static void GetAperiodicResponse(int noise_size, int fft_size,
     const MinimumPhaseAnalysis *minimum_phase, double *aperiodic_response) {
   GetNoiseSpectrum(noise_size, fft_size, forward_real_fft);
 
+  // UTAU FLOSS: bound and buffer in locals, so the log loops vectorize.
+  const int bins = minimum_phase->fft_size / 2 + 1;
+  double * __restrict const log_spectrum = minimum_phase->log_spectrum;
+  const double * __restrict const envelope = spectrum;
+  const double * __restrict const ratio = aperiodic_ratio;
   if (current_vuv != 0.0)
-    for (int i = 0; i <= minimum_phase->fft_size / 2; ++i)
-      minimum_phase->log_spectrum[i] =
-        log(spectrum[i] * aperiodic_ratio[i]) / 2.0;
+    for (int i = 0; i < bins; ++i)
+      log_spectrum[i] = log(envelope[i] * ratio[i]) / 2.0;
   else
-    for (int i = 0; i <= minimum_phase->fft_size / 2; ++i)
-      minimum_phase->log_spectrum[i] = log(spectrum[i]) / 2.0;
+    for (int i = 0; i < bins; ++i)
+      log_spectrum[i] = log(envelope[i]) / 2.0;
   GetMinimumPhaseSpectrum(minimum_phase);
 
   for (int i = 0; i <= fft_size / 2; ++i) {
@@ -87,15 +93,27 @@ static void RemoveDCComponent(const double *periodic_response, int fft_size,
 //-----------------------------------------------------------------------------
 static void GetSpectrumWithFractionalTimeShift(int fft_size,
     double coefficient, const InverseRealFFT *inverse_real_fft) {
-  double re, im, re2, im2;
-  for (int i = 0; i <= fft_size / 2; ++i) {
-    re = inverse_real_fft->spectrum[i][0];
-    im = inverse_real_fft->spectrum[i][1];
-    re2 = cos(coefficient * i);
-    im2 = sqrt(1.0 - re2 * re2);  // sin(pshift)
+  // UTAU FLOSS: cos and sqrt run on a contiguous array first (the spectrum is
+  // interleaved), so they vectorize; the rotation itself is unchanged.
+  const int bins = fft_size / 2 + 1;
+  thread_local std::vector<double> cosine, sine;
+  if (static_cast<int>(cosine.size()) < bins) {
+    cosine.resize(bins);
+    sine.resize(bins);
+  }
+  double * __restrict const c = cosine.data();
+  double * __restrict const s = sine.data();
+  for (int i = 0; i < bins; ++i) s[i] = coefficient * i;  // the angles first
+  for (int i = 0; i < bins; ++i) c[i] = cos(s[i]);
+  for (int i = 0; i < bins; ++i) s[i] = sqrt(1.0 - c[i] * c[i]);  // sin(pshift)
 
-    inverse_real_fft->spectrum[i][0] = re * re2 + im * im2;
-    inverse_real_fft->spectrum[i][1] = im * re2 - re * im2;
+  fft_complex * const spectrum = inverse_real_fft->spectrum;
+  double re, im;
+  for (int i = 0; i < bins; ++i) {
+    re = spectrum[i][0];
+    im = spectrum[i][1];
+    spectrum[i][0] = re * c[i] + im * s[i];
+    spectrum[i][1] = im * c[i] - re * s[i];
   }
 }
 
@@ -112,9 +130,13 @@ static void GetPeriodicResponse(int fft_size, const double *spectrum,
     return;
   }
 
-  for (int i = 0; i <= minimum_phase->fft_size / 2; ++i)
-    minimum_phase->log_spectrum[i] =
-      log(spectrum[i] * (1.0 - aperiodic_ratio[i]) +
+  // UTAU FLOSS: bound and buffer in locals, so the log loop vectorizes.
+  const int bins = minimum_phase->fft_size / 2 + 1;
+  double * __restrict const log_spectrum = minimum_phase->log_spectrum;
+  const double * __restrict const envelope = spectrum;
+  const double * __restrict const ratio = aperiodic_ratio;
+  for (int i = 0; i < bins; ++i)
+    log_spectrum[i] = log(envelope[i] * (1.0 - ratio[i]) +
       world::kMySafeGuardMinimum) / 2.0;
   GetMinimumPhaseSpectrum(minimum_phase);
 
@@ -165,16 +187,23 @@ static void GetAperiodicRatio(double current_time, double frame_period,
     static_cast<int>(ceil(current_time / frame_period)));
   double interpolation = current_time / frame_period - current_frame_floor;
 
-  if (current_frame_floor == current_frame_ceil)
-    for (int i = 0; i <= fft_size / 2; ++i)
-      aperiodic_spectrum[i] =
-        pow(GetSafeAperiodicity(aperiodicity[current_frame_floor][i]), 2.0);
-  else
-    for (int i = 0; i <= fft_size / 2; ++i)
-      aperiodic_spectrum[i] = pow((1.0 - interpolation) *
-          GetSafeAperiodicity(aperiodicity[current_frame_floor][i]) +
-          interpolation *
-          GetSafeAperiodicity(aperiodicity[current_frame_ceil][i]), 2.0);
+  // UTAU FLOSS: x * x instead of pow(x, 2.0), the same value without a call.
+  const int bins = fft_size / 2 + 1;
+  if (current_frame_floor == current_frame_ceil) {
+    const double * const a = aperiodicity[current_frame_floor];
+    for (int i = 0; i < bins; ++i) {
+      const double x = GetSafeAperiodicity(a[i]);
+      aperiodic_spectrum[i] = x * x;
+    }
+  } else {
+    const double * const a = aperiodicity[current_frame_floor];
+    const double * const b = aperiodicity[current_frame_ceil];
+    for (int i = 0; i < bins; ++i) {
+      const double x = (1.0 - interpolation) * GetSafeAperiodicity(a[i]) +
+          interpolation * GetSafeAperiodicity(b[i]);
+      aperiodic_spectrum[i] = x * x;
+    }
+  }
 }
 
 //-----------------------------------------------------------------------------
@@ -188,11 +217,14 @@ static void GetOneFrameSegment(double current_vuv, int noise_size,
     const InverseRealFFT *inverse_real_fft,
     const MinimumPhaseAnalysis *minimum_phase, const double *dc_remover,
     double *response) {
-  double *aperiodic_response = new double[fft_size];
-  double *periodic_response = new double[fft_size];
-
-  double *spectral_envelope = new double[fft_size];
-  double *aperiodic_ratio = new double[fft_size];
+  // UTAU FLOSS: the four work buffers are kept per thread instead of being
+  // allocated and freed for every pulse.
+  thread_local std::vector<double> buffers;
+  if (static_cast<int>(buffers.size()) < fft_size * 4) buffers.resize(fft_size * 4);
+  double *aperiodic_response = buffers.data();
+  double *periodic_response = aperiodic_response + fft_size;
+  double *spectral_envelope = periodic_response + fft_size;
+  double *aperiodic_ratio = spectral_envelope + fft_size;
   GetSpectralEnvelope(current_time, frame_period, f0_length, spectrogram,
       fft_size, spectral_envelope);
   GetAperiodicRatio(current_time, frame_period, f0_length, aperiodicity,
@@ -213,11 +245,6 @@ static void GetOneFrameSegment(double current_vuv, int noise_size,
     response[i] =
       (periodic_response[i] * sqrt_noise_size + aperiodic_response[i]) /
       fft_size;
-
-  delete[] spectral_envelope;
-  delete[] aperiodic_ratio;
-  delete[] periodic_response;
-  delete[] aperiodic_response;
 }
 
 static void GetTemporalParametersForTimeBase(const double *f0, int f0_length,

@@ -20,6 +20,8 @@
 
 #include <math.h>
 
+#include <vector>
+
 #include "world/constantnumbers.h"
 #include "world/matlabfunctions.h"
 
@@ -180,42 +182,61 @@ void InitializeMinimumPhaseAnalysis(int fft_size,
 }
 
 void GetMinimumPhaseSpectrum(const MinimumPhaseAnalysis *minimum_phase) {
+  // UTAU FLOSS: the size and the buffers are read into locals, so the compiler
+  // knows they do not change inside the loops and can vectorize them.
+  const int fft_size = minimum_phase->fft_size;
+  const int half = fft_size / 2;
+  double * const log_spectrum = minimum_phase->log_spectrum;
+  fft_complex * const cepstrum = minimum_phase->cepstrum;
+  fft_complex * const spectrum = minimum_phase->minimum_phase_spectrum;
+
   // Mirroring
-  for (int i = minimum_phase->fft_size / 2 + 1;
-      i < minimum_phase->fft_size; ++i)
-    minimum_phase->log_spectrum[i] =
-    minimum_phase->log_spectrum[minimum_phase->fft_size - i];
+  for (int i = half + 1; i < fft_size; ++i)
+    log_spectrum[i] = log_spectrum[fft_size - i];
 
   // This fft_plan carries out "forward" FFT.
   // To carriy out the Inverse FFT, the sign of imaginary part
   // is inverted after FFT.
   fft_execute(minimum_phase->inverse_fft);
-  minimum_phase->cepstrum[0][1] *= -1.0;
-  for (int i = 1; i < minimum_phase->fft_size / 2; ++i) {
-    minimum_phase->cepstrum[i][0] *= 2.0;
-    minimum_phase->cepstrum[i][1] *= -2.0;
+  cepstrum[0][1] *= -1.0;
+  for (int i = 1; i < half; ++i) {
+    cepstrum[i][0] *= 2.0;
+    cepstrum[i][1] *= -2.0;
   }
-  minimum_phase->cepstrum[minimum_phase->fft_size / 2][1] *= -1.0;
-  for (int i = minimum_phase->fft_size / 2 + 1;
-      i < minimum_phase->fft_size; ++i) {
-    minimum_phase->cepstrum[i][0] = 0.0;
-    minimum_phase->cepstrum[i][1] = 0.0;
+  cepstrum[half][1] *= -1.0;
+  for (int i = half + 1; i < fft_size; ++i) {
+    cepstrum[i][0] = 0.0;
+    cepstrum[i][1] = 0.0;
   }
 
   fft_execute(minimum_phase->forward_fft);
 
   // Since x is complex number, calculation of exp(x) is as following.
   // Note: This FFT library does not keep the aliasing.
-  double tmp;
-  for (int i = 0; i <= minimum_phase->fft_size / 2; ++i) {
-    tmp = exp(minimum_phase->minimum_phase_spectrum[i][0] /
-      minimum_phase->fft_size);
-    minimum_phase->minimum_phase_spectrum[i][0] = tmp *
-      cos(minimum_phase->minimum_phase_spectrum[i][1] /
-      minimum_phase->fft_size);
-    minimum_phase->minimum_phase_spectrum[i][1] = tmp *
-      sin(minimum_phase->minimum_phase_spectrum[i][1] /
-      minimum_phase->fft_size);
+  // UTAU FLOSS: exp, cos and sin run on contiguous arrays (the spectrum is
+  // interleaved), so they can use the vector math library.
+  thread_local std::vector<double> re, im, magnitude, cosine, sine;
+  const int bins = half + 1;
+  if (static_cast<int>(re.size()) < bins) {
+    re.resize(bins); im.resize(bins); magnitude.resize(bins);
+    cosine.resize(bins); sine.resize(bins);
+  }
+  double * __restrict const r = re.data();
+  double * __restrict const m = im.data();
+  double * __restrict const e = magnitude.data();
+  double * __restrict const c = cosine.data();
+  double * __restrict const s = sine.data();
+  const double scale = 1.0 / fft_size;
+  for (int i = 0; i < bins; ++i) {
+    r[i] = spectrum[i][0] * scale;
+    m[i] = spectrum[i][1] * scale;
+  }
+  for (int i = 0; i < bins; ++i) e[i] = exp(r[i]);
+  for (int i = 0; i < bins; ++i) c[i] = cos(m[i]);
+  for (int i = 0; i < bins; ++i) s[i] = sin(m[i]);
+  for (int i = 0; i < bins; ++i) {
+    spectrum[i][0] = e[i] * c[i];
+    spectrum[i][1] = e[i] * s[i];
   }
 }
 

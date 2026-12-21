@@ -5,6 +5,7 @@
 #include "core/TempFiles.hpp"
 #include "core/UtauPitchCodec.hpp"
 #include "core/WavFile.hpp"
+#include "tainah.h"
 
 #include <atomic>
 #include <cmath>
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <numbers>
 #include <optional>
 
@@ -523,8 +525,49 @@ void externalProtocol(const char* self) {
 
 } // namespace
 
+/// A recording whose upper band is digital silence (here: harmonics only below 5 kHz, as in a
+/// band-limited or gated sample) made D4C return NaN, the synthesis return non-finite PCM, and the
+/// note fall back to PSOLA without a word. Tainah itself must render it.
+void tainahDigitalSilence() {
+    constexpr int rate = 44100;
+    std::vector<float> x(rate); // 1 s
+    for (size_t i = 0; i < x.size(); ++i) {
+        const double t = static_cast<double>(i) / rate;
+        double s = 0.0;
+        for (int h = 1; h * 220.0 < 5000.0; ++h) s += std::sin(2.0 * std::numbers::pi * 220.0 * h * t) / h;
+        x[i] = static_cast<float>(0.2 * s);
+    }
+    lt_render_options o{};
+    o.struct_size = sizeof(lt_render_options);
+    o.sample_rate = rate;
+    o.input = x.data();
+    o.input_length = x.size();
+    o.duration_ms = 600.0;
+    o.offset_ms = 50.0;
+    o.consonant_ms = 80.0;
+    o.cutoff_ms = 100.0;
+    o.pitch_hz = 261.63;
+    o.frame_period_ms = 5.0;
+    o.f0_floor = 70.0;
+    o.f0_ceiling = 800.0;
+    o.f0_method = 2;
+    o.loop_start_ms = o.loop_end_ms = o.tail_start_ms = std::numeric_limits<double>::quiet_NaN();
+    lt_pcm pcm{};
+    pcm.struct_size = sizeof(lt_pcm);
+    lt_error err{};
+    err.struct_size = sizeof(lt_error);
+    const int32_t status = lt_render(&o, &pcm, &err);
+    if (status != 0) std::cerr << "Tainah: " << err.message << '\n';
+    check(status == 0 && pcm.samples && pcm.length > 0, "Tainah renders a sample with a silent upper band");
+    bool finite = true;
+    for (uint64_t i = 0; i < pcm.length; ++i) finite &= std::isfinite(pcm.samples[i]);
+    check(finite, "Tainah output is finite");
+    lt_pcm_free(&pcm);
+}
+
 int main(int argc, char** argv) {
     if (argc == 14) return mockResampler(argv);
+    tainahDigitalSilence();
     cacheAndQueue();
     singerSearch();
     voiceColorsAndCharacterYaml();

@@ -85,6 +85,13 @@ target_include_directories(world_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_p
 # No LTO for WORLD: avoids a GCC false-positive -Wstringop-overflow in dio.cpp at link time
 set_target_properties(world_core PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_options(world_core PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
+# The synthesis spends most of its time in log, exp, sin and cos over every bin of every pulse.
+# Without errno those loops can use the vector math library (on MSVC, /fp:fast is what allows it;
+# measured with bench/EngineBench.cpp). Only the synthesis files: the analysis keeps strict math.
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/synthesis.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/common.cpp
+    PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${MSVC}>,/fp:fast,-fno-math-errno>>")
 
 add_library(tainah_engine STATIC
     src/tainah/tainah.h
@@ -422,6 +429,13 @@ if(BUILD_TESTING)
     endforeach()
 endif()
 
+# Engine benchmark (development only): times the built-in resamplers on a synthetic voice.
+option(UTAU_BUILD_BENCH "Build utau_engine_bench, the resampler benchmark" OFF)
+if(UTAU_BUILD_BENCH)
+    add_executable(utau_engine_bench bench/EngineBench.cpp)
+    target_link_libraries(utau_engine_bench PRIVATE utau_audio Qt6::Core)
+endif()
+
 # Optional development suites that depend on local voicebanks.
 if(BUILD_TESTING AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CoreTests.cpp)
     find_package(Qt6 REQUIRED COMPONENTS Test)
@@ -503,10 +517,24 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.svg
 # get their Qt from the distribution (deb, rpm) or bundle it (AppImage, Flatpak).
 # ---------------------------------------------------------------------------
 if(WIN32 OR APPLE)
+    # Leave out what the app never loads, to keep the package small:
+    # - Qt's own translations (qt_*.qm): the app has its own table translator (src/ui/Translator.cpp);
+    # - vc_redist.x64.exe: InstallRequiredSystemLibraries above already ships the runtime DLLs;
+    # - the Direct3D shader compilers: the UI is Qt Widgets plus OpenGL, and Windows 10+ has
+    #   d3dcompiler_47.dll in System32 anyway.
+    # opengl32sw.dll stays: it is the software OpenGL fallback for the piano roll on machines
+    # without a GPU driver (virtual machines, remote desktop).
+    set(utau_deploy_tool_options "")
+    if(WIN32)
+        set(utau_deploy_tool_options DEPLOY_TOOL_OPTIONS --no-system-d3d-compiler --no-system-dxc-compiler)
+    endif()
     qt_generate_deploy_app_script(
         TARGET utau-rt
         OUTPUT_SCRIPT utau_deploy_script
         NO_UNSUPPORTED_PLATFORM_ERROR
+        NO_TRANSLATIONS
+        NO_COMPILER_RUNTIME
+        ${utau_deploy_tool_options}
     )
     install(SCRIPT ${utau_deploy_script})
 endif()
