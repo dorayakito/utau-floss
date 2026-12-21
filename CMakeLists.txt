@@ -488,7 +488,9 @@ foreach(lib libpyin libgvps onnxruntime r8brain utauv)
 endforeach()
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/LICENSE.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/world)
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/wavtool-yawu/COPYING
+install(FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/wavtool-yawu/COPYING
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/wavtool-yawu/NOTICE.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/wavtool-yawu)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

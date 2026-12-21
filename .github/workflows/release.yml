@@ -34,8 +34,6 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -152,8 +150,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -231,8 +227,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -314,8 +308,6 @@ jobs:
             libfontconfig1-dev libdbus-1-dev
 
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -374,8 +366,6 @@ jobs:
             zlib-devel fontconfig-devel dbus-devel
 
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -422,8 +412,6 @@ jobs:
           pacman -Syu --noconfirm base-devel git cmake ninja qt6-base qt6-svg zlib hicolor-icon-theme sudo
 
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
@@ -476,8 +464,6 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Version
         id: version
