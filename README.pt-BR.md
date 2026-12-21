@@ -6,30 +6,41 @@
   <img src="data/social-preview.svg" alt="UTAU FLOSS: sintetizador de voz cantada livre e de código aberto para qualquer dispositivo" width="100%">
 </p>
 
+<table align="center">
+  <tr>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-beta.2/utau-floss-0.9.0-Windows-AMD64.exe"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_windows-installer-x64.png" width="190" alt="Instalador Windows x64" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.0-beta.1/utau-floss-macos-arm64.tar.gz"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_mac-dmg-arm64.png" width="190" alt="Mac Apple Silicon" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.0-beta.1/utau-floss-linux-x64.tar.gz"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.gz x64" /></a></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Windows: v0.1.1-beta.2 · macOS e Linux: v0.1.0-beta.1 · <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a></sub></p>
+
 <p align="center">
-  <a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://img.shields.io/badge/Baixar-última%20versão-1f6feb?style=for-the-badge" alt="Baixar a última versão"></a>
+  <a href="https://github.com/dorayakito/utau-floss/stargazers"><img src="https://img.shields.io/github/stars/dorayakito/utau-floss?style=flat-square&label=estrelas" alt="Estrelas no GitHub"></a>
+  <a href="https://github.com/dorayakito/utau-floss/releases"><img src="https://img.shields.io/github/downloads/dorayakito/utau-floss/total?style=flat-square&label=downloads" alt="Downloads totais"></a>
+  <a href="https://github.com/dorayakito/utau-floss"><img src="https://img.shields.io/github/languages/top/dorayakito/utau-floss?style=flat-square" alt="Linguagem principal"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-windows-x64.zip">Windows x64</a> ·
-  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-macos-arm64.tar.gz">macOS (Apple Silicon)</a> ·
-  <a href="https://github.com/dorayakito/utau-floss/releases/latest/download/utau-floss-linux-x64.tar.gz">Linux x64</a> ·
-  <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a>
+  <img src="docs/languages.svg" alt="Linguagens do repositório: C++ 98,1%, CMake 1,3%, C 0,4%, Shell 0,3%" width="640">
 </p>
 
-UTAU FLOSS é um sintetizador de voz cantada, livre e de código aberto (FLOSS, *Free/Libre and Open Source Software*), para Linux e macOS. Ele segue a interface e o fluxo de trabalho do [UTAU clássico](https://utau2008.xrea.jp/), abre voicebanks e arquivos `.ust`, e é escrito em C++20 e Qt 6.
+UTAU FLOSS é um sintetizador de voz cantada, livre e de código aberto (FLOSS, *Free/Libre and Open Source Software*), para Windows, macOS e Linux. Ele segue a interface e o fluxo de trabalho do [UTAU clássico](https://utau2008.xrea.jp/), abre voicebanks e arquivos `.ust`, e é escrito em C++20 e Qt 6.
 
 O projeto começou em 2018, ficou parado por anos e agora está sendo refeito do zero.
 
 ## Instalação
 
-A primeira versão beta, `v0.1.0-beta.1`, está na página de [Releases](https://github.com/dorayakito/utau-floss/releases): builds para Windows x64, macOS arm64 e Linux x64. Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
+Versões prontas para uso estão na página de [Releases](https://github.com/dorayakito/utau-floss/releases), com os links no topo desta página: um instalador para Windows x64 e pacotes para macOS (Apple Silicon) e Linux x64. Versões de pré-lançamento vêm marcadas como tal; a mais recente é a que vale testar.
+
+Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
 
 No macOS, com o [Homebrew](https://brew.sh/) e as ferramentas de linha de comando do Xcode, `brew install cmake qtbase` instala o que falta. No Linux, use os pacotes de desenvolvimento da sua distribuição.
 
 ```bash
 git clone https://github.com/dorayakito/utau-floss.git
-cd utau
+cd utau-floss
 cmake -S . -B build
 cmake --build build --parallel 4
 ./build/utau-rt
@@ -42,7 +53,7 @@ Os testes rodam com `ctest --test-dir build`. No código e no nome do executáve
 1. Abra um voicebank em `Arquivo -> Carregar pasta do voicebank...`. Se você tem vários, aponte a pasta deles em `Ferramentas -> Configurações...`, na aba `Caminhos`.
 2. Abra um `.ust`, importe um `.ustx` do OpenUtau ou desenhe as notas no piano roll.
 3. Selecione uma nota e aperte `Enter` para escrever a letra.
-4. Exporte a música em `Arquivo -> Exportar WAV...`.
+4. Exporte a música pelo menu Arquivo. WAV já vem embutido; FLAC, OGG e M4A precisam do FFmpeg, que você instala pelo menu `Features`.
 
 ## Recursos
 
@@ -121,13 +132,13 @@ Já vêm incluídos português do Brasil VCCV e CVC (BRAPA), japonês VCV + CVVC
 
 O wavtool padrão é o wavtool-yawu, e wavtools externos também funcionam. O Tainah nivela o volume entre as amostras. A flag `P` define quanto, de 0 a 100, com padrão 86, como no world4utau.
 
-A reprodução é estéreo (no Linux, por PulseAudio, PipeWire ou ALSA), e a exportação gera WAV de 16 bits, mono ou estéreo. Gravações em outras taxas de amostragem são convertidas com o r8brain, sem aliasing. As notas renderizadas ficam em cache na memória e a análise de voz, no disco. Os dois limites podem ser mudados nas configurações.
+A reprodução é estéreo (no Linux, por PulseAudio, PipeWire ou ALSA). A exportação gera WAV (16 bits, mono ou estéreo), e FLAC, OGG e M4A pelo FFmpeg. Gravações em outras taxas de amostragem são convertidas com o r8brain, sem aliasing. As notas renderizadas ficam em cache na memória e a análise de voz, no disco. Os dois limites podem ser mudados nas configurações.
 
 ### AutoPitch e harmonias
 
 O AutoPitch usa um modelo neural para desenhar uma curva de pitch sobre as notas. Uma prévia com predefinições permite suavizar a curva antes de aplicar. O Gerador de Harmonias detecta o tom e os acordes de uma camada e escreve as vozes em camadas novas.
 
-Os dois são opcionais: ative-os no menu `Features`. A mesma janela instala outras ferramentas e confere o checksum de cada download. Nada é baixado sem você pedir.
+Os dois são opcionais. Ative-os no menu `Features`, que também instala o FFmpeg e outras ferramentas, e confere o SHA-256 de cada download. Nada é baixado sem você pedir.
 
 ### Aparência e configurações
 
@@ -164,25 +175,35 @@ A primeira camada é gravada como uma trilha comum, e por isso o UTAU clássico 
 
 O UTAU FLOSS é software livre: seu código próprio está sob a **GNU General Public License, versão 3 ou (a seu critério) qualquer versão posterior** (`GPL-3.0-or-later`). O texto completo está em [`LICENSE`](LICENSE). Ele não oferece absolutamente nenhuma garantia.
 
-O programa como um todo é distribuído sob a **GPL, versão 3**, porque inclui o world4utau e o macres. As partes de terceiros mantêm suas próprias licenças, listadas abaixo; cada arquivo de código indica sua licença em uma linha SPDX ou no próprio cabeçalho. As músicas que você faz com o UTAU FLOSS são suas: a licença não se aplica a elas. Os voicebanks têm seus próprios termos.
+O programa como um todo é distribuído sob a **GPL, versão 3**, porque inclui o world4utau e o macres. As partes de terceiros mantêm suas próprias licenças, listadas abaixo; cada arquivo de código indica sua licença em uma linha SPDX ou no próprio cabeçalho.
+
+### Voicebanks e obras feitas com o UTAU FLOSS
+
+O UTAU FLOSS é uma ferramenta. Ele não inclui, não vende nem distribui voicebanks, e não reivindica nenhum direito sobre as obras feitas com ele.
+
+- **Voicebanks** pertencem aos seus criadores, e cada um tem termos de uso próprios. Leia o `readme.txt`, o `character.txt` ou a licença que vem com o voicebank, e respeite-os: o que vale para uso pessoal, redistribuição, uso comercial, covers, edições e crédito.
+- **Obras** feitas com um voicebank (originais, covers, arranjos ou quaisquer outras) pertencem aos seus autores. A autoria e a integridade de uma obra são de quem a fez, não dos criadores do UTAU FLOSS, e não são alteradas pelo uso deste software.
+- **Tocar** um voicebank, ou exportar áudio dele, não dá direitos sobre o voicebank. Os direitos sobre uma obra vêm dos termos do voicebank e da lei do país de quem usa, não deste programa.
+
+A licença acima cobre só o código do UTAU FLOSS. Ela não cobre os voicebanks, as músicas feitas com eles nem qualquer material de terceiros carregado no programa.
 
 ## Créditos e licenças de terceiros
 
-- **Tainah**, do Studio Pomar (LGPL-3.0-or-later), integrado nativamente: https://github.com/studiopomar/Tainah-rt
-- **WORLD**, de M. Morise (BSD modificada): https://github.com/mmorise/World
-- **world4utau**, de Ameya (GPL-3.0, veja `src/classic/LICENSE`), integrado nativamente: https://github.com/studiopomar/w4u-rt
-- **macres**, de titinko, derivado do tn_fnds (GPL-3.0), integrado nativamente: https://github.com/studiopomar/macres-rt
-- **libpyin** e **libgvps**, de Kanru Hua (BSD de 3 cláusulas), estimativa de F0 no macres: https://github.com/Sleepwalking
-- **r8brain-free-src**, de Aleksey Vaneev (MIT), conversão de taxa de amostragem: https://github.com/avaneev/r8brain-free-src
-- **wavtool-yawu**, de StarBrilliant / m13253 (`Copyright (C) 2015 StarBrilliant`, LGPL-3.0, veja `third_party/wavtool-yawu/COPYING`): https://github.com/m13253/wavtool-yawu
-- **miniaudio**, de David Reid / mackron (MIT-0 / Unlicense): https://github.com/mackron/miniaudio
-- **yaml-cpp**, de Jesse Beder (MIT), baixado na compilação para importar `.ustx`: https://github.com/jbeder/yaml-cpp
-- **UtauV** / **OpenUtau** (MIT, Copyright (c) 2014 StAkira, veja `third_party/utauv/LICENSE`): o gerador de harmonias e o processamento do AutoPitch foram portados dele: https://github.com/emeraldsingers/UtauV
-- **ONNX Runtime**, da Microsoft (MIT): só os cabeçalhos são incluídos; a biblioteca é baixada com o AutoPitch: https://github.com/microsoft/onnxruntime
+- **Tainah**, do Studio Pomar (LGPL-3.0-or-later), integrado nativamente: <https://github.com/studiopomar/Tainah-rt>
+- **WORLD**, de M. Morise (BSD modificada): <https://github.com/mmorise/World>
+- **world4utau**, de Ameya (GPL-3.0, veja `src/classic/LICENSE`), integrado nativamente: <https://github.com/studiopomar/w4u-rt>
+- **macres**, de titinko, derivado do tn_fnds (GPL-3.0), integrado nativamente: <https://github.com/studiopomar/macres-rt>
+- **libpyin** e **libgvps**, de Kanru Hua (BSD de 3 cláusulas), estimativa de F0 no macres: <https://github.com/Sleepwalking>
+- **r8brain-free-src**, de Aleksey Vaneev (MIT), conversão de taxa de amostragem: <https://github.com/avaneev/r8brain-free-src>
+- **wavtool-yawu**, de StarBrilliant / m13253 (`Copyright (C) 2015 StarBrilliant`, LGPL-3.0, veja `third_party/wavtool-yawu/COPYING`): <https://github.com/m13253/wavtool-yawu>
+- **miniaudio**, de David Reid / mackron (MIT-0 / Unlicense): <https://github.com/mackron/miniaudio>
+- **yaml-cpp**, de Jesse Beder (MIT), baixado na compilação para importar `.ustx`: <https://github.com/jbeder/yaml-cpp>
+- **UtauV** / **OpenUtau** (MIT, Copyright (c) 2014 StAkira, veja `third_party/utauv/LICENSE`): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <https://github.com/emeraldsingers/UtauV>
+- **ONNX Runtime**, da Microsoft (MIT): só os cabeçalhos são incluídos; a biblioteca é baixada com o AutoPitch: <https://github.com/microsoft/onnxruntime>
 - Os fonemizadores em `resources/phonemizers` seguem as regras dos fonemizadores do **OpenUtau** (MIT, Copyright (c) 2014 StAkira): PT-BR CVC, de HAI-D e [Team BRAPA](https://github.com/Team-BRAPA/BRAPA-CVC-Phonemizer), JA VCV & CVVC, de Maiko, e EN ARPA. O PT-BR VCCV segue o de xiao, no Kamafeu Studio (MIT).
 - **CMUdict**, da Carnegie Mellon University (`Copyright (C) 1993-2015`, licença estilo BSD no topo de `resources/phonemizers/dictionaries/cmudict.txt`): o dicionário de inglês.
-- Modelo **AutoPitch Curve**, de asoqwer: não incluído, baixado a pedido; o autor não informa a licença: https://github.com/emeraldsingers/UtauV_Packages
-- **hifisampler / Melos**, de openhachimi (código Apache-2.0): não vem incluído, é baixado sob demanda. O pacote é só para **uso não comercial**, por causa do modelo do vocoder (CC BY-NC-SA 4.0): https://github.com/openhachimi/hifisampler
-- **UTAU Colours 2023**, de HowlingFoxRouko, baseado no **utaucolors**, de Ameya-P (apenas o formato dos temas): https://github.com/HowlingFoxRouko/UtauColours2023
-- **Qt 6**, da The Qt Company (LGPL-3.0 / GPL-3.0): https://www.qt.io/
-- **UTAU**, de Ameya/Ayame (inspiração para os formatos clássicos `.ust` / `oto.ini` / plugins): https://utau2008.xrea.jp/
+- Modelo **AutoPitch Curve**, de asoqwer: não incluído, baixado a pedido; o autor não informa a licença: <https://github.com/emeraldsingers/UtauV_Packages>
+- **hifisampler / Melos**, de openhachimi (código Apache-2.0): não vem incluído, é baixado sob demanda. O pacote é só para **uso não comercial**, por causa do modelo do vocoder (CC BY-NC-SA 4.0): <https://github.com/openhachimi/hifisampler>
+- **UTAU Colours 2023**, de HowlingFoxRouko, baseado no **utaucolors**, de Ameya-P (apenas o formato dos temas): <https://github.com/HowlingFoxRouko/UtauColours2023>
+- **Qt 6**, da The Qt Company (LGPL-3.0 / GPL-3.0): <https://www.qt.io/>
+- **UTAU**, de Ameya/Ayame (inspiração para os formatos clássicos `.ust` / `oto.ini` / plugins): <https://utau2008.xrea.jp/>
