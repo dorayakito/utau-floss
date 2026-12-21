@@ -148,8 +148,13 @@ jobs:
           Copy-Item README.md, README.pt-BR.md stage/
           # zlib and iconv: vcpkg leaves their DLLs next to the built .exe.
           Copy-Item build/*.dll stage/bin/
-          windeployqt --release --no-translations --no-compiler-runtime "stage/bin/utau-rt.exe"
+          windeployqt --release --no-translations "stage/bin/utau-rt.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The MSVC runtime: without it the app fails with "VCRUNTIME140.dll not found" on PCs
+          # that lack the Visual C++ Redistributable. Taken from the VS install the runner uses.
+          $crt = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory | Select-Object -First 1
+          if (-not $crt) { throw "MSVC CRT redistributable not found" }
+          Copy-Item "$($crt.FullName)\vcruntime140*.dll", "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\concrt140.dll" stage/bin/
           Get-ChildItem stage/bin | Format-Table Name, Length
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path "stage/*" -DestinationPath "dist/utau-floss-windows-x64.zip"
