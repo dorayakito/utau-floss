@@ -362,6 +362,8 @@ add_executable(utau-rt
 if(WIN32)
     # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.
     target_sources(utau-rt PRIVATE data/utau-rt.manifest)
+    # The .exe icon: shown in the taskbar, Alt+Tab and the desktop shortcut.
+    target_sources(utau-rt PRIVATE data/utau-rt.rc)
     set_target_properties(utau-rt PROPERTIES WIN32_EXECUTABLE ON)
 endif()
 

@@ -3,7 +3,7 @@
 **English** | [Português (Brasil)](README.pt-BR.md)
 
 <p align="center">
-  <img src="data/social-preview.svg" alt="UTAU FLOSS: Free/Libre and Open Source Singing Synthesizer for any device" width="100%">
+  <img src="data/social-preview-pastel.png" alt="UTAU FLOSS: Free/Libre and Open Source Singing Synthesizer for any device" width="100%">
 </p>
 
 <p align="center">
