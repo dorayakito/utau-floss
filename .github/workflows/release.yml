@@ -185,6 +185,8 @@ jobs:
           cmake --install build --prefix "$PWD/stage"
           # CMake names the bundle after the target (utau-rt), not after MACOSX_BUNDLE_BUNDLE_NAME.
           APP="stage/utau-rt.app"
+          # Copies the Qt frameworks into the bundle and sets their paths; without it the app does not start.
+          "$QT_ROOT_DIR/bin/macdeployqt" "$APP" -always-overwrite
           # The program must be the right processor, and must not point at this machine's paths.
           lipo -archs "$APP/Contents/MacOS/utau-rt" | grep -qw "${{ matrix.arch }}"
           if otool -L "$APP/Contents/MacOS/utau-rt" "$APP"/Contents/Frameworks/*.framework/Versions/A/* 2>/dev/null \
@@ -307,7 +309,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build git dpkg-dev ca-certificates \
+            build-essential cmake ninja-build git dpkg-dev file ca-certificates \
             qt6-base-dev qt6-svg-dev zlib1g-dev libgl-dev libxkbcommon-dev \
             libfontconfig1-dev libdbus-1-dev
 
@@ -492,6 +494,7 @@ jobs:
           arch: ${{ matrix.arch }}
           repository-name: flathub
           repository-url: https://dl.flathub.org/repo/flathub.flatpakrepo
+          verbose: true
 
       - name: Name the bundle
         run: |

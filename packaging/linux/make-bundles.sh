@@ -34,6 +34,8 @@ chmod +x "$TOOLS/linuxdeploy" "$TOOLS/linuxdeploy-plugin-qt"
 # AppImage tools run from a FUSE mount; extract-and-run works on runners without FUSE.
 export APPIMAGE_EXTRACT_AND_RUN=1
 export PATH="$TOOLS:$QT_PREFIX/bin:$PATH"
+# linuxdeploy looks for the Qt libraries (libQt6Network.so.6 and the others) in the library path.
+export LD_LIBRARY_PATH="$QT_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QMAKE="$QT_PREFIX/bin/qmake"
 export OUTPUT="$WORK/utau-floss-$VERSION-linux-$ARCH.AppImage"
 
