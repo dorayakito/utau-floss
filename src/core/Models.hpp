@@ -81,6 +81,7 @@ struct Note {
     int vowelStretch = 100;     ///< Length of the note's vowel up to the end of the fixed region, %
     std::string flags;        ///< Note-level resampler flags
     std::string voiceColor;   ///< Voicebank subbank/voice color name (empty = default)
+    std::string transitionAlias; ///< Alias of the transition sung into this note (empty = chosen automatically)
 
     // Mode1 freehand pitchbend (values in cents, ~5ms step from pbStartMs)
     double pbStartMs = 0.0;

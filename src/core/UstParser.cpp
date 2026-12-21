@@ -136,6 +136,8 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         currentNote.vowelStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
     } else if (key == "UtauRtVoiceColor") {
         currentNote.voiceColor = val;
+    } else if (key == "UtauRtTransition") {
+        currentNote.transitionAlias = val;
     } else if (key == "UtauRtIntensityCurve") {
         readCurve(val, currentNote.intensityCurve);
     } else if (key == "UtauRtModulationCurve") {

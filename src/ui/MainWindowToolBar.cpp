@@ -368,7 +368,8 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     right->addWidget(search, 1000);
     right->addSpacing(12);
 
-    auto* referenceBtn = barButton(T("Reference"), 96, "", m_toolRight);
+    auto* referenceBtn = barButton(T("From audio"), 96, "", m_toolRight);
+    referenceBtn->setToolTip(T("Audio to notes: turn a sung recording into notes"));
     connect(referenceBtn, &QPushButton::clicked, this, &MainWindow::showReferencePanel);
     right->addWidget(referenceBtn);
     auto* exportBtn = barButton(T("Export WAV"), 120, "primary", m_toolRight);

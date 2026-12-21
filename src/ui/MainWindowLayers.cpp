@@ -5,6 +5,8 @@
 #include "ui/Translator.hpp"
 #include "ui/KnobWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
+#include "ui/AppStyle.hpp"
+#include "core/TempoMap.hpp"
 
 #include <QAction>
 #include <QColorDialog>
@@ -14,6 +16,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QGridLayout>
+#include <QMessageBox>
+#include <QSlider>
+#include <QTimer>
+#include <QStatusBar>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -195,31 +202,31 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     // Arrangement Layers (Multitrack)
     auto* layersGroup = new QGroupBox(T("Layers (Multitrack)"), parent);
     auto* layersLayout = new QVBoxLayout(layersGroup);
-    layersLayout->setContentsMargins(4, 4, 4, 4);
-    layersLayout->setSpacing(3);
+    layersLayout->setContentsMargins(8, 8, 8, 8);
+    layersLayout->setSpacing(6);
+
+    auto* intro = new QLabel(T("Each layer is a voice of the song: lead, harmony, a second singer. "
+                               "The one picked is edited on the piano roll; the others can be heard and shown behind it."), layersGroup);
+    intro->setObjectName("dim");
+    intro->setWordWrap(true);
+    layersLayout->addWidget(intro);
 
     auto* layerBtns = new QHBoxLayout();
-    layerBtns->setSpacing(2);
-    auto* addLayerBtn = new QPushButton("+", layersGroup);
-    setCompactWidth(addLayerBtn, 26);
-    addLayerBtn->setToolTip(T("Add Arrangement Layer"));
-    auto* delLayerBtn = new QPushButton("-", layersGroup);
-    setCompactWidth(delLayerBtn, 26);
-    delLayerBtn->setToolTip(T("Delete Active Layer"));
-    auto* muteLayerBtn = new QPushButton(T("M"), layersGroup);
-    setCompactWidth(muteLayerBtn, 26);
-    muteLayerBtn->setToolTip(T("Toggle Mute"));
-    auto* soloLayerBtn = new QPushButton(T("S"), layersGroup);
-    setCompactWidth(soloLayerBtn, 26);
-    soloLayerBtn->setToolTip(T("Toggle Solo"));
-    auto* ghostLayerBtn = new QPushButton(T("Ghost"), layersGroup);
-    ghostLayerBtn->setToolTip(T("Toggle Ghost Visibility in Background"));
-
-    layerBtns->addWidget(addLayerBtn);
-    layerBtns->addWidget(delLayerBtn);
-    layerBtns->addWidget(muteLayerBtn);
-    layerBtns->addWidget(soloLayerBtn);
-    layerBtns->addWidget(ghostLayerBtn, 1);
+    layerBtns->setSpacing(3);
+    const auto toolButton = [&](const QString& text, const QString& tip) {
+        auto* b = new QPushButton(text, layersGroup);
+        b->setToolTip(tip);
+        b->setFocusPolicy(Qt::NoFocus);
+        layerBtns->addWidget(b);
+        return b;
+    };
+    auto* addLayerBtn = toolButton(T("+ New"), T("Add Arrangement Layer"));
+    auto* dupLayerBtn = toolButton(T("Duplicate"), T("A copy of the active layer, notes included (to start a harmony)"));
+    auto* upLayerBtn = toolButton(QStringLiteral("↑"), T("Move the active layer up"));
+    auto* downLayerBtn = toolButton(QStringLiteral("↓"), T("Move the active layer down"));
+    auto* delLayerBtn = toolButton(QStringLiteral("🗑"), T("Delete Active Layer"));
+    for (QPushButton* b : {upLayerBtn, downLayerBtn, delLayerBtn}) setCompactWidth(b, 30);
+    layerBtns->addStretch(1);
     layersLayout->addLayout(layerBtns);
     layersLayout->addWidget(createBackingRow(layersGroup)); // the instrumental, above the layers
 
@@ -230,9 +237,8 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     layerList->setDragDropMode(QAbstractItemView::InternalMove);
     layerList->setDefaultDropAction(Qt::MoveAction);
     layerList->setContextMenuPolicy(Qt::CustomContextMenu);
-    layerList->onSwatchClicked = [this](int row) {
-        if (chooseLayerColor(row)) pushUndoSnapshot();
-    };
+    layerList->setSpacing(2);
+    layerList->setMinimumHeight(220);
     layerList->onOrderChanged = [this]() {
         syncActiveTrackFromRoll();
         const int oldActiveIdx = m_project.activeTrackIndex;
@@ -259,7 +265,11 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     m_layersList = layerList;
 
     connect(m_layersList, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (row >= 0) switchActiveTrack(row);
+        if (row >= 0) {
+            switchActiveTrack(row);
+            // The active row is drawn apart; rebuilt after the list is done with this change.
+            QTimer::singleShot(0, this, [this]() { refreshLayersList(); });
+        }
     });
     connect(m_layersList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& p) {
         onLayerContextMenu(p);
@@ -269,61 +279,206 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
     });
     layersLayout->addWidget(m_layersList, 1); // fills its side panel tab
 
-    connect(addLayerBtn, &QPushButton::clicked, this, [this]() {
-        syncActiveTrackFromRoll();
-        static constexpr std::array<const char*, 6> kLayerPalette = {
-            "#00A5E1", "#E05A9F", "#4CAF50", "#FF9800", "#8E5CE6", "#009688"
-        };
-        core::Track t;
-        t.id = static_cast<int>(m_project.tracks.size()) + 1;
-        t.name = "Layer " + std::to_string(t.id);
-        t.color = kLayerPalette[m_project.tracks.size() % kLayerPalette.size()];
-        m_project.tracks.push_back(std::move(t));
-        refreshLayersList();
-        switchActiveTrack(static_cast<int>(m_project.tracks.size()) - 1);
-        pushUndoSnapshot();
-    });
+    m_layerInfo = new QLabel(layersGroup);
+    m_layerInfo->setObjectName("dim");
+    m_layerInfo->setWordWrap(true);
+    layersLayout->addWidget(m_layerInfo);
+    auto* hint = new QLabel(T("Drag to reorder · double-click to rename · right-click for opacity and more"), layersGroup);
+    hint->setObjectName("dim");
+    hint->setWordWrap(true);
+    layersLayout->addWidget(hint);
+
+    connect(addLayerBtn, &QPushButton::clicked, this, [this]() { addLayer(false); });
+    connect(dupLayerBtn, &QPushButton::clicked, this, [this]() { addLayer(true); });
+    connect(upLayerBtn, &QPushButton::clicked, this, [this]() { moveActiveLayer(-1); });
+    connect(downLayerBtn, &QPushButton::clicked, this, [this]() { moveActiveLayer(1); });
     connect(delLayerBtn, &QPushButton::clicked, this, [this]() {
-        if (m_project.tracks.size() <= 1) return;
+        if (m_project.tracks.size() <= 1) {
+            statusBar()->showMessage(T("A song keeps at least one layer."), 3000);
+            return;
+        }
         syncActiveTrackFromRoll();
         const int idx = m_project.activeTrackIndex;
-        if (idx >= 0 && static_cast<size_t>(idx) < m_project.tracks.size()) {
-            m_project.tracks.erase(m_project.tracks.begin() + idx);
-            m_project.activeTrackIndex = std::clamp(idx - 1, 0, static_cast<int>(m_project.tracks.size()) - 1);
-            applyProjectToUi();
-            pushUndoSnapshot();
+        if (idx < 0 || static_cast<size_t>(idx) >= m_project.tracks.size()) return;
+        const auto& tr = m_project.tracks[static_cast<size_t>(idx)];
+        if (!tr.notes.empty() &&
+            QMessageBox::question(this, T("Delete Active Layer"),
+                                  T("Delete the layer \"%1\" and its %2 notes?").arg(QString::fromStdString(tr.name)).arg(tr.notes.size()))
+                != QMessageBox::Yes) {
+            return;
         }
-    });
-    connect(muteLayerBtn, &QPushButton::clicked, this, [this]() {
-        const int idx = m_project.activeTrackIndex;
-        if (idx >= 0 && static_cast<size_t>(idx) < m_project.tracks.size()) {
-            auto& tr = m_project.tracks[static_cast<size_t>(idx)];
-            tr.muted = !tr.muted;
-            refreshLayersList();
-            pushUndoSnapshot();
-        }
-    });
-    connect(soloLayerBtn, &QPushButton::clicked, this, [this]() {
-        const int idx = m_project.activeTrackIndex;
-        if (idx >= 0 && static_cast<size_t>(idx) < m_project.tracks.size()) {
-            auto& tr = m_project.tracks[static_cast<size_t>(idx)];
-            tr.solo = !tr.solo;
-            refreshLayersList();
-            pushUndoSnapshot();
-        }
-    });
-    connect(ghostLayerBtn, &QPushButton::clicked, this, [this]() {
-        const int idx = m_project.activeTrackIndex;
-        if (idx >= 0 && static_cast<size_t>(idx) < m_project.tracks.size()) {
-            auto& tr = m_project.tracks[static_cast<size_t>(idx)];
-            tr.visible = !tr.visible;
-            refreshLayersList();
-            updateGhostTracks();
-            pushUndoSnapshot();
-        }
+        m_project.tracks.erase(m_project.tracks.begin() + idx);
+        m_project.activeTrackIndex = std::clamp(idx - 1, 0, static_cast<int>(m_project.tracks.size()) - 1);
+        applyProjectToUi();
+        pushUndoSnapshot();
     });
 
     return layersGroup;
+}
+
+void MainWindow::addLayer(bool duplicateActive) {
+    syncActiveTrackFromRoll();
+    static constexpr std::array<const char*, 6> kLayerPalette = {
+        "#00A5E1", "#E05A9F", "#4CAF50", "#FF9800", "#8E5CE6", "#009688"
+    };
+    core::Track t;
+    if (duplicateActive) {
+        t = m_project.activeTrack();
+        t.name += " " + T("(copy)").toStdString();
+        t.solo = false;
+    }
+    int nextId = 1;
+    for (const auto& tr : m_project.tracks) nextId = std::max(nextId, tr.id + 1);
+    t.id = nextId;
+    if (!duplicateActive) t.name = "Layer " + std::to_string(t.id);
+    t.color = kLayerPalette[m_project.tracks.size() % kLayerPalette.size()];
+    m_project.tracks.insert(m_project.tracks.begin() + m_project.activeTrackIndex + 1, std::move(t));
+    switchActiveTrack(m_project.activeTrackIndex + 1);
+    refreshLayersList();
+    pushUndoSnapshot();
+}
+
+void MainWindow::moveActiveLayer(int step) {
+    const int idx = m_project.activeTrackIndex;
+    const int to = idx + step;
+    if (idx < 0 || to < 0 || to >= static_cast<int>(m_project.tracks.size())) return;
+    syncActiveTrackFromRoll();
+    std::swap(m_project.tracks[static_cast<size_t>(idx)], m_project.tracks[static_cast<size_t>(to)]);
+    m_project.activeTrackIndex = to;
+    refreshLayersList();
+    updateGhostTracks();
+    pushUndoSnapshot();
+}
+
+QWidget* MainWindow::makeLayerRow(int index) {
+    const auto& t = m_project.tracks[static_cast<size_t>(index)];
+    const bool active = index == m_project.activeTrackIndex;
+    auto* row = new QWidget();
+    row->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    auto* grid = new QGridLayout(row);
+    grid->setContentsMargins(6, 4, 6, 4);
+    grid->setHorizontalSpacing(4);
+    grid->setVerticalSpacing(2);
+
+    // The color: a square that opens the picker.
+    auto* swatch = new QPushButton(row);
+    swatch->setFixedSize(18, 18);
+    swatch->setFocusPolicy(Qt::NoFocus);
+    swatch->setToolTip(T("Choose Color..."));
+    QColor color(QString::fromStdString(t.color));
+    if (!color.isValid()) color = QColor(0, 165, 225);
+    swatch->setStyleSheet(QStringLiteral("QPushButton{background:%1;border:1px solid rgba(0,0,0,0.35);border-radius:4px;}")
+                              .arg(color.name()));
+    connect(swatch, &QPushButton::clicked, this, [this, index]() {
+        // After the click: choosing rebuilds the rows, this button with them.
+        QTimer::singleShot(0, this, [this, index]() {
+            if (chooseLayerColor(index)) pushUndoSnapshot();
+        });
+    });
+
+    // Its name and what it holds.
+    const std::vector<core::Note>& notes = active ? m_pianoRoll->notes() : t.notes;
+    int sung = 0;
+    for (const auto& n : notes) sung += (n.lyric != "R" && n.lyric != "r") ? 1 : 0;
+    auto* name = new QLabel(QString::fromStdString(t.name), row);
+    name->setFont(uiFont(12.5, active));
+    name->setAttribute(Qt::WA_TransparentForMouseEvents);
+    auto* detail = new QLabel(active ? T("%1 notes · editing").arg(sung) : T("%1 notes").arg(sung), row);
+    detail->setObjectName("dim");
+    detail->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+    // Mute, solo, shown behind the active layer.
+    const auto toggle = [&](const QString& text, bool on, const QString& tip, std::function<void(core::Track&)> flip) {
+        auto* b = new QPushButton(text, row);
+        b->setCheckable(true);
+        b->setChecked(on);
+        b->setFixedSize(26, 22);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setToolTip(tip);
+        connect(b, &QPushButton::clicked, this, [this, index, flip]() {
+            if (static_cast<size_t>(index) >= m_project.tracks.size()) return;
+            flip(m_project.tracks[static_cast<size_t>(index)]);
+            updateGhostTracks();
+            pushUndoSnapshot();
+            QTimer::singleShot(0, this, [this]() { refreshLayersList(); }); // this button is part of the row
+        });
+        return b;
+    };
+    auto* mute = toggle(T("M"), t.muted, T("Toggle Mute"), [](core::Track& tr) { tr.muted = !tr.muted; });
+    auto* solo = toggle(T("S"), t.solo, T("Toggle Solo"), [](core::Track& tr) { tr.solo = !tr.solo; });
+    auto* shown = toggle(QStringLiteral("👁"), t.visible, T("Toggle Ghost Visibility in Background"),
+                         [](core::Track& tr) { tr.visible = !tr.visible; });
+
+    // Volume and pan, at hand.
+    auto* volume = new QSlider(Qt::Horizontal, row);
+    volume->setRange(0, 200);
+    volume->setValue(static_cast<int>(std::lround(t.volume * 100.0)));
+    volume->setFocusPolicy(Qt::NoFocus);
+    auto* volumeLabel = new QLabel(QStringLiteral("%1%").arg(volume->value()), row);
+    volumeLabel->setObjectName("dim");
+    volumeLabel->setMinimumWidth(volumeLabel->fontMetrics().horizontalAdvance(QStringLiteral("200%")) + 4);
+    volume->setToolTip(T("Volume of the layer"));
+    connect(volume, &QSlider::valueChanged, this, [this, index, volumeLabel](int v) {
+        if (static_cast<size_t>(index) >= m_project.tracks.size()) return;
+        m_project.tracks[static_cast<size_t>(index)].volume = v / 100.0;
+        volumeLabel->setText(QStringLiteral("%1%").arg(v));
+        setDirty(true);
+    });
+    connect(volume, &QSlider::sliderReleased, this, [this]() { pushUndoSnapshot(); });
+    auto* pan = new QSlider(Qt::Horizontal, row);
+    pan->setRange(-100, 100);
+    pan->setValue(static_cast<int>(std::lround(t.pan * 100.0)));
+    pan->setFocusPolicy(Qt::NoFocus);
+    pan->setMaximumWidth(64);
+    pan->setToolTip(formatPanLabel(pan->value()));
+    connect(pan, &QSlider::valueChanged, this, [this, index, pan](int v) {
+        if (static_cast<size_t>(index) >= m_project.tracks.size()) return;
+        m_project.tracks[static_cast<size_t>(index)].pan = v / 100.0;
+        pan->setToolTip(formatPanLabel(v));
+        setDirty(true);
+    });
+    connect(pan, &QSlider::sliderReleased, this, [this]() { pushUndoSnapshot(); });
+
+    grid->addWidget(swatch, 0, 0, 2, 1, Qt::AlignTop);
+    auto* names = new QVBoxLayout();
+    names->setSpacing(0);
+    names->addWidget(name);
+    names->addWidget(detail);
+    grid->addLayout(names, 0, 1);
+    auto* toggles = new QHBoxLayout();
+    toggles->setSpacing(2);
+    toggles->addWidget(mute);
+    toggles->addWidget(solo);
+    toggles->addWidget(shown);
+    grid->addLayout(toggles, 0, 2, Qt::AlignRight | Qt::AlignTop);
+    auto* mix = new QHBoxLayout();
+    mix->setSpacing(4);
+    mix->addWidget(volume, 1);
+    mix->addWidget(volumeLabel);
+    auto* panLabel = new QLabel(T("Pan"), row);
+    panLabel->setObjectName("dim");
+    mix->addWidget(panLabel);
+    mix->addWidget(pan);
+    grid->addLayout(mix, 1, 1, 1, 2);
+    grid->setColumnStretch(1, 1);
+    if (t.muted) row->setStyleSheet(QStringLiteral("QLabel{color:palette(mid);}"));
+    return row;
+}
+
+void MainWindow::syncLayerInfo() {
+    if (!m_layerInfo) return;
+    const auto& notes = m_pianoRoll->notes();
+    int endTick = 0;
+    for (const auto& n : notes) endTick = std::max(endTick, n.startTick + n.lengthTicks);
+    const double seconds = core::tempoMapOf(m_project).secondsAt(endTick);
+    bool anySolo = false;
+    for (const auto& t : m_project.tracks) anySolo = anySolo || t.solo;
+    QString text = T("%1 layers · the active one lasts %2:%3")
+                       .arg(m_project.tracks.size())
+                       .arg(static_cast<int>(seconds) / 60)
+                       .arg(static_cast<int>(seconds) % 60, 2, 10, QLatin1Char('0'));
+    if (anySolo) text += QStringLiteral("\n") + T("Solo is on: only the layers marked S are heard.");
+    m_layerInfo->setText(text);
 }
 
 void MainWindow::syncActiveTrackFromRoll() {
@@ -354,21 +509,20 @@ void MainWindow::refreshLayersList() {
     m_layersList->clear();
     for (size_t i = 0; i < m_project.tracks.size(); ++i) {
         const auto& t = m_project.tracks[i];
-        QString flags;
-        if (t.muted) flags += "[M]";
-        if (t.solo) flags += "[S]";
-        if (t.visible) flags += "[G]";
-        const QString label = flags.isEmpty()
-            ? QString::fromStdString(t.name)
-            : QString("%1  %2").arg(QString::fromStdString(t.name), flags);
-        auto* item = new QListWidgetItem(makeLayerSwatchIcon(t.color, t.opacity), label);
+        auto* item = new QListWidgetItem(makeLayerSwatchIcon(t.color, t.opacity), QString());
+        item->setToolTip(QString::fromStdString(t.name));
         item->setData(Qt::UserRole, static_cast<int>(i));
         m_layersList->addItem(item);
+        QWidget* row = makeLayerRow(static_cast<int>(i));
+        item->setSizeHint(QSize(0, row->sizeHint().height()));
+        m_layersList->setItemWidget(item, row);
     }
+    m_layersList->setIconSize(QSize(0, 0)); // the row draws its own color
     if (m_project.activeTrackIndex >= 0 && m_project.activeTrackIndex < m_layersList->count()) {
         m_layersList->setCurrentRow(m_project.activeTrackIndex);
     }
     m_layersList->blockSignals(false);
+    syncLayerInfo();
     syncBackingFromProject(); // refreshed on open, undo and redo, like the layers
 }
 

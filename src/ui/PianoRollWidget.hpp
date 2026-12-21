@@ -71,6 +71,14 @@ public:
         bool missing = false;
     };
     void setGhosts(std::vector<Ghost> ghosts) { m_ghosts = std::move(ghosts); update(); }
+    /// The transition sung into the note as the last render placed it ("" = none).
+    QString ghostLabel(int noteId) const {
+        QString label;
+        for (const Ghost& g : m_ghosts) if (g.noteId == noteId) label = g.label;
+        return label;
+    }
+    /// Opens the alias choices of the note's transition over the roll, as a double click on its box does.
+    void editTransitionAlias(int noteId) { beginTransitionAliasEdit(noteId, ghostLabel(noteId)); }
 
     /// A vowel or consonant as it sounds, for the Phonemes lane.
     struct Phoneme {
@@ -289,7 +297,7 @@ protected:
 
 private:
     enum class DragMode { None, Move, ResizeLeft, ResizeRight, RubberBand, PitchPoint, DrawPitch, DrawNewNote, ParamEdit,
-                          Crossfade, EnvelopePoint, Phoneme, LaneResize, Backing, Brush };
+                          Crossfade, EnvelopePoint, Phoneme, LaneResize, Backing, Brush, Pan };
 
     static constexpr int kKeyWidth = 68;
     static constexpr int kRulerHeight = 24;
@@ -348,6 +356,11 @@ private:
     /// Alt+wheel: changes the row height (notes and keyboard), keeping the pitch under anchorY fixed.
     void zoomVerticallyAt(double steps, double anchorY);
     void beginInlineLyricEdit(int noteId);
+    /// Opens the alias choices for the transition sung into the note (its ghost box).
+    void beginTransitionAliasEdit(int noteId, const QString& current);
+    /// The ghost box, or the alias written under a note, at `pos` (Near zoom): the note's id or -1.
+    int hitTestGhost(const QPoint& pos, QString* label = nullptr) const;
+    int hitTestAliasLabel(const QPoint& pos) const;
     void commitInlineLyricEdit();
     void placeInlineLyricEdit();
     /// Fills the alias list under the lyric editor; `related` lists what goes with the lyric (V key).
@@ -563,6 +576,8 @@ private:
     QScrollBar* m_vScroll = nullptr;
     QLineEdit* m_inlineEdit = nullptr;
     int m_inlineEditNoteId = -1;
+    bool m_inlineEditTransition = false; ///< The field edits the note's transition alias, not its lyric
+    QPoint m_panLast;                    ///< Middle-button drag: where the pointer was
     QTreeWidget* m_aliasList = nullptr; ///< Suggestions of the lyric editor
     AliasSource m_aliasSource;
     double m_aliasWheelPx = 0.0; ///< Part of a pixel left over from the wheel

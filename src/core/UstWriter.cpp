@@ -139,7 +139,8 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
     for (const Note* ptr : sorted) {
         const Note& note = *ptr;
         if (note.startTick < 0 || note.lengthTicks < 1 || note.lengthTicks > kMaxUstTick - note.startTick ||
-            !singleLine(note.lyric) || !singleLine(note.flags) || !singleLine(note.voiceColor)) return false;
+            !singleLine(note.lyric) || !singleLine(note.flags) || !singleLine(note.voiceColor) ||
+            !singleLine(note.transitionAlias)) return false;
         if (note.startTick > cursorTick) {
             writeSectionHeader();
             os << "Length=" << (note.startTick - cursorTick) << "\n";
@@ -161,6 +162,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         if (note.consonantStretch != 100) os << "UtauRtConsonantStretch=" << note.consonantStretch << "\n";
         if (note.vowelStretch != 100) os << "UtauRtVowelStretch=" << note.vowelStretch << "\n";
         if (!note.voiceColor.empty()) os << "UtauRtVoiceColor=" << note.voiceColor << "\n";
+        if (!note.transitionAlias.empty()) os << "UtauRtTransition=" << note.transitionAlias << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);
         previousStart = note.startTick;

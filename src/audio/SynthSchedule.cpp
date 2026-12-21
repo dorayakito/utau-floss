@@ -82,12 +82,14 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
         const core::Note& curNote = sorted[cur.origIdx];
         const bool canHaveVc = !cur.isFallback && cur.oto && cur.wav && !core::isContinuationLyric(curNote.lyric);
         const std::string consonant = canHaveVc ? core::syllableConsonant(curNote.lyric) : std::string();
+        const bool chosen = canHaveVc && !curNote.transitionAlias.empty();
 
-        if (!consonant.empty()) {
+        if (!consonant.empty() || chosen) {
             // Adjacent to the previous note with a vowel: "<vowel> <consonant>". Otherwise a
             // phrase start: "- <consonant>" (silence into the syllable).
-            std::string key;
-            if (k > 0) {
+            // The alias the user picked for this transition wins over the automatic one.
+            std::string key = chosen ? curNote.transitionAlias : std::string();
+            if (key.empty() && k > 0) {
                 const int gapTicks = curNote.startTick - sched[k - 1].endTick;
                 const double gapSec = (gapTicks > 0) ? projectTempo.secondsBetween(sched[k - 1].endTick, gapTicks) : 0.0;
                 if (gapTicks >= -20 && gapSec <= 0.025) {
@@ -156,7 +158,9 @@ void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector
         const core::Note& note = sorted[main.origIdx];
         std::vector<Part> parts;
         for (const auto& w : wanted) {
-            const core::OtoEntry* oto = cache.findAlias(w.alias, note.noteNum, note.voiceColor);
+            // The alias the user picked for the transition replaces the sound right before the note.
+            const bool chosen = !ending && &w == &wanted.back() && !note.transitionAlias.empty();
+            const core::OtoEntry* oto = cache.findAlias(chosen ? note.transitionAlias : w.alias, note.noteNum, note.voiceColor);
             auto wav = oto ? cache.getWav(oto->wavFile) : nullptr;
             if (!wav) continue;
             Part p;

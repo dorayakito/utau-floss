@@ -30,6 +30,7 @@ class QLineEdit;
 #include <QSet>
 
 #include <array>
+#include <optional>
 #include <memory>
 #include <atomic>
 #include <span>
@@ -82,6 +83,8 @@ class MetalToolBar;
 class SidePanel;
 class ReferencePanel;
 class PitchPointPanel;
+class VibratoPreview;
+class OtoPreview;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -142,8 +145,8 @@ private slots:
     void previewInspectorEdit();
     /// Writes the notes as the inspector wants them into `out`. False if they are the ones already on the roll.
     bool inspectorEdits(std::vector<core::Note>& out);
-    void onOtoItemClicked(QListWidgetItem* item);
-    void onOtoItemActivated(QListWidgetItem* item);
+    /// Opens the entry `entry` of the voicebank in the Oto editor (the Voice bank page shows it).
+    void openOtoEntry(int entry);
     void onOtoEntryEdited(const core::OtoEntry& updated);
     void onOtoAuditionRequested(const core::OtoEntry& entry);
     void onOtoSaveRequested();
@@ -274,6 +277,23 @@ private:
     void refreshLayersList();
     void updateGhostTracks();
     void syncAliasLabel();
+    /// The parts of the Note and Vibrato pages that are not plain values: transition, length, previews.
+    void syncNoteExtras();
+    /// The selected notes, the active one first.
+    QList<int> selectedNoteList() const;
+    /// Plays the note through the voicebank, up to `maxMs` long.
+    void auditionNote(const core::Note& note, double maxMs);
+    /// The side panel's Bank page (MainWindowVoicebank.cpp): the bank, its aliases, and the one picked.
+    QWidget* buildSideBankPage(QWidget* parent);
+    void applySideBankFilter();
+    void showSideBankEntry(int entry);
+    void editSideBankEntry();      ///< The values typed in the Bank page, into the entry shown
+    void applyOtoChange();         ///< After an entry of m_voicebank changed: the cache, the renders
+    void syncSideBankCard();       ///< Name, picture and size of the bank on top of the Bank page
+    QWidget* makeLayerRow(int index); ///< One row of the Layers list (MainWindowLayers.cpp)
+    void addLayer(bool duplicateActive);
+    void moveActiveLayer(int step);
+    void syncLayerInfo();
     void syncTimingFields(); ///< Preutterance, overlap and STP of the selected note
     void refreshCrossfades();
     void showCrossfades(const std::vector<audio::NoteTiming>& timings);
@@ -368,6 +388,14 @@ private:
 
     QLineEdit* m_lyricEdit = nullptr;
     QLabel* m_aliasLabel = nullptr;
+    QLineEdit* m_transitionEdit = nullptr;   ///< Alias of the transition into the note ("" = automatic)
+    QLabel* m_lengthInfo = nullptr;          ///< The length in time and in beats
+    QComboBox* m_envelopeCombo = nullptr;    ///< Envelope shapes for the selected notes
+    VibratoPreview* m_vibPreview = nullptr;
+    QComboBox* m_vibPresetCombo = nullptr;
+    QPushButton* m_vibToggleBtn = nullptr;
+    std::optional<core::Note> m_noteClipboard; ///< "Copy settings" of the Note page
+    std::optional<core::Note> m_vibClipboard;  ///< "Copy" of the Vibrato page
     QComboBox* m_inspectorColorCombo = nullptr; ///< Voice color in the note inspector
     QComboBox* m_voiceColorCombo = nullptr;
     QPushButton* m_abBtn = nullptr; ///< Comparar A/B: plays the voice color (A) or Default (B)
@@ -400,8 +428,20 @@ private:
     QDoubleSpinBox* m_vibVolLinkSpin = nullptr;   ///< Volume link (-100..100%, OpenUtau volLink)
     QLineEdit* m_noteFlagsEdit = nullptr;
 
-    QListWidget* m_otoList = nullptr;
     QListWidget* m_layersList = nullptr;
+    QLabel* m_layerInfo = nullptr;
+    int m_otoEditorEntry = -1;               ///< Entry of m_voicebank the Oto editor shows
+    QLabel* m_sideBankIcon = nullptr;
+    QLabel* m_sideBankName = nullptr;
+    QLabel* m_sideBankInfo = nullptr;
+    QLineEdit* m_sideBankSearch = nullptr;
+    QTableView* m_sideBankTable = nullptr;
+    QAbstractTableModel* m_sideBankModel = nullptr;
+    OtoPreview* m_sideOtoPreview = nullptr;
+    std::array<QDoubleSpinBox*, 5> m_sideOtoSpins{}; ///< Offset, consonant, cutoff, preutterance, overlap
+    QLabel* m_sideOtoState = nullptr;
+    int m_sideBankEntry = -1;
+    bool m_otoUnsaved = false;
     std::shared_ptr<const audio::BackingAudio> m_backingAudio; ///< What the project's instrumental decoded to
     std::string m_backingLoading;  ///< Path being decoded now, "" = none
     int m_backingLoadId = 0;

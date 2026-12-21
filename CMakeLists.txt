@@ -312,6 +312,8 @@ add_executable(utau-rt
     src/ui/ExportProgressDialog.hpp
     src/ui/StartPage.cpp
     src/ui/ReferencePanel.cpp
+    src/ui/SidePreviews.cpp
+    src/ui/SidePreviews.hpp
     src/ui/PitchPointPanel.cpp
     src/ui/PitchPointPanel.hpp
     src/ui/ReferencePanel.hpp

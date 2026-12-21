@@ -793,6 +793,7 @@ void MainWindow::showGhosts(const std::vector<audio::NoteTiming>& timings) {
                           tempo.ticksAt(t.actualEndSec) - start, !t.sampled});
     }
     m_pianoRoll->setGhosts(std::move(ghosts));
+    syncNoteExtras(); // the automatic transition shown in the Note page
 }
 
 void MainWindow::showPhonemes(const std::vector<audio::NoteTiming>& timings) {
@@ -845,9 +846,14 @@ void MainWindow::onNoteAuditionRequested(const core::Note& note) {
             preview.lyric = vowel.empty() ? sorted[i].lyric : vowel;
         }
     }
+    auditionNote(preview, 240.0);
+}
+
+void MainWindow::auditionNote(const core::Note& note, double maxMs) {
+    if (m_playing || note.lyric == "R" || note.lyric == "r" || note.lyric.empty()) return;
     stopAudition();
     if (m_settings.resamplerMode == 2) stopWork(); // an external program may not run twice at once
-    const auto rendered = m_synth.renderNotePreview(preview, m_project, m_vbCache, 240.0);
+    const auto rendered = m_synth.renderNotePreview(note, m_project, m_vbCache, maxMs);
     m_player.playBuffer(rendered.samples, rendered.sampleRate);
     if (m_settings.resamplerMode == 2) resumeWork();
 }

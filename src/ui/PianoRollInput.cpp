@@ -20,6 +20,14 @@ namespace utau::ui {
 
 void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
     const QPoint pos = event->pos();
+    // Middle button: drag the view around, as two fingers do on a touchpad.
+    if (event->button() == Qt::MiddleButton && m_dragMode == DragMode::None) {
+        m_dragMode = DragMode::Pan;
+        m_panLast = pos;
+        setCursor(Qt::ClosedHandCursor);
+        event->accept();
+        return;
+    }
     const int gridBottom = this->gridBottom();
     const bool leftButton = event->button() == Qt::LeftButton;
     if (leftButton) {
@@ -304,6 +312,18 @@ void PianoRollWidget::strokePitch(double tick0, double v0, double tick1, double 
 void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
     const QPoint pos = event->pos();
 
+    if (m_dragMode == DragMode::Pan) {
+        if (!(event->buttons() & Qt::MiddleButton)) { // released outside the widget
+            m_dragMode = DragMode::None;
+            updateHoverCursor(pos);
+            return;
+        }
+        const QPoint delta = pos - m_panLast;
+        m_panLast = pos;
+        m_hScroll->setValue(m_hScroll->value() - delta.x());
+        m_vScroll->setValue(m_vScroll->value() - delta.y());
+        return;
+    }
     if (m_dragMode != DragMode::None && !(event->buttons() & Qt::LeftButton)) {
         endStaleDrag();
         return;
@@ -585,7 +605,15 @@ void PianoRollWidget::dragFreePitch(const QPoint& pos) {
     update();
 }
 
-void PianoRollWidget::mouseReleaseEvent(QMouseEvent* /*event*/) {
+void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
+    if (m_dragMode == DragMode::Pan) {
+        if (event->button() == Qt::MiddleButton) {
+            m_dragMode = DragMode::None;
+            updateHoverCursor(event->pos());
+        }
+        return;
+    }
+    if (event->button() == Qt::MiddleButton) return;
     if (m_dragMode == DragMode::Brush) {
         finishBrush();
         return;
@@ -656,6 +684,23 @@ void PianoRollWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     const int hitId = hitTestNote(pos);
     if (hitId >= 0) {
         beginInlineLyricEdit(hitId);
+        return;
+    }
+    // The transition box under a note: choose the alias that sings into it.
+    QString ghostLabel;
+    if (const int ghostNote = hitTestGhost(pos, &ghostLabel); ghostNote >= 0) {
+        beginTransitionAliasEdit(ghostNote, ghostLabel);
+        return;
+    }
+    // The alias written under a note: choose among the voicebank's, as V does.
+    if (const int aliasNote = hitTestAliasLabel(pos); aliasNote >= 0) {
+        m_selectedNoteId = aliasNote;
+        m_selectAnchorId = aliasNote;
+        m_selectedIds = {aliasNote};
+        emit noteSelected(aliasNote);
+        beginInlineLyricEdit(aliasNote);
+        showAliasChoices(true);
+        update();
         return;
     }
 

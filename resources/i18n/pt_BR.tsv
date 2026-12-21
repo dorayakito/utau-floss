@@ -925,6 +925,7 @@ Reset the notes to the default	Redefinir as notas para o padrão
 Reset Pitch Curves	Redefinir curvas de tom
 Reset All Expressions	Redefinir todas as expressões
 Reset phoneme timings and envelopes	Redefinir tempos de fonemas e envelopes
+Reset transition alias (automatic)	Redefinir alias da transição (automático)
 Reset flags and voice color	Redefinir flags e cor de voz
 Clear Vibrato	Limpar vibrato
 Add Vibrato	Adicionar vibrato
@@ -974,3 +975,113 @@ Encoding...	Codificando...
 Used only when you export FLAC, OGG or M4A	Usado só quando você exporta FLAC, OGG ou M4A
 Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3.
 Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.	Roda programas do Windows neste computador: reamostradores e wavtools .exe, e os plugins do Windows como o Contextual ん. Não é preciso no Windows.
+Alias of the transition sung into this note (the dashed box under it). Empty: chosen automatically	Alias da transição cantada para esta nota (a caixa tracejada abaixo dela). Vazio: escolhido automaticamente
+Choose among the voicebank's aliases (or double-click the dashed box)	Escolher entre os aliases do banco de voz (ou clique duas vezes na caixa tracejada)
+Transition:	Transição:
+Apply a shape...	Aplicar uma forma...
+Volume envelope of the selected notes	Envelope de volume das notas selecionadas
+Envelope:	Envelope:
+Soft attack	Ataque suave
+Fade in and out	Fade in e out
+Swell	Crescendo
+▶ Play	▶ Tocar
+Hear the selected note as it is rendered	Ouvir a nota selecionada como ela é renderizada
+Copy	Copiar
+Copy the settings of this note: expression, timing, envelope, vibrato, flags	Copiar os ajustes desta nota: expressão, tempos, envelope, vibrato, flags
+Paste	Colar
+Give the copied settings to the selected notes (lyric, pitch and length stay)	Aplicar os ajustes copiados às notas selecionadas (letra, altura e duração ficam)
+Back to the default expression, timing and envelope	Voltar à expressão, aos tempos e ao envelope padrão
+Settings of "%1" copied.	Ajustes de "%1" copiados.
+Copy the settings of a note first.	Copie os ajustes de uma nota primeiro.
+Vibrato on	Vibrato ligado
+Vibrato off	Vibrato desligado
+Vibrato on the selected notes, or off again	Vibrato nas notas selecionadas, ou desligá-lo
+Preset...	Predefinição...
+A ready vibrato for the selected notes; the knobs fine-tune it	Um vibrato pronto para as notas selecionadas; os botões giratórios fazem o ajuste fino
+Soft	Suave
+Deep	Profundo
+Fast	Rápido
+Slow and wide	Lento e largo
+Late (pop)	Tardio (pop)
+Operatic	Lírico
+Copy the vibrato of this note	Copiar o vibrato desta nota
+Give the copied vibrato to the selected notes	Aplicar o vibrato copiado às notas selecionadas
+Long notes	Notas longas
+Give this vibrato to every note of the layer one beat long or longer	Aplicar este vibrato a todas as notas da camada com um tempo ou mais
+Take the vibrato off the selected notes	Tirar o vibrato das notas selecionadas
+Vibrato copied.	Vibrato copiado.
+Copy the vibrato of a note first.	Copie o vibrato de uma nota primeiro.
+Vibrato given to %1 long notes.	Vibrato aplicado a %1 notas longas.
+Auto (none)	Auto (nenhuma)
+Auto (%1)	Auto (%1)
+%1 ms · %2 beats	%1 ms · %2 tempos
+Select a note to see its vibrato	Selecione uma nota para ver o vibrato dela
+±%1 ct · %2 Hz · %3 ms note	±%1 ct · %2 Hz · nota de %3 ms
+No vibrato on this note	Esta nota não tem vibrato
+Pick an alias to see it over its sample	Escolha um alias para vê-lo sobre a amostra
+The sample of this alias was not found	A amostra deste alias não foi encontrada
+Choose a sung recording: its melody is drawn here	Escolha uma gravação cantada: a melodia dela aparece aqui
+No voice found in this recording	Nenhuma voz encontrada nesta gravação
+Audio to notes	Áudio → notas
+From audio	Do áudio
+Audio to notes: turn a sung recording into notes	Áudio → notas: transformar uma gravação cantada em notas
+Turns a sung recording (a guide vocal, an a cappella, a hummed idea) into notes that follow its melody. A quick start for a cover: the pitch is done, the lyric is yours.	Transforma uma gravação cantada (uma voz guia, um a cappella, uma ideia cantarolada) em notas que seguem a melodia. Um começo rápido para um cover: a altura já vem pronta, a letra fica com você.
+1 · The recording	1 · A gravação
+One voice alone works best: no instruments, little reverb	Funciona melhor com uma voz sozinha: sem instrumentos e com pouco reverb
+2 · Reading the melody	2 · Leitura da melodia
+Evens out small wobbles of the pitch before it is cut into notes	Suaviza pequenas oscilações da altura antes de cortá-la em notas
+The grid the notes start and end on, at the song's tempo	A grade onde as notas começam e terminam, no tempo da música
+Shorter sounds are left out	Sons mais curtos ficam de fora
+Moves every note by octaves: for a voicebank that sings higher or lower than the recording	Move todas as notas em oitavas: para um banco que canta mais agudo ou mais grave que a gravação
+3 · The lyric	3 · A letra
+4 · Into the song	4 · Para a música
+A new layer	Uma camada nova
+The active layer (replaces its notes)	A camada ativa (substitui as notas dela)
+Notes go to	As notas vão para
+The start of the song	O início da música
+The playhead	O cursor de reprodução
+Starting at	Começando em
+Also play the recording along, as the instrumental track	Tocar também a gravação junto, como faixa instrumental
+To check the notes against the voice; it replaces the current instrumental	Para conferir as notas com a voz; substitui o instrumental atual
+Create notes	Criar notas
+Nothing changes in the song until the notes are created, and Undo takes them back.	Nada muda na música até as notas serem criadas, e Desfazer as remove.
+The notes fall on the grid of the song's tempo (%1 BPM): set it to the recording's first.	As notas caem na grade do tempo da música (%1 BPM): ajuste-o ao da gravação antes.
+%1 notes created from the recording.	%1 notas criadas a partir da gravação.
+Each layer is a voice of the song: lead, harmony, a second singer. The one picked is edited on the piano roll; the others can be heard and shown behind it.	Cada camada é uma voz da música: principal, harmonia, um segundo cantor. A escolhida é editada no piano roll; as outras podem ser ouvidas e mostradas atrás dela.
++ New	+ Nova
+A copy of the active layer, notes included (to start a harmony)	Uma cópia da camada ativa, com as notas (para começar uma harmonia)
+Move the active layer up	Mover a camada ativa para cima
+Move the active layer down	Mover a camada ativa para baixo
+Drag to reorder · double-click to rename · right-click for opacity and more	Arraste para reordenar · clique duas vezes para renomear · botão direito para opacidade e mais
+A song keeps at least one layer.	Uma música mantém pelo menos uma camada.
+Delete the layer "%1" and its %2 notes?	Excluir a camada "%1" e suas %2 notas?
+(copy)	(cópia)
+%1 notes · editing	%1 notas · em edição
+%1 notes	%1 notas
+Volume of the layer	Volume da camada
+Pan	Pan
+%1 layers · the active one lasts %2:%3	%1 camadas · a ativa dura %2:%3
+Solo is on: only the layers marked S are heard.	Solo ligado: só as camadas marcadas com S são ouvidas.
+Voicebanks of the singers folder	Bancos de voz da pasta de cantores
+Profile	Perfil
+Picture, author, terms of use and readme of the voicebank	Imagem, autor, termos de uso e leia-me do banco de voz
+Search alias or file	Buscar alias ou arquivo
+Double-click: sing this alias on the selected note	Clique duplo: cantar este alias na nota selecionada
+Cutoff	Cutoff
+Preutt.	Preutt.
+Where the sample starts: what is before it is skipped	Onde a amostra começa: o que vem antes é pulado
+The fixed part after the offset, kept as recorded (the consonant)	A parte fixa depois do offset, mantida como foi gravada (a consoante)
+Where the sample ends: negative, measured from the offset; positive, from the end of the file	Onde a amostra termina: negativo, medido a partir do offset; positivo, a partir do fim do arquivo
+How much of the sample sounds before the note starts	Quanto da amostra soa antes de a nota começar
+How long it crossfades with the previous note	Quanto tempo ela faz crossfade com a nota anterior
+Hear the alias as a note sings it	Ouvir o alias como uma nota o canta
+Use on note	Usar na nota
+Sing this alias on the selected note	Cantar este alias na nota selecionada
+Oto editor	Editor de oto
+Open this alias in the Voice bank page, with the full editor and the checks	Abrir este alias na página Banco de voz, com o editor completo e as verificações
+Write the changed values to the voicebank's oto.ini files	Gravar os valores alterados nos arquivos oto.ini do banco de voz
+%1 aliases · %2 samples	%1 aliases · %2 amostras
+Choose a singer below	Escolha um cantor abaixo
+by %1	por %1
+Changed values are used at once; save to keep them in oto.ini.	Os valores alterados já são usados; salve para mantê-los no oto.ini.
+Orange: consonant kept as recorded. Blue: vowel stretched. Red line: preutterance. Green: overlap.	Laranja: consoante mantida como gravada. Azul: vogal esticada. Linha vermelha: preutterance. Verde: overlap.

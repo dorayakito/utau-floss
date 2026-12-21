@@ -5,6 +5,10 @@
 #include "core/WavFile.hpp"
 #include "ui/AppStyle.hpp"
 #include "ui/Translator.hpp"
+#include "ui/SidePreviews.hpp"
+
+#include <QCheckBox>
+#include <cmath>
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -31,16 +35,30 @@ ReferencePanel::ReferencePanel(QWidget* parent) : QWidget(parent) {
     col->setContentsMargins(12, 12, 12, 12);
     col->setSpacing(8);
 
-    auto* title = new QLabel(T("Reference"), this);
+    auto* title = new QLabel(T("Audio to notes"), this);
     title->setFont(uiFont(15, true));
     col->addWidget(title);
+    auto* intro = new QLabel(T("Turns a sung recording (a guide vocal, an a cappella, a hummed idea) into notes "
+                               "that follow its melody. A quick start for a cover: the pitch is done, the lyric is yours."), this);
+    intro->setObjectName("dim");
+    intro->setWordWrap(true);
+    col->addWidget(intro);
 
-    // The recording: its name and length once it is read.
+    const auto step = [&](const QString& text) {
+        auto* label = new QLabel(text, this);
+        label->setFont(uiFont(12.5, true));
+        col->addSpacing(4);
+        col->addWidget(label);
+    };
+
+    // 1. The recording: its name and length once it is read.
+    step(T("1 · The recording"));
     auto* fileRow = new QHBoxLayout();
     m_fileLabel = new QLabel(T("No file chosen"), this);
     m_fileLabel->setObjectName("dim");
     m_fileLabel->setWordWrap(true);
     auto* chooseBtn = new QPushButton(T("Choose WAV..."), this);
+    chooseBtn->setToolTip(T("One voice alone works best: no instruments, little reverb"));
     connect(chooseBtn, &QPushButton::clicked, this, &ReferencePanel::chooseFile);
     fileRow->addWidget(m_fileLabel, 1);
     fileRow->addWidget(chooseBtn);
@@ -48,8 +66,11 @@ ReferencePanel::ReferencePanel(QWidget* parent) : QWidget(parent) {
     m_fileInfo = new QLabel(this);
     m_fileInfo->setObjectName("dim");
     col->addWidget(m_fileInfo);
+    m_preview = new ReferencePreview(this);
+    col->addWidget(m_preview);
 
-    // How the pitch is read.
+    // 2. How the pitch is read; every change reads it again.
+    step(T("2 · Reading the melody"));
     auto* form = new QFormLayout();
     m_sensitivity = new QSpinBox(this);
     m_sensitivity->setRange(0, 100);
@@ -62,6 +83,7 @@ ReferencePanel::ReferencePanel(QWidget* parent) : QWidget(parent) {
     m_smooth->setRange(0.0, 200.0);
     m_smooth->setValue(20.0);
     m_smooth->setSuffix(QStringLiteral(" ms"));
+    m_smooth->setToolTip(T("Evens out small wobbles of the pitch before it is cut into notes"));
     form->addRow(T("Smooth"), m_smooth);
 
     m_quantize = new QComboBox(this);
@@ -69,33 +91,42 @@ ReferencePanel::ReferencePanel(QWidget* parent) : QWidget(parent) {
     m_quantize->addItem(QStringLiteral("1/16"), kQuantize16);
     m_quantize->addItem(QStringLiteral("1/32"), kQuantize32);
     m_quantize->setCurrentIndex(1);
+    m_quantize->setToolTip(T("The grid the notes start and end on, at the song's tempo"));
     form->addRow(T("Quantize"), m_quantize);
 
     m_minNote = new QComboBox(this);
     m_minNote->addItem(QStringLiteral("1/16"), kQuantize16);
     m_minNote->addItem(QStringLiteral("1/32"), kQuantize32);
     m_minNote->setCurrentIndex(1);
+    m_minNote->setToolTip(T("Shorter sounds are left out"));
     form->addRow(T("Minimum note"), m_minNote);
 
     m_octave = new QSpinBox(this);
     m_octave->setRange(-2, 2);
+    m_octave->setToolTip(T("Moves every note by octaves: for a voicebank that sings higher or lower than the recording"));
     form->addRow(T("Octave"), m_octave);
+    col->addLayout(form);
+    m_tempoInfo = new QLabel(this);
+    m_tempoInfo->setObjectName("dim");
+    m_tempoInfo->setWordWrap(true);
+    col->addWidget(m_tempoInfo);
+    for (QSpinBox* box : {m_sensitivity, m_octave}) {
+        connect(box, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_frq.f0.empty()) generate(); });
+    }
+    connect(m_smooth, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() { if (!m_frq.f0.empty()) generate(); });
+    for (QComboBox* box : {m_quantize, m_minNote}) {
+        connect(box, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() { if (!m_frq.f0.empty()) generate(); });
+    }
 
+    // 3. The lyric, one syllable per note.
+    step(T("3 · The lyric"));
     m_lyrics = new QLineEdit(this);
     m_lyrics->setPlaceholderText(QStringLiteral("さくらさくら"));
     m_lyrics->setToolTip(T("One syllable per note: words split by spaces, or one character each"));
     connect(m_lyrics, &QLineEdit::textChanged, this, [this]() {
         if (m_generated) showResult();
     });
-    form->addRow(T("Lyrics"), m_lyrics);
-    col->addLayout(form);
-
-    m_generateBtn = new QPushButton(T("Generate"), this);
-    m_generateBtn->setObjectName("primary");
-    m_generateBtn->setEnabled(false);
-    connect(m_generateBtn, &QPushButton::clicked, this, &ReferencePanel::generate);
-    col->addWidget(m_generateBtn);
-
+    col->addWidget(m_lyrics);
     m_summary = new QLabel(this);
     m_summary->setWordWrap(true);
     col->addWidget(m_summary);
@@ -104,19 +135,45 @@ ReferencePanel::ReferencePanel(QWidget* parent) : QWidget(parent) {
     m_gapsNote->setWordWrap(true);
     col->addWidget(m_gapsNote);
 
-    col->addStretch(1);
-    auto* destination = new QLabel(T("Destination: new layer \"Reference\""), this);
-    destination->setObjectName("dim");
-    col->addWidget(destination);
-    m_createBtn = new QPushButton(T("Create layer"), this);
+    // 4. Where the notes go.
+    step(T("4 · Into the song"));
+    auto* place = new QFormLayout();
+    m_destination = new QComboBox(this);
+    m_destination->addItem(T("A new layer"));
+    m_destination->addItem(T("The active layer (replaces its notes)"));
+    place->addRow(T("Notes go to"), m_destination);
+    m_start = new QComboBox(this);
+    m_start->addItem(T("The start of the song"));
+    m_start->addItem(T("The playhead"));
+    place->addRow(T("Starting at"), m_start);
+    col->addLayout(place);
+    m_playAlong = new QCheckBox(T("Also play the recording along, as the instrumental track"), this);
+    m_playAlong->setToolTip(T("To check the notes against the voice; it replaces the current instrumental"));
+    col->addWidget(m_playAlong);
+    m_createBtn = new QPushButton(T("Create notes"), this);
+    m_createBtn->setObjectName("primary");
     m_createBtn->setEnabled(false);
     connect(m_createBtn, &QPushButton::clicked, this, &ReferencePanel::createLayerRequested);
     col->addWidget(m_createBtn);
-    auto* note = new QLabel(T("Nothing changes in the song until the layer is created."), this);
+    auto* note = new QLabel(T("Nothing changes in the song until the notes are created, and Undo takes them back."), this);
     note->setObjectName("dim");
     note->setWordWrap(true);
     col->addWidget(note);
+    col->addStretch(1);
+    setTempo(m_bpm);
 }
+
+void ReferencePanel::setTempo(double bpm) {
+    const bool changed = std::abs(bpm - m_bpm) > 1e-9;
+    m_bpm = bpm;
+    m_tempoInfo->setText(T("The notes fall on the grid of the song's tempo (%1 BPM): set it to the recording's first.")
+                             .arg(QString::number(m_bpm, 'g', 5)));
+    if (changed && !m_frq.f0.empty()) generate();
+}
+
+bool ReferencePanel::startAtPlayhead() const { return m_start->currentIndex() == 1; }
+bool ReferencePanel::replaceActiveLayer() const { return m_destination->currentIndex() == 1; }
+bool ReferencePanel::playAlong() const { return m_playAlong->isChecked(); }
 
 QString ReferencePanel::lyrics() const {
     return m_lyrics->text();
@@ -136,13 +193,15 @@ void ReferencePanel::chooseFile() {
     m_frq = core::generateFrq(wav, 256);
     m_sampleRate = wav.sampleRate;
     const double seconds = m_sampleRate > 0 ? static_cast<double>(wav.samples.size()) / m_sampleRate : 0.0;
+    m_path = path;
     m_fileLabel->setText(QFileInfo(path).fileName());
     m_fileInfo->setText(T("%1 s, %2 Hz").arg(QString::number(seconds, 'f', 1)).arg(m_sampleRate));
-    m_generateBtn->setEnabled(!m_frq.f0.empty());
+    m_preview->setPitch(m_frq, m_sampleRate);
     m_generated = false;
     m_createBtn->setEnabled(false);
     m_summary->clear();
     m_gapsNote->clear();
+    if (!m_frq.f0.empty()) generate(); // read at once: the settings then fine-tune it
 }
 
 void ReferencePanel::generate() {
@@ -154,6 +213,7 @@ void ReferencePanel::generate() {
     options.octaveShift = m_octave->value();
     m_result = core::extractReferenceNotes(m_frq, m_sampleRate, m_bpm, options);
     m_generated = true;
+    m_preview->setNotes(m_result.notes, m_bpm);
     showResult();
 }
 

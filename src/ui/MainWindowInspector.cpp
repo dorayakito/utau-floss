@@ -10,8 +10,12 @@
 #include "ui/Translator.hpp"
 #include "ui/KnobWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
+#include "ui/SidePreviews.hpp"
+#include "core/TempoMap.hpp"
 
 #include <QComboBox>
+#include <QRegularExpression>
+#include <QStatusBar>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -114,6 +118,74 @@ public:
     StepEnabled stepEnabled() const override { return isEnabled() ? StepUpEnabled | StepDownEnabled : StepEnabled(StepNone); }
 };
 
+/// The pitch of a note by its name (C4, F#3); a MIDI number typed in is taken too.
+class NoteNameSpinBox : public QSpinBox {
+public:
+    using QSpinBox::QSpinBox;
+
+protected:
+    QString textFromValue(int value) const override {
+        static const char* const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        return QStringLiteral("%1%2  (%3)").arg(QLatin1String(names[((value % 12) + 12) % 12])).arg(value / 12 - 1).arg(value);
+    }
+    int valueFromText(const QString& text) const override {
+        const auto parsed = parse(text);
+        return parsed ? *parsed : value();
+    }
+    QValidator::State validate(QString& text, int&) const override {
+        if (text.trimmed().isEmpty()) return QValidator::Intermediate;
+        const auto parsed = parse(text);
+        return parsed && *parsed >= minimum() && *parsed <= maximum() ? QValidator::Acceptable : QValidator::Intermediate;
+    }
+
+private:
+    static std::optional<int> parse(const QString& raw) {
+        const QString text = raw.section(QLatin1Char('('), 0, 0).trimmed();
+        bool isNumber = false;
+        const int number = text.toInt(&isNumber);
+        if (isNumber) return number;
+        static const QRegularExpression re(QStringLiteral("^([A-Ga-g])([#b]?)(-?\\d+)$"));
+        const auto m = re.match(text);
+        if (!m.hasMatch()) return std::nullopt;
+        static const int steps[] = {9, 11, 0, 2, 4, 5, 7}; // A..G
+        int semis = steps[m.captured(1).toUpper().at(0).unicode() - 'A'];
+        if (m.captured(2) == QLatin1String("#")) ++semis;
+        if (m.captured(2) == QLatin1String("b")) --semis;
+        return (m.captured(3).toInt() + 1) * 12 + semis;
+    }
+};
+
+/// Vibrato shapes: length, depth, period, fade in, fade out (as the Vibrato page shows them).
+struct VibratoPreset {
+    const char* name;
+    double length, depth, period, fadeIn, fadeOut;
+};
+constexpr VibratoPreset kVibratoPresets[] = {
+    {"Soft", 50, 20, 200, 30, 20},       {"Natural", 60, 35, 180, 25, 20},
+    {"Deep", 65, 70, 190, 30, 20},       {"Fast", 55, 30, 130, 15, 15},
+    {"Slow and wide", 70, 60, 260, 40, 25}, {"Late (pop)", 35, 40, 170, 40, 15},
+    {"Operatic", 80, 80, 165, 20, 10},
+};
+
+/// Envelope shapes: p1 p2 p3 v1 v2 v3 v4 (p1 and p2 from the start, p3 from the end).
+struct EnvelopePreset {
+    const char* name;
+    core::Envelope envelope;
+};
+EnvelopePreset envelopePreset(int index) {
+    core::Envelope e; // the default
+    switch (index) {
+    case 1: e.p2 = 60.0; return {"Soft attack", e};
+    case 2: e.p2 = 160.0; return {"Fade in", e};
+    case 3: e.p3 = 220.0; return {"Fade out", e};
+    case 4: e.p2 = 160.0; e.p3 = 220.0; return {"Fade in and out", e};
+    case 5: e.p2 = 12.0; e.v2 = 150.0; e.v3 = 90.0; return {"Accent", e};
+    case 6: e.v2 = 60.0; e.v3 = 130.0; return {"Swell", e};
+    default: return {"Default", e};
+    }
+}
+constexpr int kEnvelopePresets = 7;
+
 } // namespace
 
 QWidget* MainWindow::buildSidePanel() {
@@ -134,7 +206,7 @@ QWidget* MainWindow::buildSidePanel() {
     const std::function<void()> preview = [this]() { previewInspectorEdit(); };
 
     m_lyricEdit = new QLineEdit(notePage);
-    m_noteNumSpin = new QSpinBox(notePage);
+    m_noteNumSpin = new NoteNameSpinBox(notePage);
     m_noteNumSpin->setRange(24, 96);
     m_lengthSpin = new QSpinBox(notePage);
     m_lengthSpin->setRange(15, 3840);
@@ -186,10 +258,35 @@ QWidget* MainWindow::buildSidePanel() {
     m_aliasLabel->setToolTip(T("Entries of the voicebank's oto.ini that sing this note"));
 
 
+    // The transition sung into the note: typed, or picked from the voicebank over the roll.
+    m_transitionEdit = new QLineEdit(notePage);
+    m_transitionEdit->setToolTip(T("Alias of the transition sung into this note (the dashed box under it). Empty: chosen automatically"));
+    m_transitionEdit->setClearButtonEnabled(true);
+    auto* transitionPick = new QPushButton(QStringLiteral("…"), notePage);
+    setCompactWidth(transitionPick, 26);
+    transitionPick->setToolTip(T("Choose among the voicebank's aliases (or double-click the dashed box)"));
+    auto* transitionRow = new QHBoxLayout();
+    transitionRow->setSpacing(4);
+    transitionRow->addWidget(m_transitionEdit, 1);
+    transitionRow->addWidget(transitionPick);
+    connect(transitionPick, &QPushButton::clicked, this, [this]() {
+        if (m_pianoRoll->selectedNoteId() >= 0) m_pianoRoll->editTransitionAlias(m_pianoRoll->selectedNoteId());
+    });
+    connect(m_transitionEdit, &QLineEdit::editingFinished, this, [this]() {
+        const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
+        const std::string text = m_transitionEdit->text().trimmed().toStdString();
+        if (!note || text == note->transitionAlias) return;
+        editNotes({note->id}, [&text](core::Note& n) { n.transitionAlias = text; });
+    });
+    m_lengthInfo = new QLabel(notePage);
+    m_lengthInfo->setObjectName("dim");
+
     form->addRow(T("Lyric:"), m_lyricEdit);
     form->addRow(T("Alias:"), m_aliasLabel);
+    form->addRow(T("Transition:"), transitionRow);
     form->addRow(T("Note:"), m_noteNumSpin);
     form->addRow(T("Len:"), m_lengthSpin);
+    form->addRow(QString(), m_lengthInfo);
     const core::Note defaults;
     form->addRow(makeKnobGrid(notePage, {
         makeKnob(T("Intensity"), m_intensitySpin, defaults.intensity, notePage, commit, preview),
@@ -232,14 +329,190 @@ QWidget* MainWindow::buildSidePanel() {
         mirrorVoiceColor(m_inspectorColorCombo);
         onInspectorEdited();
     });
+
+    // The volume envelope of the selected notes, by shape (the Envelope lane edits it point by point).
+    m_envelopeCombo = new QComboBox(notePage);
+    m_envelopeCombo->addItem(T("Apply a shape..."));
+    for (int i = 0; i < kEnvelopePresets; ++i) m_envelopeCombo->addItem(T(envelopePreset(i).name));
+    m_envelopeCombo->setToolTip(T("Volume envelope of the selected notes"));
+    connect(m_envelopeCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+        if (index <= 0) return;
+        const core::Envelope envelope = envelopePreset(index - 1).envelope;
+        editNotes(selectedNoteList(), [&envelope](core::Note& n) { n.envelope = envelope; });
+        const QSignalBlocker blocker(m_envelopeCombo);
+        m_envelopeCombo->setCurrentIndex(0);
+    });
+    form->addRow(T("Envelope:"), m_envelopeCombo);
+
+    // Actions on the selected notes.
+    const auto actionButton = [&](const QString& text, const QString& tip, QWidget* page) {
+        auto* b = new QPushButton(text, page);
+        b->setToolTip(tip);
+        b->setFocusPolicy(Qt::NoFocus);
+        return b;
+    };
+    auto* playNote = actionButton(T("▶ Play"), T("Hear the selected note as it is rendered"), notePage);
+    auto* copyNote = actionButton(T("Copy"), T("Copy the settings of this note: expression, timing, envelope, vibrato, flags"), notePage);
+    auto* pasteNote = actionButton(T("Paste"), T("Give the copied settings to the selected notes (lyric, pitch and length stay)"), notePage);
+    auto* resetNote = actionButton(T("Reset"), T("Back to the default expression, timing and envelope"), notePage);
+    auto* noteActions = new QGridLayout();
+    noteActions->setSpacing(4);
+    noteActions->addWidget(playNote, 0, 0);
+    noteActions->addWidget(copyNote, 0, 1);
+    noteActions->addWidget(pasteNote, 1, 0);
+    noteActions->addWidget(resetNote, 1, 1);
+    form->addRow(noteActions);
+    connect(playNote, &QPushButton::clicked, this, [this]() {
+        const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
+        if (!note) return;
+        const double ms = core::tempoMapOf(m_project).secondsBetween(note->startTick, note->lengthTicks) * 1000.0;
+        auditionNote(*note, std::clamp(ms, 150.0, 4000.0));
+    });
+    connect(copyNote, &QPushButton::clicked, this, [this]() {
+        const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
+        if (!note) return;
+        m_noteClipboard = *note;
+        statusBar()->showMessage(T("Settings of \"%1\" copied.").arg(QString::fromStdString(note->lyric)), 3000);
+    });
+    connect(pasteNote, &QPushButton::clicked, this, [this]() {
+        if (!m_noteClipboard) {
+            statusBar()->showMessage(T("Copy the settings of a note first."), 3000);
+            return;
+        }
+        const core::Note from = *m_noteClipboard;
+        editNotes(selectedNoteList(), [&from](core::Note& n) {
+            n.intensity = from.intensity;
+            n.modulation = from.modulation;
+            n.velocity = from.velocity;
+            n.consonantStretch = from.consonantStretch;
+            n.vowelStretch = from.vowelStretch;
+            n.flags = from.flags;
+            n.voiceColor = from.voiceColor;
+            n.envelope = from.envelope;
+            n.stpMs = from.stpMs;
+            n.preUtteranceOverrideMs = from.preUtteranceOverrideMs;
+            n.voiceOverlapOverrideMs = from.voiceOverlapOverrideMs;
+            n.portamentoMs = from.portamentoMs;
+            n.vibratoLengthPct = from.vibratoLengthPct;
+            n.vibratoPeriodMs = from.vibratoPeriodMs;
+            n.vibratoDepthCents = from.vibratoDepthCents;
+            n.vbrFadeInPct = from.vbrFadeInPct;
+            n.vbrFadeOutPct = from.vbrFadeOutPct;
+            n.vbrPhasePct = from.vbrPhasePct;
+            n.vbrPitchOffsetPct = from.vbrPitchOffsetPct;
+            n.vibratoVolLinkPct = from.vibratoVolLinkPct;
+        });
+    });
+    connect(resetNote, &QPushButton::clicked, this, [this]() {
+        const core::Note d;
+        editNotes(selectedNoteList(), [&d](core::Note& n) {
+            n.intensity = d.intensity;
+            n.modulation = d.modulation;
+            n.velocity = d.velocity;
+            n.consonantStretch = d.consonantStretch;
+            n.vowelStretch = d.vowelStretch;
+            n.envelope = d.envelope;
+            n.stpMs = d.stpMs;
+            n.preUtteranceOverrideMs.reset();
+            n.voiceOverlapOverrideMs.reset();
+            n.intensityCurve.clear();
+            n.modulationCurve.clear();
+            n.transitionAlias.clear();
+        });
+    });
     const auto vib = [&](const char* name, QDoubleSpinBox* box, double value) {
         return makeKnob(T(name), box, static_cast<int>(std::lround(value)), vibPage, commit, preview);
     };
+    // What the vibrato does to the pitch, over the note.
+    m_vibPreview = new VibratoPreview(vibPage);
+    vibForm->addRow(m_vibPreview);
+    m_vibToggleBtn = new QPushButton(T("Vibrato on"), vibPage);
+    m_vibToggleBtn->setCheckable(true);
+    m_vibToggleBtn->setFocusPolicy(Qt::NoFocus);
+    m_vibToggleBtn->setToolTip(T("Vibrato on the selected notes, or off again"));
+    connect(m_vibToggleBtn, &QPushButton::clicked, this, &MainWindow::toggleVibratoOnSelection);
+    m_vibPresetCombo = new QComboBox(vibPage);
+    m_vibPresetCombo->addItem(T("Preset..."));
+    for (const auto& preset : kVibratoPresets) m_vibPresetCombo->addItem(T(preset.name));
+    m_vibPresetCombo->setToolTip(T("A ready vibrato for the selected notes; the knobs fine-tune it"));
+    connect(m_vibPresetCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+        if (index <= 0) return;
+        const VibratoPreset& v = kVibratoPresets[index - 1];
+        editNotes(selectedNoteList(), [&v](core::Note& n) {
+            n.vibratoLengthPct = v.length;
+            n.vibratoDepthCents = v.depth;
+            n.vibratoPeriodMs = v.period;
+            n.vbrFadeInPct = v.fadeIn;
+            n.vbrFadeOutPct = v.fadeOut;
+            n.vbrPhasePct = 0.0;
+            n.vbrPitchOffsetPct = 0.0;
+        });
+        const QSignalBlocker blocker(m_vibPresetCombo);
+        m_vibPresetCombo->setCurrentIndex(0);
+    });
+    auto* vibTop = new QHBoxLayout();
+    vibTop->setSpacing(4);
+    vibTop->addWidget(m_vibToggleBtn);
+    vibTop->addWidget(m_vibPresetCombo, 1);
+    vibForm->addRow(vibTop);
     vibForm->addRow(makeKnobGrid(vibPage, {
         vib("Length", m_vibratoSpin, defaults.vibratoLengthPct), vib("Depth", m_vibDepthSpin, defaults.vibratoDepthCents),
         vib("Period", m_vibPeriodSpin, defaults.vibratoPeriodMs), vib("Phase", m_vibPhaseSpin, defaults.vbrPhasePct),
         vib("Fade in", m_vibFadeInSpin, defaults.vbrFadeInPct), vib("Fade out", m_vibFadeOutSpin, defaults.vbrFadeOutPct),
         vib("Offset", m_vibOffsetSpin, defaults.vbrPitchOffsetPct), vib("Vol link", m_vibVolLinkSpin, defaults.vibratoVolLinkPct)}));
+
+    // Moving a vibrato between notes.
+    auto* copyVib = actionButton(T("Copy"), T("Copy the vibrato of this note"), vibPage);
+    auto* pasteVib = actionButton(T("Paste"), T("Give the copied vibrato to the selected notes"), vibPage);
+    auto* longVib = actionButton(T("Long notes"), T("Give this vibrato to every note of the layer one beat long or longer"), vibPage);
+    auto* clearVib = actionButton(T("Remove"), T("Take the vibrato off the selected notes"), vibPage);
+    auto* vibActions = new QGridLayout();
+    vibActions->setSpacing(4);
+    vibActions->addWidget(copyVib, 0, 0);
+    vibActions->addWidget(pasteVib, 0, 1);
+    vibActions->addWidget(longVib, 1, 0);
+    vibActions->addWidget(clearVib, 1, 1);
+    vibForm->addRow(vibActions);
+    const auto giveVibrato = [](const core::Note& from) {
+        return [from](core::Note& n) {
+            n.vibratoLengthPct = from.vibratoLengthPct;
+            n.vibratoPeriodMs = from.vibratoPeriodMs;
+            n.vibratoDepthCents = from.vibratoDepthCents;
+            n.vbrFadeInPct = from.vbrFadeInPct;
+            n.vbrFadeOutPct = from.vbrFadeOutPct;
+            n.vbrPhasePct = from.vbrPhasePct;
+            n.vbrPitchOffsetPct = from.vbrPitchOffsetPct;
+            n.vibratoVolLinkPct = from.vibratoVolLinkPct;
+        };
+    };
+    connect(copyVib, &QPushButton::clicked, this, [this]() {
+        if (const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId())) {
+            m_vibClipboard = *note;
+            statusBar()->showMessage(T("Vibrato copied."), 3000);
+        }
+    });
+    connect(pasteVib, &QPushButton::clicked, this, [this, giveVibrato]() {
+        if (!m_vibClipboard) {
+            statusBar()->showMessage(T("Copy the vibrato of a note first."), 3000);
+            return;
+        }
+        editNotes(selectedNoteList(), giveVibrato(*m_vibClipboard));
+    });
+    connect(longVib, &QPushButton::clicked, this, [this, giveVibrato]() {
+        const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
+        if (!note) return;
+        core::Note from = *note;
+        if (from.vibratoLengthPct <= 0.0) core::setVibrato(from, true);
+        QList<int> ids;
+        for (const auto& n : m_pianoRoll->notes()) {
+            if (n.lengthTicks >= core::kTicksPerBeat && n.lyric != "R" && n.lyric != "r") ids.push_back(n.id);
+        }
+        const int changed = editNotes(ids, giveVibrato(from));
+        if (changed > 0) statusBar()->showMessage(T("Vibrato given to %1 long notes.").arg(changed), 4000);
+    });
+    connect(clearVib, &QPushButton::clicked, this, [this]() {
+        editNotes(selectedNoteList(), [](core::Note& n) { core::setVibrato(n, false); });
+    });
 
     connect(m_lyricEdit, &QLineEdit::editingFinished, this, &MainWindow::onInspectorEdited);
     connect(m_voiceColorCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() {
@@ -265,39 +538,12 @@ QWidget* MainWindow::buildSidePanel() {
     layersGroup->setFlat(true);
     tabs->addPage(layersGroup, T("Layers"));
 
-    auto* otoGroup = new QGroupBox(tabs);
-    otoGroup->setFlat(true);
-    auto* otoLayout = new QVBoxLayout(otoGroup);
-    otoLayout->setContentsMargins(12, 10, 12, 10);
-
-    auto* singerRow = new QHBoxLayout();
-    singerRow->setSpacing(4);
-    m_singerCombo = new QComboBox(otoGroup);
-    connect(m_singerCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
-        if (idx < 0) return;
-        const QString dir = m_singerCombo->itemData(idx).toString();
-        if (!dir.isEmpty()) {
-            loadVoicebankDirectory(dir);
-        }
-    });
-    auto* refreshSingersBtn = new QPushButton("↻", otoGroup);
-    setCompactWidth(refreshSingersBtn, 26);
-    refreshSingersBtn->setToolTip(T("Rescan singers folder"));
-    connect(refreshSingersBtn, &QPushButton::clicked, this, &MainWindow::scanSingersFolder);
-    singerRow->addWidget(m_singerCombo, 1);
-    singerRow->addWidget(refreshSingersBtn);
-    otoLayout->addLayout(singerRow);
-
-    m_otoList = new QListWidget(otoGroup);
-    connect(m_otoList, &QListWidget::itemClicked, this, &MainWindow::onOtoItemClicked);
-    connect(m_otoList, &QListWidget::itemDoubleClicked, this, &MainWindow::onOtoItemActivated);
-    otoLayout->addWidget(m_otoList);
-    m_bankPage = tabs->addPage(otoGroup, T("Bank"));
+    m_bankPage = tabs->addPage(buildSideBankPage(tabs), T("Bank"));
 
     m_junctionPanel = new JunctionPanel(tabs);
     m_junctionPage = tabs->addPage(m_junctionPanel, T("Junctions"));
     m_referencePanel = new ReferencePanel(tabs);
-    m_referencePage = tabs->addPage(m_referencePanel, T("Reference"));
+    m_referencePage = tabs->addPage(m_referencePanel, T("Audio to notes"));
     connect(m_referencePanel, &ReferencePanel::createLayerRequested, this, &MainWindow::createReferenceLayer);
     // The selected pitch point: its page is shown when a point is picked in Pitch mode.
     m_pointPanel = new PitchPointPanel(tabs);
@@ -314,6 +560,42 @@ QWidget* MainWindow::buildSidePanel() {
 void MainWindow::syncAliasLabel() {
     const auto* alias = m_pianoRoll->noteAlias(m_pianoRoll->selectedNoteId());
     m_aliasLabel->setText(alias ? alias->detail : QStringLiteral("–"));
+}
+
+QList<int> MainWindow::selectedNoteList() const {
+    QList<int> ids;
+    const int active = m_pianoRoll->selectedNoteId();
+    if (active >= 0) ids.push_back(active);
+    for (int id : m_pianoRoll->selectedNoteIds()) {
+        if (id != active) ids.push_back(id);
+    }
+    return ids;
+}
+
+void MainWindow::syncNoteExtras() {
+    const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
+    if (m_transitionEdit) {
+        const QSignalBlocker blocker(m_transitionEdit);
+        m_transitionEdit->setEnabled(note != nullptr);
+        m_transitionEdit->setText(note ? QString::fromStdString(note->transitionAlias) : QString());
+        const QString automatic = note ? m_pianoRoll->ghostLabel(note->id) : QString();
+        m_transitionEdit->setPlaceholderText(automatic.isEmpty() ? T("Auto (none)") : T("Auto (%1)").arg(automatic));
+    }
+    const core::TempoMap tempo = core::tempoMapOf(m_project);
+    const double durSec = note ? tempo.secondsBetween(note->startTick, note->lengthTicks) : 1.0;
+    if (m_lengthInfo) {
+        m_lengthInfo->setText(note ? T("%1 ms · %2 beats")
+                                         .arg(std::lround(durSec * 1000.0))
+                                         .arg(QString::number(static_cast<double>(note->lengthTicks) / core::kTicksPerBeat, 'g', 3))
+                                   : QString());
+    }
+    if (m_vibPreview) m_vibPreview->setNote(note ? std::optional<core::Note>(*note) : std::nullopt, durSec);
+    if (m_vibToggleBtn) {
+        const QSignalBlocker blocker(m_vibToggleBtn);
+        m_vibToggleBtn->setEnabled(note != nullptr);
+        m_vibToggleBtn->setChecked(note && note->vibratoLengthPct > 0.0);
+        m_vibToggleBtn->setText(note && note->vibratoLengthPct > 0.0 ? T("Vibrato on") : T("Vibrato off"));
+    }
 }
 
 void MainWindow::syncTimingFields() {
@@ -339,6 +621,7 @@ void MainWindow::onNotesChanged() {
     pushUndoSnapshot();
     refreshCrossfades();
     syncInspectorFromNote(m_pianoRoll->selectedNoteId());
+    syncLayerInfo();
 }
 
 void MainWindow::syncInspectorFromNote(int noteId) {
@@ -411,6 +694,7 @@ void MainWindow::syncInspectorFromNote(int noteId) {
         m_lyricEdit->clear();
         m_noteFlagsEdit->clear();
     }
+    syncNoteExtras();
     for (const QSpinBox* box : {m_noteNumSpin, m_lengthSpin, m_intensitySpin, m_velocitySpin, m_modulationSpin,
                                 m_consonantSpin, m_vowelSpin}) {
         m_inspectorShown[box] = box->value();
@@ -441,6 +725,7 @@ void MainWindow::previewInspectorEdit() {
     // Undo compares with the last committed state, not with this, so the release still makes one step.
     m_inspectorPreviewing = true;
     m_pianoRoll->replaceNotes(std::move(notes));
+    syncNoteExtras(); // the vibrato drawing follows the knob
 }
 
 bool MainWindow::inspectorEdits(std::vector<core::Note>& out) {

@@ -93,7 +93,7 @@ void MainWindow::editOtoOfNote(int noteId) {
         return;
     }
     showPage(m_bankPageIndex);
-    m_otoEditor->setEntry(*found, m_vbCache.getWav(found->wavFile));
+    openOtoEntry(static_cast<int>(found - m_voicebank.entries.data()));
 }
 
 void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& globalPos, const QPoint& pos) {
@@ -151,6 +151,9 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
             n.stpMs = d.stpMs;
             n.envelope = d.envelope;
         });
+    });
+    reset->addAction(T("Reset transition alias (automatic)"), this, [this, ids]() {
+        editNotes(ids, [](core::Note& n) { n.transitionAlias.clear(); });
     });
     reset->addAction(T("Reset flags and voice color"), this, [this, ids]() {
         editNotes(ids, [](core::Note& n) {

@@ -19,6 +19,7 @@ void PianoRollWidget::beginInlineLyricEdit(int noteId) {
     if (!note) return;
     revealNote(noteId);
     m_inlineEditNoteId = noteId;
+    m_inlineEditTransition = false;
     placeInlineLyricEdit();
     m_inlineEdit->setText(QString::fromStdString(note->lyric));
     m_inlineEdit->selectAll();
@@ -26,10 +27,60 @@ void PianoRollWidget::beginInlineLyricEdit(int noteId) {
     m_inlineEdit->setFocus();
 }
 
+void PianoRollWidget::beginTransitionAliasEdit(int noteId, const QString& current) {
+    const auto* note = findNoteById(noteId);
+    if (!note) return;
+    m_selectedNoteId = noteId;
+    m_selectAnchorId = noteId;
+    m_selectedIds = {noteId};
+    emit noteSelected(noteId);
+    revealNote(noteId);
+    m_inlineEditNoteId = noteId;
+    m_inlineEditTransition = true;
+    placeInlineLyricEdit();
+    m_inlineEdit->setText(note->transitionAlias.empty() ? current : QString::fromStdString(note->transitionAlias));
+    m_inlineEdit->selectAll();
+    m_inlineEdit->show();
+    m_inlineEdit->setFocus();
+    showAliasChoices(true);
+    update();
+}
+
+int PianoRollWidget::hitTestGhost(const QPoint& pos, QString* label) const {
+    if (!m_showAliases) return -1;
+    for (const Ghost& g : m_ghosts) {
+        const core::Note* note = noteById(g.noteId);
+        if (!note || noteWidthPx(*note) < kLodNearPx) continue;
+        const double x1 = tickToXF(note->startTick + g.fromTick), x2 = tickToXF(note->startTick + g.toTick);
+        const double top = noteToY(note->noteNum) + m_rowHeight + 2.0;
+        // As drawn (PianoRollPaint.cpp), with a little room for the pointer.
+        if (QRectF(x1 - 2.0, top - 2.0, std::max(4.0, x2 - x1 + 4.0), 16.0).contains(pos)) {
+            if (label) *label = g.label;
+            return g.noteId;
+        }
+    }
+    return -1;
+}
+
+int PianoRollWidget::hitTestAliasLabel(const QPoint& pos) const {
+    if (!m_showAliases) return -1;
+    for (const auto& note : m_notes) {
+        const double x = tickToX(note.startTick), width = tickToX(note.startTick + note.lengthTicks) - x;
+        if (width < kLodNearPx || pos.x() < x || pos.x() > x + width) continue;
+        const NoteAlias* alias = noteAlias(note.id);
+        if (!alias || alias->label.isEmpty()) continue;
+        const bool rest = note.lyric == "R" || note.lyric == "r";
+        const double baseline = noteToY(note.noteNum) + m_rowHeight + ((m_showWaves && !rest) ? 48 : 13);
+        if (pos.y() >= baseline - 15.0 && pos.y() <= baseline + 5.0) return note.id;
+    }
+    return -1;
+}
+
 void PianoRollWidget::placeInlineLyricEdit() {
     const auto* note = m_inlineEditNoteId >= 0 ? findNoteById(m_inlineEditNoteId) : nullptr;
     if (!note) return;
-    const QRect r = noteRect(*note);
+    QRect r = noteRect(*note);
+    if (m_inlineEditTransition) r.translate(0, m_rowHeight + 2); // over the ghost box, under the note
     m_inlineEdit->setGeometry(r.x(), r.y(), std::max(64, r.width()), r.height());
     if (m_aliasList->isHidden()) return;
     const int rows = std::min(10, m_aliasList->topLevelItemCount());
@@ -120,12 +171,22 @@ void PianoRollWidget::commitInlineLyricEdit() {
     m_aliasList->hide();
     if (m_inlineEditNoteId < 0 || !m_inlineEdit->isVisible()) return;
     const int id = m_inlineEditNoteId;
+    const bool transition = m_inlineEditTransition;
     m_inlineEditNoteId = -1;
+    m_inlineEditTransition = false;
     m_inlineEdit->hide();
     if (auto* note = findNoteById(id)) {
-        const std::string newLyric = m_inlineEdit->text().trimmed().toStdString();
-        if (!newLyric.empty() && newLyric != note->lyric) {
-            note->lyric = newLyric;
+        const std::string text = m_inlineEdit->text().trimmed().toStdString();
+        if (transition) {
+            // An empty field gives the transition back to the automatic choice.
+            if (text != note->transitionAlias) {
+                note->transitionAlias = text;
+                emit notesChanged();
+                update();
+            }
+        } else if (!text.empty() && text != note->lyric) {
+            note->lyric = text;
+            note->transitionAlias.clear(); // a new syllable gets its own transition
             emit notesChanged();
             update();
         }
@@ -170,6 +231,7 @@ bool PianoRollWidget::eventFilter(QObject* watched, QEvent* event) {
     case Qt::Key_Escape: // leave the lyric as it was
         m_aliasList->hide();
         m_inlineEditNoteId = -1;
+        m_inlineEditTransition = false;
         m_inlineEdit->hide();
         setFocus();
         return true;
