@@ -32,6 +32,10 @@ jobs:
   windows:
     name: Windows x64 installer
     runs-on: windows-2025
+    env:
+      # Code signing through SignPath (CODE_SIGNING_POLICY.md). Until the repository has the secret
+      # SIGNPATH_API_TOKEN and the variable SIGNPATH_ORGANIZATION_ID, the installer is left unsigned.
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -98,6 +102,58 @@ jobs:
         if: failure()
         shell: pwsh
         run: Get-Content build/_CPack_Packages/win64/NSIS64/NSISOutput.log -ErrorAction SilentlyContinue
+
+      # Signing: only for tags (each request waits for a manual approval in SignPath) and only when
+      # SignPath is set up. The file goes out as *.unsigned.exe so it can never be mistaken for the
+      # signed one; the release job drops any leftover *.unsigned.exe.
+      - name: Prepare the installer for signing
+        id: unsigned
+        if: github.ref_type == 'tag' && env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force unsigned | Out-Null
+          Copy-Item "dist/utau-floss-$env:VERSION-windows-x64-setup.exe" "unsigned/utau-floss-$env:VERSION-windows-x64-setup.unsigned.exe"
+
+      - name: Store the unsigned installer
+        id: unsigned-artifact
+        if: steps.unsigned.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-installer-unsigned
+          path: unsigned/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign the installer (SignPath)
+        if: steps.unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'utau-floss' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned-artifact.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+          wait-for-completion: true
+          # Leaves time to approve the request by hand in SignPath.
+          wait-for-completion-timeout-in-seconds: 10800
+          output-artifact-directory: signed
+
+      - name: Use the signed installer
+        if: steps.unsigned.outcome == 'success'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $signed = Get-ChildItem signed -Filter "*.exe" -Recurse | Select-Object -First 1
+          if (-not $signed) { throw "SignPath returned no installer" }
+          $sig = Get-AuthenticodeSignature $signed.FullName
+          if ($sig.Status -ne "Valid") { throw "The signature is not valid: $($sig.Status) $($sig.StatusMessage)" }
+          "Signed by: $($sig.SignerCertificate.Subject)"
+          Move-Item -Force $signed.FullName "dist/utau-floss-$env:VERSION-windows-x64-setup.exe"
 
       # Installs silently into a temporary folder, then opens the installed program with no
       # Qt, vcpkg or build folder in PATH. Catches a missing file or a broken installer.
@@ -517,6 +573,10 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      # The installer sent for signing is a separate artifact; only the signed one is published.
+      - name: Drop the unsigned installer
+        run: rm -f artifacts/*.unsigned.exe
+
       - name: Checksums
         working-directory: artifacts
         run: sha256sum $(ls -1 | grep -v '^SHA256SUMS.txt$') > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -543,6 +603,8 @@ jobs:
             - `SHA256SUMS.txt`: somas SHA-256 de todos os arquivos.
 
             O programa avisa quando há uma versão nova (Configurações > Atualizações).
+
+            Política de assinatura de código (code signing policy): [CODE_SIGNING_POLICY.md](https://github.com/dorayakito/utau-floss/blob/main/CODE_SIGNING_POLICY.md)
           files: artifacts/*
           fail_on_unmatched_files: true
 

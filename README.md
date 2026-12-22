@@ -157,6 +157,10 @@ Voicebanks, projects and plugins usually come from other people, so the app take
 - `.frq` and `.ustx` files are size-checked before parsing, so a corrupt or hostile file cannot cause overflows or exhaust memory.
 - Temporary files exchanged with resamplers, wavtools and plugins live in a private per-process folder (`0700`), deleted on exit. Other users cannot read or swap them.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Only the Windows installer built by this repository's GitHub Actions is signed. Team roles and the privacy policy (the update check and how to turn it off) are in [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
+
 ## Source code
 
 | Folder | Contents |

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for the Windows installer. Paste it into the SignPath project
+  (Artifact configurations > Edit). The GitHub artifact is a zip with one file: the NSIS installer.
+  product-name and product-version must match the installer's version block, which CMake writes
+  from CPACK_NSIS_DEFINES (ProductName "UTAU FLOSS", ProductVersion = the release version).
+  The workflow passes the version as the "version" parameter (.github/workflows/release.yml).
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="utau-floss-*-windows-x64-setup.unsigned.exe" product-name="UTAU FLOSS" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

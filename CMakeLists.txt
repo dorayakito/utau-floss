@@ -386,8 +386,10 @@ add_executable(utau-rt
 if(WIN32)
     # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.
     target_sources(utau-rt PRIVATE data/utau-rt.manifest)
-    # The .exe icon: shown in the taskbar, Alt+Tab and the desktop shortcut.
-    target_sources(utau-rt PRIVATE data/utau-rt.rc)
+    # The .exe icon and version block (product name and version, read by Explorer, SmartScreen
+    # and code signing): configured with this build's version.
+    configure_file(data/utau-rt.rc.in ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc @ONLY)
+    target_sources(utau-rt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc)
     set_target_properties(utau-rt PROPERTIES WIN32_EXECUTABLE ON)
 endif()
 
@@ -592,6 +594,18 @@ if(WIN32)
     set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.ico")
     set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.ico")
     set(CPACK_NSIS_BRANDING_TEXT "UTAU FLOSS")
+    # The installer's own version block (Explorer > Properties > Details). SmartScreen and code
+    # signing (SignPath, packaging/windows/signpath-artifact-configuration.xml) read ProductName and
+    # ProductVersion from it. NSIS takes single-quoted strings: double quotes would need escaping
+    # through CPackConfig.cmake (likely what broke the earlier bitmap defines, which escaped them).
+    set(CPACK_NSIS_DEFINES "VIProductVersion ${PROJECT_VERSION}.0
+VIFileVersion ${PROJECT_VERSION}.0
+VIAddVersionKey /LANG=1033 ProductName 'UTAU FLOSS'
+VIAddVersionKey /LANG=1033 ProductVersion '${UTAU_VERSION_STRING}'
+VIAddVersionKey /LANG=1033 FileVersion '${UTAU_VERSION_STRING}'
+VIAddVersionKey /LANG=1033 FileDescription 'UTAU FLOSS Setup'
+VIAddVersionKey /LANG=1033 CompanyName 'UTAU FLOSS'
+VIAddVersionKey /LANG=1033 LegalCopyright 'UTAU FLOSS contributors, GPL-3.0-or-later'")
     # The header and sidebar bitmaps (packaging/windows/*.bmp) are not used yet: their NSIS defines
     # broke the installer build ("Problem running NSIS command"). Re-enable them once the build passes.
 elseif(APPLE)
