@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <set>
@@ -83,7 +84,7 @@ int main() {
 
     // The sample rate comes from the WAV header: a 22.05 kHz header made by hand.
     {
-        const std::string path = std::string(std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp") + "/utau_bank_rate_test.wav";
+        const std::string path = (std::filesystem::temp_directory_path() / "utau_bank_rate_test.wav").string();
         std::ofstream f(path, std::ios::binary);
         const unsigned char header[] = {'R','I','F','F', 36,0,0,0, 'W','A','V','E', 'f','m','t',' ', 16,0,0,0,
                                         1,0, 1,0, 0x22,0x56,0,0, 0x44,0xAC,0,0, 2,0, 16,0, 'd','a','t','a', 0,0,0,0};

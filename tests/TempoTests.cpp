@@ -73,9 +73,12 @@ void ustRoundTrip() {
 
     const fs::path file = fs::temp_directory_path() / "utau_tempo_roundtrip.ust";
     check(saveUstFile(file.string(), project), "the UST is written");
-    std::ifstream in(file, std::ios::binary);
     std::stringstream text;
-    text << in.rdbuf();
+    {
+        // Closed before the remove: Windows cannot delete a file that is still open.
+        std::ifstream in(file, std::ios::binary);
+        text << in.rdbuf();
+    }
     fs::remove(file);
 
     const Project back = parseUst(text.str());
