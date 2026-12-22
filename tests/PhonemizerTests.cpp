@@ -13,9 +13,9 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <random>
 #include <set>
 #include <sstream>
-#include <unistd.h>
 
 using namespace utau;
 namespace fs = std::filesystem;
@@ -256,8 +256,18 @@ void shipped() {
 }
 
 void schedule() {
-    auto name = (fs::temp_directory_path() / "phonemizer-tests-XXXXXX").string();
-    check(::mkdtemp(name.data()) != nullptr, "temporary folder");
+    // A fresh folder with a random name (portable: no mkdtemp on Windows).
+    fs::path name;
+    {
+        std::random_device rd;
+        bool made = false;
+        for (int attempt = 0; attempt < 16 && !made; ++attempt) {
+            name = fs::temp_directory_path() / ("phonemizer-tests-" + std::to_string(rd()));
+            std::error_code ec;
+            made = fs::create_directory(name, ec);
+        }
+        check(made, "temporary folder");
+    }
     struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
     std::vector<float> wav(44100);
     for (size_t i = 0; i < wav.size(); ++i) wav[i] = 0.3f * static_cast<float>(std::sin(static_cast<double>(i) * 0.03));
