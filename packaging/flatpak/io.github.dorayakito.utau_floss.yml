@@ -20,10 +20,9 @@ modules:
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_TESTING=OFF
-    build-commands:
-      # Flatpak exports the desktop entry and the icon only under the app-id.
-      # Where did the install put the desktop entry? (shown in the log if the next line fails)
-      - find /app -iname '*utau*' | head -40
+    # post-install, not build-commands: build-commands run before `ninja install`.
+    # Flatpak exports the desktop entry and the icon only under the app-id.
+    post-install:
       - mv /app/share/applications/utau-rt.desktop /app/share/applications/io.github.dorayakito.utau_floss.desktop
       - sed -i 's/^Icon=utau-rt$/Icon=io.github.dorayakito.utau_floss/' /app/share/applications/io.github.dorayakito.utau_floss.desktop
       - mv /app/share/icons/hicolor/scalable/apps/utau-rt.svg /app/share/icons/hicolor/scalable/apps/io.github.dorayakito.utau_floss.svg

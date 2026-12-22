@@ -37,6 +37,8 @@ export PATH="$TOOLS:$QT_PREFIX/bin:$PATH"
 # linuxdeploy looks for the Qt libraries (libQt6Network.so.6 and the others) in the library path.
 export LD_LIBRARY_PATH="$QT_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QMAKE="$QT_PREFIX/bin/qmake"
+# xcb is deployed by default; offscreen too, so the bundle can be started headless (CI smoke test).
+export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
 export OUTPUT="$WORK/utau-floss-$VERSION-linux-$ARCH.AppImage"
 
 (

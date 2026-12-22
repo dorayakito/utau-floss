@@ -481,6 +481,8 @@ if(APPLE)
         MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.dorayakito.utau-floss"
         MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+        # The installed bundle finds the Qt frameworks macdeployqt copies into Contents/Frameworks.
+        INSTALL_RPATH "@executable_path/../Frameworks"
     )
     install(TARGETS utau-rt BUNDLE DESTINATION .)
 else()
@@ -596,6 +598,8 @@ else()
     set(CPACK_PACKAGE_CONTACT "UTAU FLOSS <https://github.com/dorayakito/utau-floss>")
     set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    # The xcb/wayland platform plugins are loaded at run time, so shlibdeps does not see them.
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-qpa-plugins")
     set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
     set(CPACK_RPM_PACKAGE_AUTOREQ ON)
 endif()

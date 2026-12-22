@@ -331,10 +331,11 @@ jobs:
           mv build/utau-floss-*.deb "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.deb"
 
       # apt installs the Qt libraries the package needs; the program then has to start.
+      # Under a virtual X server: Ubuntu's Qt 6.4 crashes with QOpenGLWidget on the offscreen platform.
       - name: Install the .deb and start the program
         run: |
-          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb
-          packaging/smoke-test.sh 15 utau-rt
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb xvfb xauth libgl1-mesa-dri
+          QT_QPA_PLATFORM=xcb xvfb-run -a packaging/smoke-test.sh 15 utau-rt
 
       - uses: actions/upload-artifact@v4
         with:
