@@ -488,6 +488,8 @@ jobs:
           repository-name: flathub
           repository-url: https://dl.flathub.org/repo/flathub.flatpakrepo
           verbose: true
+          # The job uploads its own, renamed artifact below; the action's copy would land in the release too.
+          upload-artifact: false
 
       - name: Name the bundle
         run: |
