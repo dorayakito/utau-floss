@@ -4,6 +4,7 @@
 // value sounds like the flag at that value, and a curve that moves changes the sound only where it moves.
 #include "audio/Resampler.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>

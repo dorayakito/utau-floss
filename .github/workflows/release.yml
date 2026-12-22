@@ -459,9 +459,9 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: aarch64
     runs-on: ${{ matrix.runner }}
-    # The builder needs flatpak and flatpak-builder: this image has them, for the runtime in the manifest (6.8).
+    # The builder needs flatpak and flatpak-builder: this image has them, for the runtime in the manifest (6.10).
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.8
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.10
       options: --privileged
     steps:
       - uses: actions/checkout@v4
