@@ -347,6 +347,9 @@ add_library(utau_vst3 STATIC
 target_include_directories(utau_vst3 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(utau_vst3 SYSTEM PUBLIC ${VST3SDK})
 target_compile_definitions(utau_vst3 PUBLIC $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+# The SDK detects C++20 from __cplusplus (SMTG_CPP20 in fplatform.h), which MSVC reports as 199711L
+# unless told otherwise; without it module_win32.cpp takes the C++17 path and does not compile.
+target_compile_options(utau_vst3 PUBLIC $<$<CXX_COMPILER_ID:MSVC>:/Zc:__cplusplus>)
 target_link_libraries(utau_vst3 PUBLIC utau_audio)
 if(APPLE)
     target_link_libraries(utau_vst3 PUBLIC "-framework Cocoa" "-framework CoreFoundation")
