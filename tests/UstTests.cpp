@@ -3,9 +3,13 @@
 #include "core/AtomicFile.hpp"
 #include "core/TempFiles.hpp"
 #include "core/UstParser.hpp"
+#include "core/UstxParser.hpp"
+#include "core/LayerColors.hpp"
 #include "core/UstWriter.hpp"
 
+#include <cmath>
 #include <cstdlib>
+#include <set>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -130,6 +134,42 @@ void diskSafety() {
     check(bad.tempo == 120 && bad.activeTrack().notes.front().stpMs == 0 &&
           bad.activeTrack().notes.front().vibratoLengthPct == 0, "non-finite input reached note timing");
 }
+
+/// The tracks of an OpenUtau project keep their color and mixer, and no two layers look the same.
+void ustxLayers() {
+    const std::string name = uniqueTempPath("ust-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); }
+    } cleanup{name};
+    const fs::path file = cleanup.dir / "layers.ustx";
+    const auto note = [](int track) {
+        return "- track_no: " + std::to_string(track) + "\n  position: 0\n  notes:\n"
+               "  - position: 0\n    duration: 480\n    tone: 60\n    lyric: a\n";
+    };
+    check(writeFileAtomically(file.string(),
+        "name: t\nustx_version: \"0.7\"\nbpm: 120\ntracks:\n"
+        "- track_name: Empty\n"
+        "- track_name: Main\n  track_color: Pink\n  volume: -6\n  pan: -50\n  mute: true\n"
+        "- track_name: Low\n  track_color: Blue\n  volume: -24\n  solo: true\n"
+        "- track_name: High\n  track_color: Blue\n"
+        "voice_parts:\n" + note(1) + note(2) + note(3)), "ustx fixture");
+    UstxImportResult result;
+    std::string error;
+    check(loadUstxFile(file.string(), result, error), "ustx import");
+    const auto& tracks = result.project.tracks;
+    check(tracks.size() == 4 && result.project.activeTrackIndex == 1, "ustx opens on a layer with notes");
+    check(tracks[1].color == "#F06292" && tracks[1].muted && !tracks[1].solo, "ustx color or mute");
+    check(std::abs(tracks[1].volume - 0.5012) < 1e-3 && tracks[1].pan == -0.5, "ustx volume or pan");
+    check(tracks[2].volume == 0.0 && tracks[2].solo && tracks[3].volume == 1.0, "ustx silence or solo");
+    std::set<std::string> colors;
+    for (const auto& t : tracks) colors.insert(t.color);
+    check(colors.size() == 4, "two layers with the same color");
+    std::vector<Track> many(20);
+    giveLayersOwnColors(many); // more layers than colors
+    check(many[0].color == kLayerPalette[0] && many[1].color == kLayerPalette[1], "palette order");
+}
 } // namespace
 
 int main() {
@@ -137,6 +177,7 @@ int main() {
         legacyProperties();
         rtProperties();
         diskSafety();
+        ustxLayers();
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

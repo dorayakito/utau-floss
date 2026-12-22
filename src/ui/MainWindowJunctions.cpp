@@ -149,14 +149,15 @@ void MainWindow::startAnalysis() {
     track.pan = 0.0;
     project.tracks = {std::move(track)};
     project.activeTrackIndex = 0;
-    const bool hasVoice = !m_vbCache.isEmpty();
+    audio::VoicebankCache* cache = &activeCache();
+    const bool hasVoice = !cache->isEmpty();
 
     m_workCancel.store(false);
-    m_workThread = std::thread([this, project = std::move(project), hasVoice, id = m_workId]() {
+    m_workThread = std::thread([this, project = std::move(project), hasVoice, cache, id = m_workId]() {
         auto result = std::make_shared<Analysis>();
         const auto& notes = project.activeTrack().notes;
-        result->timings = m_synth.computeNoteTimings(project, notes, m_vbCache, true);
-        m_synth.renderProjectStreaming(project, m_vbCache, 0, m_workCancel, [&](std::vector<float>&& stereo) {
+        result->timings = m_synth.computeNoteTimings(project, core::withLayerPhonemizer(notes, project.activeTrack()), *cache, true);
+        m_synth.renderProjectStreaming(project, *cache, 0, m_workCancel, [&](std::vector<float>&& stereo) {
             for (size_t i = 0; i + 1 < stereo.size(); i += 2) result->audio.push_back((stereo[i] + stereo[i + 1]) * 0.5f);
         });
         if (m_workCancel.load()) return;
@@ -177,7 +178,7 @@ void MainWindow::startAnalysis() {
                 if (note == notes.end()) continue;
                 auto [entry, added] = known.try_emplace(note->lyric);
                 if (added) {
-                    const auto close = m_vbCache.suggestAliases(note->lyric, note->noteNum, {}, true, 1, note->voiceColor);
+                    const auto close = cache->suggestAliases(note->lyric, note->noteNum, {}, true, 1, note->voiceColor);
                     if (!close.empty()) entry->second = QString::fromStdString(close.front().alias);
                 }
                 result->nearest[r.input.noteId] = entry->second;
@@ -205,11 +206,12 @@ void MainWindow::startFix() {
     }
     stopWork();
     core::Project project = m_project;
-    project.activeTrack().notes = m_pianoRoll->notes();
+    project.activeTrack().notes = activeNotesForEngine();
     m_junctionPanel->setSuggestion({}, T("Calculating..."));
     m_workCancel.store(false);
-    m_workThread = std::thread([this, project = std::move(project), noteId = m_selectedJunction, id = m_workId]() {
-        auto fix = std::make_shared<audio::JunctionFix>(audio::findJunctionFix(m_synth, m_vbCache, project, noteId, m_workCancel));
+    audio::VoicebankCache* cache = &activeCache();
+    m_workThread = std::thread([this, project = std::move(project), cache, noteId = m_selectedJunction, id = m_workId]() {
+        auto fix = std::make_shared<audio::JunctionFix>(audio::findJunctionFix(m_synth, *cache, project, noteId, m_workCancel));
         if (m_workCancel.load()) return;
         QMetaObject::invokeMethod(this, [this, fix, id]() {
             if (id != m_workId) return;

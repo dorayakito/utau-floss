@@ -31,15 +31,23 @@ public:
     bool prepareDevice(int sampleRate, int channels) { return ensureDevice(sampleRate, channels); }
 
     /// An instrumental that plays along with the stream: its frame `originFrame` sounds with frame 0 of the
-    /// stream (negative: it starts later), at a linear `gain`. Interleaved stereo at the device rate; null
-    /// removes it. It keeps playing after the stream's own audio ends, until it ends too.
-    void setBacking(std::shared_ptr<const std::vector<float>> stereo, long long originFrame, float gain);
+    /// stream (negative: it starts later), at a linear `gain`. Interleaved stereo at the device rate.
+    struct BackingSource {
+        std::shared_ptr<const std::vector<float>> stereo;
+        long long originFrame = 0;
+        float gain = 1.0f;
+    };
+    /// The instrumentals to mix in (empty: none). They keep playing after the stream's own audio ends,
+    /// until the last of them ends too.
+    void setBackings(std::vector<BackingSource> sources);
 
     bool playBuffer(std::vector<float> samples, int sampleRate, int channels = 1);
     bool startStream(int sampleRate, int channels = 1);
     void pushStreamSamples(const std::vector<float>& samples);
     void finishStream();
     void stop();
+    /// Fades out what playBuffer plays, over `ms`, and stops it there: no click when a held note is let go.
+    void fadeOutBuffer(double ms);
 
     bool isPlaying() const { return m_playing.load(std::memory_order_acquire); }
     /// Frame being played now. The device takes audio in blocks; between two of them this moves on
@@ -58,10 +66,10 @@ private:
     std::mutex m_mutex;
     std::shared_ptr<const std::vector<float>> m_buffer;
     std::vector<float> m_streamBuffer;
-    std::shared_ptr<const std::vector<float>> m_backing; ///< Guarded by m_mutex
-    long long m_backingOrigin = 0;
-    float m_backingGain = 1.0f;
+    std::vector<BackingSource> m_backings; ///< Guarded by m_mutex
     std::atomic<size_t> m_cursor{0};
+    std::atomic<int> m_fadeTotal{0};
+    std::atomic<int> m_fadeLeft{-1}; ///< Frames until a fadeOutBuffer ends; -1: none
     std::atomic<size_t> m_blockStart{0};    ///< Last block given to the device, and when
     std::atomic<int64_t> m_blockTimeNs{0};  ///< 0 while the block is being written
     std::atomic<bool> m_playing{false};

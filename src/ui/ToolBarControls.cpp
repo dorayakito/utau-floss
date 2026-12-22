@@ -6,6 +6,10 @@
 #include "ui/JunctionMarks.hpp"
 
 #include <QMouseEvent>
+#include <QResizeEvent>
+#include <QSettings>
+
+#include <cmath>
 #include <QPolygonF>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -171,7 +175,7 @@ QScrollArea* thinVerticalScroll(QWidget* content, QWidget* parent) {
 }
 
 SidePanel::SidePanel(QWidget* parent) : QWidget(parent) {
-    setFixedWidth(kWidth);
+    setMinimumWidth(kMinWidth);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(1, kTabHeight, 0, 0);
     m_pages = new QStackedWidget(this);
@@ -189,7 +193,7 @@ void SidePanel::setCurrent(int index) {
     // Bring the tab of the page into view when the bar is scrolled past it.
     if (index >= 0 && index < static_cast<int>(m_tabs.size())) {
         const QRectF r = layoutTabs()[static_cast<size_t>(index)];
-        const double viewW = kWidth - 2 * kArrowWidth;
+        const double viewW = width() - 2 * kArrowWidth;
         if (r.left() - m_scroll < kArrowWidth) m_scroll = r.left() - kArrowWidth;
         else if (r.right() - m_scroll > kArrowWidth + viewW) m_scroll = r.right() - kArrowWidth - viewW;
         m_scroll = std::clamp(m_scroll, 0.0, maxScroll());
@@ -214,7 +218,7 @@ double SidePanel::maxScroll() const {
     const auto rects = layoutTabs();
     if (rects.empty()) return 0.0;
     const double end = rects.back().right() + 8.0;
-    return std::max(0.0, end - (kWidth - 2 * kArrowWidth));
+    return std::max(0.0, end - (width() - 2 * kArrowWidth));
 }
 
 void SidePanel::scrollTabs(double by) {
@@ -237,7 +241,7 @@ std::vector<QRectF> SidePanel::layoutTabs() const {
         widths.push_back(strong.horizontalAdvance(tab.title));
         texts += widths.back();
     }
-    const double pad = std::max(4.0, (kWidth - 12.0 - texts) / (2.0 * static_cast<double>(m_tabs.size())));
+    const double pad = std::max(4.0, (width() - 12.0 - texts) / (2.0 * static_cast<double>(m_tabs.size())));
     std::vector<QRectF> out;
     double x = 8.0;
     for (size_t i = 0; i < widths.size(); ++i) {
@@ -310,6 +314,44 @@ void SidePanel::mousePressEvent(QMouseEvent* event) {
     for (size_t i = 0; i < rects.size(); ++i) {
         if (rects[i].contains(event->position())) setCurrent(static_cast<int>(i));
     }
+}
+
+void SidePanel::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    m_scroll = std::clamp(m_scroll, 0.0, maxScroll()); // wider: the tabs may all fit now
+    update();
+}
+
+SideSplitter::SideSplitter(QWidget* editor, SidePanel* side, QWidget* parent) : QSplitter(Qt::Horizontal, parent) {
+    setChildrenCollapsible(false);
+    setHandleWidth(5);
+    setStyleSheet(QStringLiteral("QSplitter::handle { background: transparent; }"));
+    addWidget(editor);
+    addWidget(side);
+    setStretchFactor(0, 1);
+    setStretchFactor(1, 0);
+    m_share = std::clamp(QSettings("utau-rt", "utau-rt").value("view/sidePanelShare", 0.26).toDouble(), 0.1, 0.6);
+    connect(this, &QSplitter::splitterMoved, this, [this]() {
+        if (m_applying || width() <= 0) return;
+        m_share = static_cast<double>(sizes().value(1)) / width();
+        QSettings("utau-rt", "utau-rt").setValue("view/sidePanelShare", m_share);
+    });
+}
+
+void SideSplitter::resizeEvent(QResizeEvent* event) {
+    QSplitter::resizeEvent(event);
+    applyShare();
+}
+
+void SideSplitter::applyShare() {
+    const int total = width() - handleWidth();
+    if (total <= 0 || count() < 2) return;
+    // At least the panel's minimum, and the editor keeps most of a small window.
+    const int maxSide = std::max(SidePanel::kMinWidth, static_cast<int>(total * 0.6));
+    const int side = std::clamp(static_cast<int>(std::lround(total * m_share)), SidePanel::kMinWidth, maxSide);
+    m_applying = true;
+    setSizes({total - side, side});
+    m_applying = false;
 }
 
 } // namespace utau::ui

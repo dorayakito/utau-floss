@@ -12,6 +12,7 @@ namespace utau::core {
 
 inline constexpr size_t kMaxUstBytes = 64 * 1024 * 1024;
 inline constexpr size_t kMaxUstTracks = 256;
+inline constexpr size_t kMaxBackings = 32; ///< Instrumentals one project keeps
 inline constexpr int kMaxUstSections = 250000;
 inline constexpr int kMaxUstTick = 1 << 27; // leave headroom for signed editor coordinates
 

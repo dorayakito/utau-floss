@@ -91,17 +91,26 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
         if (toCopy > 0) {
             std::memcpy(out, self->m_streamBuffer.data() + cursor * ch, toCopy * ch * sizeof(float));
         }
-        // The instrumental is added by frame number, so that it stops and goes on with the stream.
-        const bool backing = self->m_backing && ch == 2;
+        // The instrumentals are added by frame number, so that they stop and go on with the stream.
+        const bool backing = !self->m_backings.empty() && ch == 2;
         const auto addBacking = [&](size_t frames) {
-            if (backing) mixBacking(out, frames, *self->m_backing, self->m_backingOrigin + static_cast<long long>(cursor), self->m_backingGain);
+            if (!backing) return;
+            for (const auto& b : self->m_backings) {
+                if (b.stereo) mixBacking(out, frames, *b.stereo, b.originFrame + static_cast<long long>(cursor), b.gain);
+            }
+        };
+        const auto backingPlaysAt = [&](size_t frame) {
+            if (!backing) return false;
+            for (const auto& b : self->m_backings) {
+                if (b.stereo && b.originFrame + static_cast<long long>(frame) < static_cast<long long>(b.stereo->size() / 2)) return true;
+            }
+            return false;
         };
         if (toCopy < frameCount) {
             std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
             if (!open) {
                 // Stream finished: the instrumental may still have its ending to play.
-                const long long next = self->m_backingOrigin + static_cast<long long>(cursor + toCopy);
-                if (backing && next < static_cast<long long>(self->m_backing->size() / 2)) {
+                if (backingPlaysAt(cursor + toCopy)) {
                     addBacking(frameCount);
                     self->advance(cursor, cursor + frameCount);
                     return;
@@ -141,8 +150,23 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
     const size_t remaining = (cursor < totalFrames) ? (totalFrames - cursor) : 0;
     const size_t toCopy = std::min<size_t>(frameCount, remaining);
 
+    size_t toCopy2 = toCopy;
     if (toCopy > 0) {
         std::memcpy(out, buf->data() + cursor * ch, toCopy * ch * sizeof(float));
+    }
+    if (int left = self->m_fadeLeft.load(std::memory_order_acquire); left >= 0) {
+        const float total = static_cast<float>(std::max(1, self->m_fadeTotal.load(std::memory_order_relaxed)));
+        for (size_t f = 0; f < toCopy; ++f) {
+            const float gain = static_cast<float>(left) / total;
+            for (size_t c = 0; c < ch; ++c) out[f * ch + c] *= gain;
+            if (left > 0) --left;
+            else if (toCopy2 == toCopy) toCopy2 = f; // silent from here: the end
+        }
+        self->m_fadeLeft.store(left, std::memory_order_release);
+        if (toCopy2 < toCopy) {
+            std::memset(out + toCopy2 * ch, 0, (toCopy - toCopy2) * ch * sizeof(float));
+            self->m_playing.store(false, std::memory_order_release);
+        }
     }
     if (toCopy < frameCount) {
         std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
@@ -220,6 +244,7 @@ bool AudioPlayer::playBuffer(std::vector<float> samples, int sampleRate, int cha
         std::lock_guard<std::mutex> lock(m_mutex);
         m_buffer = std::make_shared<const std::vector<float>>(std::move(samples));
     }
+    m_fadeLeft.store(-1, std::memory_order_release);
     m_cursor.store(0, std::memory_order_release);
     m_playing.store(true, std::memory_order_release);
 
@@ -256,11 +281,10 @@ bool AudioPlayer::startStream(int sampleRate, int channels) {
     return true;
 }
 
-void AudioPlayer::setBacking(std::shared_ptr<const std::vector<float>> stereo, long long originFrame, float gain) {
+void AudioPlayer::setBackings(std::vector<BackingSource> sources) {
+    std::erase_if(sources, [](const BackingSource& b) { return !b.stereo; });
     std::lock_guard<std::mutex> lock(m_mutex);
-    m_backing = std::move(stereo);
-    m_backingOrigin = originFrame;
-    m_backingGain = gain;
+    m_backings = std::move(sources);
 }
 
 void AudioPlayer::pushStreamSamples(const std::vector<float>& samples) {
@@ -271,6 +295,13 @@ void AudioPlayer::pushStreamSamples(const std::vector<float>& samples) {
 
 void AudioPlayer::finishStream() {
     m_streamOpen.store(false, std::memory_order_release);
+}
+
+void AudioPlayer::fadeOutBuffer(double ms) {
+    if (m_streaming.load(std::memory_order_acquire) || !m_playing.load(std::memory_order_acquire)) return;
+    const int frames = std::max(1, static_cast<int>(ms / 1000.0 * std::max(1, m_sampleRate)));
+    m_fadeTotal.store(frames, std::memory_order_relaxed);
+    m_fadeLeft.store(frames, std::memory_order_release);
 }
 
 void AudioPlayer::stop() {

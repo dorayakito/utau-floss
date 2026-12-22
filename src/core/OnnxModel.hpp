@@ -15,9 +15,20 @@ class OnnxModel {
 public:
     struct Input {
         std::string name;
-        std::vector<std::int64_t> shape;
-        std::vector<float> floats;        ///< Used when `ints` is empty
+        std::vector<std::int64_t> shape;  ///< Empty: a scalar
+        std::vector<float> floats;        ///< Used when `ints` and `bools` are empty
         std::vector<std::int64_t> ints;
+        std::vector<std::uint8_t> bools;  ///< Used when `ints` is empty; 0 = false
+    };
+
+    /// A tensor the model returned: its shape, and its values in the one vector that fits its type.
+    struct Output {
+        enum class Type { Float, Int64, Bool };
+        Type type = Type::Float;
+        std::vector<std::int64_t> shape;
+        std::vector<float> floats;
+        std::vector<std::int64_t> ints;
+        std::vector<std::uint8_t> bools;
     };
 
     /// `runtimeLib` is the path of libonnxruntime.so.<version>.
@@ -33,6 +44,10 @@ public:
 
     /// Runs the model and returns the float tensor `output` flattened.
     bool run(const std::vector<Input>& inputs, const std::string& output, std::vector<float>& values,
+             std::string& error);
+    /// Runs the model and returns every tensor named in `outputs`, in that order. Float, int64 and
+    /// bool outputs are read; other types are an error.
+    bool run(const std::vector<Input>& inputs, const std::vector<std::string>& outputs, std::vector<Output>& values,
              std::string& error);
 
 private:

@@ -73,6 +73,16 @@ bool valid_modulation_curve(const lt_render_options *o) {
     return true;
 }
 
+bool valid_curve(const lt_curve_point *c, uint32_t n, double lo, double hi) {
+    if (!n) return true;
+    if (!c) return false;
+    for (uint32_t i = 0; i < n; ++i) {
+        if (!std::isfinite(c[i].time_ms) || !std::isfinite(c[i].value) || c[i].value < lo || c[i].value > hi ||
+            (i && c[i].time_ms <= c[i-1].time_ms)) return false;
+    }
+    return true;
+}
+
 bool valid_attack_map(const lt_render_options *o) {
     if (!TAINAH_HAS_FIELD(o, attack_map_count) || !o->attack_map_count) return true;
     if (!o->attack_map || o->attack_map_count < 2) return false;
@@ -122,6 +132,18 @@ int32_t resolve_render_params(const lt_render_options *o, RenderParams &p, lt_er
     if (TAINAH_HAS_FIELD(o, saturation)) p.saturation = o->saturation;
     if (TAINAH_HAS_FIELD(o, humanize)) p.humanize = o->humanize;
     if (TAINAH_HAS_FIELD(o, adaptive_larynx)) p.adaptive_larynx = o->adaptive_larynx;
+    if (TAINAH_HAS_FIELD(o, tension_curve_count) && o->tension_curve_count) {
+        p.tension_curve = o->tension_curve;
+        p.tension_curve_count = o->tension_curve_count;
+    }
+    if (TAINAH_HAS_FIELD(o, nasality_curve_count) && o->nasality_curve_count) {
+        p.nasality_curve = o->nasality_curve;
+        p.nasality_curve_count = o->nasality_curve_count;
+    }
+    if (TAINAH_HAS_FIELD(o, growl_curve_count) && o->growl_curve_count) {
+        p.growl_curve = o->growl_curve;
+        p.growl_curve_count = o->growl_curve_count;
+    }
 
     // Fields a struct does not carry hold neutral values, which always pass.
     if (!valid_vowel(p)) { set_error(error, kInvalidArgument, "invalid vowel formant ratios"); return kInvalidArgument; }
@@ -130,9 +152,17 @@ int32_t resolve_render_params(const lt_render_options *o, RenderParams &p, lt_er
     if (!valid_pitch_curve(o)) { set_error(error, kInvalidArgument, "invalid pitch curve"); return kInvalidArgument; }
     if (!valid_attack_map(o)) { set_error(error, kInvalidArgument, "invalid attack map"); return kInvalidArgument; }
     if (!valid_modulation_curve(o)) { set_error(error, kInvalidArgument, "invalid modulation curve"); return kInvalidArgument; }
+    if (!valid_curve(p.tension_curve, p.tension_curve_count, -100.0, 100.0) ||
+        !valid_curve(p.nasality_curve, p.nasality_curve_count, 0.0, 100.0) ||
+        !valid_curve(p.growl_curve, p.growl_curve_count, 0.0, 100.0)) {
+        set_error(error, kInvalidArgument, "invalid voice curve");
+        return kInvalidArgument;
+    }
+    bool nasal_curve = false;
+    for (uint32_t i = 0; i < p.nasality_curve_count; ++i) nasal_curve = nasal_curve || p.nasality_curve[i].value > 1e-6;
 
     p.vowel_active = std::abs(p.f1_ratio - 1.0) > 1e-6 || std::abs(p.f2_ratio - 1.0) > 1e-6 ||
-        std::abs(p.f3_ratio - 1.0) > 1e-6 || p.nasality > 1e-6 || std::abs(p.singers_formant) > 1e-6;
+        std::abs(p.f3_ratio - 1.0) > 1e-6 || p.nasality > 1e-6 || nasal_curve || std::abs(p.singers_formant) > 1e-6;
     return kOk;
 }
 

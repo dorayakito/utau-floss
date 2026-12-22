@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/Archive.hpp"
+#include "core/Encoding.hpp"
 
 #include <zlib.h>
 
@@ -93,7 +94,10 @@ bool extractZip(const std::string& path, const fs::path& dest, std::string& erro
         const std::uint32_t extAttr = rd32(d + p + 38);
         const std::uint32_t localOffset = rd32(d + p + 42);
         if (p + 46 + nameLen > n) { error = "corrupt zip entry"; return false; }
-        const std::string name(reinterpret_cast<const char*>(d + p + 46), nameLen);
+        std::string name(reinterpret_cast<const char*>(d + p + 46), nameLen);
+        // Without the UTF-8 flag the name is in the packer's code page: for UTAU voicebanks, made on
+        // Japanese Windows, that is Shift-JIS. File systems such as APFS refuse names that are not UTF-8.
+        if (!(flags & 0x0800) && !isValidUtf8(name)) name = toUtf8(name);
         p += 46u + nameLen + extraLen + commentLen;
 
         const std::uint32_t unixMode = extAttr >> 16;

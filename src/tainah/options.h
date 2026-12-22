@@ -10,6 +10,13 @@ struct RenderParams {
     const lt_render_options *o = nullptr; // base fields are read from here
     const lt_curve_point *modulation_curve = nullptr; // optional time-varying modulation depth
     uint32_t modulation_curve_count = 0;
+    // Optional time-varying tension (-100..100), nasality (0..100) and growl (0..100).
+    const lt_curve_point *tension_curve = nullptr;
+    uint32_t tension_curve_count = 0;
+    const lt_curve_point *nasality_curve = nullptr;
+    uint32_t nasality_curve_count = 0;
+    const lt_curve_point *growl_curve = nullptr;
+    uint32_t growl_curve_count = 0;
 
     double formant_shift = 0.0;        // -100..100
     double consonant_adjustment = 0.0; // -100..100

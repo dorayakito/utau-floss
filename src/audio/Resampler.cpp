@@ -37,6 +37,17 @@ std::vector<lt_curve_point> modulationCurveForRender(const ResampleRequest& req)
     return out;
 }
 
+/// A curve that stands for one of Tainah's flags, in the renderer's timeline, clamped to its range.
+std::vector<lt_curve_point> flagCurveForRender(const std::vector<core::ValuePoint>& points, double offsetMs, double lo, double hi) {
+    std::vector<lt_curve_point> out;
+    for (const auto& pt : points) {
+        const double t = pt.offsetMs - offsetMs;
+        if (!out.empty() && t <= out.back().time_ms) continue;
+        out.push_back(lt_curve_point{t, std::clamp(pt.value, lo, hi)});
+    }
+    return out;
+}
+
 /// Level of the voiced sound in [from, to): RMS (dB) of the louder half of its 20 ms frames. Frames
 /// where the low band does not dominate (fricatives, breath) do not count.
 struct VoiceLevel {
@@ -204,6 +215,22 @@ std::vector<float> TainahResampler::resample(const ResampleRequest& req) const {
     opts.saturation = std::clamp(core::getFlagValue(req.flags, 'U', 0.0), -100.0, 100.0);
     opts.humanize = std::clamp(core::getFlagValue(req.flags, 'J', 0.0), 0.0, 100.0);
     opts.adaptive_larynx = std::clamp(core::getFlagValue(req.flags, 'K', 0.0), -100.0, 100.0);
+    // Tension, nasality and growl drawn as curves take the place of their flags.
+    const auto tensionCurve = flagCurveForRender(req.tensionCurve, req.curveOffsetMs, -100.0, 100.0);
+    const auto nasalityCurve = flagCurveForRender(req.nasalityCurve, req.curveOffsetMs, 0.0, 100.0);
+    const auto growlCurve = flagCurveForRender(req.growlCurve, req.curveOffsetMs, 0.0, 100.0);
+    if (!tensionCurve.empty()) {
+        opts.tension_curve = tensionCurve.data();
+        opts.tension_curve_count = static_cast<uint32_t>(tensionCurve.size());
+    }
+    if (!nasalityCurve.empty()) {
+        opts.nasality_curve = nasalityCurve.data();
+        opts.nasality_curve_count = static_cast<uint32_t>(nasalityCurve.size());
+    }
+    if (!growlCurve.empty()) {
+        opts.growl_curve = growlCurve.data();
+        opts.growl_curve_count = static_cast<uint32_t>(growlCurve.size());
+    }
 
     lt_pcm pcm{};
     pcm.struct_size = sizeof(lt_pcm);

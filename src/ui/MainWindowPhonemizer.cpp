@@ -6,6 +6,8 @@
 #include "ui/Translator.hpp"
 #include "core/AtomicFile.hpp"
 
+#include <set>
+
 #include <QActionGroup>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -101,6 +103,7 @@ void MainWindow::setupPhonemizers() {
     connect(m_phonemizerTimer, &QTimer::timeout, this, [this]() {
         const QString stamp = phonemizerStamp();
         if (stamp != m_phonemizerStamp && stamp == m_phonemizerSeen && loadPhonemizer()) phonemizerChanged();
+        else if (stamp == m_phonemizerSeen && syncLayerVoices()) phonemizerChanged();
         m_phonemizerSeen = stamp;
     });
 }
@@ -139,7 +142,8 @@ bool MainWindow::loadPhonemizer() {
     const QString name = QString::fromStdString(m_project.phonemizer);
     const QString path = name.isEmpty() ? QString() : phonemizerPath(name);
     const QString stamp = phonemizerStamp(); // before reading: a later save is seen as a change
-    if (name.isEmpty()) m_phonemizerTimer->stop();
+    const bool layersChanged = syncLayerVoices();
+    if (name.isEmpty() && m_namedPhonemizers.empty()) m_phonemizerTimer->stop();
     else if (!m_phonemizerTimer->isActive()) m_phonemizerTimer->start();
 
     QByteArray text;
@@ -152,7 +156,7 @@ bool MainWindow::loadPhonemizer() {
     const bool sameFile = path == m_phonemizerFile;
     const bool sameDictionary = m_dictionaryName.isEmpty() || (m_dictionary && stampOf(dictionaryPath(m_dictionaryName)) == m_dictionaryStamp);
     m_phonemizerStamp = stamp;
-    if (sameFile && sameDictionary && text == m_phonemizerText && name == m_phonemizerName) return false;
+    if (sameFile && sameDictionary && text == m_phonemizerText && name == m_phonemizerName) return layersChanged;
     m_dictionaryName.clear();
     m_phonemizerFile = path;
     m_phonemizerText = text;
@@ -182,6 +186,7 @@ bool MainWindow::loadPhonemizer() {
         }
     }
     if (!m_dictionaryName.isEmpty()) m_phonemizerStamp = phonemizerStamp(); // it is watched too from now on
+    for (auto& [dir, voice] : m_layerVoices) voice->cache.setPhonemizer(m_vbCache.phonemizer());
     m_phonemizerLabel->setText(label);
     m_phonemizerLabel->setToolTip(details.isEmpty() ? label : details);
     m_phonemizerLabel->setVisible(!label.isEmpty());
@@ -201,6 +206,126 @@ void MainWindow::choosePhonemizer(const QString& name) {
     if (loadPhonemizer()) phonemizerChanged();
 }
 
+QStringList MainWindow::phonemizerNames() const {
+    QStringList names;
+    for (const QString& folder : {QStringLiteral(":/phonemizers"), userFolder()}) {
+        for (const auto& info : QDir(folder).entryInfoList({"*.txt"}, QDir::Files)) {
+            if (safeName(info.completeBaseName()) && !names.contains(info.completeBaseName())) names << info.completeBaseName();
+        }
+    }
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
+std::shared_ptr<const core::Phonemizer> MainWindow::parseNamedPhonemizer(const QString& name, const QString& bankRoot) {
+    const QString path = name == kBankPhonemizer ? bankRoot + "/phonemizer.txt" : phonemizerPath(name);
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly)) return nullptr;
+    std::vector<core::PhonemizerError> errors;
+    // Dictionaries are read here without touching the project phonemizer's (m_dictionary).
+    return core::Phonemizer::parse(file.read(5 * 1024 * 1024).toStdString(), errors, [&](const std::string& dictionary) {
+        const QString dictName = QString::fromStdString(dictionary);
+        if (!safeName(dictName)) return std::shared_ptr<const core::PhonemizerDictionary>();
+        QStringList folders{userFolder() + "/dictionaries", QStringLiteral(":/phonemizers/dictionaries")};
+        if (name == kBankPhonemizer) folders.prepend(bankRoot);
+        for (const QString& folder : folders) {
+            QFile dict(folder + '/' + dictName + ".txt");
+            if (dict.open(QIODevice::ReadOnly)) {
+                return std::make_shared<const core::PhonemizerDictionary>(dict.read(64 * 1024 * 1024).toStdString());
+            }
+        }
+        return std::shared_ptr<const core::PhonemizerDictionary>();
+    });
+}
+
+audio::VoicebankCache& MainWindow::cacheForTrack(const core::Track& track) {
+    if (track.voiceDir.empty()) return m_vbCache;
+    const auto it = m_layerVoices.find(track.voiceDir);
+    return it == m_layerVoices.end() ? m_vbCache : it->second->cache;
+}
+
+std::vector<core::Note> MainWindow::activeNotesForEngine() const {
+    return core::withLayerPhonemizer(m_pianoRoll->notes(), m_project.activeTrack());
+}
+
+bool MainWindow::syncLayerVoices() {
+    namespace fs = std::filesystem;
+    // Singers: one cache per folder a layer names, other than the project's own.
+    std::set<std::string> dirs;
+    for (const auto& track : m_project.tracks) {
+        if (!track.voiceDir.empty() && track.voiceDir != m_vbCache.rootDir()) dirs.insert(track.voiceDir);
+    }
+    bool changed = false;
+    for (auto it = m_layerVoices.begin(); it != m_layerVoices.end();) {
+        if (dirs.count(it->first)) ++it;
+        else {
+            stopAudioWork();
+            it = m_layerVoices.erase(it);
+            changed = true;
+        }
+    }
+    for (const auto& dir : dirs) {
+        if (m_layerVoices.count(dir) || !audio::isUtauVoicebank(dir)) continue;
+        stopAudioWork();
+        auto voice = std::make_unique<LayerVoice>();
+        if (!voice->cache.loadDirectory(dir, voice->voicebank)) continue;
+        m_layerVoices.emplace(dir, std::move(voice));
+        changed = true;
+    }
+
+    // Phonemizers the layers and notes name, read again when their file changes.
+    std::set<std::string> names;
+    for (const auto& track : m_project.tracks) {
+        if (!track.phonemizer.empty() && track.phonemizer != core::kAutomaticPhonemizer) names.insert(track.phonemizer);
+        for (const auto& note : track.notes) {
+            if (!note.phonemizer.empty() && note.phonemizer != core::kAutomaticPhonemizer) names.insert(note.phonemizer);
+        }
+    }
+    if (m_pianoRoll) {
+        for (const auto& note : m_pianoRoll->notes()) {
+            if (!note.phonemizer.empty() && note.phonemizer != core::kAutomaticPhonemizer) names.insert(note.phonemizer);
+        }
+    }
+    std::vector<audio::VoicebankCache*> caches{&m_vbCache};
+    for (auto& [dir, voice] : m_layerVoices) caches.push_back(&voice->cache);
+    std::map<QString, NamedPhonemizer> next;
+    for (auto* cache : caches) {
+        const QString root = QString::fromStdString(cache->rootDir());
+        audio::VoicebankCache::NamedPhonemizers named;
+        for (const auto& n : names) {
+            const QString name = QString::fromStdString(n);
+            const bool bank = name == kBankPhonemizer;
+            const QString key = bank ? name + '|' + root : name;
+            const QString path = bank ? root + "/phonemizer.txt" : phonemizerPath(name);
+            const QString stamp = stampOf(path);
+            auto found = next.find(key);
+            if (found == next.end()) {
+                const auto old = m_namedPhonemizers.find(key);
+                NamedPhonemizer entry;
+                if (old != m_namedPhonemizers.end() && old->second.stamp == stamp) entry = old->second;
+                else entry = {stamp, parseNamedPhonemizer(name, root)};
+                found = next.emplace(key, std::move(entry)).first;
+            }
+            named[n] = found->second.phonemizer;
+        }
+        cache->setNamedPhonemizers(std::move(named));
+    }
+    // Same names and the same files: nothing to sing again.
+    QString stamp;
+    for (const auto& [key, entry] : next) stamp += key + '=' + entry.stamp + ';';
+    for (const auto& [dir, voice] : m_layerVoices) stamp += QString::fromStdString(dir) + ';';
+    m_namedPhonemizers = std::move(next);
+    for (auto& [dir, voice] : m_layerVoices) {
+        voice->cache.setPhonemizer(m_vbCache.phonemizer());
+        voice->cache.setAutoVcv(m_vbCache.autoVcv());
+        voice->cache.setAutoEndings(m_vbCache.autoReleases(), m_vbCache.autoBreaths());
+    }
+    if (stamp != m_layerVoicesStamp) changed = true;
+    m_layerVoicesStamp = stamp;
+    if (changed) m_synth.clearCache();
+    return changed;
+}
+
 void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     menu->clear();
     const QString current = QString::fromStdString(m_project.phonemizer);
@@ -215,14 +340,7 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     add(T("Automatic (built-in)"), {});
     if (!phonemizerPath(kBankPhonemizer).isEmpty()) add(T("From the voicebank (phonemizer.txt)"), kBankPhonemizer);
     menu->addSeparator();
-    QStringList names;
-    for (const QString& folder : {QStringLiteral(":/phonemizers"), userFolder()}) {
-        for (const auto& info : QDir(folder).entryInfoList({"*.txt"}, QDir::Files)) {
-            if (safeName(info.completeBaseName()) && !names.contains(info.completeBaseName())) names << info.completeBaseName();
-        }
-    }
-    names.sort(Qt::CaseInsensitive);
-    for (const QString& name : names) add(name, name);
+    for (const QString& name : phonemizerNames()) add(name, name);
     if (!current.isEmpty() && phonemizerPath(current).isEmpty()) add(T("%1 (not found)").arg(current), current);
     menu->addSeparator();
     // What the phonemizer adds where a phrase ends; the built-in choice adds neither.

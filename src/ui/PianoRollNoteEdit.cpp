@@ -17,6 +17,25 @@ int PianoRollWidget::freeEndAt(int tick) const {
     return end;
 }
 
+int PianoRollWidget::makeRoomAt(int tick, int wantedLength) {
+    // A note drawn over another one: the one under it gives way. One that started before ends where
+    // the new one starts; one that starts at the same place moves on and keeps what is left.
+    const int minLen = std::max(1, std::min(m_snapTicks, wantedLength));
+    for (auto& n : m_notes) {
+        if (tick < n.startTick || tick >= n.startTick + n.lengthTicks) continue;
+        if (n.startTick < tick) {
+            n.lengthTicks = tick - n.startTick;
+        } else {
+            if (n.lengthTicks < 2 * minLen) return -1; // too short to share
+            const int give = std::clamp(snapTick(std::min(wantedLength, n.lengthTicks / 2)), minLen, n.lengthTicks - minLen);
+            n.startTick += give;
+            n.lengthTicks -= give;
+        }
+        break; // notes do not overlap: only one is under the tick
+    }
+    return freeEndAt(tick);
+}
+
 void PianoRollWidget::resizeDraggedNote(core::Note& note, int deltaTicks, bool leftEdge) {
     const int origStart = m_dragOrigStartTick;
     const int origEnd = m_dragOrigStartTick + m_dragOrigLengthTicks;
@@ -72,8 +91,8 @@ void PianoRollWidget::beginDrawNote(const QPoint& pos) {
     core::Note note;
     note.id = nextNoteId();
     note.startTick = snapTick(xToTick(pos.x()));
-    // The new note fits in the gap it is drawn in and never covers another one.
-    const int limit = freeEndAt(note.startTick);
+    // The new note fits in the gap it is drawn in; drawn over another note, that one gives way.
+    const int limit = makeRoomAt(note.startTick, std::max(m_snapTicks, m_defaultLengthTicks));
     if (limit < 0 || limit <= note.startTick) return;
     m_drawLimitTick = limit;
     note.lengthTicks = std::min(std::max(m_snapTicks, m_defaultLengthTicks), limit - note.startTick);

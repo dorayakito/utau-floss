@@ -124,8 +124,19 @@ void MainWindow::buildViewMenu() {
     connect(minimapAct, &QAction::toggled, this, [this](bool on) {
         m_settings.showMinimap = on;
         m_settings.save();
-        m_minimap->setVisible(on);
+        syncArrangement();
     });
+    addPortraitMenu(viewMenu);
+    auto* arrangementAct = viewMenu->addAction(T("Layers above the piano roll"));
+    arrangementAct->setCheckable(true);
+    arrangementAct->setChecked(m_settings.showArrangement);
+    connect(arrangementAct, &QAction::toggled, this, [this](bool on) {
+        m_settings.showArrangement = on;
+        m_settings.save();
+        syncArrangement();
+    });
+    viewMenu->addAction(T("Previous Layer"), QKeySequence(Qt::ALT | Qt::Key_Up), this, [this]() { stepLayer(-1); });
+    viewMenu->addAction(T("Next Layer"), QKeySequence(Qt::ALT | Qt::Key_Down), this, [this]() { stepLayer(1); });
     auto* aliasAct = viewMenu->addAction(T("Aliases Under Notes"));
     aliasAct->setCheckable(true);
     aliasAct->setChecked(m_settings.showAliases);
@@ -260,6 +271,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>"
             "• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>"
             "• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>"
+            "• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>"
             "• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>"
             "• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>"
             "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>"

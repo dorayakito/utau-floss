@@ -59,10 +59,18 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         }
     }
 
-    if (leftButton && inBackingBand(pos)) {
-        m_dragMode = DragMode::Backing;
-        m_backingDragX = pos.x();
-        return;
+    if (const int band = backingBandAt(pos); band >= 0) {
+        if (event->button() == Qt::RightButton) {
+            emit backingMenuRequested(band, mapToGlobal(pos));
+            return;
+        }
+        if (leftButton && pos.x() >= kKeyWidth) {
+            m_dragMode = DragMode::Backing;
+            m_backingDragIndex = band;
+            m_backingDragX = pos.x();
+            return;
+        }
+        if (leftButton) return; // the name column
     }
     if (leftButton && pos.x() >= kKeyWidth && pos.y() < kRulerHeight) {
         pressRuler(pos);
@@ -342,9 +350,11 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
         // Shift: a tenth of the distance, for the last milliseconds.
         const double scale = (event->modifiers() & Qt::ShiftModifier) ? 0.1 : 1.0;
         // The pixels moved, as real time at the place they are (the tempo may change along the score).
-        m_backingOffsetMs += spanMs(xToTickF(m_backingDragX), xToTickF(pos.x())) * scale;
+        if (m_backingDragIndex < 0 || m_backingDragIndex >= static_cast<int>(m_backings.size())) return;
+        double& offset = m_backings[static_cast<size_t>(m_backingDragIndex)].offsetMs;
+        offset += spanMs(xToTickF(m_backingDragX), xToTickF(pos.x())) * scale;
         m_backingDragX = pos.x();
-        emit backingOffsetChanged(m_backingOffsetMs);
+        emit backingOffsetChanged(m_backingDragIndex, offset);
         update();
         return;
     }
@@ -538,6 +548,45 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
         update();
         return;
     }
+    if (m_paramMode == ParamMode::Flag && (m_flagKey == "T" || m_flagKey == "N" || m_flagKey == "G")) {
+        // Tainah's tension, nasality and growl are drawn as curves, as the intensity is: the stroke
+        // is written tick by tick into the note that owns each tick.
+        const double val = std::clamp(laneYToValue(pos.y(), m_flagMin, m_flagMax), double(m_flagMin), double(m_flagMax));
+        if (m_lastParamTick < 0) {
+            m_lastParamTick = clickTick;
+            m_lastParamVal = val;
+        }
+        const int from = m_lastParamTick;
+        const int span = std::abs(clickTick - from);
+        const int step = clickTick >= from ? 1 : -1;
+        const int stride = std::max(1, span / 48);
+        for (int k = 0; k <= span; k += stride) {
+            const int cur = from + step * k;
+            const double t = span > 0 ? static_cast<double>(k) / span : 1.0;
+            const double v = m_lastParamVal + (val - m_lastParamVal) * t;
+            core::Note* owner = pitchBendOwnerAt(cur);
+            if (!owner) continue;
+            auto* curve = core::flagCurve(*owner, m_flagKey);
+            if (curve->empty()) {
+                // The note's flag value becomes where the curve starts and ends.
+                const double flat = core::getFlagValue(owner->flags, m_flagKey, m_flagAbsent);
+                curve->push_back({0.0, flat});
+                curve->push_back({spanMs(owner->startTick, owner->startTick + owner->lengthTicks), flat});
+            }
+            const double offset = spanMs(owner->startTick, cur);
+            curve->erase(std::remove_if(curve->begin(), curve->end(), [&](const core::ValuePoint& pt) {
+                return std::abs(pt.offsetMs - offset) < 1.0;
+            }), curve->end());
+            const auto it = std::lower_bound(curve->begin(), curve->end(), offset,
+                [](const core::ValuePoint& pt, double x) { return pt.offsetMs < x; });
+            curve->insert(it, core::ValuePoint{offset, v});
+        }
+        m_lastParamTick = clickTick;
+        m_lastParamVal = val;
+        m_dragModified = true;
+        update();
+        return;
+    }
     if (m_paramMode == ParamMode::Flag) {
         const int newVal = static_cast<int>(std::round(laneYToValue(pos.y(), m_flagMin, m_flagMax)));
         for (auto& n : m_notes) {
@@ -606,6 +655,7 @@ void PianoRollWidget::dragFreePitch(const QPoint& pos) {
 }
 
 void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton) emit auditionReleased();
     if (m_dragMode == DragMode::Pan) {
         if (event->button() == Qt::MiddleButton) {
             m_dragMode = DragMode::None;
@@ -620,7 +670,8 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     if (m_dragMode == DragMode::Backing) {
         m_dragMode = DragMode::None;
-        emit backingOffsetCommitted();
+        const int index = std::exchange(m_backingDragIndex, -1);
+        if (index >= 0) emit backingOffsetCommitted(index);
         return;
     }
     if (m_dragMode == DragMode::RubberBand) {
@@ -657,9 +708,10 @@ void PianoRollWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     if (event->button() != Qt::LeftButton) return;
     const QPoint pos = event->pos();
     if (inBackingBand(pos)) { // double click: back to the project's start
-        m_backingOffsetMs = 0.0;
-        emit backingOffsetChanged(0.0);
-        emit backingOffsetCommitted();
+        const int index = backingBandAt(pos);
+        m_backings[static_cast<size_t>(index)].offsetMs = 0.0;
+        emit backingOffsetChanged(index, 0.0);
+        emit backingOffsetCommitted(index);
         update();
         return;
     }
@@ -704,10 +756,18 @@ void PianoRollWidget::mouseDoubleClickEvent(QMouseEvent* event) {
         return;
     }
 
+    // A note of another layer: edit that layer, on that note.
+    const GhostTrack* other = nullptr;
+    if (const core::Note* n = hitTestGhostTrack(pos, &other); n && other->layer >= 0) {
+        const int layer = other->layer, tick = n->startTick, noteNum = n->noteNum; // the signal replaces the ghosts
+        emit otherLayerPicked(layer, tick, noteNum);
+        return;
+    }
+
     core::Note note;
     note.id = nextNoteId();
     note.startTick = snapTick(xToTick(pos.x()));
-    const int limit = freeEndAt(note.startTick);
+    const int limit = makeRoomAt(note.startTick, std::max(m_snapTicks, m_defaultLengthTicks));
     if (limit < 0 || limit <= note.startTick) return;
     note.lengthTicks = std::min(std::max(m_snapTicks, m_defaultLengthTicks), limit - note.startTick);
     note.noteNum = yToNote(pos.y());
@@ -839,8 +899,24 @@ bool PianoRollWidget::event(QEvent* event) {
             const bool customBalloon = note && note->lyric != "R" && note->lyric != "r" &&
                                        noteWidthPx(*note) < kLodNearPx && m_selectedJunction != note->id;
             const NoteAlias* alias = (!customBalloon && hitId >= 0) ? noteAlias(hitId) : nullptr;
+            QString phon;
+            if (note && !note->phonemizer.empty()) {
+                const QString name = note->phonemizer == core::kAutomaticPhonemizer ? T("Automatic (built-in)")
+                                     : note->phonemizer == "@voicebank"            ? T("from the voicebank")
+                                                                                   : QString::fromStdString(note->phonemizer);
+                phon = T("Phonemizer: %1").arg(name);
+            }
             if (alias) {
-                QToolTip::showText(help->globalPos(), alias->detail, this);
+                QToolTip::showText(help->globalPos(), phon.isEmpty() ? alias->detail : alias->detail + QStringLiteral("\n") + phon, this);
+                return true;
+            }
+            if (!phon.isEmpty()) {
+                QToolTip::showText(help->globalPos(), phon, this);
+                return true;
+            }
+            const GhostTrack* other = nullptr;
+            if (hitId < 0 && hitTestGhostTrack(help->pos(), &other)) {
+                QToolTip::showText(help->globalPos(), other->name + QStringLiteral("\n") + T("Double-click to edit this layer"), this);
                 return true;
             }
         }
@@ -930,6 +1006,11 @@ void PianoRollWidget::keyPressEvent(QKeyEvent* event) {
             emit notesChanged();
             update();
         }
+        return;
+    }
+    // Alt+Up and Alt+Down switch layers (the View menu): here they must never move the notes.
+    if ((event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) && (event->modifiers() & Qt::AltModifier)) {
+        event->ignore();
         return;
     }
     if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/UstxParser.hpp"
+#include "core/LayerColors.hpp"
 #include "core/TempoMap.hpp"
 
 #include <yaml-cpp/yaml.h>
@@ -12,6 +13,7 @@
 #include <limits>
 #include <optional>
 #include <system_error>
+#include <utility>
 
 namespace utau::core {
 namespace {
@@ -99,6 +101,30 @@ void readVibrato(const YAML::Node& vib, Note& note) {
     note.vibratoVolLinkPct = std::clamp(readKey<double>(vib, "vol_link", "volLink", 0.0), -100.0, 100.0);
 }
 
+/// OpenUtau stores the name of one of its track colors; an unknown name leaves the default.
+std::string layerColor(const std::string& name) {
+    static constexpr std::pair<const char*, const char*> kColors[] = {
+        {"Pink", "#F06292"},   {"Red", "#EF5350"},   {"Orange", "#FF8A65"},  {"Yellow", "#FBC02D"},
+        {"Light Green", "#CDDC39"},  {"Green", "#66BB6A"},  {"Light Blue", "#4FC3F7"},  {"Blue", "#4EA6EA"},
+        {"Purple", "#BA68C8"}, {"Pink2", "#E91E63"}, {"Red2", "#D32F2F"},    {"Orange2", "#FF5722"},
+        {"Yellow2", "#FF8F00"}, {"Light Green2", "#AFB42B"}, {"Green2", "#2E7D32"}, {"Light Blue2", "#1976D2"},
+        {"Blue2", "#3949AB"},  {"Purple2", "#7B1FA2"}};
+    for (const auto& [key, hex] : kColors) {
+        if (name == key) return hex;
+    }
+    return Track{}.color;
+}
+
+/// The mixer of an OpenUtau track: volume in dB (its slider ends at -24, which is silence), pan in percent.
+void readMixer(const YAML::Node& node, Track& track) {
+    const double db = readOr<double>(node, "volume", 0.0);
+    if (std::isfinite(db)) track.volume = db <= -24.0 ? 0.0 : std::clamp(std::pow(10.0, db / 20.0), 0.0, 2.0);
+    const double pan = readOr<double>(node, "pan", 0.0);
+    if (std::isfinite(pan)) track.pan = std::clamp(pan / 100.0, -1.0, 1.0);
+    track.muted = readOr<bool>(node, "mute", false);
+    track.solo = readOr<bool>(node, "solo", false);
+}
+
 } // namespace
 
 bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::string& error) {
@@ -144,7 +170,7 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
     }
     project.tempoChanges = normalizedTempoChanges(project.tempo, tempoChanges);
 
-    // Tracks: names only. Singer and phonemizer are not mapped to a voicebank folder.
+    // Tracks: name, color and mixer. Singer and phonemizer are not mapped to a voicebank folder.
     const YAML::Node tracks = root["tracks"];
     if (tracks && tracks.IsSequence()) {
         int id = 1;
@@ -152,6 +178,8 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
             Track track;
             track.id = id++;
             track.name = singleLine(readKey<std::string>(t, "track_name", "trackName", "Track " + std::to_string(track.id)));
+            track.color = layerColor(readKey<std::string>(t, "track_color", "trackColor", ""));
+            readMixer(t, track);
             project.tracks.push_back(std::move(track));
         }
     }
@@ -221,6 +249,10 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
         std::sort(track.notes.begin(), track.notes.end(),
                   [](const Note& a, const Note& b) { return a.startTick < b.startTick; });
     }
+    giveLayersOwnColors(project.tracks); // OpenUtau paints every track blue until told otherwise
+    // Open on a layer that has something to edit.
+    const auto sung = std::find_if(project.tracks.begin(), project.tracks.end(), [](const Track& t) { return !t.notes.empty(); });
+    if (sung != project.tracks.end()) project.activeTrackIndex = static_cast<int>(sung - project.tracks.begin());
     project.normalizeTracks();
     return true;
 }

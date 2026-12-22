@@ -8,6 +8,7 @@
 #include "timing.h"
 #include "world_model.h"
 
+#include <limits>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -65,8 +66,8 @@ struct StaticShaping {
     std::vector<double> air_weight; // extra aperiodicity per bin
 };
 
-double tension_gain(double tension, double hz) {
-    if (std::abs(tension) <= 1e-6) return 1.0;
+double tension_db(double tension, double hz) {
+    if (std::abs(tension) <= 1e-6) return 0.0;
     const double t = tension / 100.0;
     double db = 0.0;
     if (t > 0) {
@@ -78,8 +79,10 @@ double tension_gain(double tension, double hz) {
         db += 2.0 * nt * std::exp(-0.5 * sqr(hz / 220.0));
         db -= 3.8 * nt * std::clamp((hz - 1000.0) / 2500.0, 0.0, 1.0);
     }
-    return db_to_power(db);
+    return db;
 }
+
+double tension_gain(double tension, double hz) { return std::abs(tension) <= 1e-6 ? 1.0 : db_to_power(tension_db(tension, hz)); }
 
 double warmth_gain(double warmth, double hz) {
     if (std::abs(warmth) <= 1e-6) return 1.0;
@@ -121,19 +124,48 @@ struct VowelPlan {
     double transition_duration_ms = 80.0;
 };
 
+// Acoustic nasality at full strength (dB per Hz): low nasal pole ~270 Hz, anti-formant notch ~1.38*F1,
+// F1 damping. It grows linearly with the amount.
+double nasal_db(double hz, double t1) {
+    return 3.5 * std::exp(-0.5 * sqr((hz - 270.0) / 75.0)) - 6.0 * std::exp(-0.5 * sqr((hz - (t1 * 1.38)) / 110.0)) -
+           3.0 * std::exp(-0.5 * sqr((hz - t1) / 90.0)) - 2.0 * std::clamp((hz - 2600.0) / 1800.0, 0.0, 1.0);
+}
+
+// Value of a curve at `time` (render timeline), held at its ends.
+double curve_at(const lt_curve_point *c, uint32_t n, double time) {
+    if (time <= c[0].time_ms) return c[0].value;
+    for (uint32_t i = 1; i < n; ++i) {
+        if (time > c[i].time_ms) continue;
+        const double f = (time - c[i-1].time_ms) / (c[i].time_ms - c[i-1].time_ms);
+        return c[i-1].value + f * (c[i].value - c[i-1].value);
+    }
+    return c[n-1].value;
+}
+
+// A per-bin gain that follows a curve: rebuilt only when the value moves by a step, which the
+// curves of a sung note do a few times per note, not at every frame.
+struct CurveGain {
+    std::vector<double> db_full; // dB per bin at full amount
+    std::vector<double> gain;
+    double built = std::numeric_limits<double>::quiet_NaN();
+    double step = 0.5;
+    const std::vector<double> &at(double amount) {
+        const double q = std::round(amount / step) * step;
+        if (q == built) return gain;
+        built = q;
+        gain.resize(db_full.size());
+        for (size_t b = 0; b < db_full.size(); ++b) gain[b] = db_to_power(q * db_full[b]);
+        return gain;
+    }
+};
+
 std::vector<double> vowel_eq(const RenderParams &p, const VowelPlan &v, int bins, int fft_size) {
     std::vector<double> gain(bins, 1.0);
     const double rhotic = p.f3_ratio < 0.88 ? std::clamp((0.88 - p.f3_ratio) / 0.38, 0.0, 1.0) : 0.0;
     for (int bin = 0; bin < bins; ++bin) {
         const double hz = double(bin) * p.o->sample_rate / fft_size;
         double db = 0.0;
-        if (p.nasality > 1e-6) {
-            // Acoustic nasality: low nasal pole ~270 Hz, anti-formant notch ~1.38*F1, F1 damping.
-            db += 3.5 * p.nasality * std::exp(-0.5 * sqr((hz - 270.0) / 75.0));
-            db -= 6.0 * p.nasality * std::exp(-0.5 * sqr((hz - (v.t1 * 1.38)) / 110.0));
-            db -= 3.0 * p.nasality * std::exp(-0.5 * sqr((hz - v.t1) / 90.0));
-            db -= 2.0 * p.nasality * std::clamp((hz - 2600.0) / 1800.0, 0.0, 1.0);
-        }
+        if (p.nasality > 1e-6 && !p.nasality_curve_count) db += p.nasality * nasal_db(hz, v.t1);
         if (rhotic > 1e-6) {
             // Retroflex/rhotic R: merged F2-F3 boost and sublingual notch above F3.
             db += 3.8 * rhotic * std::exp(-0.5 * sqr((hz - v.t3) / 160.0));
@@ -325,11 +357,29 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
     }
     const double formant_ratio = std::pow(2.0, p.formant_shift / 400.0) * larynx_ratio;
 
-    const StaticShaping shaping = build_static_shaping(p, bins, fft_size);
+    RenderParams shaping_params = p;
+    if (p.tension_curve_count) shaping_params.tension = 0.0; // applied frame by frame below
+    const StaticShaping shaping = build_static_shaping(shaping_params, bins, fft_size);
+    // Curves: per-bin gains at full amount, scaled to the curve's value at each frame.
+    CurveGain tension_pos, tension_neg, nasal;
+    if (p.tension_curve_count) {
+        tension_pos.db_full.resize(bins);
+        tension_neg.db_full.resize(bins);
+        for (int bin = 0; bin < bins; ++bin) {
+            const double hz = double(bin) * o->sample_rate / fft_size;
+            tension_pos.db_full[bin] = tension_db(100.0, hz) / 100.0;
+            tension_neg.db_full[bin] = tension_db(-100.0, hz) / 100.0;
+        }
+    }
     VowelPlan vowel;
     std::vector<BinSource> bin_map(bins);
     if (p.vowel_active) {
         vowel = plan_vowel(p, *source, start, source_duration, larynx_ratio);
+        if (p.nasality_curve_count) {
+            nasal.db_full.resize(bins);
+            nasal.step = 0.005; // nasality is 0..1 here
+            for (int bin = 0; bin < bins; ++bin) nasal.db_full[bin] = nasal_db(double(bin) * o->sample_rate / fft_size, vowel.t1);
+        }
     } else {
         for (int bin = 0; bin < bins; ++bin)
             bin_map[bin] = bin_source(std::clamp(bin / formant_ratio, 0.0, double(bins - 1)), bins);
@@ -360,7 +410,13 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
         const double source_f0 = source->f0[left];
 
         const Humanize human = humanize_at(p.humanize, time);
-        const Growl growl = growl_at(p.growl, source_f0, time, i);
+        const double growl_amount = p.growl_curve_count ? curve_at(p.growl_curve, p.growl_curve_count, time) : p.growl;
+        const Growl growl = growl_at(growl_amount, source_f0, time, i);
+        const std::vector<double> *tension_mult = nullptr;
+        if (p.tension_curve_count) {
+            const double t = curve_at(p.tension_curve, p.tension_curve_count, time);
+            tension_mult = std::abs(t) < 0.25 ? nullptr : t > 0 ? &tension_pos.at(t) : &tension_neg.at(-t);
+        }
         const double target_f0 = o->pitch_hz *
             std::pow(2.0, (pitch_cents(o, time) + o->pitch_cents + human.jitter_cents) / 1200.0) *
             modulation_multiplier(modulation_depth_at(p, time), source_f0, source_f0_median);
@@ -376,11 +432,13 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
             const double src_anchors[6] = {0.0, e.f1, e.f2, e.f3, vowel.t4, nyquist};
             const double dst_anchors[6] = {0.0, (1.0 - w) * e.f1 + w * vowel.t1, (1.0 - w) * e.f2 + w * vowel.t2,
                                            (1.0 - w) * e.f3 + w * vowel.t3, vowel.t4, nyquist};
+            const std::vector<double> *nasal_mult = p.nasality_curve_count
+                ? &nasal.at(curve_at(p.nasality_curve, p.nasality_curve_count, time) / 100.0) : nullptr;
             for (int bin = 0; bin < bins; ++bin) {
                 const double hz = double(bin) * o->sample_rate / fft_size;
                 const double warped_hz = piecewise(hz, dst_anchors, src_anchors, 6);
                 bin_map[bin] = bin_source(std::clamp((warped_hz / formant_ratio) * (fft_size / double(o->sample_rate)), 0.0, double(bins - 1)), bins);
-                eq_gain[bin] = (1.0 - w) + w * vowel.eq_gain[bin];
+                eq_gain[bin] = (1.0 - w) + w * vowel.eq_gain[bin] * (nasal_mult ? (*nasal_mult)[bin] : 1.0);
             }
         }
 
@@ -395,7 +453,8 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
             const double spectrum = spectrum_left * (1.0 - f) + spectrum_right * f;
             const double hz = double(bin) * o->sample_rate / fft_size;
             const double deess_mult = in_sibilance_band(hz) ? deess : 1.0;
-            envelope[bin] = std::max(0.0, spectrum * eq_gain[bin] * shaping.filter[bin] * frame_gain * deess_mult);
+            const double tension_gain_bin = tension_mult ? (*tension_mult)[bin] : 1.0;
+            envelope[bin] = std::max(0.0, spectrum * eq_gain[bin] * shaping.filter[bin] * tension_gain_bin * frame_gain * deess_mult);
             const double ap = ap_source[bin];
             const double combined_breath = std::clamp(breath + shaping.air_weight[bin] + growl.breath, 0.0, 0.98);
             aperiodicity[bin] = std::clamp(ap + combined_breath * (1.0 - ap), 0.0, 1.0);

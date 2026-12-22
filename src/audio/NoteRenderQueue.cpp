@@ -34,7 +34,7 @@ std::string keyFor(const ResampleRequest& req) {
         number(pt.outMs);
         number(pt.sourceMs);
     }
-    for (const auto* curve : {&req.intensityCurve, &req.modulationCurve}) {
+    for (const auto* curve : {&req.intensityCurve, &req.modulationCurve, &req.tensionCurve, &req.nasalityCurve, &req.growlCurve}) {
         number(curve->size());
         for (const auto& pt : *curve) {
             number(pt.offsetMs);

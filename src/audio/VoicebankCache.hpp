@@ -57,6 +57,11 @@ public:
     /// Vowels and consonants of an entry, located in its recording the first time they are needed.
     std::shared_ptr<const std::vector<core::PhonemeSegment>> getPhonemes(const core::OtoEntry& oto);
     std::string resolveWavPath(const std::string& relativeWavPath) const;
+    /// Replaces the .frq table of a recording (after it was edited), for the next renders.
+    void setFrq(const std::string& relativeWavPath, std::shared_ptr<core::FrqData> frq) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_frqCache[relativeWavPath] = std::move(frq);
+    }
 
     const std::string& rootDir() const { return m_rootDir; }
     bool isEmpty() const { return m_otoByAlias.empty(); }
@@ -81,6 +86,22 @@ public:
     std::shared_ptr<const core::Phonemizer> phonemizer() const {
         std::lock_guard<std::mutex> lock(m_mutex);
         return m_phonemizer;
+    }
+    /// Phonemizers a layer or a note names (core::Note::phonemizer), by name. Null in the map: that one
+    /// could not be read, and the built-in choice is used.
+    using NamedPhonemizers = std::unordered_map<std::string, std::shared_ptr<const core::Phonemizer>>;
+    void setNamedPhonemizers(NamedPhonemizers named) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_namedPhonemizers = std::move(named);
+    }
+    /// The phonemizer of a note whose phonemizer (after its layer's) is `name`: empty = this bank's
+    /// (setPhonemizer), core::kAutomaticPhonemizer = none, else the named one if it is known.
+    std::shared_ptr<const core::Phonemizer> phonemizerFor(const std::string& name) const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (name.empty()) return m_phonemizer;
+        if (name == core::kAutomaticPhonemizer) return nullptr;
+        const auto it = m_namedPhonemizers.find(name);
+        return it == m_namedPhonemizers.end() ? m_phonemizer : it->second;
     }
 
     const core::PrefixMap& prefixMap(const std::string& voiceColor = {}) const;
@@ -119,6 +140,7 @@ private:
     std::atomic<bool> m_autoReleases{true};
     std::atomic<bool> m_autoBreaths{true};
     std::shared_ptr<const core::Phonemizer> m_phonemizer;
+    NamedPhonemizers m_namedPhonemizers;
     std::unordered_map<std::string, core::OtoEntry> m_otoByAlias;
     /// Aliases written with a shared folder prefix (e.g. "F4_か"): lookups fall back to these.
     std::vector<std::string> m_bankPrefixes;

@@ -45,6 +45,10 @@ struct AppSettings {
     bool followVertical = true;   ///< The camera also follows the sounding note up and down
     int followSmoothing = 1; ///< Camera glide: 0 instant, 1 smooth, 2 very smooth, 3 slow
     bool showMinimap = true;
+    bool showPortrait = true;   ///< The singer's picture behind the notes
+    int portraitOpacity = -1;   ///< Percent; -1: what the voicebank's character.yaml says
+    int arrangementHeight = 0;  ///< Pixels of the layers above the piano roll; 0: as many rows as fit (up to 5)
+    bool showArrangement = true; ///< One row per layer above the piano roll, with more than one layer
     int minimapHeight = 34;
     bool showWaves = true;        ///< Waveform under each note
     bool showAliases = true;

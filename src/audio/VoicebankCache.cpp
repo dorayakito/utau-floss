@@ -252,6 +252,8 @@ bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& 
             if (outVb.author.empty() && !yaml.author.empty()) outVb.author = yaml.author;
             if (outVb.imagePath.empty() && !yaml.imagePath.empty()) outVb.imagePath = yaml.imagePath;
             if (outVb.web.empty() && !yaml.web.empty()) outVb.web = yaml.web;
+            outVb.portraitPath = yaml.portraitPath;
+            if (yaml.portraitOpacity >= 0.0) outVb.portraitOpacity = yaml.portraitOpacity;
             outVb.voiceColors = std::move(yaml.voiceColors);
         }
     }

@@ -116,6 +116,7 @@ void PianoRollWidget::paintEvent(QPaintEvent* event) {
 
     p.fillRect(rect(), m_palette.canvas);
     drawGrid(p, gridArea);
+    drawPortrait(p, gridArea);
     p.save();
     p.setClipRect(gridArea);
     drawJunctionBand(p, gridArea);
@@ -132,7 +133,10 @@ void PianoRollWidget::paintEvent(QPaintEvent* event) {
     drawJunctionMarks(p, gridArea);
     drawHoverBalloon(p, gridArea);
     drawRuler(p, rulerArea);
-    if (m_backing) drawBacking(p, QRect(0, kRulerHeight, vw, kBackingBand));
+    for (size_t b = 0; b < m_backings.size(); ++b) {
+        const int h = backingBandHeight();
+        drawBacking(p, QRect(0, kRulerHeight + static_cast<int>(b) * h, vw, h), m_backings[b], m_backingScales[b]);
+    }
     drawKeyboard(p, keyboardArea);
     drawLanes(p);
     drawPlayhead(p, gridArea, rulerArea);
@@ -211,7 +215,7 @@ QColor PianoRollWidget::noteTextColor(const core::Note& note, bool selected) con
     return top ? m_palette.noteTextTop : m_palette.noteTextSel;
 }
 
-void PianoRollWidget::drawBacking(QPainter& p, const QRect& band) {
+void PianoRollWidget::drawBacking(QPainter& p, const QRect& band, const BackingBand& backing, float scale) {
     p.save();
     const QRect wave(kKeyWidth, band.top(), band.width() - kKeyWidth, band.height());
     p.setClipRect(wave.intersected(m_dirtyRect));
@@ -219,32 +223,47 @@ void PianoRollWidget::drawBacking(QPainter& p, const QRect& band) {
     const double middle = band.top() + band.height() / 2.0;
     const double half = band.height() / 2.0 - 3.0;
     QColor color = look().accent;
-    color.setAlphaF(m_backingMuted ? 0.28f : 0.85f);
-    const double offsetSec = m_backingOffsetMs / 1000.0;
-    const int from = std::max(wave.left(), m_dirtyRect.left()), to = std::min(wave.right(), m_dirtyRect.right());
-    double start = (backingSecOfX(from) - offsetSec) * audio::BackingAudio::kRate;
-    for (int x = from; x <= to; ++x) {
-        const double end = (backingSecOfX(x + 1) - offsetSec) * audio::BackingAudio::kRate;
-        float low = 0.0f, high = 0.0f;
-        m_backing->range(start, end, low, high);
-        start = end;
-        if (low == 0.0f && high == 0.0f) continue;
-        const double top = middle - std::min(1.0, static_cast<double>(high * m_backingScale)) * half;
-        const double bottom = middle - std::max(-1.0, static_cast<double>(low * m_backingScale)) * half;
-        p.fillRect(QRectF(x, top, 1.0, std::max(1.0, bottom - top)), color);
+    color.setAlphaF(backing.muted ? 0.28f : 0.85f);
+    if (backing.audio) {
+        const double offsetSec = backing.offsetMs / 1000.0;
+        const int from = std::max(wave.left(), m_dirtyRect.left()), to = std::min(wave.right(), m_dirtyRect.right());
+        double start = (backingSecOfX(from) - offsetSec) * audio::BackingAudio::kRate;
+        for (int x = from; x <= to; ++x) {
+            const double end = (backingSecOfX(x + 1) - offsetSec) * audio::BackingAudio::kRate;
+            float low = 0.0f, high = 0.0f;
+            backing.audio->range(start, end, low, high);
+            start = end;
+            if (low == 0.0f && high == 0.0f) continue;
+            const double top = middle - std::min(1.0, static_cast<double>(high * scale)) * half;
+            const double bottom = middle - std::max(-1.0, static_cast<double>(low * scale)) * half;
+            p.fillRect(QRectF(x, top, 1.0, std::max(1.0, bottom - top)), color);
+        }
+    } else if (!backing.status.isEmpty()) {
+        p.setFont(uiFont(10));
+        p.setPen(m_palette.text);
+        p.drawText(wave.adjusted(10, 0, -10, 0), Qt::AlignLeft | Qt::AlignVCenter, backing.status);
     }
     p.setClipRect(band);
     p.fillRect(wave.left(), band.bottom(), wave.width(), 1, m_palette.laneLine);
     // The left column says what this is, like the key column does for the notes.
     p.fillRect(0, band.top(), kKeyWidth, band.height(), m_palette.panel);
-    p.setFont(uiFont(11, true));
-    p.setPen(m_palette.tempoInitial);
-    p.drawText(QPointF(8, band.top() + 16), QStringLiteral("\u266A"));
-    p.setFont(uiFont(10));
-    p.setPen(m_palette.text);
-    const QString name = QString::fromStdString(std::filesystem::path(m_backing->path).filename().string());
-    p.drawText(QRect(8, band.top() + 20, kKeyWidth - 12, band.height() - 22), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
-               p.fontMetrics().elidedText(name, Qt::ElideMiddle, 2 * (kKeyWidth - 12)));
+    p.fillRect(0, band.bottom(), kKeyWidth, 1, m_palette.laneLine);
+    const QString name = QString::fromStdString(std::filesystem::path(backing.path).filename().string());
+    if (band.height() >= 40) {
+        p.setFont(uiFont(11, true));
+        p.setPen(m_palette.tempoInitial);
+        p.drawText(QPointF(8, band.top() + 16), QStringLiteral("\u266A"));
+        p.setFont(uiFont(10));
+        p.setPen(m_palette.text);
+        p.drawText(QRect(8, band.top() + 20, kKeyWidth - 12, band.height() - 22), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
+                   p.fontMetrics().elidedText(name, Qt::ElideMiddle, 2 * (kKeyWidth - 12)));
+    } else {
+        // Several bands: one line each, the note sign and the name.
+        p.setFont(uiFont(10));
+        p.setPen(m_palette.text);
+        p.drawText(QRect(6, band.top(), kKeyWidth - 8, band.height()), Qt::AlignLeft | Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(QStringLiteral("\u266A ") + name, Qt::ElideMiddle, kKeyWidth - 8));
+    }
     p.restore();
 }
 
@@ -277,11 +296,41 @@ void PianoRollWidget::drawKeyboard(QPainter& p, const QRect& area) {
         if (y + m_rowHeight < area.top() || y > area.bottom()) continue;
         p.fillRect(0, y, kKeyWidth - 1, m_rowHeight, isBlackKey(note) ? m_palette.blackKey : m_palette.whiteKey);
         p.fillRect(0, y + m_rowHeight - 1, kKeyWidth - 1, 1, line);
-        if (note % 12 == 0) {
-            p.setPen(m_palette.text);
-            p.drawText(QRect(0, y, 60, m_rowHeight - 1), Qt::AlignVCenter | Qt::AlignRight, noteName(note));
+        // Every key says its name (C4, C#4, D4...); the Cs stand out, the others are quieter, and
+        // when the rows are too thin to read only the Cs are written.
+        const bool c = note % 12 == 0;
+        if (c || m_rowHeight >= 10) {
+            const bool black = isBlackKey(note);
+            QColor ink = black ? m_palette.whiteKey : m_palette.text;
+            if (!c) ink.setAlphaF(black ? 0.75f : 0.55f);
+            p.setPen(ink);
+            QFont f = p.font();
+            f.setBold(c);
+            p.setFont(f);
+            p.drawText(QRect(0, y, kKeyWidth - 6, m_rowHeight - 1), Qt::AlignVCenter | Qt::AlignRight, noteName(note));
         }
     }
+    p.restore();
+}
+
+void PianoRollWidget::drawPortrait(QPainter& p, const QRect& area) {
+    if (m_portrait.isNull() || m_portraitOpacity <= 0.0 || area.width() < 80 || area.height() < 60) return;
+    // At its own size, smaller when the grid is: never taller than the grid nor wider than half of it.
+    const qreal dpr = devicePixelRatioF();
+    const QSizeF natural = QSizeF(m_portrait.size()) / m_portrait.devicePixelRatio();
+    const double scale = std::min({1.0, area.height() / natural.height(), area.width() * 0.5 / natural.width()});
+    const QSize logical(std::max(1, static_cast<int>(natural.width() * scale)), std::max(1, static_cast<int>(natural.height() * scale)));
+    // Scaled once per size, so that a repaint only copies it.
+    if (m_portraitScaled.isNull() || m_portraitScaled.size() != logical * dpr) {
+        m_portraitScaled = m_portrait.scaled(logical * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        m_portraitScaled.setDevicePixelRatio(dpr);
+    }
+    const QRect target(area.right() - logical.width() + 1, area.bottom() - logical.height() + 1, logical.width(), logical.height());
+    if (!target.intersects(m_dirtyRect)) return;
+    p.save();
+    p.setClipRect(area);
+    p.setOpacity(m_portraitOpacity);
+    p.drawPixmap(target.topLeft(), m_portraitScaled);
     p.restore();
 }
 
@@ -325,9 +374,9 @@ void PianoRollWidget::drawNotes(QPainter& p, const QRect& area) {
         const double gOp = std::clamp(track.opacity, 0.1, 1.0);
         const QColor base = track.color.isValid() ? track.color : QColor(150, 160, 175);
         QColor gFill = base.lighter(150);
-        gFill.setAlpha(static_cast<int>(std::round(70.0 * gOp)));
+        gFill.setAlpha(static_cast<int>(std::round(95.0 * gOp)));
         QColor gBorder = base;
-        gBorder.setAlpha(static_cast<int>(std::round(145.0 * gOp)));
+        gBorder.setAlpha(static_cast<int>(std::round(200.0 * gOp)));
         for (const auto& gn : track.notes) {
             const QRect r = noteRect(gn);
             if (!r.intersects(area)) continue;
@@ -364,6 +413,19 @@ void PianoRollWidget::drawNotes(QPainter& p, const QRect& area) {
         p.setPen(QPen(border, hoverBalloon ? 1.6 : 1.0));
         p.setRenderHint(QPainter::Antialiasing, true);
         p.drawRect(QRectF(x1 + 0.5, noteToY(note.noteNum) + 0.5, std::max(2.0, w - 1), m_rowHeight - 1));
+        if (!note.phonemizer.empty() && w >= 8.0 && m_rowHeight >= 6) {
+            // A note with its own phonemizer: a small fold in its top right corner, in a color of its
+            // own for each phonemizer (grey for the built-in one). The tooltip says which.
+            const double s = std::min({7.0, m_rowHeight * 0.55, w * 0.4});
+            const double right = x1 + std::max(2.0, w - 1) + 0.5, top = noteToY(note.noteNum) + 0.5;
+            QColor mark = note.phonemizer == core::kAutomaticPhonemizer
+                              ? QColor(150, 155, 165)
+                              : QColor::fromHsv(static_cast<int>(qHash(QString::fromStdString(note.phonemizer)) % 360), 150, 235);
+            mark.setAlphaF(static_cast<float>(0.9 * activeOp));
+            p.setPen(Qt::NoPen);
+            p.setBrush(mark);
+            p.drawPolygon(QPolygonF({QPointF(right - s, top), QPointF(right, top), QPointF(right, top + s)}));
+        }
     }
 
     p.restore();
@@ -764,6 +826,41 @@ void PianoRollWidget::drawFlagLane(QPainter& p, const QRect& area) {
         const double x2 = std::max(x1 + 2.0, tickToX(note.startTick + note.lengthTicks) - 4.0);
         if (x2 < area.left() || x1 > area.right()) continue;
         const double value = core::getFlagValue(note.flags, m_flagKey, m_flagAbsent);
+        if (const auto* curve = core::flagCurve(note, m_flagKey); curve && !curve->empty()) {
+            // Drawn as a curve (Tainah's tension, nasality, growl): the line through the note.
+            const double nx1 = tickToX(note.startTick), nx2 = tickToX(note.startTick + note.lengthTicks);
+            const auto valueAt = [&](double ms) {
+                const auto& pts = *curve;
+                if (ms <= pts.front().offsetMs) return pts.front().value;
+                if (ms >= pts.back().offsetMs) return pts.back().value;
+                for (size_t i = 1; i < pts.size(); ++i) {
+                    if (ms > pts[i].offsetMs) continue;
+                    const double f = (ms - pts[i-1].offsetMs) / std::max(1e-6, pts[i].offsetMs - pts[i-1].offsetMs);
+                    return pts[i-1].value + (pts[i].value - pts[i-1].value) * f;
+                }
+                return pts.back().value;
+            };
+            QPolygonF line, fill;
+            fill << QPointF(std::max<double>(nx1, area.left() - 2), zeroY);
+            for (double x = std::max<double>(nx1, area.left() - 2); x <= std::min<double>(nx2, area.right() + 2) + 0.01; x += 2.0) {
+                const double ms = spanMs(note.startTick, xToTickF(x));
+                const QPointF pt(x, laneValueToY(valueAt(ms), m_flagMin, m_flagMax));
+                line << pt;
+                fill << pt;
+            }
+            if (line.size() < 2) continue;
+            fill << QPointF(line.back().x(), zeroY);
+            p.save();
+            p.setRenderHint(QPainter::Antialiasing, true);
+            p.setPen(Qt::NoPen);
+            p.setBrush(laneFill(m_palette.note));
+            p.drawPolygon(fill);
+            p.setPen(QPen(m_palette.laneValue, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(Qt::NoBrush);
+            p.drawPolyline(line);
+            p.restore();
+            continue;
+        }
         const double y = laneValueToY(value, m_flagMin, m_flagMax);
         p.fillRect(QRectF(QPointF(x1, std::min(y, zeroY)), QPointF(x2, std::max(y, zeroY))), laneFill(m_palette.note));
         p.setPen(QPen(m_palette.laneValue, 2.2, Qt::SolidLine, Qt::FlatCap));

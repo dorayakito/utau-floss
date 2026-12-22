@@ -652,6 +652,12 @@ void PianoRollWidget::drawHoverBalloon(QPainter& p, const QRect& area) {
 void PianoRollWidget::showNotesFromTop() {
     int highest = kMinNote - 1;
     for (const auto& n : m_notes) highest = std::max(highest, n.noteNum);
+    // A layer sung above this one is shown too, unless it is so high that this one would leave the view.
+    const int limit = highest < kMinNote ? kMaxNote : highest + 7;
+    for (const auto& g : m_ghostTracks) {
+        for (const auto& n : g.notes) highest = std::max(highest, std::min(n.noteNum, limit));
+    }
+    stopCamera(); // stopping playback may have left it on the way to a place of the song before
     if (highest >= kMinNote) m_vScroll->setValue((kMaxNote - highest - 4) * m_rowHeight);
 }
 

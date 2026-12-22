@@ -33,6 +33,10 @@ struct ResampleRequest {
     /// request's time 0 onto it (request time + curveOffsetMs = note time).
     std::vector<core::ValuePoint> intensityCurve;
     std::vector<core::ValuePoint> modulationCurve;
+    /// Tainah's tension, nasality and growl through the note (same timeline), in the flags' units.
+    std::vector<core::ValuePoint> tensionCurve;
+    std::vector<core::ValuePoint> nasalityCurve;
+    std::vector<core::ValuePoint> growlCurve;
     double curveOffsetMs = 0.0;
     std::string flags;
     double tempo = 120.0;

@@ -198,6 +198,11 @@ bool parseCharacterYaml(const std::string& rawBytes, CharacterYamlData& out) {
     out.author = readYamlString(root, "author");
     out.imagePath = readYamlString(root, "image");
     out.web = readYamlString(root, "web");
+    out.portraitPath = readYamlString(root, "portrait");
+    try {
+        if (const YAML::Node op = root["portrait_opacity"]; op && op.IsScalar()) out.portraitOpacity = std::clamp(op.as<double>(), 0.0, 1.0);
+    } catch (const YAML::Exception&) {
+    }
 
     const YAML::Node subbanks = root["subbanks"];
     if (!subbanks || !subbanks.IsSequence()) return true;

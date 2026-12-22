@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // MainWindow: voicebank loading, oto list and Oto Editor actions.
 #include "ui/MainWindow.hpp"
-#include "core/ReferenceNotes.hpp"
 #include "core/TempoMap.hpp"
-#include "ui/ReferencePanel.hpp"
 #include "ui/ToolBarControls.hpp"
 #include "ui/AppStyle.hpp"
 #include "ui/SettingsDialog.hpp"
@@ -24,6 +22,12 @@
 #include <QFileDialog>
 #include <QMap>
 #include <QTableView>
+#include <QStyledItemDelegate>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QAction>
+#include <functional>
+#include <cmath>
 #include <QLineEdit>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -78,6 +82,42 @@ class BankTableModel : public QAbstractTableModel {
 public:
     explicit BankTableModel(QObject* parent) : QAbstractTableModel(parent) {}
 
+    /// Cells that can be typed into (the alias and the five numbers); `edited` hears of each change.
+    void setEditable(std::vector<core::OtoEntry>* entries, std::function<void(int entry)> edited) {
+        m_editable = entries;
+        m_edited = std::move(edited);
+    }
+    Qt::ItemFlags flags(const QModelIndex& index) const override {
+        Qt::ItemFlags f = QAbstractTableModel::flags(index);
+        if (m_editable && index.isValid() && index.column() != 1) f |= Qt::ItemIsEditable;
+        return f;
+    }
+    bool setData(const QModelIndex& index, const QVariant& value, int role) override {
+        if (!m_editable || role != Qt::EditRole || !index.isValid()) return false;
+        const int entry = entryAt(index.row());
+        if (entry < 0) return false;
+        core::OtoEntry& e = (*m_editable)[static_cast<size_t>(entry)];
+        if (index.column() == 0) {
+            const std::string alias = value.toString().trimmed().toStdString();
+            if (alias == e.alias) return false;
+            e.alias = alias;
+        } else {
+            // Either decimal mark is fine, whatever the language of the system.
+            QString text = value.toString().trimmed();
+            text.replace(QLocale().decimalPoint(), QStringLiteral("."));
+            text.replace(QLatin1Char(','), QLatin1Char('.'));
+            bool ok = false;
+            const double v = text.toDouble(&ok);
+            if (!ok || !std::isfinite(v)) return false;
+            double* field[] = {nullptr, nullptr, &e.offsetMs, &e.consonantMs, &e.cutoffMs, &e.preutteranceMs, &e.overlapMs};
+            if (index.column() >= 7 || *field[index.column()] == v) return false;
+            *field[index.column()] = index.column() == 5 ? std::max(0.0, v) : v;
+        }
+        emit dataChanged(index, index);
+        if (m_edited) m_edited(entry);
+        return true;
+    }
+
     void setEntries(const std::vector<core::OtoEntry>* entries) {
         beginResetModel();
         m_entries = entries;
@@ -109,11 +149,23 @@ public:
     int columnCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : 7; }
 
     QVariant data(const QModelIndex& index, int role) const override {
-        if (!index.isValid() || role != Qt::DisplayRole) return {};
+        if (!index.isValid() || (role != Qt::DisplayRole && role != Qt::EditRole)) return {};
         const int entry = entryAt(index.row());
         if (entry < 0 || !m_entries) return {};
         const core::OtoEntry& e = (*m_entries)[static_cast<size_t>(entry)];
         const QLocale& locale = m_locale;
+        if (role == Qt::EditRole) {
+            // What is typed over: the alias as it is, the numbers with their decimals.
+            switch (index.column()) {
+            case 0: return QString::fromStdString(e.alias);
+            case 2: return locale.toString(e.offsetMs, 'g', 10);
+            case 3: return locale.toString(e.consonantMs, 'g', 10);
+            case 4: return locale.toString(e.cutoffMs, 'g', 10);
+            case 5: return locale.toString(e.preutteranceMs, 'g', 10);
+            case 6: return locale.toString(e.overlapMs, 'g', 10);
+            default: return {};
+            }
+        }
         switch (index.column()) {
         case 0: return QString::fromStdString(e.alias.empty() ? e.wavFile : e.alias);
         case 1: return QString::fromStdString(e.wavFile);
@@ -133,8 +185,82 @@ public:
 
 private:
     const std::vector<core::OtoEntry>* m_entries = nullptr;
+    std::vector<core::OtoEntry>* m_editable = nullptr;
+    std::function<void(int)> m_edited;
     std::vector<int> m_rows;
     const QLocale m_locale; ///< Asked for every cell drawn: made once
+};
+
+/// The aliases as a sheet, as in a spreadsheet: typing over a cell edits it, Tab and Enter go on to
+/// the next cell, and the arrows move between cells (between aliases going up and down). A cell opened
+/// with a double click or F2 keeps Left and Right for the text cursor.
+class OtoSheetView : public QTableView {
+public:
+    using QTableView::QTableView;
+    bool typedIn() const { return m_typedIn; }
+    /// Goes to the cell `dRow` and `dCol` away (columns that cannot be edited are skipped).
+    void step(int dRow, int dCol) {
+        const QModelIndex cur = currentIndex();
+        if (!cur.isValid()) return;
+        int row = std::clamp(cur.row() + dRow, 0, model()->rowCount() - 1);
+        int col = cur.column();
+        if (dCol != 0) {
+            do {
+                col += dCol;
+            } while (col >= 0 && col < model()->columnCount() && !(model()->flags(model()->index(row, col)) & Qt::ItemIsEditable));
+            if (col < 0 || col >= model()->columnCount()) col = cur.column();
+        }
+        const QModelIndex next = model()->index(row, col);
+        setCurrentIndex(next);
+        scrollTo(next);
+    }
+
+protected:
+    bool edit(const QModelIndex& index, EditTrigger trigger, QEvent* event) override {
+        if (trigger == AnyKeyPressed) m_typedIn = true;
+        else if (trigger == DoubleClicked || trigger == EditKeyPressed) m_typedIn = false;
+        return QTableView::edit(index, trigger, event);
+    }
+
+private:
+    bool m_typedIn = false;
+};
+
+class OtoSheetDelegate : public QStyledItemDelegate {
+public:
+    OtoSheetDelegate(OtoSheetView* view) : QStyledItemDelegate(view), m_view(view) {}
+
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override {
+        auto* editor = qobject_cast<QWidget*>(object);
+        if (editor && event->type() == QEvent::KeyPress) {
+            const auto* key = static_cast<QKeyEvent*>(event);
+            int dRow = 0, dCol = 0;
+            switch (key->key()) {
+            case Qt::Key_Up: dRow = -1; break;
+            case Qt::Key_Down: dRow = 1; break;
+            case Qt::Key_Return:
+            case Qt::Key_Enter: dRow = (key->modifiers() & Qt::ShiftModifier) ? -1 : 1; break;
+            case Qt::Key_Left:
+                if (m_view->typedIn()) dCol = -1;
+                break;
+            case Qt::Key_Right:
+                if (m_view->typedIn()) dCol = 1;
+                break;
+            default: break;
+            }
+            if (dRow != 0 || dCol != 0) {
+                emit commitData(editor);
+                emit closeEditor(editor, QAbstractItemDelegate::NoHint);
+                m_view->step(dRow, dCol);
+                return true;
+            }
+        }
+        return QStyledItemDelegate::eventFilter(object, event);
+    }
+
+private:
+    OtoSheetView* m_view;
 };
 
 } // namespace
@@ -262,22 +388,14 @@ void MainWindow::loadVoicebankDirectory(const QString& dir) {
                                .arg(QString::fromStdString(m_voicebank.name))
                                .arg(m_voicebank.entries.size()));
     m_synth.clearCache();
-    m_pianoRoll->setVoicebankName(QString::fromStdString(m_voicebank.name));
     m_phonemesReady = false;
-
-    if (!m_voicebank.imagePath.empty()) {
-        const auto imgFull = std::filesystem::path(dir.toStdString()) / m_voicebank.imagePath;
-        QPixmap pm(QString::fromStdString(imgFull.string()));
-        if (!pm.isNull()) {
-            m_vbIconLabel->setPixmap(pm.scaled(56 * 2, 56 * 2, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
-        }
-    }
 
     m_settings.lastVoicebankDir = dir;
     m_settings.save();
     refreshOtoList();
     refreshVoiceColors();
     loadPhonemizer(); // the voicebank may bring one
+    syncSingerDisplay();
     refreshCrossfades();
     syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     statusBar()->showMessage(T("Voicebank '%1' loaded (%2 entries)")
@@ -289,7 +407,20 @@ void MainWindow::openOtoEntry(int entry) {
     if (entry < 0 || entry >= static_cast<int>(m_voicebank.entries.size())) return;
     m_otoEditorEntry = entry;
     const auto& oto = m_voicebank.entries[static_cast<size_t>(entry)];
-    m_otoEditor->setEntry(oto, m_vbCache.getWav(oto.wavFile));
+    const auto wav = m_vbCache.getWav(oto.wavFile);
+    const bool onDisk = std::filesystem::exists(core::frqPathForWav(m_vbCache.resolveWavPath(oto.wavFile)));
+    m_otoEditor->setEntry(oto, wav, wav ? m_vbCache.getFrq(oto.wavFile, *wav) : nullptr, onDisk);
+}
+
+void MainWindow::onOtoFrqEdited(const core::OtoEntry& entry, const core::FrqData& frq, bool save) {
+    // The renders use the table being drawn at once; the file is written only when asked.
+    stopAudioWork();
+    m_vbCache.setFrq(entry.wavFile, std::make_shared<core::FrqData>(frq));
+    m_synth.clearCache();
+    if (!save) return;
+    const std::string path = core::frqPathForWav(m_vbCache.resolveWavPath(entry.wavFile));
+    if (core::saveFrqFile(path, frq)) statusBar()->showMessage(T("Saved %1").arg(QString::fromStdString(path)));
+    else QMessageBox::warning(this, T("Save Error"), T("Could not write %1.").arg(QString::fromStdString(path)));
 }
 
 void MainWindow::applyOtoChange() {
@@ -302,6 +433,98 @@ void MainWindow::applyOtoChange() {
     if (m_sideBankModel) static_cast<BankTableModel*>(m_sideBankModel)->touch();
 }
 
+QList<int> MainWindow::selectedBankEntries() const {
+    QList<int> out;
+    if (!m_bankTable || !m_bankModel) return out;
+    std::set<int> rows;
+    for (const QModelIndex& i : m_bankTable->selectionModel()->selectedIndexes()) rows.insert(i.row());
+    if (rows.empty() && m_bankTable->currentIndex().isValid()) rows.insert(m_bankTable->currentIndex().row());
+    for (int r : rows) {
+        const int e = static_cast<BankTableModel*>(m_bankModel)->entryAt(r);
+        if (e >= 0) out << e;
+    }
+    return out;
+}
+
+void MainWindow::onBankCellEdited(int entry) {
+    m_otoUnsaved = true;
+    applyOtoChange();
+    if (entry == m_otoEditorEntry) openOtoEntry(entry);
+    if (entry == m_sideBankEntry) showSideBankEntry(entry);
+    statusBar()->showMessage(T("Changed values are used at once; save to keep them in oto.ini."), 4000);
+}
+
+void MainWindow::renameCurrentBankEntry() {
+    const QModelIndex cur = m_bankTable->currentIndex();
+    if (!cur.isValid()) return;
+    const QModelIndex alias = m_bankModel->index(cur.row(), 0);
+    m_bankTable->setCurrentIndex(alias);
+    m_bankTable->edit(alias);
+}
+
+void MainWindow::bankEntriesChanged(int select) {
+    // Indices moved: what pointed at an entry by number starts over.
+    m_problemEntries.clear();
+    m_sideBankEntry = -1;
+    m_otoEditorEntry = -1;
+    m_otoUnsaved = true;
+    applyBankFilter();
+    applySideBankFilter();
+    applyOtoChange();
+    if (select >= 0) {
+        const int row = static_cast<BankTableModel*>(m_bankModel)->rowOf(select);
+        if (row >= 0) {
+            m_bankTable->setCurrentIndex(m_bankModel->index(row, 0));
+            m_bankTable->scrollTo(m_bankModel->index(row, 0));
+        }
+        openOtoEntry(select);
+    }
+}
+
+void MainWindow::duplicateBankEntries(const QList<int>& entries) {
+    if (entries.isEmpty()) return;
+    std::set<std::string> taken;
+    for (const auto& e : m_voicebank.entries) taken.insert(e.alias);
+    std::vector<int> sorted(entries.begin(), entries.end());
+    std::sort(sorted.begin(), sorted.end());
+    // Each copy goes right after its alias, with a name of its own ("か_2").
+    int lastInserted = -1, shift = 0;
+    for (int e : sorted) {
+        const int at = e + shift;
+        core::OtoEntry copy = m_voicebank.entries[static_cast<size_t>(at)];
+        std::string name;
+        for (int n = 2;; ++n) {
+            name = copy.alias + "_" + std::to_string(n);
+            if (!taken.count(name)) break;
+        }
+        taken.insert(name);
+        copy.alias = name;
+        m_voicebank.entries.insert(m_voicebank.entries.begin() + at + 1, std::move(copy));
+        lastInserted = at + 1;
+        ++shift;
+    }
+    bankEntriesChanged(lastInserted);
+    statusBar()->showMessage(T("%1 alias(es) duplicated. Save oto.ini to keep them.").arg(entries.size()));
+    if (entries.size() == 1) renameCurrentBankEntry();
+}
+
+void MainWindow::deleteBankEntries(const QList<int>& entries) {
+    if (entries.isEmpty()) return;
+    if (entries.size() > 1 &&
+        QMessageBox::question(this, T("Delete Aliases"), T("Delete %1 aliases from oto.ini? (The WAV files stay.)").arg(entries.size()))
+            != QMessageBox::Yes) {
+        return;
+    }
+    std::vector<int> sorted(entries.begin(), entries.end());
+    std::sort(sorted.rbegin(), sorted.rend());
+    for (int e : sorted) {
+        if (e >= 0 && static_cast<size_t>(e) < m_voicebank.entries.size()) m_voicebank.entries.erase(m_voicebank.entries.begin() + e);
+    }
+    const int next = std::min(sorted.back(), static_cast<int>(m_voicebank.entries.size()) - 1);
+    bankEntriesChanged(next);
+    statusBar()->showMessage(T("%1 alias(es) deleted. Save oto.ini to make it final.").arg(entries.size()));
+}
+
 void MainWindow::onOtoEntryEdited(const core::OtoEntry& updated) {
     if (m_otoEditorEntry < 0 || static_cast<size_t>(m_otoEditorEntry) >= m_voicebank.entries.size()) return;
     m_voicebank.entries[static_cast<size_t>(m_otoEditorEntry)] = updated;
@@ -309,11 +532,38 @@ void MainWindow::onOtoEntryEdited(const core::OtoEntry& updated) {
     if (m_sideBankEntry == m_otoEditorEntry) showSideBankEntry(m_sideBankEntry);
 }
 
-void MainWindow::onOtoAuditionRequested(const core::OtoEntry& entry) {
+void MainWindow::onOtoAuditionRequested(const core::OtoEntry& entry, int playMode, int noteNum) {
     auto wav = m_vbCache.getWav(entry.wavFile);
-    if (!wav) return;
+    if (!wav || wav->samples.empty() || wav->sampleRate <= 0) return;
     if (m_playing) onPause(); // the song would keep playing over it
-    const auto rendered = m_synth.renderOtoPreview(entry, *wav, 60, 650.0);
+    if (playMode == OtoEditorWidget::PlayRaw) {
+        // The slice as recorded: from the offset to the cutoff, with short fades at both ends.
+        const double sr = wav->sampleRate;
+        const double totalMs = wav->samples.size() * 1000.0 / sr;
+        const double endMs = entry.cutoffMs < 0.0 ? entry.offsetMs - entry.cutoffMs : totalMs - entry.cutoffMs;
+        const size_t from = static_cast<size_t>(std::clamp(entry.offsetMs, 0.0, totalMs) * sr / 1000.0);
+        const size_t to = static_cast<size_t>(std::clamp(endMs, entry.offsetMs, totalMs) * sr / 1000.0);
+        if (to <= from + 2) return;
+        std::vector<float> slice(wav->samples.begin() + static_cast<long>(from), wav->samples.begin() + static_cast<long>(to));
+        const size_t fade = std::min(slice.size() / 2, static_cast<size_t>(sr * 0.005));
+        for (size_t i = 0; i < fade; ++i) {
+            const float g = static_cast<float>(i) / static_cast<float>(fade);
+            slice[i] *= g;
+            slice[slice.size() - 1 - i] *= g;
+        }
+        m_player.playBuffer(std::move(slice), wav->sampleRate);
+        return;
+    }
+    std::shared_ptr<audio::IResampler> chosen;
+    switch (playMode) {
+    case OtoEditorWidget::PlayCurrent: chosen = m_synth.resampler(); break;
+    case OtoEditorWidget::PlayBuiltin: chosen = std::make_shared<audio::BuiltinResampler>(); break;
+    case OtoEditorWidget::PlayWorld4utau: chosen = std::make_shared<audio::W4uResampler>(); break;
+    case OtoEditorWidget::PlayMacres: chosen = std::make_shared<audio::MacresResampler>(); break;
+    default: break; // Tainah
+    }
+    const auto rendered = m_synth.renderOtoPreview(entry, *wav, noteNum, 650.0, chosen.get(), m_vbCache.getFrq(entry.wavFile, *wav),
+                                                   m_vbCache.resolveWavPath(entry.wavFile));
     m_player.playBuffer(rendered.samples, rendered.sampleRate);
 }
 
@@ -419,13 +669,39 @@ QWidget* MainWindow::buildBankPage() {
     filters->addStretch(1);
     left->addLayout(filters);
 
-    m_bankTable = new QTableView(page);
+    auto* sheet = new OtoSheetView(page);
+    m_bankTable = sheet;
     m_bankModel = new BankTableModel(m_bankTable);
     static_cast<BankTableModel*>(m_bankModel)->setEntries(&m_voicebank.entries);
+    static_cast<BankTableModel*>(m_bankModel)->setEditable(&m_voicebank.entries, [this](int entry) { onBankCellEdited(entry); });
     m_bankTable->setModel(m_bankModel);
-    m_bankTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_bankTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_bankTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_bankTable->setItemDelegate(new OtoSheetDelegate(sheet));
+    m_bankTable->setSelectionBehavior(QAbstractItemView::SelectItems);
+    m_bankTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_bankTable->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
+    m_bankTable->setTabKeyNavigation(true);
+    m_bankTable->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_bankTable, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        const QList<int> chosen = selectedBankEntries();
+        menu.addAction(T("Rename"), this, [this]() { renameCurrentBankEntry(); })->setEnabled(chosen.size() == 1);
+        menu.addAction(T("Duplicate"), this, [this]() { duplicateBankEntries(selectedBankEntries()); })->setEnabled(!chosen.isEmpty());
+        menu.addAction(T("Delete %1 alias(es)").arg(chosen.size()), this, [this]() { deleteBankEntries(selectedBankEntries()); })
+            ->setEnabled(!chosen.isEmpty());
+        menu.addSeparator();
+        menu.addAction(T("Save oto.ini"), this, &MainWindow::onOtoSaveRequested);
+        menu.exec(m_bankTable->viewport()->mapToGlobal(pos));
+    });
+    // Delete, Ctrl+D and F2 on the sheet (when no cell is being typed into).
+    auto* del = new QAction(m_bankTable);
+    del->setShortcuts({QKeySequence::Delete, QKeySequence(Qt::Key_Backspace)});
+    del->setShortcutContext(Qt::WidgetShortcut);
+    connect(del, &QAction::triggered, this, [this]() { deleteBankEntries(selectedBankEntries()); });
+    auto* dup = new QAction(m_bankTable);
+    dup->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
+    dup->setShortcutContext(Qt::WidgetShortcut);
+    connect(dup, &QAction::triggered, this, [this]() { duplicateBankEntries(selectedBankEntries()); });
+    m_bankTable->addActions({del, dup});
     m_bankTable->verticalHeader()->setVisible(false);
     m_bankTable->setAlternatingRowColors(true);
     m_bankTable->setWordWrap(false);
@@ -663,50 +939,6 @@ void MainWindow::chooseBankFolder() {
     m_settings.save();
     m_bankChecks.clear();
     refreshStartBanks();
-}
-
-void MainWindow::showReferencePanel() {
-    if (!m_referencePanel || !m_sidePanel) return;
-    m_referencePanel->setTempo(m_project.tempo);
-    m_sidePanel->setCurrent(m_referencePage);
-}
-
-void MainWindow::createReferenceLayer() {
-    const core::ReferenceResult& result = m_referencePanel->result();
-    if (result.notes.empty()) return;
-    // The lyric goes to the notes in order; the notes without a syllable keep "a".
-    const auto syllables = core::splitLyricSyllables(m_referencePanel->lyrics().toStdString());
-    std::vector<core::Note> notes = result.notes;
-    const int shift = m_referencePanel->startAtPlayhead() ? std::max(0, m_playStartTick) : 0;
-    for (size_t i = 0; i < notes.size(); ++i) {
-        notes[i].startTick += shift;
-        if (i < syllables.size()) notes[i].lyric = syllables[i];
-    }
-    syncActiveTrackFromRoll();
-    if (m_referencePanel->replaceActiveLayer()) {
-        m_project.activeTrack().notes = std::move(notes);
-        switchActiveTrack(m_project.activeTrackIndex);
-        refreshLayersList();
-    } else {
-        core::Track t;
-        int nextId = 1;
-        for (const auto& tr : m_project.tracks) nextId = std::max(nextId, tr.id + 1);
-        t.id = nextId;
-        t.name = T("From audio").toStdString();
-        t.color = "#8E5CE6";
-        t.notes = std::move(notes);
-        m_project.tracks.push_back(std::move(t));
-        refreshLayersList();
-        switchActiveTrack(static_cast<int>(m_project.tracks.size()) - 1);
-    }
-    pushUndoSnapshot();
-    if (m_referencePanel->playAlong() && !m_referencePanel->path().isEmpty()) {
-        // Lined up with the notes: kept by the load, which only names the file.
-        m_project.backing = core::BackingTrack{};
-        m_project.backing.offsetMs = core::tempoMapOf(m_project).secondsAt(shift) * 1000.0;
-        startBackingLoad(m_referencePanel->path().toStdString(), true, true);
-    }
-    statusBar()->showMessage(T("%1 notes created from the recording.").arg(result.notes.size()));
 }
 
 QWidget* MainWindow::buildSideBankPage(QWidget* parent) {

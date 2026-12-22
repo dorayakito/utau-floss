@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The right panel: the inspector of the selected note and the other tabs beside it.
 #include "ui/MainWindow.hpp"
-#include "ui/ReferencePanel.hpp"
 #include "ui/PitchPointPanel.hpp"
 #include "ui/ButtonWidth.hpp"
 #include "ui/JunctionPanel.hpp"
@@ -417,6 +416,9 @@ QWidget* MainWindow::buildSidePanel() {
             n.voiceOverlapOverrideMs.reset();
             n.intensityCurve.clear();
             n.modulationCurve.clear();
+            n.tensionCurve.clear();
+            n.nasalityCurve.clear();
+            n.growlCurve.clear();
             n.transitionAlias.clear();
         });
     });
@@ -542,9 +544,6 @@ QWidget* MainWindow::buildSidePanel() {
 
     m_junctionPanel = new JunctionPanel(tabs);
     m_junctionPage = tabs->addPage(m_junctionPanel, T("Junctions"));
-    m_referencePanel = new ReferencePanel(tabs);
-    m_referencePage = tabs->addPage(m_referencePanel, T("Audio to notes"));
-    connect(m_referencePanel, &ReferencePanel::createLayerRequested, this, &MainWindow::createReferenceLayer);
     // The selected pitch point: its page is shown when a point is picked in Pitch mode.
     m_pointPanel = new PitchPointPanel(tabs);
     m_pointPanel->setRoll(m_pianoRoll);

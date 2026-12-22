@@ -158,23 +158,36 @@ void PianoRollWidget::setVoicebankName(const QString& name) {
     update();
 }
 
-void PianoRollWidget::setBacking(std::shared_ptr<const audio::BackingAudio> audio, double offsetMs, bool muted) {
-    const bool bandChanges = (m_backing != nullptr) != (audio != nullptr);
-    m_backing = std::move(audio);
-    m_backingOffsetMs = offsetMs;
-    m_backingMuted = muted;
-    float peak = 0.0f;
-    if (m_backing) {
-        for (size_t i = 0; i < m_backing->peakMax.size(); ++i) peak = std::max({peak, m_backing->peakMax[i], -m_backing->peakMin[i]});
-    }
-    m_backingScale = peak > 0.01f ? 1.0f / peak : 1.0f;
-    if (bandChanges) updateScrollBars(); // the grid starts lower, or higher, now
+void PianoRollWidget::setPortrait(const QPixmap& picture, double opacity) {
+    if (picture.cacheKey() == m_portrait.cacheKey() && opacity == m_portraitOpacity) return;
+    if (picture.cacheKey() != m_portrait.cacheKey()) m_portraitScaled = QPixmap();
+    m_portrait = picture;
+    m_portraitOpacity = std::clamp(opacity, 0.0, 1.0);
     update();
 }
 
-void PianoRollWidget::setBackingOffsetMs(double offsetMs) {
-    if (m_backingOffsetMs == offsetMs) return;
-    m_backingOffsetMs = offsetMs;
+void PianoRollWidget::setBackings(std::vector<BackingBand> bands) {
+    const bool bandsChange = bands.size() != m_backings.size();
+    m_backings = std::move(bands);
+    m_backingScales.assign(m_backings.size(), 1.0f);
+    for (size_t b = 0; b < m_backings.size(); ++b) {
+        const auto& audio = m_backings[b].audio;
+        if (!audio) continue;
+        float peak = 0.0f;
+        for (size_t i = 0; i < audio->peakMax.size(); ++i) peak = std::max({peak, audio->peakMax[i], -audio->peakMin[i]});
+        m_backingScales[b] = peak > 0.01f ? 1.0f / peak : 1.0f;
+    }
+    if (m_backingDragIndex >= static_cast<int>(m_backings.size())) {
+        m_backingDragIndex = -1;
+        if (m_dragMode == DragMode::Backing) m_dragMode = DragMode::None;
+    }
+    if (bandsChange) updateScrollBars(); // the grid starts lower, or higher, now
+    update();
+}
+
+void PianoRollWidget::setBackingOffsetMs(int index, double offsetMs) {
+    if (index < 0 || index >= static_cast<int>(m_backings.size()) || m_backings[static_cast<size_t>(index)].offsetMs == offsetMs) return;
+    m_backings[static_cast<size_t>(index)].offsetMs = offsetMs;
     update();
 }
 
@@ -321,12 +334,18 @@ PianoRollWidget::ViewRange PianoRollWidget::viewRange() const {
     return v;
 }
 
+void PianoRollWidget::stopCamera() {
+    if (m_camTimer) m_camTimer->stop();
+}
+
 void PianoRollWidget::scrollViewTo(double startTick) {
+    stopCamera();
     const double pxPerTick = m_pixelsPerBeat / static_cast<double>(core::kTicksPerBeat);
     m_hScroll->setValue(static_cast<int>(std::lround(std::max(0.0, startTick) * pxPerTick)));
 }
 
 void PianoRollWidget::scrollViewToPitch(double topPitch) {
+    stopCamera();
     m_vScroll->setValue(static_cast<int>(std::lround((kMaxNote + 0.5 - topPitch) * m_rowHeight)));
 }
 
@@ -727,6 +746,42 @@ void PianoRollWidget::revealNote(int noteId) {
     if (r.top() < headerHeight() || r.bottom() > bottom) {
         m_vScroll->setValue(m_scrollY + r.center().y() - (headerHeight() + bottom) / 2);
     }
+}
+
+void PianoRollWidget::showNotesOfView() {
+    const ViewRange view = viewRange();
+    const double middle = (view.startTick + view.endTick) / 2.0, span = view.topPitch - view.bottomPitch;
+    const core::Note* nearest = nullptr;
+    double best = 0.0;
+    int seen = 0, count = 0, low = kMaxNote, high = kMinNote;
+    for (const auto& n : m_notes) {
+        if (n.lyric == "R" || n.lyric == "r" || n.startTick + n.lengthTicks <= view.startTick || n.startTick >= view.endTick) continue;
+        ++count;
+        if (n.noteNum + 0.5 <= view.topPitch && n.noteNum - 0.5 >= view.bottomPitch) ++seen;
+        low = std::min(low, n.noteNum);
+        high = std::max(high, n.noteNum);
+        const double distance = std::abs(n.startTick + n.lengthTicks / 2.0 - middle);
+        if (nearest && distance >= best) continue;
+        nearest = &n;
+        best = distance;
+    }
+    if (!nearest || seen * 4 >= count * 3) return;
+    // All of them if they fit, else around the one in the middle.
+    const double center = high - low + 2.0 <= span ? (low + high) / 2.0 : nearest->noteNum;
+    scrollViewToPitch(center + span / 2.0);
+}
+
+const core::Note* PianoRollWidget::hitTestGhostTrack(const QPoint& pos, const GhostTrack** track) const {
+    if (pos.x() < kKeyWidth || pos.y() < headerHeight() || pos.y() > gridBottom()) return nullptr;
+    // The last one is drawn on top.
+    for (auto g = m_ghostTracks.rbegin(); g != m_ghostTracks.rend(); ++g) {
+        for (const auto& n : g->notes) {
+            if (n.lyric == "R" || n.lyric == "r" || !noteRect(n).contains(pos)) continue;
+            if (track) *track = &*g;
+            return &n;
+        }
+    }
+    return nullptr;
 }
 
 void PianoRollWidget::resizeEvent(QResizeEvent* event) {

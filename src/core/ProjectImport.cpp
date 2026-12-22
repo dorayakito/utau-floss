@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/ProjectImport.hpp"
+#include "core/LayerColors.hpp"
 
 #include "core/JsonLite.hpp"
 #include "core/UstParser.hpp"
@@ -387,6 +388,7 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
         error = vocaloid ? "The VSQ file has no notes" : "The MIDI file has no notes";
         return false;
     }
+    giveLayersOwnColors(project.tracks);
     project.normalizeTracks();
     if (dropped > 0) out.warnings.push_back(std::to_string(dropped) + " notes without an end were left out.");
     return true;
@@ -545,6 +547,7 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
         error = "The project has no notes";
         return false;
     }
+    giveLayersOwnColors(project.tracks);
     project.normalizeTracks();
     if (phonemesGiven > 0) out.warnings.push_back("Phonemes are not imported; the lyrics are used.");
     return true;
@@ -682,6 +685,7 @@ bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string
         error = "The MusicXML score has no notes";
         return false;
     }
+    giveLayersOwnColors(project.tracks);
     project.normalizeTracks();
     std::stable_sort(soundTempos.begin(), soundTempos.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     if (!soundTempos.empty()) project.tempo = soundTempos.front().second;

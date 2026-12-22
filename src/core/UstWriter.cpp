@@ -140,7 +140,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         const Note& note = *ptr;
         if (note.startTick < 0 || note.lengthTicks < 1 || note.lengthTicks > kMaxUstTick - note.startTick ||
             !singleLine(note.lyric) || !singleLine(note.flags) || !singleLine(note.voiceColor) ||
-            !singleLine(note.transitionAlias)) return false;
+            !singleLine(note.transitionAlias) || !singleLine(note.phonemizer)) return false;
         if (note.startTick > cursorTick) {
             writeSectionHeader();
             os << "Length=" << (note.startTick - cursorTick) << "\n";
@@ -163,8 +163,12 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         if (note.vowelStretch != 100) os << "UtauRtVowelStretch=" << note.vowelStretch << "\n";
         if (!note.voiceColor.empty()) os << "UtauRtVoiceColor=" << note.voiceColor << "\n";
         if (!note.transitionAlias.empty()) os << "UtauRtTransition=" << note.transitionAlias << "\n";
+        if (!note.phonemizer.empty()) os << "UtauRtPhonemizer=" << note.phonemizer << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);
+        writeCurve(os, "UtauRtTensionCurve", note.tensionCurve);
+        writeCurve(os, "UtauRtNasalityCurve", note.nasalityCurve);
+        writeCurve(os, "UtauRtGrowlCurve", note.growlCurve);
         previousStart = note.startTick;
         cursorTick = note.startTick + note.lengthTicks;
     }
@@ -178,6 +182,8 @@ void writeTrackMeta(std::ostream& os, const Track& track, size_t index) {
     os << "Index=" << index << "\n";
     os << "Name=" << track.name << "\n";
     if (!track.globalFlags.empty()) os << "Flags=" << track.globalFlags << "\n";
+    if (!track.voiceDir.empty()) os << "VoiceDir=" << track.voiceDir << "\n";
+    if (!track.phonemizer.empty()) os << "Phonemizer=" << track.phonemizer << "\n";
     os << "Volume=" << track.volume << "\n";
     os << "Pan=" << track.pan << "\n";
     os << "Color=" << track.color << "\n";
@@ -189,7 +195,7 @@ void writeTrackMeta(std::ostream& os, const Track& track, size_t index) {
 
 bool hasDefaultTrackMeta(const Track& t) {
     const Track def{};
-    return t.name == def.name && t.globalFlags.empty() && t.volume == def.volume &&
+    return t.name == def.name && t.globalFlags.empty() && t.voiceDir.empty() && t.phonemizer.empty() && t.volume == def.volume &&
            t.pan == def.pan && t.color == def.color && t.opacity == def.opacity &&
            t.muted == def.muted && t.solo == def.solo && t.visible == def.visible;
 }
@@ -204,7 +210,10 @@ std::string serializeUst(const Project& project) {
     const std::vector<Track>& tracks = project.tracks.empty() ? kFallback : project.tracks;
     const bool writeMeta = tracks.size() > 1 || !hasDefaultTrackMeta(tracks.front());
     if (tracks.size() > kMaxUstTracks || !singleLine(project.name) || !singleLine(project.voiceDir) ||
-        !singleLine(project.globalFlags) || !singleLine(project.phonemizer) || !singleLine(project.backing.path)) return {};
+        !singleLine(project.globalFlags) || !singleLine(project.phonemizer)) return {};
+    for (const BackingTrack& b : project.backings) {
+        if (!singleLine(b.path)) return {};
+    }
 
     std::ostringstream os;
     os.imbue(std::locale::classic());
@@ -229,11 +238,16 @@ std::string serializeUst(const Project& project) {
     }
     if (!project.phonemizer.empty()) os << "UtauRtPhonemizer=" << project.phonemizer << "\n";
     os << "Mode2=" << (project.mode2 ? "True" : "False") << "\n";
-    if (!project.backing.path.empty()) {
-        os << "UtauRtBackingPath=" << project.backing.path << "\n";
-        os << "UtauRtBackingOffsetMs=" << project.backing.offsetMs << "\n";
-        os << "UtauRtBackingGainDb=" << project.backing.gainDb << "\n";
-        os << "UtauRtBackingMuted=" << (project.backing.muted ? "True" : "False") << "\n";
+    // The first instrumental keeps the keys older versions read; the others are numbered from 2.
+    int backingIndex = 0;
+    for (const BackingTrack& b : project.backings) {
+        if (b.path.empty() || backingIndex >= static_cast<int>(kMaxBackings)) continue;
+        const std::string key = "UtauRtBacking" + (backingIndex == 0 ? std::string() : std::to_string(backingIndex + 1));
+        ++backingIndex;
+        os << key << "Path=" << b.path << "\n";
+        os << key << "OffsetMs=" << b.offsetMs << "\n";
+        os << key << "GainDb=" << b.gainDb << "\n";
+        os << key << "Muted=" << (b.muted ? "True" : "False") << "\n";
     }
     if (tracks.size() > 1 && project.activeTrackIndex > 0) {
         os << "UtauRtActiveTrack=" << project.activeTrackIndex << "\n";
@@ -242,7 +256,8 @@ std::string serializeUst(const Project& project) {
     int sectionsLeft = kMaxUstSections;
     for (size_t i = 0; i < tracks.size(); ++i) {
         const auto& track = tracks[i];
-        if (!singleLine(track.name) || !singleLine(track.globalFlags) || !singleLine(track.color)) return {};
+        if (!singleLine(track.name) || !singleLine(track.globalFlags) || !singleLine(track.color) ||
+            !singleLine(track.voiceDir) || !singleLine(track.phonemizer)) return {};
         if (i > 0) writeTrackMeta(os, track, i);
         if (!writeTrackNotes(os, track.notes, sectionsLeft, project.tempoChanges)) return {};
         if (i == 0 && writeMeta) writeTrackMeta(os, track, i);

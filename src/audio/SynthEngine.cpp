@@ -70,6 +70,34 @@ std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, c
     return out;
 }
 
+/// The same for a curve that stands for a flag: where a note has no curve, the flag's value.
+std::vector<core::ValuePoint> itemFlagCurve(const std::vector<core::Note>& sorted, const ScheduledNote& s,
+                                            std::vector<core::ValuePoint> core::Note::*curve, char flag,
+                                            const std::string& trackFlags) {
+    const core::Note& head = sorted[s.origIdx];
+    const auto valueOf = [&](const core::Note& n) { return core::getFlagValue(trackFlags + n.flags, flag, 0.0); };
+    const bool any = !(head.*curve).empty() || std::any_of(s.tied.begin(), s.tied.end(), [&](const TiedPart& t) {
+        return !(sorted[t.origIdx].*curve).empty();
+    });
+    if (!any) return {}; // the flag alone, as before
+    if (s.tied.empty()) return head.*curve;
+    constexpr double kHalfRampMs = 10.0;
+    std::vector<core::ValuePoint> out;
+    for (size_t j = 0; j <= s.tied.size(); ++j) {
+        const core::Note& n = j == 0 ? head : sorted[s.tied[j - 1].origIdx];
+        const double begin = j == 0 ? 0.0 : (s.tied[j - 1].nominalStartSec - s.nominalStartSec) * 1000.0;
+        const double end = j < s.tied.size() ? (s.tied[j].nominalStartSec - s.nominalStartSec) * 1000.0 : s.durSec * 1000.0;
+        const double ramp = std::clamp((end - begin) / 4.0, 0.0, kHalfRampMs);
+        const double lo = begin + (j > 0 ? ramp : 0.0);
+        const double hi = std::max(lo, end - (j < s.tied.size() ? ramp : 0.0));
+        const auto& pts = n.*curve;
+        out.push_back({lo, pts.empty() ? valueOf(n) : pts.front().value});
+        for (const auto& pt : pts) out.push_back({std::clamp(begin + pt.offsetMs, lo, hi), pt.value});
+        out.push_back({hi, pts.empty() ? valueOf(n) : pts.back().value});
+    }
+    return out;
+}
+
 /// Envelope of an item: the attack of its first note and the release of its last one.
 core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const ScheduledNote& s, double nextOverlapSec) {
     core::Envelope env = sorted[s.origIdx].envelope;
@@ -201,13 +229,14 @@ void mixStereo(std::span<float> dst, std::span<const float> mono, const core::Tr
 
 RenderResult SynthEngine::renderMix(const core::Project& project, VoicebankCache& cache, int startTick,
                                     const std::vector<const core::Track*>& tracks, RenderProgress* progress,
-                                    const std::atomic<bool>* cancel) const {
+                                    const std::atomic<bool>* cancel, const CacheForTrack& cacheFor) const {
     RenderResult master;
     master.channels = 2;
     for (const auto* track : tracks) {
         if (cancel && cancel->load()) return {};
         const auto& flags = track->globalFlags.empty() ? project.globalFlags : track->globalFlags;
-        const auto sub = renderTrack(project, track->notes, flags, cache, startTick, cancel, nullptr, progress);
+        VoicebankCache& voice = cacheFor ? cacheFor(*track) : cache;
+        const auto sub = renderTrack(project, core::withLayerPhonemizer(track->notes, *track), flags, voice, startTick, cancel, nullptr, progress);
         if (cancel && cancel->load()) return {};
         if (sub.samples.size() * 2 > master.samples.size()) master.samples.resize(sub.samples.size() * 2);
         mixStereo(master.samples, sub.samples, *track, track == tracks.back());
@@ -217,17 +246,18 @@ RenderResult SynthEngine::renderMix(const core::Project& project, VoicebankCache
 }
 
 RenderResult SynthEngine::renderProject(const core::Project& project, VoicebankCache& cache, int startTick,
-                                        RenderProgress* progress, const std::atomic<bool>* cancel) const {
+                                        RenderProgress* progress, const std::atomic<bool>* cancel,
+                                        const CacheForTrack& cacheFor) const {
     const auto tracks = audibleTracks(project);
     beginProgress(progress, tracks, startTick);
-    return renderMix(project, cache, startTick, tracks, progress, cancel);
+    return renderMix(project, cache, startTick, tracks, progress, cancel, cacheFor);
 }
 
 bool SynthEngine::renderProjectStreaming(
     const core::Project& project, VoicebankCache& cache, int startTick,
     const std::atomic<bool>& cancelFlag,
     const std::function<void(std::vector<float>&& stereoSamples)>& onChunk,
-    RenderProgress* progress) const {
+    RenderProgress* progress, const CacheForTrack& cacheFor) const {
     if (!onChunk || cancelFlag.load()) return false;
     const auto activeTracks = audibleTracks(project);
     beginProgress(progress, activeTracks, startTick);
@@ -282,8 +312,9 @@ bool SynthEngine::renderProjectStreaming(
             };
             const core::Track& track = *activeTracks[i];
             if (!cancelFlag.load()) {
-                part.result = renderTrack(project, track.notes, track.globalFlags.empty() ? project.globalFlags : track.globalFlags,
-                                          cache, startTick, &cancelFlag, &rendered, progress).samples;
+                part.result = renderTrack(project, core::withLayerPhonemizer(track.notes, track),
+                                          track.globalFlags.empty() ? project.globalFlags : track.globalFlags,
+                                          cacheFor ? cacheFor(track) : cache, startTick, &cancelFlag, &rendered, progress).samples;
             }
             part.audio = &part.result;
             part.done = true;
@@ -361,6 +392,9 @@ RenderResult SynthEngine::renderTrack(
         req.modulation = note.modulation;
         req.intensityCurve = itemCurve(sorted, s, &core::Note::intensityCurve, &core::Note::intensity);
         req.modulationCurve = itemCurve(sorted, s, &core::Note::modulationCurve, &core::Note::modulation);
+        req.tensionCurve = itemFlagCurve(sorted, s, &core::Note::tensionCurve, 'T', trackFlags);
+        req.nasalityCurve = itemFlagCurve(sorted, s, &core::Note::nasalityCurve, 'N', trackFlags);
+        req.growlCurve = itemFlagCurve(sorted, s, &core::Note::growlCurve, 'G', trackFlags);
         // Request time 0 is the item's actual start; note time 0 is its nominal start.
         req.curveOffsetMs = (s.actualStartSec - s.nominalStartSec) * 1000.0;
         req.flags = trackFlags + note.flags;
@@ -634,7 +668,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
 }
 
 RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::Project& project,
-                                            VoicebankCache& cache, double maxDurationMs) const {
+                                            VoicebankCache& cache, double maxDurationMs, double minDurationMs) const {
     RenderResult res;
     res.sampleRate = kDefaultSampleRate;
 
@@ -644,12 +678,12 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
     const double noteBpm = core::tempoMapOf(project).bpmAt(note.startTick);
     const core::TempoMap tempo(noteBpm);
     const double durSec = std::min(maxDurationMs / 1000.0,
-                                   std::max(0.12, tempo.secondsBetween(0, note.lengthTicks)));
+                                   std::max({0.12, minDurationMs / 1000.0, tempo.secondsBetween(0, note.lengthTicks)}));
     const std::vector<core::Note> single{previewNote};
     const core::ParsedFlags flags = core::parseFlags(project.globalFlags, note.flags);
 
     const core::OtoEntry* oto = nullptr;
-    if (const auto phonemizer = cache.phonemizer()) {
+    if (const auto phonemizer = cache.phonemizerFor(note.phonemizer)) {
         const auto sounds = phonemizer->sing(nullptr, phonemizer->read(note.lyric).front(), nullptr,
                                              [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
         oto = cache.findAlias(sounds.note.empty() ? note.lyric : sounds.note.back().alias, note.noteNum, note.voiceColor);
@@ -671,6 +705,9 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
             req.modulation = note.modulation;
             req.intensityCurve = note.intensityCurve;
             req.modulationCurve = note.modulationCurve;
+            req.tensionCurve = note.tensionCurve;
+            req.nasalityCurve = note.nasalityCurve;
+            req.growlCurve = note.growlCurve;
             req.flags = project.globalFlags + note.flags;
             req.tempo = noteBpm;
             req.stpMs = note.stpMs;
@@ -689,20 +726,23 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
 }
 
 RenderResult SynthEngine::renderOtoPreview(const core::OtoEntry& oto, const core::WavData& wav,
-                                           int targetNoteNum, double durationMs) const {
+                                           int targetNoteNum, double durationMs, const IResampler* resampler,
+                                           std::shared_ptr<const core::FrqData> frq, const std::string& wavPath) const {
     RenderResult res;
     res.sampleRate = kDefaultSampleRate;
 
     ResampleRequest req;
     req.wav = std::make_shared<core::WavData>(wav);
-    req.frq = std::make_shared<core::FrqData>(core::generateFrq(wav));
+    req.wavPath = wavPath;
+    req.frq = frq ? std::move(frq) : std::make_shared<core::FrqData>(core::generateFrq(wav));
     req.oto = oto;
     req.targetNoteNum = targetNoteNum;
     req.durationMs = durationMs;
     req.outSampleRate = res.sampleRate;
+    req.tempo = 120.0;
 
     TainahResampler tainah;
-    res.samples = tainah.resample(req);
+    res.samples = (resampler ? *resampler : static_cast<const IResampler&>(tainah)).resample(req);
     applyEdgeFades(res.samples, res.sampleRate);
     return res;
 }

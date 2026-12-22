@@ -319,7 +319,7 @@ Consonant Boost (b: 0..100)	子音強調 (b: 0..100)
 Pitch Volume (A: 0..100)	ピッチ連動音量 (A: 0..100)
 High Cut (Q: 0..99)	高域カット (Q: 0..99)
 Vib Mod Blend (M: 0..100)	ビブラート混合 (M: 0..100)
-<b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>再生と移動</b><br>• <b>Space</b>: 再生 / 停止<br>• <b>Home</b>: 再生位置を先頭へ<br>• <b>Ctrl + スクロール</b>: 横方向のズーム<br>• <b>Alt + スクロール</b>: 行の高さ<br>• <b>Shift + スクロール</b>: 横スクロール<br><br><b>ツール（ピアノロール）</b><br>• <b>1</b>: 矢印（選択・移動・Mode2 ノード）<br>• <b>2</b> / <b>B</b>: 鉛筆（ノートを描く）<br>• <b>3</b> / <b>P</b>: 鉛筆（ピッチを描く Mode1）<br>• <b>M</b>: Mode2 の切り替え<br>• <b>G</b> / <b>Shift+G</b>: Mode2 ノードを追加 / ピッチを消去<br><br><b>ノート編集とファイル</b><br>• <b>Enter</b> / <b>F2</b> / <b>ダブルクリック</b>: 歌詞を編集<br>• <b>Tab / Shift + Tab</b>: 次 / 前のノートの歌詞を編集<br>• <b>V</b>: ノートに関連する音源のエイリアスを一覧表示<br>• <b>↑ / ↓</b>（<b>Shift + ↑ / ↓</b>）: ±1 半音（±1 オクターブ）移調<br>• <b>← / →</b>（<b>Shift + ← / →</b>）: 前 / 次のノートを選択（選択範囲を広げる）<br>• <b>Alt + ← / →</b>（<b>Shift + Alt + ← / →</b>）: 時間をずらす（±グリッド / ±1 拍）<br>• <b>Ctrl + ← / →</b>: ノートの長さを変更（±グリッド）<br>• <b>Ctrl+A / C / X / V / D</b>: すべて選択 / コピー / 切り取り / 貼り付け / 複製<br>• <b>Ctrl+Z / Ctrl+Y</b>: 元に戻す / やり直し<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: 保存 / 名前を付けて保存 / WAV 書き出し<br>• <b>Ctrl+,</b>: 設定 | <b>Delete</b>: 選択を削除
+<b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>再生と移動</b><br>• <b>Space</b>: 再生 / 停止<br>• <b>Home</b>: 再生位置を先頭へ<br>• <b>Ctrl + スクロール</b>: 横方向のズーム<br>• <b>Alt + スクロール</b>: 行の高さ<br>• <b>Shift + スクロール</b>: 横スクロール<br><br><b>ツール（ピアノロール）</b><br>• <b>1</b>: 矢印（選択・移動・Mode2 ノード）<br>• <b>2</b> / <b>B</b>: 鉛筆（ノートを描く）<br>• <b>3</b> / <b>P</b>: 鉛筆（ピッチを描く Mode1）<br>• <b>M</b>: Mode2 の切り替え<br>• <b>G</b> / <b>Shift+G</b>: Mode2 ノードを追加 / ピッチを消去<br><br><b>ノート編集とファイル</b><br>• <b>Enter</b> / <b>F2</b> / <b>ダブルクリック</b>: 歌詞を編集<br>• <b>Tab / Shift + Tab</b>: 次 / 前のノートの歌詞を編集<br>• <b>V</b>: ノートに関連する音源のエイリアスを一覧表示<br>• <b>↑ / ↓</b>（<b>Shift + ↑ / ↓</b>）: ±1 半音（±1 オクターブ）移調<br>• <b>← / →</b>（<b>Shift + ← / →</b>）: 前 / 次のノートを選択（選択範囲を広げる）<br>• <b>Alt + ← / →</b>（<b>Shift + Alt + ← / →</b>）: 時間をずらす（±グリッド / ±1 拍）<br>• <b>Ctrl + ← / →</b>: ノートの長さを変更（±グリッド）<br>• <b>Alt + ↑ / ↓</b>: 前 / 次のレイヤーを編集<br>• <b>Ctrl+A / C / X / V / D</b>: すべて選択 / コピー / 切り取り / 貼り付け / 複製<br>• <b>Ctrl+Z / Ctrl+Y</b>: 元に戻す / やり直し<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: 保存 / 名前を付けて保存 / WAV 書き出し<br>• <b>Ctrl+,</b>: 設定 | <b>Delete</b>: 選択を削除
 <p><b>UTAU FLOSS 0.1.0</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS 0.1.0</b></p><p>Linux と macOS 向けにネイティブで作られた、フリーでオープンソース (FLOSS) の UTAU。従来の UTAU の操作とインターフェースを受け継いでいます。</p><p>Copyright © 2026 VictorSviartkliff. <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License バージョン 3</a> の下で配布される自由ソフトウェアです。いかなる保証もありません。</p><p><b>クレジットと外部ライブラリ:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b>（飴屋氏作、GPL-3.0、ネイティブ統合）: <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b>（titinko 氏作、tn_fnds 派生、GPL-3.0、ネイティブ統合）: <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b>・<b>libgvps</b>（Kanru Hua 氏作、BSD、macres の F0 推定）: <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b>（Aleksey Vaneev 氏作、MIT、サンプリングレート変換）: <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b>（MIT、OpenUtau の派生）: ハーモニー生成と AutoPitch の処理を移植: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> モデル（asoqwer 氏作）: 機能ウィンドウでのインストール時に UtauV のパッケージ一覧からダウンロード<br>• <b>ONNX Runtime</b>（Microsoft、MIT）: AutoPitch モデルの実行用、インストール時にダウンロード: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
 Vibrato	ビブラート
 Layers	レイヤー
@@ -665,3 +665,157 @@ Tab see options	Tab オプション
 %1 results	%1 件
 Minimum crossfade	最小クロスフェード
 Settings › Synthesis	設定 › 合成
+This is the layer on the piano roll	ピアノロールで編集中のレイヤーです
+Click to edit this layer (Alt+Up / Alt+Down)	クリックでこのレイヤーを編集 (Alt+↑ / Alt+↓)
+Double-click to edit this layer	ダブルクリックでこのレイヤーを編集
+Layers above the piano roll	ピアノロールの上にレイヤーを表示
+Previous Layer	前のレイヤー
+Next Layer	次のレイヤー
+Editing the layer %1	レイヤー「%1」を編集中
+Add instrumentals (MP3, WAV or OGG) to sing along with. You can also drop audio files on the window.	一緒に歌う伴奏（MP3・WAV・OGG）を追加します。音声ファイルをウィンドウにドロップしても追加できます。
+A project can have up to %1 instrumentals.	1つのプロジェクトに入れられる伴奏は %1 個までです。
+Instrumental loaded: %1 (%2 s). Drag its band under the ruler to line it up.	伴奏を読み込みました: %1（%2 秒）。ルーラー下の帯をドラッグして位置を合わせてください。
+Convert to vocal arrangement...	ボーカルアレンジに変換...
+Turns a sung recording into notes and a pitch curve, on a new layer (GAME)	歌の録音をノートとピッチカーブに変換し、新しいレイヤーに置きます（GAME）
+Mute	ミュート
+Reset sync	同期をリセット
+Remove from project	プロジェクトから削除
+Loading...	読み込み中...
+File not found: right-click to locate it	ファイルが見つかりません: 右クリックで場所を指定してください
+More: convert to vocal arrangement, reset sync, remove	その他: ボーカルアレンジに変換・同期をリセット・削除
+Positive: the instrumental starts later. Drag its band under the ruler to line it up (Shift: fine steps; double-click the band: reset).	正の値: 伴奏が遅れて始まります。ルーラー下の帯をドラッグして合わせます（Shift: 細かく、帯をダブルクリック: リセット）。
+Install voicebank	音源をインストール
+By %1	作者: %1
+A UTAU voicebank was found in what you dropped.	ドロップしたものの中に UTAU 音源が見つかりました。
+Read me (with the terms of use of this voicebank):	readme（この音源の利用規約を含みます）:
+Change...	変更...
+Install in	インストール先
+Folder name	フォルダー名
+Open the voicebank after installing	インストール後に音源を開く
+Open without installing	インストールせずに開く
+Not a file UTAU FLOSS opens: %1	UTAU FLOSS で開けないファイルです: %1
+Opening %1...	%1 を開いています...
+Could not open %1: %2.\n\nUnpack it yourself and drop the folder on the window.	%1 を開けませんでした: %2。\n\n自分で展開して、フォルダーをウィンドウにドロップしてください。
+%1 does not hold a UTAU voicebank (no oto.ini was found in it).	%1 には UTAU 音源がありません（oto.ini が見つかりません）。
+%1 already exists. Replace it?	%1 は既に存在します。置き換えますか？
+Could not install the voicebank: %1	音源をインストールできませんでした: %1
+Voicebank installed in %1	音源を %1 にインストールしました
+Convert to vocal arrangement	ボーカルアレンジに変換
+<b>%1</b> becomes notes and a pitch curve on a layer. A clean vocal, without the instrumental, gives the best result.	<b>%1</b> をノートとピッチカーブに変換してレイヤーに置きます。伴奏のないクリーンなボーカルが最適です。
+GAME (recommended)	GAME（推奨）
+SOME (older)	SOME（旧版）
+Model	モデル
+Any	指定なし
+Language	言語
+Replace the active layer	アクティブなレイヤーを置き換える
+Put the notes in	ノートの配置先
+Off (as sung)	オフ（歌ったとおり）
+Snap to grid	グリッドにスナップ
+Optional: the lyric, one syllable per note	任意: 歌詞（1ノートに1音節）
+Lyrics	歌詞
+Pitch curve from the recording (RMVPE)	録音からピッチカーブを作る（RMVPE）
+Install RMVPE in Features for the pitch curve	ピッチカーブには「機能」で RMVPE をインストールしてください
+Mute the recording afterwards	変換後に録音をミュート
+Convert	変換
+Japanese	日本語
+English	英語
+Chinese (Mandarin)	中国語（普通話）
+Cantonese	広東語
+Another feature is being installed. Try again when it is done.	別の機能をインストール中です。完了してからもう一度お試しください。
+Converting a recording into notes needs the GAME model, with RMVPE for the pitch curve.	録音をノートに変換するには GAME モデルが必要です（ピッチカーブには RMVPE）。
+They are downloaded once from their official pages (openvpi and yxlllc) and checked before they are installed. The models are for non-commercial use only (CC BY-NC-SA 4.0). You can also install them later in Features > Manage Features.	公式ページ（openvpi・yxlllc）から一度だけダウンロードし、確認してからインストールします。モデルは非商用利用のみです（CC BY-NC-SA 4.0）。後から「機能」>「機能の管理」でもインストールできます。
+Install GAME + RMVPE (%1 MB)	GAME + RMVPE をインストール（%1 MB）
+Install SOME + RMVPE (%1 MB)	SOME + RMVPE をインストール（%1 MB）
+Installed. Right-click the recording again and choose Convert to vocal arrangement.	インストールしました。もう一度録音を右クリックして「ボーカルアレンジに変換」を選んでください。
+The recording is not loaded yet.	録音はまだ読み込まれていません。
+Loading the model...	モデルを読み込んでいます...
+No sung notes were found in %1.	%1 に歌われたノートは見つかりませんでした。
+vocal	ボーカル
+%1 notes made from %2.	%2 から %1 個のノートを作りました。
+The GAME model is incomplete: config.json is missing. Install it again in Features.	GAME モデルが不完全です（config.json がありません）。「機能」から再インストールしてください。
+The audio is empty.	音声が空です。
+ONNX Runtime is not installed.	ONNX Runtime がインストールされていません。
+No singing was found: the audio is silent.	歌声が見つかりません（無音です）。
+The GAME model is not installed.	GAME モデルがインストールされていません。
+Finding the notes...	ノートを検出しています...
+The SOME model is not installed.	SOME モデルがインストールされていません。
+The SOME model's some.yaml names a file outside its folder.	SOME モデルの some.yaml がフォルダー外のファイルを指しています。
+The SOME model's some.yaml has an invalid sample_rate.	SOME モデルの some.yaml の sample_rate が不正です。
+Loading the pitch model...	ピッチモデルを読み込んでいます...
+Reading the pitch...	ピッチを解析しています...
+Done	完了
+%1 note(s) changed.	%1 個のノートを変更しました。
+%1 note(s) copied to %2.	%1 個のノートを %2 にコピーしました。
+%1 note(s) follow the layer's phonemizer.	%1 個のノートはレイヤーの音素変換に従います。
+%1 note(s) joined.	%1 個のノートを結合しました。
+%1 note(s) moved to %2.	%1 個のノートを %2 に移動しました。
+%1 note(s) now reach the next one.	%1 個のノートを次のノートまで伸ばしました。
+%1 note(s) split in two.	%1 個のノートを二つに分割しました。
+CV to CVVC	CV → CVVC
+CV to VCV	CV → VCV
+CVVC to CV	CVVC → CV
+CVVC to VCV	CVVC → VCV
+VCV to CV	VCV → CV
+VCV to CVVC	VCV → CVVC
+Choose Folder...	フォルダーを選択...
+Convert for Another Voicebank Type	別の音源タイプ用に変換
+Copy to Layer	レイヤーへコピー
+Cut	切り取り
+Delete Layer	レイヤーを削除
+Drag by the name to change the order	名前をドラッグして順番を変更
+Duplicate Layer	レイヤーを複製
+Edit	編集
+Join	結合
+Legato (reach the next note)	レガート（次のノートまで伸ばす）
+Move Down	下へ移動
+Move Up	上へ移動
+Move to Layer	レイヤーへ移動
+New Layer	新しいレイヤー
+Phonemizer of %1 note(s): %2	%1 個のノートの音素変換: %2
+Play from This Note	このノートから再生
+Same as the layer (%1)	レイヤーと同じ（%1）
+Same as the project (%1)	プロジェクトと同じ（%1）
+Select All Notes After This	これ以降のノートをすべて選択
+Select notes of the same pitch that follow one another to join them.	結合するには、同じ音高で連続するノートを選択してください。
+Singer	歌手
+Solo	ソロ
+Split in Two	二つに分割
+The layer %1 sings with %2.	レイヤー %1 は %2 で歌います。
+The layer %1 sings with the project's voicebank.	レイヤー %1 はプロジェクトの音源で歌います。
+The project's voicebank (%1)	プロジェクトの音源（%1）
+none loaded	未読み込み
+Delete the layer "%1" and its %2 notes?	レイヤー「%1」と %2 個のノートを削除しますか？
+Singer: %1	歌手: %1
+%1 (singer of the layer %2)	%1（レイヤー %2 の歌手）
+%1 alias(es) deleted. Save oto.ini to make it final.	%1 個のエイリアスを削除しました。確定するには oto.ini を保存してください。
+%1 alias(es) duplicated. Save oto.ini to keep them.	%1 個のエイリアスを複製しました。残すには oto.ini を保存してください。
+%1 frame(s) fixed	%1 フレームを修正しました
+%1 ms  |  %2 Hz  |  Drag: draw the pitch  Right drag: unvoiced  Ctrl+Z: undo	%1 ms  |  %2 Hz  |  ドラッグ: ピッチを描く  右ドラッグ: 無声  Ctrl+Z: 元に戻す
+As recorded (no resampler)	録音そのまま（リサンプラーなし）
+Built-in (TD-PSOLA)	内蔵（TD-PSOLA）
+Delete %1 alias(es)	%1 個のエイリアスを削除
+Delete %1 aliases from oto.ini? (The WAV files stay.)	oto.ini から %1 個のエイリアスを削除しますか？（WAV ファイルは残ります）
+Delete Aliases	エイリアスを削除
+Drag over the waveform to draw the pitch; right drag marks frames as unvoiced. Ctrl+Z undoes a stroke.	波形の上をドラッグしてピッチを描きます。右ドラッグで無声にします。Ctrl+Z で一筆戻します。
+Fix Jumps	跳びを修正
+From the .frq file	.frq ファイルから
+No .frq file: computed (Save FRQ writes it)	.frq ファイルなし: 計算値（「FRQ を保存」で書き出します）
+No FRQ	FRQ なし
+Nothing to fix	修正するものはありません
+Opacity	不透明度
+Play the slice as it was recorded, or rendered by a resampler	録音そのままか、リサンプラーで合成して再生します
+Puts octave jumps and lone spikes back on the line of the frames around them	オクターブの跳びや孤立したスパイクを周りのフレームの線に戻します
+Rename	名前を変更
+Resampler of the project	プロジェクトのリサンプラー
+Save FRQ	FRQ を保存
+Save FRQ *	FRQ を保存 *
+Saved %1	%1 を保存しました
+Show Behind the Notes	ノートの後ろに表示
+Show FRQ	FRQ を表示
+Singer Portrait	歌手の立ち絵
+The pitch of the .frq file, over the waveform	波形の上に .frq ファイルのピッチを表示
+The pitch the resampler sings at	リサンプラーが歌う音高
+Undo	元に戻す
+Use the Voicebank's Opacity	音源の不透明度を使う
+Writes the .frq file next to the WAV	WAV の隣に .frq ファイルを書き出します
+✎ Draw FRQ	✎ FRQ を描く

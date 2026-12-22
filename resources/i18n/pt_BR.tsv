@@ -80,7 +80,7 @@ Some features were not imported:\n\n- 	Alguns recursos não foram importados:\n\
 Imported %1	%1 importado
 File Not Found	Arquivo não encontrado
 Could not find '%1'.	Não foi possível encontrar '%1'.
-Loaded %1 (%2 notes, %3 camadas)	%1 carregado (%2 notas, %3 layers)
+Loaded %1 (%2 notes, %3 layers)	%1 carregado (%2 notas, %3 camadas)
 Recovery copy saved: %1	Cópia de recuperação salva: %1
 Save .ust File	Salvar arquivo .ust
 UTAU Sequence (*.ust)	Sequência UTAU (*.ust)
@@ -301,7 +301,7 @@ Consonant Boost (b: 0..100)	Reforço de consoantes (b: 0..100)
 Pitch Volume (A: 0..100)	Volume pelo pitch (A: 0..100)
 High Cut (Q: 0..99)	Corte de agudos (Q: 0..99)
 Vib Mod Blend (M: 0..100)	Mistura de vibrato (M: 0..100)
-<b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>Reprodução e navegação</b><br>• <b>Espaço</b>: tocar / parar<br>• <b>Home</b>: playhead para o início<br>• <b>Ctrl + Scroll</b>: zoom horizontal<br>• <b>Alt + Scroll</b>: altura das linhas<br>• <b>Shift + Scroll</b>: rolagem horizontal<br><br><b>Ferramentas (piano roll)</b><br>• <b>1</b>: seta (selecionar / mover / pontos Mode2)<br>• <b>2</b> ou <b>B</b>: lápis (desenhar nota)<br>• <b>3</b> ou <b>P</b>: lápis (desenhar pitch Mode1)<br>• <b>M</b>: liga/desliga Mode2<br>• <b>G</b> / <b>Shift+G</b>: adicionar pontos Mode2 / limpar pitch<br><br><b>Notas e arquivos</b><br>• <b>Enter</b>, <b>F2</b> ou <b>duplo clique</b>: editar a letra<br>• <b>Tab / Shift + Tab</b>: editar a letra da nota seguinte / anterior<br>• <b>V</b>: listar os aliases do voicebank relacionados à nota<br>• <b>Cima / Baixo</b> (<b>Shift + Cima / Baixo</b>): transpor ±1 semitom (±1 oitava)<br>• <b>Esquerda / Direita</b> (<b>Shift + Esquerda / Direita</b>): selecionar a nota anterior / seguinte (estender a seleção)<br>• <b>Alt + Esquerda / Direita</b> (<b>Shift + Alt + Esquerda / Direita</b>): mover no tempo (±grade / ±1 tempo)<br>• <b>Ctrl + Esquerda / Direita</b>: mudar a duração (±grade)<br>• <b>Ctrl+A / C / X / V / D</b>: selecionar tudo / copiar / recortar / colar / duplicar<br>• <b>Ctrl+Z / Ctrl+Y</b>: desfazer / refazer<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: salvar / salvar como / exportar WAV<br>• <b>Ctrl+,</b>: configurações | <b>Delete</b>: excluir selecionadas
+<b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>Reprodução e navegação</b><br>• <b>Espaço</b>: tocar / parar<br>• <b>Home</b>: playhead para o início<br>• <b>Ctrl + Scroll</b>: zoom horizontal<br>• <b>Alt + Scroll</b>: altura das linhas<br>• <b>Shift + Scroll</b>: rolagem horizontal<br><br><b>Ferramentas (piano roll)</b><br>• <b>1</b>: seta (selecionar / mover / pontos Mode2)<br>• <b>2</b> ou <b>B</b>: lápis (desenhar nota)<br>• <b>3</b> ou <b>P</b>: lápis (desenhar pitch Mode1)<br>• <b>M</b>: liga/desliga Mode2<br>• <b>G</b> / <b>Shift+G</b>: adicionar pontos Mode2 / limpar pitch<br><br><b>Notas e arquivos</b><br>• <b>Enter</b>, <b>F2</b> ou <b>duplo clique</b>: editar a letra<br>• <b>Tab / Shift + Tab</b>: editar a letra da nota seguinte / anterior<br>• <b>V</b>: listar os aliases do voicebank relacionados à nota<br>• <b>Cima / Baixo</b> (<b>Shift + Cima / Baixo</b>): transpor ±1 semitom (±1 oitava)<br>• <b>Esquerda / Direita</b> (<b>Shift + Esquerda / Direita</b>): selecionar a nota anterior / seguinte (estender a seleção)<br>• <b>Alt + Esquerda / Direita</b> (<b>Shift + Alt + Esquerda / Direita</b>): mover no tempo (±grade / ±1 tempo)<br>• <b>Ctrl + Esquerda / Direita</b>: mudar a duração (±grade)<br>• <b>Alt + ↑ / ↓</b>: Editar a camada anterior / próxima<br>• <b>Ctrl+A / C / X / V / D</b>: selecionar tudo / copiar / recortar / colar / duplicar<br>• <b>Ctrl+Z / Ctrl+Y</b>: desfazer / refazer<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: salvar / salvar como / exportar WAV<br>• <b>Ctrl+,</b>: configurações | <b>Delete</b>: excluir selecionadas
 <p><b>UTAU FLOSS 0.1.0</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS 0.1.0</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
 Automatic (light/dark from system)	Automático (claro/escuro do sistema)
 %1 harmony layer(s) added (key: %2 %3).	%1 layer(s) de harmonia adicionado(s) (tom: %2 %3).
@@ -1085,3 +1085,156 @@ Choose a singer below	Escolha um cantor abaixo
 by %1	por %1
 Changed values are used at once; save to keep them in oto.ini.	Os valores alterados já são usados; salve para mantê-los no oto.ini.
 Orange: consonant kept as recorded. Blue: vowel stretched. Red line: preutterance. Green: overlap.	Laranja: consoante mantida como gravada. Azul: vogal esticada. Linha vermelha: preutterance. Verde: overlap.
+This is the layer on the piano roll	Esta é a camada que está no piano roll
+Click to edit this layer (Alt+Up / Alt+Down)	Clique para editar esta camada (Alt+↑ / Alt+↓)
+Double-click to edit this layer	Clique duplo para editar esta camada
+Layers above the piano roll	Camadas acima do piano roll
+Previous Layer	Camada anterior
+Next Layer	Próxima camada
+Editing the layer %1	Editando a camada %1
+Drag to reorder · double-click to rename · right-click for opacity and more · Alt+Up/Down switches layers	Arraste para reordenar · clique duplo para renomear · botão direito para opacidade e mais · Alt+↑/↓ troca de camada
+Add instrumentals (MP3, WAV or OGG) to sing along with. You can also drop audio files on the window.	Adicione instrumentais (MP3, WAV ou OGG) para cantar junto. Você também pode arrastar arquivos de áudio para a janela.
+A project can have up to %1 instrumentals.	Um projeto pode ter até %1 instrumentais.
+Instrumental loaded: %1 (%2 s). Drag its band under the ruler to line it up.	Instrumental carregado: %1 (%2 s). Arraste a faixa dele embaixo da régua para alinhar.
+Convert to vocal arrangement...	Converter em arranjos vocais...
+Turns a sung recording into notes and a pitch curve, on a new layer (GAME)	Transforma uma gravação cantada em notas e curva de afinação, numa camada nova (GAME)
+Mute	Silenciar
+Reset sync	Zerar sincronia
+Remove from project	Remover do projeto
+Loading...	Carregando...
+File not found: right-click to locate it	Arquivo não encontrado: clique com o botão direito para localizá-lo
+More: convert to vocal arrangement, reset sync, remove	Mais: converter em arranjos vocais, zerar sincronia, remover
+Positive: the instrumental starts later. Drag its band under the ruler to line it up (Shift: fine steps; double-click the band: reset).	Positivo: o instrumental começa depois. Arraste a faixa dele embaixo da régua para alinhar (Shift: passos finos; duplo clique na faixa: zerar).
+Install voicebank	Instalar voicebank
+By %1	Por %1
+A UTAU voicebank was found in what you dropped.	Encontramos um voicebank do UTAU no que você arrastou.
+Read me (with the terms of use of this voicebank):	Leia-me (com os termos de uso deste voicebank):
+Change...	Alterar...
+Install in	Instalar em
+Folder name	Nome da pasta
+Open the voicebank after installing	Abrir o voicebank depois de instalar
+Open without installing	Abrir sem instalar
+Not a file UTAU FLOSS opens: %1	O UTAU FLOSS não abre este arquivo: %1
+Opening %1...	Abrindo %1...
+Could not open %1: %2.\n\nUnpack it yourself and drop the folder on the window.	Não foi possível abrir %1: %2.\n\nDescompacte o arquivo e arraste a pasta para a janela.
+%1 does not hold a UTAU voicebank (no oto.ini was found in it).	%1 não contém um voicebank do UTAU (nenhum oto.ini encontrado).
+%1 already exists. Replace it?	%1 já existe. Substituir?
+Could not install the voicebank: %1	Não foi possível instalar o voicebank: %1
+Voicebank installed in %1	Voicebank instalado em %1
+Convert to vocal arrangement	Converter em arranjos vocais
+<b>%1</b> becomes notes and a pitch curve on a layer. A clean vocal, without the instrumental, gives the best result.	<b>%1</b> vira notas e curva de afinação numa camada. Uma voz limpa, sem o instrumental, dá o melhor resultado.
+GAME (recommended)	GAME (recomendado)
+SOME (older)	SOME (mais antigo)
+Model	Modelo
+Any	Qualquer
+Language	Idioma
+Replace the active layer	Substituir a camada ativa
+Put the notes in	Colocar as notas em
+Off (as sung)	Desligado (como foi cantado)
+Snap to grid	Alinhar à grade
+Optional: the lyric, one syllable per note	Opcional: a letra, uma sílaba por nota
+Pitch curve from the recording (RMVPE)	Curva de afinação da gravação (RMVPE)
+Install RMVPE in Features for the pitch curve	Instale o RMVPE em Recursos para ter a curva de afinação
+Mute the recording afterwards	Silenciar a gravação depois
+Convert	Converter
+Japanese	Japonês
+English	Inglês
+Chinese (Mandarin)	Chinês (mandarim)
+Cantonese	Cantonês
+Another feature is being installed. Try again when it is done.	Outro recurso está sendo instalado. Tente de novo quando terminar.
+Converting a recording into notes needs the GAME model, with RMVPE for the pitch curve.	Para converter uma gravação em notas é preciso o modelo GAME, com o RMVPE para a curva de afinação.
+They are downloaded once from their official pages (openvpi and yxlllc) and checked before they are installed. The models are for non-commercial use only (CC BY-NC-SA 4.0). You can also install them later in Features > Manage Features.	Eles são baixados uma vez das páginas oficiais (openvpi e yxlllc) e conferidos antes de instalar. Os modelos são só para uso não comercial (CC BY-NC-SA 4.0). Você também pode instalá-los depois em Recursos > Gerenciar Features.
+Install GAME + RMVPE (%1 MB)	Instalar GAME + RMVPE (%1 MB)
+Install SOME + RMVPE (%1 MB)	Instalar SOME + RMVPE (%1 MB)
+Installed. Right-click the recording again and choose Convert to vocal arrangement.	Instalado. Clique de novo com o botão direito na gravação e escolha Converter em arranjos vocais.
+The recording is not loaded yet.	A gravação ainda não foi carregada.
+Loading the model...	Carregando o modelo...
+No sung notes were found in %1.	Nenhuma nota cantada foi encontrada em %1.
+vocal	voz
+%1 notes made from %2.	%1 notas criadas a partir de %2.
+The GAME model is incomplete: config.json is missing. Install it again in Features.	O modelo GAME está incompleto: falta o config.json. Instale de novo em Recursos.
+The audio is empty.	O áudio está vazio.
+ONNX Runtime is not installed.	O ONNX Runtime não está instalado.
+No singing was found: the audio is silent.	Nenhum canto encontrado: o áudio está em silêncio.
+The GAME model is not installed.	O modelo GAME não está instalado.
+Finding the notes...	Encontrando as notas...
+The SOME model is not installed.	O modelo SOME não está instalado.
+The SOME model's some.yaml names a file outside its folder.	O some.yaml do modelo SOME aponta para um arquivo fora da pasta dele.
+The SOME model's some.yaml has an invalid sample_rate.	O some.yaml do modelo SOME tem um sample_rate inválido.
+Loading the pitch model...	Carregando o modelo de afinação...
+Reading the pitch...	Lendo a afinação...
+Done	Concluído
+%1 note(s) changed.	%1 nota(s) alterada(s).
+%1 note(s) copied to %2.	%1 nota(s) copiada(s) para %2.
+%1 note(s) follow the layer's phonemizer.	%1 nota(s) seguem o fonemizador da layer.
+%1 note(s) joined.	%1 notas unidas.
+%1 note(s) moved to %2.	%1 nota(s) movida(s) para %2.
+%1 note(s) now reach the next one.	%1 nota(s) agora vão até a próxima.
+%1 note(s) split in two.	%1 nota(s) dividida(s) em duas.
+CV to CVVC	CV para CVVC
+CV to VCV	CV para VCV
+CVVC to CV	CVVC para CV
+CVVC to VCV	CVVC para VCV
+VCV to CV	VCV para CV
+VCV to CVVC	VCV para CVVC
+Choose Folder...	Escolher pasta...
+Convert for Another Voicebank Type	Converter para outro tipo de voicebank
+Copy to Layer	Copiar para a layer
+Cut	Recortar
+Delete Layer	Excluir layer
+Drag by the name to change the order	Arraste pelo nome para mudar a ordem
+Duplicate Layer	Duplicar layer
+Edit	Editar
+Join	Unir
+Legato (reach the next note)	Legato (ir até a próxima nota)
+Move Down	Mover para baixo
+Move Up	Mover para cima
+Move to Layer	Mover para a layer
+New Layer	Nova layer
+Phonemizer of %1 note(s): %2	Fonemizador de %1 nota(s): %2
+Play from This Note	Tocar a partir desta nota
+Same as the layer (%1)	Igual à layer (%1)
+Same as the project (%1)	Igual ao projeto (%1)
+Select All Notes After This	Selecionar todas as notas depois desta
+Select notes of the same pitch that follow one another to join them.	Selecione notas seguidas com a mesma altura para uni-las.
+Singer	Cantor
+Solo	Solo
+Split in Two	Dividir em duas
+The layer %1 sings with %2.	A layer %1 canta com %2.
+The layer %1 sings with the project's voicebank.	A layer %1 canta com o voicebank do projeto.
+The project's voicebank (%1)	Voicebank do projeto (%1)
+none loaded	nenhum carregado
+Singer: %1	Cantor: %1
+%1 (singer of the layer %2)	%1 (cantor da layer %2)
+%1 alias(es) deleted. Save oto.ini to make it final.	%1 alias(es) excluído(s). Salve o oto.ini para confirmar.
+%1 alias(es) duplicated. Save oto.ini to keep them.	%1 alias(es) duplicado(s). Salve o oto.ini para mantê-los.
+%1 frame(s) fixed	%1 quadro(s) corrigido(s)
+%1 ms  |  %2 Hz  |  Drag: draw the pitch  Right drag: unvoiced  Ctrl+Z: undo	%1 ms  |  %2 Hz  |  Arrastar: desenha a altura  Arrastar com o direito: sem voz  Ctrl+Z: desfazer
+As recorded (no resampler)	Como foi gravado (sem resampler)
+Built-in (TD-PSOLA)	Embutido (TD-PSOLA)
+Delete %1 alias(es)	Excluir %1 alias(es)
+Delete %1 aliases from oto.ini? (The WAV files stay.)	Excluir %1 aliases do oto.ini? (Os arquivos WAV continuam.)
+Delete Aliases	Excluir aliases
+Drag over the waveform to draw the pitch; right drag marks frames as unvoiced. Ctrl+Z undoes a stroke.	Arraste sobre a onda para desenhar a altura; arrastar com o botão direito marca os quadros como sem voz. Ctrl+Z desfaz um traço.
+Fix Jumps	Corrigir saltos
+From the .frq file	Do arquivo .frq
+No .frq file: computed (Save FRQ writes it)	Sem arquivo .frq: calculado (Salvar FRQ grava o arquivo)
+No FRQ	Sem FRQ
+Nothing to fix	Nada para corrigir
+Opacity	Opacidade
+Play the slice as it was recorded, or rendered by a resampler	Toca o trecho como foi gravado, ou renderizado por um resampler
+Puts octave jumps and lone spikes back on the line of the frames around them	Traz saltos de oitava e picos isolados de volta para a linha dos quadros vizinhos
+Rename	Renomear
+Resampler of the project	Resampler do projeto
+Save FRQ	Salvar FRQ
+Save FRQ *	Salvar FRQ *
+Saved %1	%1 salvo
+Show Behind the Notes	Mostrar atrás das notas
+Show FRQ	Mostrar FRQ
+Singer Portrait	Retrato do cantor
+The pitch of the .frq file, over the waveform	A altura do arquivo .frq, sobre a onda
+The pitch the resampler sings at	A altura em que o resampler canta
+Undo	Desfazer
+Use the Voicebank's Opacity	Usar a opacidade do voicebank
+Writes the .frq file next to the WAV	Grava o arquivo .frq ao lado do WAV
+✎ Draw FRQ	✎ Desenhar FRQ

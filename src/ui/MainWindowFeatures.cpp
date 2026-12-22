@@ -179,8 +179,8 @@ void MainWindow::runAutoPitch() {
         auto runner = [&m, classInput](const std::vector<float>& f, const std::vector<std::int64_t>& ids, int ch,
                                        int len, std::vector<float>& out, std::string& err) {
             std::vector<core::OnnxModel::Input> in;
-            in.push_back({"features", {1, ch, len}, f, {}});
-            if (!ids.empty() && m.hasInput(classInput)) in.push_back({classInput, {1, len}, {}, ids});
+            in.push_back({"features", {1, ch, len}, f, {}, {}});
+            if (!ids.empty() && m.hasInput(classInput)) in.push_back({classInput, {1, len}, {}, ids, {}});
             return m.run(in, "pitd_base_residual", out, err);
         };
         // Always the whole layer: the notes around a selection give it its context, and the scope

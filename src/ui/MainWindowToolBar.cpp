@@ -133,6 +133,13 @@ QWidget* barSeparator(QWidget* parent) {
     return line;
 }
 
+QPixmap defaultIcon(qreal dpr);
+} // namespace
+
+QPixmap MainWindow::defaultSingerIcon(qreal dpr) { return defaultIcon(dpr); }
+
+namespace {
+
 /// A white note on blue, until a voicebank brings its own picture.
 QPixmap defaultIcon(qreal dpr) {
     QPixmap px(QSize(56, 56) * dpr);
@@ -358,7 +365,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
         connect(shortcut, &QShortcut::activated, this, &MainWindow::openCommandPalette);
     }
     m_palette = new CommandPalette(this);
-    // Search, Reference and Export travel together: when the first row has no room for them they go to the second.
+    // Search and Export travel together: when the first row has no room for them they go to the second.
     m_toolRight = new QWidget(headerWidget);
     auto* right = new QHBoxLayout(m_toolRight);
     right->setContentsMargins(0, 0, 0, 0);
@@ -368,10 +375,6 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     right->addWidget(search, 1000);
     right->addSpacing(12);
 
-    auto* referenceBtn = barButton(T("From audio"), 96, "", m_toolRight);
-    referenceBtn->setToolTip(T("Audio to notes: turn a sung recording into notes"));
-    connect(referenceBtn, &QPushButton::clicked, this, &MainWindow::showReferencePanel);
-    right->addWidget(referenceBtn);
     auto* exportBtn = barButton(T("Export WAV"), 120, "primary", m_toolRight);
     connect(exportBtn, &QPushButton::clicked, this, &MainWindow::onExportWav);
     right->addWidget(exportBtn);

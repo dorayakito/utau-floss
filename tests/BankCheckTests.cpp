@@ -1,0 +1,99 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "core/BankCheck.hpp"
+
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <set>
+
+using namespace utau::core;
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const std::string& what) {
+    if (ok) return;
+    std::cerr << "Bank check test failed: " << what << '\n';
+    ++failures;
+}
+
+std::size_t countOf(const std::vector<BankIssue>& issues, BankProblem p) {
+    std::size_t n = 0;
+    for (const auto& i : issues) n += i.problem == p;
+    return n;
+}
+
+} // namespace
+
+int main() {
+    const auto everyFile = BankFiles{[](const std::string&) { return true; }, [](const std::string&) { return true; },
+                                     [](const std::string&) { return 44100; }};
+
+    // A clean bank has no issues.
+    {
+        OtoEntry a{"a.wav", "a", 0, 0, 0, 60, 40};
+        OtoEntry b{"b.wav", "b", 0, 0, 0, 60, 40};
+        check(checkBank({a, b}, everyFile).empty(), "a clean bank has issues");
+    }
+
+    // A WAV that is not there is an error, and its other checks are skipped.
+    {
+        OtoEntry a{"gone.wav", "a", 0, 0, 0, 60, 90};
+        BankFiles files = everyFile;
+        files.wavExists = [](const std::string&) { return false; };
+        const auto issues = checkBank({a}, files);
+        check(countOf(issues, BankProblem::MissingWav) == 1, "missing WAV not reported");
+        check(countOf(issues, BankProblem::OverlapAbovePreutterance) == 0, "checks ran on a missing WAV");
+        check(!issues.empty() && issues[0].severity == BankSeverity::Error, "missing WAV is not an error");
+    }
+
+    // Overlap longer than the preutterance is a warning on the entry.
+    {
+        OtoEntry a{"a.wav", "a", 0, 0, 0, 60, 75};
+        OtoEntry b{"b.wav", "b", 0, 0, 0, 60, 40};
+        const auto issues = checkBank({a, b}, everyFile);
+        check(countOf(issues, BankProblem::OverlapAbovePreutterance) == 1, "overlap above preutterance not reported");
+        check(!issues.empty() && issues[0].entry == 0, "overlap issue is on the wrong entry");
+    }
+
+    // Repeated alias: every entry that has it is listed.
+    {
+        OtoEntry a{"a.wav", "a", 0, 0, 0, 60, 40};
+        OtoEntry b{"b.wav", "a", 0, 0, 0, 60, 40};
+        const auto issues = checkBank({a, b}, everyFile);
+        std::set<int> owners;
+        for (const auto& i : issues) if (i.problem == BankProblem::DuplicateAlias) owners.insert(i.entry);
+        check(owners == std::set<int>({0, 1}), "duplicate alias not listed on both entries");
+    }
+
+    // Missing .frq is information, and a sample rate other than 44.1 kHz is converted.
+    {
+        OtoEntry a{"a.wav", "a", 0, 0, 0, 60, 40};
+        BankFiles files = everyFile;
+        files.frqExists = [](const std::string&) { return false; };
+        files.sampleRate = [](const std::string&) { return 22050; };
+        const auto issues = checkBank({a}, files);
+        check(countOf(issues, BankProblem::MissingFrq) == 1, "missing .frq not reported");
+        check(countOf(issues, BankProblem::SampleRate) == 1, "sample rate not reported");
+        for (const auto& i : issues) check(i.severity == BankSeverity::Info, "frq or rate is not information");
+    }
+
+    // The sample rate comes from the WAV header: a 22.05 kHz header made by hand.
+    {
+        const std::string path = std::string(std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp") + "/utau_bank_rate_test.wav";
+        std::ofstream f(path, std::ios::binary);
+        const unsigned char header[] = {'R','I','F','F', 36,0,0,0, 'W','A','V','E', 'f','m','t',' ', 16,0,0,0,
+                                        1,0, 1,0, 0x22,0x56,0,0, 0x44,0xAC,0,0, 2,0, 16,0, 'd','a','t','a', 0,0,0,0};
+        f.write(reinterpret_cast<const char*>(header), sizeof header);
+        f.close();
+        check(wavSampleRateFromHeader(path) == 22050, "sample rate not read from the header");
+        std::remove(path.c_str());
+        check(wavSampleRateFromHeader(path) == 0, "a missing file has a sample rate");
+    }
+
+    if (failures == 0) std::cout << "Bank check tests passed\n";
+    return failures == 0 ? 0 : 1;
+}

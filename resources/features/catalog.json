@@ -32,11 +32,73 @@
       }
     },
     {
+      "id": "game",
+      "kind": "package",
+      "name": "GAME (audio to notes)",
+      "version": "1.0.3-medium",
+      "description": "Turns a sung recording into notes: right-click an imported audio file and choose Convert to vocal arrangement. Works best on a clean vocal without the instrumental. Uses RMVPE for the pitch curve.",
+      "author": "openvpi",
+      "license": "Code MIT; models for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/GAME",
+      "requires": [
+        "onnxruntime",
+        "rmvpe"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/openvpi/GAME/releases/download/oudep/GAME-1.0.3-medium.oudep",
+          "sha256": "d7bda232352ee5cf275e54e58950401357902a99a8fb54e4dbb9b26ee63752e3",
+          "size": 179775029
+        }
+      }
+    },
+    {
+      "id": "rmvpe",
+      "kind": "package",
+      "name": "RMVPE (pitch of a voice)",
+      "version": "230917",
+      "description": "Reads the pitch of a sung recording, so that the notes made from it get its pitch curve (slides, vibrato). Installed together with GAME and SOME.",
+      "author": "yxlllc",
+      "license": "Not stated by the author",
+      "homepage": "https://github.com/yxlllc/RMVPE",
+      "requires": [
+        "onnxruntime"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/yxlllc/RMVPE/releases/download/230917/rmvpe-onnx.zip",
+          "sha256": "72b7cfda722bd2697cab537b38ece2698dfe18d8f3487735608d62e82a583ed8",
+          "size": 334213248
+        }
+      }
+    },
+    {
+      "id": "some",
+      "kind": "package",
+      "name": "SOME (audio to notes, older)",
+      "version": "0.0.1",
+      "description": "The model GAME replaced. Offered as a second choice in Convert to vocal arrangement: it can do better on some voices.",
+      "author": "openvpi",
+      "license": "Code MIT; model for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/SOME",
+      "requires": [
+        "onnxruntime",
+        "rmvpe"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/xunmengshe/OpenUtau/releases/download/0.0.0.0/some-0.0.1.oudep",
+          "sha256": "b98a350b60740e3a153b15e137ed025832956d918c44853048bec93af657f478",
+          "size": 435782034
+        }
+      }
+    },
+    {
       "id": "onnxruntime",
       "kind": "package",
       "name": "ONNX Runtime",
       "version": "1.32.0",
-      "description": "Library that runs neural models such as AutoPitch. Installed together with the features that need it.",
+      "description": "Library that runs neural models such as AutoPitch, GAME and RMVPE. Installed together with the features that need it.",
       "author": "Microsoft",
       "license": "MIT",
       "homepage": "https://github.com/microsoft/onnxruntime",

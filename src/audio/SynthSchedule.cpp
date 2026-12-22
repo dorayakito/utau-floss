@@ -10,8 +10,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <iterator>
 #include <optional>
+#include <unordered_map>
 #include <utility>
 
 namespace utau::audio::detail {
@@ -72,7 +74,8 @@ double desiredCrossfadeSec(const ScheduledNote& nxt, double minCrossfadeSec) {
 /// landing its consonant on the note start. Pitch comes from the CV note (same origIdx). When
 /// no transition exists (e.g. VCV or CV banks) the schedule is left unchanged.
 void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<core::Note>& sorted,
-                         VoicebankCache& cache, const core::TempoMap& projectTempo) {
+                         VoicebankCache& cache, const core::TempoMap& projectTempo,
+                         const std::function<bool(const core::Note&)>& byPhonemizer = {}) {
     if (sched.empty() || !cache.autoVcv()) return;
     std::vector<ScheduledNote> out;
     out.reserve(sched.size() * 2);
@@ -80,7 +83,9 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
     for (size_t k = 0; k < sched.size(); ++k) {
         ScheduledNote& cur = sched[k];
         const core::Note& curNote = sorted[cur.origIdx];
-        const bool canHaveVc = !cur.isFallback && cur.oto && cur.wav && !core::isContinuationLyric(curNote.lyric);
+        // A note a phonemizer reads has its transitions from it.
+        const bool canHaveVc = !cur.isFallback && cur.oto && cur.wav && !core::isContinuationLyric(curNote.lyric) &&
+                               !(byPhonemizer && byPhonemizer(curNote));
         const std::string consonant = canHaveVc ? core::syllableConsonant(curNote.lyric) : std::string();
         const bool chosen = canHaveVc && !curNote.transitionAlias.empty();
 
@@ -143,6 +148,7 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
 
 /// What a phonemizer adds around the main sample of a note.
 struct NoteSounds {
+    bool sung = false; ///< The note is read by a phonemizer (else the automatic choice placed it)
     core::Phonemizer::Syllable syllable;
     std::vector<core::Phonemizer::Sound> before, after;
 };
@@ -333,7 +339,13 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             if (lyric != "R" && lyric != "r" && !lyric.empty() && !core::isContinuationLyric(lyric)) break;
         }
     }
-    const auto phonemizer = cache.phonemizer();
+    // Each note may have a phonemizer of its own; most share one, so the lookups are remembered.
+    std::unordered_map<std::string, std::shared_ptr<const core::Phonemizer>> phonemizers;
+    const auto phonemizerOf = [&](const core::Note& n) {
+        auto it = phonemizers.find(n.phonemizer);
+        if (it == phonemizers.end()) it = phonemizers.emplace(n.phonemizer, cache.phonemizerFor(n.phonemizer)).first;
+        return it->second;
+    };
     // The release and the breath a phonemizer puts where a phrase ends can each be turned off.
     const bool keepReleases = cache.autoReleases(), keepBreaths = cache.autoBreaths();
     const auto trimEnding = [&](std::vector<core::Phonemizer::Sound>& end, const core::Phonemizer::Syllable& syllable) {
@@ -345,7 +357,8 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             return !keepReleases && open && core::isReleaseAlias(s.alias);
         });
     };
-    std::vector<NoteSounds> sounds; // one per item of `sched`, with a phonemizer
+    std::vector<NoteSounds> sounds; // one per item of `sched`
+    bool anyPhonemizer = false, anyAutomatic = false;
     const auto rest = [](const core::Note& n) { return n.lyric == "R" || n.lyric == "r" || n.lyric.empty(); };
     for (size_t origIdx = first; origIdx < sorted.size(); ++origIdx) {
         const auto& note = sorted[origIdx];
@@ -376,6 +389,7 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
 
         std::vector<ScheduledNote> items;
         std::vector<core::Phonemizer::Syllable> syllables;
+        const auto phonemizer = phonemizerOf(note);
         if (phonemizer && !core::isContinuationLyric(note.lyric)) syllables = phonemizer->read(note.lyric);
         if (syllables.size() > 1) items = splitSyllables(std::move(item), syllables.size(), sorted, tempo);
         else items.push_back(std::move(item));
@@ -398,6 +412,8 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
 
             if (phonemizer) {
                 NoteSounds s;
+                s.sung = true;
+                anyPhonemizer = true;
                 if (resumed) {
                     if (k > 0) s.syllable = sounds[k - 1].syllable;
                 } else {
@@ -410,7 +426,8 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                         const int gap = sorted[i].startTick - item.endTick;
                         if (gap >= -20 && (gap <= 0 || tempo.secondsBetween(item.endTick, gap) <= 0.025)) next = phonemizer->read(sorted[i].lyric).front();
                     }
-                    auto found = phonemizer->sing(prevLyric.empty() ? nullptr : &sounds[k - 1].syllable, s.syllable, next ? &*next : nullptr,
+                    const bool prevSung = !prevLyric.empty() && sounds[k - 1].sung;
+                    auto found = phonemizer->sing(prevSung ? &sounds[k - 1].syllable : nullptr, s.syllable, next ? &*next : nullptr,
                                                   [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
                     if (!next) trimEnding(found.end, s.syllable);
                     if (found.hold && k > 0 && !sched[k - 1].isFallback) {
@@ -434,6 +451,8 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                 sounds.push_back(std::move(s));
             } else {
                 item.oto = cache.findOto(note.lyric, note.noteNum, prevLyric, note.voiceColor);
+                anyAutomatic = true;
+                sounds.emplace_back(); // one entry per item, so that they line up with `sched`
             }
             if (item.oto) {
                 item.wav = cache.getWav(item.oto->wavFile);
@@ -520,8 +539,12 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
         }
     }
 
-    if (phonemizer) insertPhonemizerSounds(sched, sounds, sorted, cache, tempo, originSec);
-    else insertVcTransitions(sched, sorted, cache, tempo);
+    if (anyPhonemizer) insertPhonemizerSounds(sched, sounds, sorted, cache, tempo, originSec);
+    if (anyAutomatic) {
+        insertVcTransitions(sched, sorted, cache, tempo,
+                            anyPhonemizer ? std::function<bool(const core::Note&)>([&](const core::Note& n) { return phonemizerOf(n) != nullptr; })
+                                          : std::function<bool(const core::Note&)>());
+    }
 
     // Right-to-left resolution of actualEndSec[k], effOverlapSec[k+1], and hasNextOverlap[k]
     if (!sched.empty()) {

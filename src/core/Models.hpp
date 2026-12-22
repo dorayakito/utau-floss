@@ -82,6 +82,7 @@ struct Note {
     std::string flags;        ///< Note-level resampler flags
     std::string voiceColor;   ///< Voicebank subbank/voice color name (empty = default)
     std::string transitionAlias; ///< Alias of the transition sung into this note (empty = chosen automatically)
+    std::string phonemizer;   ///< Phonemizer of this note alone (empty = the layer's; see kAutomaticPhonemizer)
 
     // Mode1 freehand pitchbend (values in cents, ~5ms step from pbStartMs)
     double pbStartMs = 0.0;
@@ -114,13 +115,31 @@ struct Note {
     /// sorted by offset and linearly interpolated. Empty = the scalar above is used everywhere.
     std::vector<ValuePoint> intensityCurve;
     std::vector<ValuePoint> modulationCurve;
+    /// Tainah's voice flags as curves, in the flags' own units: tension (T, -100..100), nasality
+    /// (N, 0..100) and growl (G, 0..100). Empty = the flag's single value.
+    std::vector<ValuePoint> tensionCurve;
+    std::vector<ValuePoint> nasalityCurve;
+    std::vector<ValuePoint> growlCurve;
 };
+
+/// The curve of a note that stands for one of Tainah's flags ('T', 'N', 'G'), or null for other flags.
+inline std::vector<ValuePoint>* flagCurve(Note& n, const std::string& flag) {
+    if (flag == "T") return &n.tensionCurve;
+    if (flag == "N") return &n.nasalityCurve;
+    if (flag == "G") return &n.growlCurve;
+    return nullptr;
+}
+inline const std::vector<ValuePoint>* flagCurve(const Note& n, const std::string& flag) {
+    return flagCurve(const_cast<Note&>(n), flag);
+}
 
 /// Voicebank metadata and oto.ini entries.
 struct Voicebank {
     std::string name = "Default";
     std::string author;
     std::string imagePath;
+    std::string portraitPath;     ///< character.yaml "portrait", relative to rootDir
+    double portraitOpacity = 0.67; ///< character.yaml "portrait_opacity" (OpenUtau's default when absent)
     std::string web;
     std::string sampleWav;
     std::vector<std::string> characterLines;
@@ -130,6 +149,10 @@ struct Voicebank {
     std::vector<OtoEntry> entries;
 };
 
+/// Phonemizer name that means the built-in choice of aliases, where an empty name would mean "the
+/// same as the level above" (a note follows its layer, a layer the project).
+inline constexpr const char* kAutomaticPhonemizer = "@automatic";
+
 /// A single arrangement layer / track (multitrack support).
 struct Track {
     int id = 1;
@@ -138,6 +161,8 @@ struct Track {
     std::vector<Note> notes;
     double volume = 1.0;
     double pan = 0.0;              ///< -1.0 (Left) .. 0.0 (Center) .. +1.0 (Right)
+    std::string voiceDir;          ///< Voicebank this layer sings with (empty = the project's)
+    std::string phonemizer;        ///< Phonemizer of this layer (empty = the project's; see kAutomaticPhonemizer)
     std::string color = "#00A5E1"; ///< Hex color for layer notes and swatch
     double opacity = 1.0;          ///< 0.1 .. 1.0 visual opacity in piano roll
     bool muted = false;
@@ -147,7 +172,19 @@ struct Track {
     bool operator==(const Track&) const = default;
 };
 
+/// The notes of `track` as the engine sings them: each note without a phonemizer of its own gets the
+/// layer's. Notes that have one keep it.
+inline std::vector<Note> withLayerPhonemizer(std::vector<Note> notes, const Track& track) {
+    if (!track.phonemizer.empty()) {
+        for (Note& n : notes) {
+            if (n.phonemizer.empty()) n.phonemizer = track.phonemizer;
+        }
+    }
+    return notes;
+}
+
 /// An instrumental played along with the singing: an audio file placed on the project's timeline.
+/// A project can have several (a mix and its stems, a guide vocal...).
 struct BackingTrack {
     std::string path;       ///< Empty: there is none
     double offsetMs = 0.0;  ///< Positive: the audio starts later than the project's start
@@ -179,7 +216,7 @@ struct Project {
     int activeTrackIndex = 0;
     bool mode2 = true;
     std::string phonemizer; ///< File name without extension; empty = automatic
-    BackingTrack backing;
+    std::vector<BackingTrack> backings; ///< Instrumentals, played together; drawn in this order
 
     /// Guarantees the "at least one track" invariant and a valid active index.
     void normalizeTracks() {

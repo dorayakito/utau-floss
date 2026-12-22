@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
 #include "ui/Translator.hpp"
+#include "core/LayerColors.hpp"
 #include "core/TempFiles.hpp"
 
 #include "core/UstxParser.hpp"
@@ -201,6 +202,7 @@ void MainWindow::applyProjectToUi() {
     m_pianoRoll->setNotes(active.notes);
     updateGhostTracks();
     loadPhonemizer();
+    syncSingerDisplay();
     refreshCrossfades();
     m_applyingHistory = prevApplying;
 }
@@ -353,6 +355,11 @@ void MainWindow::openUstPath(const QString& path) {
     onStop();
     m_currentUstPath = path;
     m_project = std::move(loaded);
+    // Imported before the layers had colors of their own: every one was left with the default.
+    if (std::all_of(m_project.tracks.begin(), m_project.tracks.end(),
+                    [](const core::Track& t) { return t.color == core::Track{}.color; })) {
+        core::giveLayersOwnColors(m_project.tracks);
+    }
     applyProjectToUi();
     resetHistory();
 
@@ -545,6 +552,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     // rest of the window waits until the export ends.
     onStop();
     stopWork();
+    syncLayerVoices();
     m_exporting = true;
     ExportProgress progress;
     QStringList names;
@@ -562,7 +570,8 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             progress.render.reset();
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Rendering));
             const audio::RenderResult rendered =
-                m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel);
+                m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel,
+                                      [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); });
             if (progress.cancel.load()) break;
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
             const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);

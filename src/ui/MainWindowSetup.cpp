@@ -5,6 +5,7 @@
 #include "ui/Translator.hpp"
 #include "ui/OtoEditorWidget.hpp"
 #include "ui/MetalToolBar.hpp"
+#include "ui/ArrangementWidget.hpp"
 #include "ui/MinimapWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
 
@@ -37,9 +38,6 @@ void MainWindow::setupCentralUi() {
     toolScroll->viewport()->installEventFilter(this); // the toolbar rearranges itself to the width it gets
     centralV->addWidget(toolScroll);
     updateToolBarLayout(); // first arrangement; the viewport's resize keeps it right after that
-    auto* columns = new QHBoxLayout();
-    columns->setSpacing(0);
-    centralV->addLayout(columns, 1);
 
     // Two pages, without tabs of their own: the modes in the toolbar switch them.
     m_tabs = new QTabWidget(this);
@@ -52,6 +50,7 @@ void MainWindow::setupCentralUi() {
     connect(m_pianoRoll, &PianoRollWidget::notesChanged, this, &MainWindow::onNotesChanged);
     connect(m_pianoRoll, &PianoRollWidget::noteAuditionRequested, this, &MainWindow::onNoteAuditionRequested);
     connect(m_pianoRoll, &PianoRollWidget::keyAuditionRequested, this, &MainWindow::onKeyAuditionRequested);
+    connect(m_pianoRoll, &PianoRollWidget::auditionReleased, this, &MainWindow::releaseHeldAudition);
     connect(m_pianoRoll, &PianoRollWidget::playheadMoved, this, [this](int tick) {
         m_playStartTick = tick;
     });
@@ -60,6 +59,7 @@ void MainWindow::setupCentralUi() {
     connect(m_otoEditor, &OtoEditorWidget::entryChanged, this, &MainWindow::onOtoEntryEdited);
     connect(m_otoEditor, &OtoEditorWidget::auditionRequested, this, &MainWindow::onOtoAuditionRequested);
     connect(m_otoEditor, &OtoEditorWidget::saveRequested, this, &MainWindow::onOtoSaveRequested);
+    connect(m_otoEditor, &OtoEditorWidget::frqEdited, this, &MainWindow::onOtoFrqEdited);
 
     auto* rollPage = new QWidget(m_tabs);
     // Opaque: otherwise each frame also paints the frame of the tabs behind the piano roll, which is
@@ -77,7 +77,7 @@ void MainWindow::setupCentralUi() {
     });
     connect(m_minimap, &MinimapWidget::hideRequested, this, [this]() { m_minimapAct->setChecked(false); });
     connect(m_pianoRoll, &PianoRollWidget::phonemesDragged, this, [this]() {
-        const auto timings = m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, true);
+        const auto timings = m_synth.computeNoteTimings(m_project, activeNotesForEngine(), activeCache(), true);
         showCrossfades(timings); // a longer consonant moves the transition before it
         showPhonemes(timings);
     });
@@ -86,6 +86,8 @@ void MainWindow::setupCentralUi() {
         fillCrossfadeMenu(&menu, noteId);
         menu.exec(pos);
     });
+    createArrangement(rollPage);
+    rollLayout->addWidget(m_arrangement);
     rollLayout->addWidget(m_minimap);
     rollLayout->addWidget(m_pianoRoll, 1);
     m_tabs->addTab(rollPage, T("Piano Roll"));
@@ -104,8 +106,9 @@ void MainWindow::setupCentralUi() {
         m_pageRollBtn->setChecked(idx == 0);
         m_pageBankBtn->setChecked(idx == 1);
     });
-    columns->addWidget(leftColumn, 1);
-    columns->addWidget(buildSidePanel());
+    leftColumn->setMinimumWidth(420);
+    buildSidePanel();
+    centralV->addWidget(new SideSplitter(leftColumn, m_sidePanel, central), 1);
     // The window opens on the start page; the editor is the other page, shown once a project is open.
     m_editorPage = central;
     m_startPage = new StartPage(this);

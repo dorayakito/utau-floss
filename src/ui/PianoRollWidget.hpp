@@ -41,6 +41,8 @@ public:
         std::vector<core::Note> notes;
         QColor color = QColor(150, 160, 175);
         double opacity = 1.0;
+        int layer = -1; ///< Index of the layer in the project
+        QString name;
     };
 
     /// Crossfade between two consecutive notes, in (fractional) ticks on the timeline.
@@ -160,7 +162,7 @@ public:
     bool pitchPointInfo(int noteId, int idx, PitchPointInfo& out) const;
     /// Moves a point to a time and height, keeping the later points where they are. False when the point is gone.
     bool setPitchPointValues(int noteId, int idx, double timeMs, double cents, core::PitchCurveType curve);
-    void showNotesFromTop(); ///< Scrolls so that the highest note is near the top
+    void showNotesFromTop(); ///< Scrolls so that the highest note is near the top, the layers behind included
 
     void setCrossfades(std::vector<Crossfade> crossfades);
     void setNoteAliases(std::unordered_map<int, NoteAlias> aliases);
@@ -169,6 +171,8 @@ public:
     void addPitchControlPointAt(int noteId, const QPoint& pos);
     /// Selects these notes (the first one is the active one).
     void selectNotes(const QList<int>& ids);
+    /// Scrolls up or down to the notes sung in the part on screen, unless most of them can be seen.
+    void showNotesOfView();
     struct AliasChoice { QString alias, file; };
     /// Finds oto.ini aliases for a lyric being typed: (text, note, previous lyric, related ones too).
     using AliasSource = std::function<std::vector<AliasChoice>(const QString&, const core::Note&, const std::string&, bool)>;
@@ -205,6 +209,9 @@ public:
     void setTempoMap(const core::TempoMap& tempo);
     void setMode2(bool enabled);
     void setVoicebankName(const QString& name);
+    /// The singer's picture behind the notes, at the bottom right (OpenUtau's character.yaml portrait).
+    /// A null pixmap or opacity 0 shows none.
+    void setPortrait(const QPixmap& picture, double opacity);
 
     void setPlayheadTick(int tick);
     /// While playing, the note under the playhead is drawn in the system accent color.
@@ -215,10 +222,18 @@ public:
     /// Continuous: the view scrolls under a playhead held at a third of the width.
     /// Off: page flips when the playhead nears the right edge.
     void setFollowContinuous(bool continuous) { m_followContinuous = continuous; }
-    /// The instrumental drawn in a band under the ruler (null removes it). Dragging the band moves it in time.
-    void setBacking(std::shared_ptr<const audio::BackingAudio> audio, double offsetMs, bool muted);
-    void setBackingOffsetMs(double offsetMs);
-    bool hasBacking() const { return m_backing != nullptr; }
+    /// An instrumental drawn in a band under the ruler. Dragging the band moves it in time.
+    struct BackingBand {
+        std::shared_ptr<const audio::BackingAudio> audio; ///< Null while it loads, or when the file is missing
+        std::string path;
+        double offsetMs = 0.0;
+        bool muted = false;
+        QString status; ///< Shown instead of the wave when there is no audio ("loading...", "not found")
+    };
+    /// One band per instrumental, in the project's order (empty: none).
+    void setBackings(std::vector<BackingBand> bands);
+    void setBackingOffsetMs(int index, double offsetMs);
+    bool hasBacking() const { return !m_backings.empty(); }
     /// On: the view also scrolls up and down to keep the sounding note in view. Off: only the time moves.
     void setFollowVertical(bool vertical) { m_followVertical = vertical; }
     /// How fast the view glides after the playhead: the time constant in milliseconds, 0 = at once.
@@ -264,8 +279,9 @@ public:
     void duplicateSelected();
 
 signals:
-    void backingOffsetChanged(double offsetMs); ///< While the band is dragged
-    void backingOffsetCommitted();             ///< The drag ended (or the offset was reset)
+    void backingOffsetChanged(int index, double offsetMs); ///< While band `index` is dragged
+    void backingOffsetCommitted(int index);              ///< The drag ended (or the offset was reset)
+    void backingMenuRequested(int index, const QPoint& globalPos); ///< Right click on a band
     void junctionClicked(int noteId);
     /// Right click on notes: the ids the menu acts on (the selection), where the menu goes, and the click.
     void noteMenuRequested(const QList<int>& noteIds, const QPoint& globalPos, const QPoint& pos);
@@ -275,8 +291,11 @@ signals:
     void laneResized();
     void noteSelected(int noteId);
     void notesChanged();
+    /// Double click on a note of another layer: the layer, and where the note is.
+    void otherLayerPicked(int layer, int tick, int noteNum);
     void noteAuditionRequested(const core::Note& note);
     void keyAuditionRequested(int midiNote);
+    void auditionReleased(); ///< The mouse button that started a note or key preview was let go
     void playheadMoved(int tick);
     void crossfadeMenuRequested(int nextNoteId, const QPoint& globalPos); ///< Right click in the Crossfade lane
     void phonemesDragged(); ///< A sound is being stretched: its new place can be shown
@@ -301,9 +320,13 @@ private:
 
     static constexpr int kKeyWidth = 68;
     static constexpr int kRulerHeight = 24;
-    static constexpr int kBackingBand = 44; ///< The instrumental's waveform, under the ruler
-    /// Top of the keyboard and the grid: the ruler, and the instrumental's band when there is one.
-    int headerHeight() const { return kRulerHeight + (m_backing ? kBackingBand : 0); }
+    /// Height of each instrumental's band under the ruler: lower when there are several.
+    int backingBandHeight() const {
+        const int n = static_cast<int>(m_backings.size());
+        return n <= 1 ? 44 : std::max(18, std::min(30, 120 / n));
+    }
+    /// Top of the keyboard and the grid: the ruler, and the instrumentals' bands.
+    int headerHeight() const { return kRulerHeight + backingBandHeight() * static_cast<int>(m_backings.size()); }
     /// PitchBend lane scale: cents from the middle to the edge of the drawn half lane.
     static constexpr double kPitchBendCentsPerHalfLane = 300.0;
     static constexpr int kMinLaneHeight = 56, kMaxLaneHeight = 300;
@@ -345,6 +368,9 @@ private:
     /// Notes of the track do not overlap (PianoRollNoteEdit.cpp). Where a note placed at `tick` may
     /// end: where the next note starts (INT_MAX if none), or -1 when a note already covers `tick`.
     int freeEndAt(int tick) const;
+    /// Shortens or moves the note under `tick` so that a new note of `wantedLength` can start there;
+    /// then the end of the free room (freeEndAt), or -1.
+    int makeRoomAt(int tick, int wantedLength);
     /// Resizes the dragged note by `deltaTicks` from its start (`leftEdge`) or its end. A note that
     /// touches the moving edge follows it, keeping its other edge; any other note stops it.
     void resizeDraggedNote(core::Note& note, int deltaTicks, bool leftEdge);
@@ -371,6 +397,8 @@ private:
     /// Tab: edits the lyric of the next / previous note that is not a rest.
     void editAdjacentLyric(int dir);
     void revealNote(int noteId);
+    /// The note of a layer behind the active one at `pos`, or null.
+    const core::Note* hitTestGhostTrack(const QPoint& pos, const GhostTrack** track = nullptr) const;
     std::vector<const core::Note*> notesByTime() const;
 
     // mousePressEvent is dispatched to these, one per interaction area / tool.
@@ -395,10 +423,13 @@ private:
     void dragNote(const QPoint& pos);
 
     void drawRuler(QPainter& p, const QRect& area);
-    void drawBacking(QPainter& p, const QRect& band);
-    bool inBackingBand(const QPoint& pos) const {
-        return m_backing && pos.x() >= kKeyWidth && pos.y() >= kRulerHeight && pos.y() < headerHeight();
+    void drawBacking(QPainter& p, const QRect& band, const BackingBand& backing, float scale);
+    /// The instrumental band under `pos`, or -1. The key column counts too (for its menu).
+    int backingBandAt(const QPoint& pos) const {
+        if (m_backings.empty() || pos.y() < kRulerHeight || pos.y() >= headerHeight()) return -1;
+        return std::min(static_cast<int>(m_backings.size()) - 1, (pos.y() - kRulerHeight) / backingBandHeight());
     }
+    bool inBackingBand(const QPoint& pos) const { return pos.x() >= kKeyWidth && backingBandAt(pos) >= 0; }
     double backingSecOfX(double x) const { return m_tempo.secondsAt(xToTickF(x)); }
     void drawKeyboard(QPainter& p, const QRect& area);
     void drawGrid(QPainter& p, const QRect& area);
@@ -548,14 +579,17 @@ private:
     bool m_playbackActive = false;
     QRect m_dirtyRect; ///< The area of the paint in progress, so labels off it are skipped
     QString m_voicebankName = "Default";
+    QPixmap m_portrait;
+    QPixmap m_portraitScaled; ///< m_portrait at the size it was last drawn
+    double m_portraitOpacity = 0.0;
+    void drawPortrait(QPainter& p, const QRect& area);
 
     double m_pixelsPerBeat = 86.0;
     int m_rowHeight = 24;
     bool m_followContinuous = true;
-    std::shared_ptr<const audio::BackingAudio> m_backing;
-    double m_backingOffsetMs = 0.0;
-    bool m_backingMuted = false;
-    float m_backingScale = 1.0f; ///< Makes the loudest peak fill the band
+    std::vector<BackingBand> m_backings;
+    std::vector<float> m_backingScales; ///< Per band: makes the loudest peak fill it
+    int m_backingDragIndex = -1;
     int m_backingDragX = 0;
     bool m_followVertical = true;
     static constexpr int kMinRowHeight = 8;
@@ -566,6 +600,7 @@ private:
     int followGoalY(int currentY) const; ///< Vertical scroll that keeps the sounding note in view
     void moveCameraTo(int x, int y); ///< Scrolls there at the follow speed
     void stepCamera();
+    void stopCamera(); ///< The view was put somewhere on purpose: forget where playback was taking it
     int m_followTauMs = 120;
     int m_camGoalX = 0, m_camGoalY = 0;
     QTimer* m_camTimer = nullptr;

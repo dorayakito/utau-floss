@@ -57,7 +57,7 @@ void readCsv(std::string_view text, Fn consume) {
     }
 }
 
-void readCurve(const std::string& text, std::vector<ValuePoint>& curve) {
+void readCurve(const std::string& text, std::vector<ValuePoint>& curve, double lo = 0.0, double hi = 200.0) {
     curve.clear();
     std::optional<double> time;
     readCsv(text, [&](std::string_view field) {
@@ -65,7 +65,7 @@ void readCurve(const std::string& text, std::vector<ValuePoint>& curve) {
             time = number(field, 0.0);
         } else {
             if (curve.empty() || *time >= curve.back().offsetMs) {
-                curve.push_back({*time, std::clamp(number(field, 100), 0.0, 200.0)});
+                curve.push_back({*time, std::clamp(number(field, 100), lo, hi)});
             }
             time.reset();
         }
@@ -138,10 +138,18 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         currentNote.voiceColor = val;
     } else if (key == "UtauRtTransition") {
         currentNote.transitionAlias = val;
+    } else if (key == "UtauRtPhonemizer") {
+        currentNote.phonemizer = val;
     } else if (key == "UtauRtIntensityCurve") {
         readCurve(val, currentNote.intensityCurve);
     } else if (key == "UtauRtModulationCurve") {
         readCurve(val, currentNote.modulationCurve);
+    } else if (key == "UtauRtTensionCurve") {
+        readCurve(val, currentNote.tensionCurve, -100.0, 100.0);
+    } else if (key == "UtauRtNasalityCurve") {
+        readCurve(val, currentNote.nasalityCurve, 0.0, 100.0);
+    } else if (key == "UtauRtGrowlCurve") {
+        readCurve(val, currentNote.growlCurve, 0.0, 100.0);
     } else if (key == "VBR") {
         double* const fields[] = {&currentNote.vibratoLengthPct, &currentNote.vibratoPeriodMs,
                                   &currentNote.vibratoDepthCents, &currentNote.vbrFadeInPct,
@@ -313,14 +321,21 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
                 project.phonemizer = val;
             } else if (key == "UtauRtActiveTrack") {
                 project.activeTrackIndex = std::max(0, parseIntOr(val, 0));
-            } else if (key == "UtauRtBackingPath") {
-                project.backing.path = val;
-            } else if (key == "UtauRtBackingOffsetMs") {
-                project.backing.offsetMs = std::clamp(number(val, 0.0), -3600000.0, 3600000.0);
-            } else if (key == "UtauRtBackingGainDb") {
-                project.backing.gainDb = std::clamp(number(val, 0.0), -60.0, 12.0);
-            } else if (key == "UtauRtBackingMuted") {
-                project.backing.muted = (val == "True" || val == "true" || val == "1");
+            } else if (key.rfind("UtauRtBacking", 0) == 0) {
+                // UtauRtBackingPath is the first instrumental, UtauRtBacking2Path the second, and so on.
+                size_t pos = 13;
+                int index = 0;
+                while (pos < key.size() && key[pos] >= '0' && key[pos] <= '9' && index < 1000) index = index * 10 + (key[pos++] - '0');
+                index = std::max(1, index);
+                if (index <= static_cast<int>(kMaxBackings)) {
+                    if (static_cast<int>(project.backings.size()) < index) project.backings.resize(static_cast<size_t>(index));
+                    BackingTrack& b = project.backings[static_cast<size_t>(index - 1)];
+                    const std::string field = key.substr(pos);
+                    if (field == "Path") b.path = val;
+                    else if (field == "OffsetMs") b.offsetMs = std::clamp(number(val, 0.0), -3600000.0, 3600000.0);
+                    else if (field == "GainDb") b.gainDb = std::clamp(number(val, 0.0), -60.0, 12.0);
+                    else if (field == "Muted") b.muted = (val == "True" || val == "true" || val == "1");
+                }
             }
         } else if (currentSection == SectionType::Note && hasPendingNote) {
             if (key == "Delta") delta = parseIntOr(val, -1);
@@ -336,6 +351,8 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
             if (!metaTrack) continue;
             if (key == "Name") metaTrack->name = val;
             else if (key == "Flags") metaTrack->globalFlags = val;
+            else if (key == "VoiceDir") metaTrack->voiceDir = val;
+            else if (key == "Phonemizer") metaTrack->phonemizer = val;
             else if (key == "Volume") metaTrack->volume = std::clamp(number(val, 1.0), 0.0, 2.0);
             else if (key == "Pan") metaTrack->pan = std::clamp(number(val, 0.0), -1.0, 1.0);
             else if (key == "Color") metaTrack->color = val;
@@ -355,6 +372,8 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
     // Tracks are only created when a note or [#UTAURT_TRACK] section references them,
     // so the trailing [#TRACKEND] of a classic file never adds an empty layer.
     project.normalizeTracks();
+    // A numbered instrumental without a path (a hand-edited file) is dropped, not left empty.
+    std::erase_if(project.backings, [](const BackingTrack& b) { return b.path.empty(); });
     project.tempoChanges = normalizedTempoChanges(project.tempo,
                                                   hasExactTempoChanges ? exactTempoChanges : tempoChanges);
     out = std::move(project);

@@ -9,6 +9,7 @@
 #include "tainah.h"
 #include "ui/ColorThemeEditor.hpp"
 #include "core/StringUtils.hpp"
+#include "ui/ArrangementWidget.hpp"
 #include "ui/MinimapWidget.hpp"
 #include "ui/PianoRollWidget.hpp"
 #include "ui/RenderProgressOverlay.hpp"
@@ -45,7 +46,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     m_settings = AppSettings::load();
 
-    setAcceptDrops(true); // an audio file dropped here becomes the instrumental
+    setAcceptDrops(true); // audio, projects and voicebank archives can be dropped here (MainWindowDrop.cpp)
     m_playTimer = new QTimer(this);
     m_playTimer->setTimerType(Qt::PreciseTimer);
     m_playTimer->setInterval(16);
@@ -71,7 +72,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_pianoRoll->setShowAliases(m_settings.showAliases);
     m_pianoRoll->setAliasSource([this](const QString& text, const core::Note& note, const std::string& previous, bool related) {
         std::vector<PianoRollWidget::AliasChoice> out;
-        for (const auto& s : m_vbCache.suggestAliases(text.toStdString(), note.noteNum, previous, related, related ? 400 : 60, note.voiceColor)) {
+        for (const auto& s : activeCache().suggestAliases(text.toStdString(), note.noteNum, previous, related, related ? 400 : 60, note.voiceColor)) {
             out.push_back({QString::fromStdString(s.alias), QString::fromStdString(s.wavFile)});
         }
         if (related && out.empty()) statusBar()->showMessage(T("The voicebank has no alias related to \"%1\".").arg(text));
@@ -182,6 +183,7 @@ void MainWindow::applyColorTheme() {
     const core::ColorTheme theme = findColorTheme(m_settings.colorTheme);
     applyLook(*qApp, theme, m_settings.colorTheme.isEmpty());
     m_pianoRoll->setColorTheme(theme);
+    refreshLayersList(); // the active row is tinted by hand
 }
 
 void MainWindow::installResampler(int mode) {
@@ -344,6 +346,7 @@ void MainWindow::updateToolBarLayout() {
 void MainWindow::setAutoVcv(bool on) {
     stopAudioWork();
     m_vbCache.setAutoVcv(on);
+    for (auto& [dir, voice] : m_layerVoices) voice->cache.setAutoVcv(on);
     if (m_autoVcvBtn) m_autoVcvBtn->setChecked(on);
     m_synth.clearCache();
     refreshCrossfades();
@@ -356,6 +359,7 @@ void MainWindow::setAutoEndings(bool releases, bool breaths) {
     m_settings.phonemizerBreaths = breaths;
     m_settings.save();
     m_vbCache.setAutoEndings(releases, breaths);
+    for (auto& [dir, voice] : m_layerVoices) voice->cache.setAutoEndings(releases, breaths);
     m_synth.clearCache();
     refreshCrossfades();
     statusBar()->showMessage(T("End of phrases: automatic R %1, automatic breath %2.")
@@ -394,7 +398,7 @@ void MainWindow::applyEnvelopeTool(EnvelopeTool tool) {
     // say the user wants to limit the edit: that takes two or more.
     std::unordered_set<int> selected(m_pianoRoll->selectedNoteIds().begin(), m_pianoRoll->selectedNoteIds().end());
     if (selected.size() < 2) selected.clear();
-    const auto timings = [&]() { return m_synth.computeNoteTimings(m_project, notes, m_vbCache); };
+    const auto timings = [&]() { return m_synth.computeNoteTimings(m_project, core::withLayerPhonemizer(notes, m_project.activeTrack()), activeCache()); };
 
     QString message;
     switch (tool) {
@@ -433,7 +437,7 @@ void MainWindow::applyEnvelopeTool(EnvelopeTool tool) {
 QString MainWindow::crossfadeSummary(const std::vector<core::Note>& notes, const std::unordered_set<int>& selected) {
     int count = 0;
     double low = 1e9, high = 0.0;
-    for (const auto& t : m_synth.computeNoteTimings(m_project, notes, m_vbCache)) {
+    for (const auto& t : m_synth.computeNoteTimings(m_project, core::withLayerPhonemizer(notes, m_project.activeTrack()), activeCache())) {
         if (t.prevNoteId < 0 || t.prevNoteId == t.noteId || t.crossfadeInSec <= 0.0) continue;
         if (!selected.empty() && !selected.count(t.noteId)) continue;
         ++count;
@@ -450,7 +454,7 @@ void MainWindow::changeCrossfades(audio::CrossfadeLength mode, double value, int
     std::unordered_set<int> selected(m_pianoRoll->selectedNoteIds().begin(), m_pianoRoll->selectedNoteIds().end());
     if (onlyNoteId >= 0 && (selected.size() < 2 || !selected.count(onlyNoteId))) selected = {onlyNoteId};
     else if (selected.size() < 2) selected.clear();
-    const auto timings = [&]() { return m_synth.computeNoteTimings(m_project, notes, m_vbCache); };
+    const auto timings = [&]() { return m_synth.computeNoteTimings(m_project, core::withLayerPhonemizer(notes, m_project.activeTrack()), activeCache()); };
     if (mode == audio::CrossfadeLength::Balanced) {
         audio::setCrossfadeLengths(notes, timings(), audio::CrossfadeLength::Automatic, 0.0, selected);
     }
@@ -606,6 +610,7 @@ void MainWindow::onPlayToggle() {
     }
 
     stopRenderThread();
+    syncLayerVoices(); // the singers and phonemizers the layers name, before the render reads them
     m_playStartTick = m_pianoRoll->playheadTick();
     if (!m_player.startStream(audio::SynthEngine::kDefaultSampleRate, 2)) {
         QMessageBox::warning(this, T("Audio Error"), T("Failed to initialize audio device (PulseAudio/PipeWire/ALSA)."));
@@ -637,7 +642,7 @@ void MainWindow::onPlayToggle() {
                     m_player.pushStreamSamples(chunk);
                 }
             },
-            &m_renderProgress);
+            &m_renderProgress, [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); });
         m_player.finishStream();
     });
     statusBar()->showMessage(T("Playing (%1)...").arg(QString::fromStdString(m_synth.resamplerName())));
@@ -690,7 +695,8 @@ void MainWindow::onPlaybackTick() {
     }
     updateRenderProgress();
     m_pianoRoll->setPlayheadTick(currentPlaybackTick());
-    if (m_settings.followPlayhead && !m_minimap->isDragging()) m_pianoRoll->followPlayhead();
+    if (m_settings.followPlayhead && !m_minimap->isDragging() && !m_arrangement->isDragging()) m_pianoRoll->followPlayhead();
+    m_arrangement->syncWithRoll();
     m_minimap->syncWithRoll(); // now, so that both are drawn in the same frame
 }
 
@@ -701,12 +707,12 @@ void MainWindow::onNoteSelected(int noteId) {
 void MainWindow::refreshCrossfades() {
     if (!m_pianoRoll) return;
     std::unordered_map<int, PianoRollWidget::NoteAlias> aliases;
-    const bool hasVoice = !m_vbCache.isEmpty();
+    const bool hasVoice = !activeCache().isEmpty();
     m_noteTimings.clear();
     // Locating the sounds of a whole song takes a while the first time: the analysis does that.
     const bool phonemes = m_phonemesReady && m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes);
     if (!hasVoice) m_pianoRoll->setPhonemes({}, {});
-    const auto timings = m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, phonemes);
+    const auto timings = m_synth.computeNoteTimings(m_project, activeNotesForEngine(), activeCache(), phonemes);
     if (phonemes) showPhonemes(timings);
     for (const auto& t : timings) {
         if (hasVoice) {
@@ -846,14 +852,37 @@ void MainWindow::onNoteAuditionRequested(const core::Note& note) {
             preview.lyric = vowel.empty() ? sorted[i].lyric : vowel;
         }
     }
-    auditionNote(preview, 240.0);
+    // Held: it sounds until the button is let go (releaseHeldAudition), and a drag to another pitch
+    // plays the new one.
+    auditionNote(preview, kHeldAuditionMs, true);
 }
 
-void MainWindow::auditionNote(const core::Note& note, double maxMs) {
+void MainWindow::releaseHeldAudition() {
+    if (!m_holdingAudition) return;
+    m_holdingAudition = false;
+    // A quick click still sounds a moment, as before.
+    const int gen = ++m_auditionGeneration;
+    const qint64 left = std::max<qint64>(0, kShortAuditionMs - m_auditionClock.elapsed());
+    QTimer::singleShot(static_cast<int>(left), this, [this, gen]() {
+        if (gen == m_auditionGeneration && !m_playing) m_player.fadeOutBuffer(60.0);
+    });
+}
+
+void MainWindow::auditionNote(const core::Note& note, double maxMs, bool held) {
     if (m_playing || note.lyric == "R" || note.lyric == "r" || note.lyric.empty()) return;
     stopAudition();
+    ++m_auditionGeneration;
+    // Only while the button is down: a release that came first (a quick click) leaves it short.
+    held = held && (QGuiApplication::mouseButtons() & Qt::LeftButton);
+    if (held) {
+        if (!m_holdingAudition) m_auditionClock.start();
+        m_holdingAudition = true;
+    }
     if (m_settings.resamplerMode == 2) stopWork(); // an external program may not run twice at once
-    const auto rendered = m_synth.renderNotePreview(note, m_project, m_vbCache, maxMs);
+    auto& track = m_project.activeTrack();
+    core::Note sung = note;
+    if (sung.phonemizer.empty()) sung.phonemizer = track.phonemizer;
+    const auto rendered = m_synth.renderNotePreview(sung, m_project, cacheForTrack(track), maxMs, held ? maxMs : 0.0);
     m_player.playBuffer(rendered.samples, rendered.sampleRate);
     if (m_settings.resamplerMode == 2) resumeWork();
 }
@@ -866,7 +895,14 @@ void MainWindow::onKeyAuditionRequested(int midiNote) {
     n.lengthTicks = 240;
     stopAudition();
     if (m_settings.resamplerMode == 2) stopWork();
-    const auto rendered = m_synth.renderNotePreview(n, m_project, m_vbCache, 200.0);
+    n.phonemizer = m_project.activeTrack().phonemizer;
+    ++m_auditionGeneration;
+    const bool held = QGuiApplication::mouseButtons() & Qt::LeftButton;
+    if (held) {
+        m_auditionClock.start();
+        m_holdingAudition = true;
+    }
+    const auto rendered = m_synth.renderNotePreview(n, m_project, activeCache(), held ? kHeldAuditionMs : 200.0, held ? kHeldAuditionMs : 0.0);
     m_player.playBuffer(rendered.samples, rendered.sampleRate);
     if (m_settings.resamplerMode == 2) resumeWork();
 }

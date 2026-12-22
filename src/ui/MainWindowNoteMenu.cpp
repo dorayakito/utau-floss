@@ -77,7 +77,7 @@ void MainWindow::editOtoOfNote(int noteId) {
     // The entry the note sings: the phonemizer and the prefix map may turn the lyric into another
     // alias. A note with a VC transition gets two timings, the transition first; endings come after.
     std::string alias = note->lyric, wavFile;
-    for (const auto& t : m_synth.computeNoteTimings(m_project, m_pianoRoll->notes(), m_vbCache, false)) {
+    for (const auto& t : m_synth.computeNoteTimings(m_project, activeNotesForEngine(), activeCache(), false)) {
         if (t.noteId != noteId || !t.sampled || t.ending) continue;
         alias = t.alias;
         wavFile = t.wavFile;
@@ -113,6 +113,9 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
         menu.addSeparator();
     }
 
+    addNoteMenuExtras(menu, ids);
+    menu.addSeparator();
+
     QMenu* reset = menu.addMenu(T("Reset"));
     reset->addAction(T("Reset the notes to the default"), this, [this, ids, d]() {
         editNotes(ids, [&d](core::Note& n) {
@@ -140,6 +143,9 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
             n.modulation = d.modulation;
             n.intensityCurve.clear();
             n.modulationCurve.clear();
+            n.tensionCurve.clear();
+            n.nasalityCurve.clear();
+            n.growlCurve.clear();
         });
     });
     reset->addAction(T("Reset phoneme timings and envelopes"), this, [this, ids, d]() {
@@ -247,6 +253,8 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
     lyric->addAction(T("Hanzi to Pinyin"), this, [this, ids]() {
         convertLyrics(ids, [](const std::string& s) { return core::hanziToPinyin(s, pinyinDictionary()); });
     });
+    lyric->addSeparator();
+    addLyricStyleActions(lyric, ids);
     if (!single && first) {
         lyric->addSeparator();
         lyric->addAction(T("Copy This Lyric to the Selection"), this, [this, ids, lyricText = first->lyric]() {

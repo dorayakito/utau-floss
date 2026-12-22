@@ -44,6 +44,8 @@ struct CharacterYamlData {
     std::string author;
     std::string imagePath;
     std::string web;
+    std::string portraitPath;      ///< "portrait": the big picture OpenUtau shows behind the notes
+    double portraitOpacity = -1.0; ///< "portrait_opacity", 0..1; negative when the file does not say
     std::vector<std::string> voiceColors;                 ///< Non-empty color names in order of appearance
     std::unordered_map<std::string, PrefixMap> colorMaps; ///< "" = default color, others = named voice colors
     bool hasSubbanks = false;

@@ -123,11 +123,15 @@ public:
     /// Approximate memory held by the rendered-note cache, in bytes.
     size_t cacheMemoryBytes() const;
 
+    /// The voicebank a layer sings with (core::Track::voiceDir), for projects whose layers use different
+    /// singers. Empty: every layer uses the cache given.
+    using CacheForTrack = std::function<VoicebankCache&(const core::Track&)>;
+
     /// Renders an entire project (or from `startTick` onward) into a mono/stereo float buffer.
     /// `cancel`, when set to true, makes the render stop early: the result is then incomplete.
     RenderResult renderProject(const core::Project& project, VoicebankCache& cache,
                                int startTick = 0, RenderProgress* progress = nullptr,
-                               const std::atomic<bool>* cancel = nullptr) const;
+                               const std::atomic<bool>* cancel = nullptr, const CacheForTrack& cacheFor = {}) const;
 
     /// Progressively renders a project in chunks for low-latency streaming playback.
     /// Returns false if cancelled before completion.
@@ -135,7 +139,7 @@ public:
         const core::Project& project, VoicebankCache& cache, int startTick,
         const std::atomic<bool>& cancelFlag,
         const std::function<void(std::vector<float>&& stereoSamples)>& onChunk,
-        RenderProgress* progress = nullptr) const;
+        RenderProgress* progress = nullptr, const CacheForTrack& cacheFor = {}) const;
 
     /// Resolved timing of every audible note of a track, using exactly the same rules as
     /// rendering. Used by the UI to draw crossfades. `withPhonemes` also locates the vowels and
@@ -144,18 +148,23 @@ public:
                                                const std::vector<core::Note>& trackNotes,
                                                VoicebankCache& cache, bool withPhonemes = false) const;
 
-    /// Renders a short preview of a single note for interactive Piano Roll auditioning.
+    /// Renders a short preview of a single note for interactive Piano Roll auditioning. It lasts the
+    /// note's length, between `minDurationMs` and `maxDurationMs`.
     RenderResult renderNotePreview(const core::Note& note, const core::Project& project,
-                                   VoicebankCache& cache, double maxDurationMs = 280.0) const;
+                                   VoicebankCache& cache, double maxDurationMs = 280.0, double minDurationMs = 0.0) const;
 
     /// Renders a single oto.ini slice for auditioning in the Oto Editor.
+    /// `resampler` null: Tainah. `frq` null: computed from the recording.
     RenderResult renderOtoPreview(const core::OtoEntry& oto, const core::WavData& wav,
-                                  int targetNoteNum = 60, double durationMs = 650.0) const;
+                                  int targetNoteNum = 60, double durationMs = 650.0,
+                                  const IResampler* resampler = nullptr,
+                                  std::shared_ptr<const core::FrqData> frq = nullptr, const std::string& wavPath = {}) const;
+    std::shared_ptr<IResampler> resampler() const { return m_resampler; }
 
 private:
     RenderResult renderMix(const core::Project& project, VoicebankCache& cache, int startTick,
                            const std::vector<const core::Track*>& tracks, RenderProgress* progress,
-                           const std::atomic<bool>* cancel = nullptr) const;
+                           const std::atomic<bool>* cancel, const CacheForTrack& cacheFor) const;
     RenderResult renderTrack(
         const core::Project& project, const std::vector<core::Note>& trackNotes,
         const std::string& trackFlags, VoicebankCache& cache, int startTick,

@@ -25,11 +25,14 @@ class QTableView;
 class QLineEdit;
 
 #include <QHash>
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <QMap>
 #include <QSet>
 
 #include <array>
+#include <map>
+#include <set>
 #include <optional>
 #include <memory>
 #include <atomic>
@@ -75,13 +78,13 @@ class SearchField;
 class FeatureManager;
 
 class OtoEditorWidget;
+class ArrangementWidget;
 class MinimapWidget;
 class IconKey;
 class JunctionBalloon;
 class JunctionPanel;
 class MetalToolBar;
 class SidePanel;
-class ReferencePanel;
 class PitchPointPanel;
 class VibratoPreview;
 class OtoPreview;
@@ -95,7 +98,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
-    void dragEnterEvent(QDragEnterEvent* event) override; ///< An audio file dropped on the window is the instrumental
+    /// Files dropped on the window: audio becomes instrumentals, a project opens, a voicebank archive installs.
+    void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -115,8 +119,6 @@ private slots:
     void validateStartBank(const QString& dir);
     void openStartBank(const QString& dir);
     void chooseBankFolder();
-    void showReferencePanel();  ///< Opens the reference page of the side panel
-    void createReferenceLayer(); ///< A new layer with the notes proposed from the reference
     void showStart();   ///< The start page, with the recent projects
     void onSaveUst();
     void onSaveUstAs();
@@ -148,7 +150,14 @@ private slots:
     /// Opens the entry `entry` of the voicebank in the Oto editor (the Voice bank page shows it).
     void openOtoEntry(int entry);
     void onOtoEntryEdited(const core::OtoEntry& updated);
-    void onOtoAuditionRequested(const core::OtoEntry& entry);
+    void onOtoAuditionRequested(const core::OtoEntry& entry, int playMode = 2, int noteNum = 60);
+    void onOtoFrqEdited(const core::OtoEntry& entry, const core::FrqData& frq, bool save);
+    QList<int> selectedBankEntries() const; ///< Entries of the rows selected in the alias sheet
+    void onBankCellEdited(int entry);
+    void renameCurrentBankEntry();
+    void duplicateBankEntries(const QList<int>& entries);
+    void deleteBankEntries(const QList<int>& entries);
+    void bankEntriesChanged(int select); ///< After entries were added or removed
     void onOtoSaveRequested();
     void onNoteAuditionRequested(const core::Note& note);
     void onKeyAuditionRequested(int midiNote);
@@ -206,20 +215,36 @@ private:
     QHash<QString, QAction*> menuCommands() const;
     QWidget* buildSidePanel();
     QGroupBox* createLayersPanel(QWidget* parent);
-    void onLayerContextMenu(const QPoint& pos);
-    void onLayerDoubleClicked(QListWidgetItem* item);
+    void showLayerMenu(int idx, const QPoint& globalPos);
+    void renameLayer(int idx);
+    void editLayer(int index); ///< Puts another layer on the piano roll, with its notes in view
+    void stepLayer(int step);  ///< The next (1) or the previous (-1) layer
+    void toggleLayer(int index, bool core::Track::* flag); ///< Mute or solo
+    void createArrangement(QWidget* parent);
+    void syncArrangement();
     bool chooseLayerColor(int idx); ///< Opens the color picker; true if the color changed
 
-    // The instrumental: an audio file played along with the project, shown as a band under the ruler.
-    QWidget* createBackingRow(QWidget* parent); ///< The "♪" row on top of the Layers list
-    void onImportBacking();                      ///< Asks for a file and loads it
-    void startBackingLoad(const std::string& path, bool fromUser, bool keepSettings);
-    void removeBacking();
+    // Instrumentals: audio files played along with the project, each shown as a band under the ruler.
+    QWidget* createBackingRow(QWidget* parent); ///< The "♪" rows on top of the Layers list
+    void onImportBacking();                      ///< Asks for audio files and adds them
+    void addBackingFiles(const QStringList& paths); ///< Each file becomes one more instrumental once it loads
+    /// Decodes `path` in the background. With `replaceIndex` >= 0 that instrumental gets the file (Locate);
+    /// with `add`, a new instrumental is added once it loads. Either way the user hears of a failure.
+    void startBackingLoad(const std::string& path, int replaceIndex = -1, bool add = false);
+    void removeBacking(int index);
+    void locateBacking(int index);
+    void showBackingMenu(int index, const QPoint& globalPos);
     void syncBackingFromProject(); ///< After a project is opened, or undo/redo: load what the project names
-    void applyBacking();           ///< Shows the project's instrumental in the roll, the player and the row
-    void pushBackingToPlayer();    ///< Tells the player where and how loud it plays
+    void applyBacking();           ///< Shows the project's instrumentals in the roll, the player and the rows
+    void pushBackingToPlayer();    ///< Tells the player where and how loud each one plays
     void updateBackingRow();
     void scheduleBackingUndo();    ///< One undo step for a run of small changes (spin box, slider)
+    /// "Convert to vocal arrangement": GAME (or SOME) turns instrumental `index` into a new layer of notes.
+    void convertBackingToNotes(int index);
+    /// True when GAME or SOME and what they need are installed; else offers to install them.
+    bool ensureTranscriptionModels();
+    void handleDroppedFiles(const QStringList& paths);
+    void installVoicebankArchive(const QString& archive); ///< Looks inside; installs it if it holds a voicebank
     void setupShortcuts();
     void applySettings();
     void loadDemoProject();
@@ -282,7 +307,10 @@ private:
     /// The selected notes, the active one first.
     QList<int> selectedNoteList() const;
     /// Plays the note through the voicebank, up to `maxMs` long.
-    void auditionNote(const core::Note& note, double maxMs);
+    void auditionNote(const core::Note& note, double maxMs, bool held = false);
+    void releaseHeldAudition();
+    static constexpr double kHeldAuditionMs = 4000.0; ///< Longest a held note sounds
+    static constexpr int kShortAuditionMs = 240;      ///< A quick click sounds this long
     /// The side panel's Bank page (MainWindowVoicebank.cpp): the bank, its aliases, and the one picked.
     QWidget* buildSideBankPage(QWidget* parent);
     void applySideBankFilter();
@@ -293,6 +321,30 @@ private:
     QWidget* makeLayerRow(int index); ///< One row of the Layers list (MainWindowLayers.cpp)
     void addLayer(bool duplicateActive);
     void moveActiveLayer(int step);
+    void moveLayer(int from, int to);
+    /// The voicebank the layer sings with: its own singer's, else the project's.
+    const core::Voicebank& voicebankForTrack(const core::Track& track) const;
+    /// Picture, name and portrait of the active layer's singer, in the toolbar and the piano roll.
+    void syncSingerDisplay();
+    static QPixmap defaultSingerIcon(qreal dpr);
+    void addPortraitMenu(QMenu* viewMenu);
+    void deleteLayer(int idx);
+    void setLayerSinger(int idx, const QString& dir);  ///< Empty: the project's voicebank
+    void setLayerPhonemizer(int idx, const QString& name);
+    void addSingerMenu(QMenu* parent, int idx);
+    void addPhonemizerChoices(QMenu* menu, const std::string& current, const QString& inheritLabel,
+                              const std::function<void(const QString&)>& apply);
+    QString phonemizerLabel(const std::string& name) const;
+    void addLayerVoiceMenus(QMenu* menu, int idx);
+    void addLayerActions(QMenu* menu, int idx);
+    void setNotesPhonemizer(const QList<int>& ids, const QString& name);
+    void convertLyricStyleOf(const QList<int>& ids, int from, int to); ///< core::LyricStyle values
+    void moveNotesToLayer(const QList<int>& ids, int layer, bool copy);
+    void extendNotesToNext(const QList<int>& ids);
+    void splitNotes(const QList<int>& ids);
+    void joinNotes(const QList<int>& ids);
+    void addNoteMenuExtras(QMenu& menu, const QList<int>& ids);
+    void addLyricStyleActions(QMenu* lyric, const QList<int>& ids);
     void syncLayerInfo();
     void syncTimingFields(); ///< Preutterance, overlap and STP of the selected note
     void refreshCrossfades();
@@ -319,6 +371,16 @@ private:
     std::shared_ptr<const core::PhonemizerDictionary> loadDictionary(const QString& name);
     /// Reads the project's phonemizer. False if it is the one already in use.
     bool loadPhonemizer();
+    /// Voicebanks and phonemizers the layers and notes name (core::Track::voiceDir, ::phonemizer):
+    /// loads what is new, drops what nothing names. True if what sings changed.
+    bool syncLayerVoices();
+    /// The voicebank a layer sings with: its own singer, else the project's.
+    audio::VoicebankCache& cacheForTrack(const core::Track& track);
+    audio::VoicebankCache& activeCache() { return cacheForTrack(m_project.activeTrack()); }
+    /// The piano roll's notes, with the active layer's phonemizer where a note names none.
+    std::vector<core::Note> activeNotesForEngine() const;
+    std::shared_ptr<const core::Phonemizer> parseNamedPhonemizer(const QString& name, const QString& bankRoot);
+    QStringList phonemizerNames() const;
     void phonemizerChanged(); ///< Shows, and plays, the notes with the new aliases
     void choosePhonemizer(const QString& name);
     void editPhonemizer();
@@ -338,6 +400,19 @@ private:
     AppSettings m_settings;
 
     audio::VoicebankCache m_vbCache;
+    struct LayerVoice {
+        core::Voicebank voicebank;
+        audio::VoicebankCache cache;
+    };
+    /// Singers of the layers that sing with another voicebank, by folder. Changed only on this
+    /// thread and only when no render is running (stopAudioWork first).
+    std::map<std::string, std::unique_ptr<LayerVoice>> m_layerVoices;
+    struct NamedPhonemizer {
+        QString stamp;
+        std::shared_ptr<const core::Phonemizer> phonemizer;
+    };
+    std::map<QString, NamedPhonemizer> m_namedPhonemizers; ///< By name + bank folder
+    QString m_layerVoicesStamp;
     audio::SynthEngine m_synth;
     audio::AudioPlayer m_player;
 
@@ -361,6 +436,7 @@ private:
     CommandPalette* m_palette = nullptr; ///< The command search (Ctrl+K)
     PianoRollWidget* m_pianoRoll = nullptr;
     MinimapWidget* m_minimap = nullptr;
+    ArrangementWidget* m_arrangement = nullptr; ///< Takes the place of the minimap with more than one layer
     OtoEditorWidget* m_otoEditor = nullptr;
     QTimer* m_playTimer = nullptr;
     QTimer* m_autosaveTimer = nullptr;
@@ -401,7 +477,7 @@ private:
     QPushButton* m_abBtn = nullptr; ///< Comparar A/B: plays the voice color (A) or Default (B)
     bool m_voiceCompareB = false;
     int m_installedResampler = -1; ///< The resampler mode the synth has now
-    void updateToolBarLayout(); ///< Fits the toolbar to its width: compact search, then Search/Reference/Export to row 2
+    void updateToolBarLayout(); ///< Fits the toolbar to its width: compact search, then Search/Export to row 2
     void installResampler(int mode);
     void refreshResamplerCombo(); ///< The toolbar list: built-in ones, hifisampler when installed, and the external ones ///< Makes the synth use this resampler mode
     QDoubleSpinBox* m_preutterSpin = nullptr;
@@ -442,25 +518,28 @@ private:
     QLabel* m_sideOtoState = nullptr;
     int m_sideBankEntry = -1;
     bool m_otoUnsaved = false;
-    std::shared_ptr<const audio::BackingAudio> m_backingAudio; ///< What the project's instrumental decoded to
-    std::string m_backingLoading;  ///< Path being decoded now, "" = none
-    int m_backingLoadId = 0;
-    bool m_backingMissing = false; ///< The project names a file that cannot be loaded
+    std::map<std::string, std::shared_ptr<const audio::BackingAudio>> m_backingAudio; ///< Decoded instrumentals, by path
+    std::set<std::string> m_backingLoading; ///< Paths being decoded now
+    std::set<std::string> m_backingMissing; ///< Paths the project names that cannot be loaded
     bool m_updatingBackingRow = false;
     QTimer* m_backingUndoTimer = nullptr;
-    QWidget* m_backingEmpty = nullptr;
-    QWidget* m_backingFull = nullptr;
-    QLabel* m_backingName = nullptr;
-    QPushButton* m_backingMute = nullptr;
-    QPushButton* m_backingLocate = nullptr;
-    QSlider* m_backingGain = nullptr;
-    QLabel* m_backingGainLabel = nullptr;
-    QDoubleSpinBox* m_backingOffset = nullptr;
+    QWidget* m_backingRows = nullptr;       ///< One row per instrumental
+    QString m_backingRowsKey;               ///< The files and states the rows show: rebuilt when it changes
+    struct BackingRow {
+        QLabel* name = nullptr;
+        QPushButton* mute = nullptr;
+        QPushButton* locate = nullptr;
+        QSlider* gain = nullptr;
+        QLabel* gainLabel = nullptr;
+        QDoubleSpinBox* offset = nullptr;
+    };
+    std::vector<BackingRow> m_backingRowWidgets;
+    bool m_transcribing = false;
     QComboBox* m_singerCombo = nullptr;
 
     MetalToolBar* m_toolBar = nullptr;
     QScrollArea* m_toolScroll = nullptr;
-    QWidget* m_toolRight = nullptr;          ///< Search, Reference and Export WAV
+    QWidget* m_toolRight = nullptr;          ///< Search and Export WAV
     SearchField* m_toolSearch = nullptr;
     QHBoxLayout* m_toolRow1 = nullptr;
     QHBoxLayout* m_toolRow2 = nullptr;
@@ -503,10 +582,8 @@ private:
     std::shared_ptr<const Analysis> m_analysis;
     std::shared_ptr<const audio::JunctionFix> m_fix; ///< For the selected junction
     JunctionPanel* m_junctionPanel = nullptr;
-    ReferencePanel* m_referencePanel = nullptr; ///< The notes of a reference recording
     PitchPointPanel* m_pointPanel = nullptr;
     int m_pointPage = -1;
-    int m_referencePage = -1;
     JunctionBalloon* m_balloon = nullptr;
     int m_junctionPage = 0, m_bankPage = 0; ///< In the side panel
     int m_selectedJunction = -1; ///< Id of its second note
@@ -514,6 +591,9 @@ private:
     QSet<QString> m_ignoredJunctions;
     QTimer* m_analysisTimer = nullptr;
     QTimer* m_auditionTimer = nullptr;
+    bool m_holdingAudition = false; ///< A note or key preview sounds until the mouse button is let go
+    int m_auditionGeneration = 0;
+    QElapsedTimer m_auditionClock;
     std::thread m_workThread;
     std::atomic<bool> m_workCancel{false};
     std::uint64_t m_workId = 0;

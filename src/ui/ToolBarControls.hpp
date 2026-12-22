@@ -7,6 +7,7 @@
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QSplitter>
 #include <QWidget>
 
 #include <vector>
@@ -71,10 +72,11 @@ private:
 };
 
 /// Pages with the tabs of the right panel: a blue line over the current one, and a count in a badge.
+/// Its width is set by the SideSplitter it sits in.
 class SidePanel : public QWidget {
     Q_OBJECT
 public:
-    static constexpr int kWidth = 340, kTabHeight = 36, kArrowWidth = 16;
+    static constexpr int kWidth = 340, kMinWidth = 300, kTabHeight = 36, kArrowWidth = 16;
 
     explicit SidePanel(QWidget* parent);
     int addPage(QWidget* page, const QString& title);
@@ -97,6 +99,25 @@ private:
     std::vector<Tab> m_tabs;
     QStackedWidget* m_pages = nullptr;
     double m_scroll = 0.0;
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+};
+
+/// The editor and the side panel, with a handle between them to drag. The panel keeps the share of the
+/// window it was given, so it grows and shrinks with the window; the share is kept between sessions.
+class SideSplitter : public QSplitter {
+    Q_OBJECT
+public:
+    SideSplitter(QWidget* editor, SidePanel* side, QWidget* parent);
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    void applyShare();
+    double m_share; ///< Side panel width / splitter width
+    bool m_applying = false;
 };
 
 } // namespace utau::ui

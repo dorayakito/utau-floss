@@ -57,6 +57,10 @@ AppSettings AppSettings::load() {
     s.auditionOnClick = qs.value("general/auditionOnClick", true).toBool();
     s.followPlayhead = qs.value("view/followPlayhead", true).toBool();
     s.showMinimap = qs.value("view/minimap", true).toBool();
+    s.showArrangement = qs.value("view/arrangement", true).toBool();
+    s.showPortrait = qs.value("view/portrait", true).toBool();
+    s.portraitOpacity = std::clamp(qs.value("view/portraitOpacity", -1).toInt(), -1, 100);
+    s.arrangementHeight = std::clamp(qs.value("view/arrangementHeight", 0).toInt(), 0, 2000);
     s.minimapHeight = std::clamp(qs.value("view/minimapHeight", 34).toInt(), 34, 160);
     s.showWaves = qs.value("view/waves", true).toBool();
     s.showAliases = qs.value("view/aliases", true).toBool();
@@ -108,6 +112,10 @@ void AppSettings::save() const {
     qs.setValue("general/auditionOnClick", auditionOnClick);
     qs.setValue("view/followPlayhead", followPlayhead);
     qs.setValue("view/minimap", showMinimap);
+    qs.setValue("view/arrangement", showArrangement);
+    qs.setValue("view/portrait", showPortrait);
+    qs.setValue("view/portraitOpacity", portraitOpacity);
+    qs.setValue("view/arrangementHeight", arrangementHeight);
     qs.setValue("view/minimapHeight", minimapHeight);
     qs.setValue("view/waves", showWaves);
     qs.setValue("view/aliases", showAliases);

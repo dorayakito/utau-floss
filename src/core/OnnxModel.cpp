@@ -136,6 +136,18 @@ bool OnnxModel::hasInput(const std::string& name) const {
 
 bool OnnxModel::run(const std::vector<Input>& inputs, const std::string& output, std::vector<float>& values,
                     std::string& error) {
+    std::vector<Output> out;
+    if (!run(inputs, std::vector<std::string>{output}, out, error)) return false;
+    if (out.front().type != Output::Type::Float) {
+        error = "model output \"" + output + "\" is not float";
+        return false;
+    }
+    values = std::move(out.front().floats);
+    return true;
+}
+
+bool OnnxModel::run(const std::vector<Input>& inputs, const std::vector<std::string>& outputs, std::vector<Output>& values,
+                    std::string& error) {
     Impl& m = *m_impl;
     std::vector<OrtValue*> tensors;
     std::vector<const char*> inNames;
@@ -145,43 +157,71 @@ bool OnnxModel::run(const std::vector<Input>& inputs, const std::string& output,
         ~Cleanup() { for (OrtValue* x : v) if (x) api->ReleaseValue(x); }
     } cleanup{m.api, tensors};
 
+    // ONNX bools are one byte each; the inputs keep theirs as uint8_t, which has the same layout.
     for (const Input& in : inputs) {
         OrtValue* value = nullptr;
-        const bool isInt = !in.ints.empty();
-        void* data = isInt ? static_cast<void*>(const_cast<std::int64_t*>(in.ints.data()))
-                           : static_cast<void*>(const_cast<float*>(in.floats.data()));
-        const size_t bytes = isInt ? in.ints.size() * sizeof(std::int64_t) : in.floats.size() * sizeof(float);
-        if (!m.ok(m.api->CreateTensorWithDataAsOrtValue(
-                      m.memory, data, bytes, in.shape.data(), in.shape.size(),
-                      isInt ? ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64 : ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &value),
+        void* data = nullptr;
+        size_t bytes = 0;
+        ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
+        if (!in.ints.empty()) {
+            data = const_cast<std::int64_t*>(in.ints.data());
+            bytes = in.ints.size() * sizeof(std::int64_t);
+            type = ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64;
+        } else if (!in.bools.empty()) {
+            data = const_cast<std::uint8_t*>(in.bools.data());
+            bytes = in.bools.size();
+            type = ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL;
+        } else {
+            data = const_cast<float*>(in.floats.data());
+            bytes = in.floats.size() * sizeof(float);
+        }
+        if (!m.ok(m.api->CreateTensorWithDataAsOrtValue(m.memory, data, bytes, in.shape.data(), in.shape.size(), type, &value),
                   error)) {
             return false;
         }
         tensors.push_back(value);
         inNames.push_back(in.name.c_str());
     }
-    const char* outName = output.c_str();
-    OrtValue* result = nullptr;
-    if (!m.ok(m.api->Run(m.session, nullptr, inNames.data(), tensors.data(), tensors.size(), &outName, 1, &result),
+    std::vector<const char*> outNames;
+    for (const std::string& name : outputs) outNames.push_back(name.c_str());
+    std::vector<OrtValue*> results(outputs.size(), nullptr);
+    if (!m.ok(m.api->Run(m.session, nullptr, inNames.data(), tensors.data(), tensors.size(), outNames.data(), outNames.size(),
+                         results.data()),
               error)) {
         return false;
     }
-    tensors.push_back(result); // released with the inputs
-    OrtTensorTypeAndShapeInfo* info = nullptr;
-    if (!m.ok(m.api->GetTensorTypeAndShape(result, &info), error)) return false;
-    size_t count = 0;
-    ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
-    const bool shapeOk = m.ok(m.api->GetTensorShapeElementCount(info, &count), error) &&
-                         m.ok(m.api->GetTensorElementType(info, &type), error);
-    m.api->ReleaseTensorTypeAndShapeInfo(info);
-    if (!shapeOk) return false;
-    if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
-        error = "model output \"" + output + "\" is not float";
-        return false;
+    tensors.insert(tensors.end(), results.begin(), results.end()); // released with the inputs
+
+    values.assign(outputs.size(), Output{});
+    for (size_t i = 0; i < results.size(); ++i) {
+        OrtTensorTypeAndShapeInfo* info = nullptr;
+        if (!m.ok(m.api->GetTensorTypeAndShape(results[i], &info), error)) return false;
+        size_t count = 0, dims = 0;
+        ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+        bool shapeOk = m.ok(m.api->GetTensorShapeElementCount(info, &count), error) &&
+                       m.ok(m.api->GetTensorElementType(info, &type), error) &&
+                       m.ok(m.api->GetDimensionsCount(info, &dims), error);
+        Output& out = values[i];
+        out.shape.assign(dims, 0);
+        if (shapeOk && dims > 0) shapeOk = m.ok(m.api->GetDimensions(info, out.shape.data(), dims), error);
+        m.api->ReleaseTensorTypeAndShapeInfo(info);
+        if (!shapeOk) return false;
+        void* data = nullptr;
+        if (!m.ok(m.api->GetTensorMutableData(results[i], &data), error)) return false;
+        if (type == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+            out.type = Output::Type::Float;
+            out.floats.assign(static_cast<const float*>(data), static_cast<const float*>(data) + count);
+        } else if (type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64) {
+            out.type = Output::Type::Int64;
+            out.ints.assign(static_cast<const std::int64_t*>(data), static_cast<const std::int64_t*>(data) + count);
+        } else if (type == ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL) {
+            out.type = Output::Type::Bool;
+            out.bools.assign(static_cast<const std::uint8_t*>(data), static_cast<const std::uint8_t*>(data) + count);
+        } else {
+            error = "model output \"" + outputs[i] + "\" has a type this program does not read";
+            return false;
+        }
     }
-    float* data = nullptr;
-    if (!m.ok(m.api->GetTensorMutableData(result, reinterpret_cast<void**>(&data)), error)) return false;
-    values.assign(data, data + count);
     return true;
 }
 

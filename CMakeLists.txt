@@ -162,6 +162,7 @@ add_library(utau_core STATIC
     src/core/FrqFile.hpp
     src/core/JapanesePhonemizer.cpp
     src/core/LyricText.cpp
+    src/core/LyricStyle.cpp
     src/core/LyricText.hpp
     src/core/JapanesePhonemizer.hpp
     src/core/Models.hpp
@@ -232,6 +233,7 @@ add_library(utau_audio STATIC
     src/audio/AudioPlayer.cpp
     src/audio/AudioPlayer.hpp
     src/audio/BackingAudio.cpp
+    src/audio/VocalTranscriber.cpp
     src/audio/BackingAudio.hpp
     src/audio/ClassicResamplers.cpp
     src/audio/CrossfadeTools.cpp
@@ -311,6 +313,9 @@ add_executable(utau-rt
     src/ui/JunctionPanel.hpp
     src/ui/MainWindowJunctions.cpp
     src/ui/MainWindowBacking.cpp
+    src/ui/MainWindowDrop.cpp
+    src/ui/MainWindowTranscribe.cpp
+    src/ui/MainWindowLayerVoice.cpp
     src/ui/MainWindowLanes.cpp
     src/ui/CommandPalette.cpp
     src/ui/ExportDialog.cpp
@@ -318,18 +323,18 @@ add_executable(utau-rt
     src/ui/ExportProgressDialog.cpp
     src/ui/ExportProgressDialog.hpp
     src/ui/StartPage.cpp
-    src/ui/ReferencePanel.cpp
     src/ui/SidePreviews.cpp
     src/ui/SidePreviews.hpp
     src/ui/PitchPointPanel.cpp
     src/ui/PitchPointPanel.hpp
-    src/ui/ReferencePanel.hpp
     src/ui/StartPage.hpp
     src/ui/CommandPalette.hpp
     src/ui/ToolBarControls.cpp
     src/ui/ToolBarControls.hpp
+    src/ui/ArrangementWidget.cpp
     src/ui/MinimapWidget.cpp
     src/ui/MetalToolBar.hpp
+    src/ui/ArrangementWidget.hpp
     src/ui/MinimapWidget.hpp
     src/ui/MainWindow.cpp
     src/ui/MainWindow.hpp
@@ -410,7 +415,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)
