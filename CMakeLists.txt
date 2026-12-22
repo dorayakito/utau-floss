@@ -86,8 +86,13 @@ target_include_directories(world_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_p
 set_target_properties(world_core PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_options(world_core PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 # The synthesis spends most of its time in log, exp, sin and cos over every bin of every pulse.
-# Without errno those loops can use the vector math library (on MSVC, /fp:fast is what allows it;
-# measured with bench/EngineBench.cpp). Only the synthesis files: the analysis keeps strict math.
+# Release builds relax the math of synthesis.cpp and common.cpp so those loops can vectorize:
+# - MSVC: /fp:fast lets them use its vector math library (measured with bench/EngineBench.cpp).
+#   common.cpp also holds helpers the analysis calls (DCCorrection, LinearSmoothing, NuttallWindow),
+#   so on Windows the analysis is relaxed too and may differ from other platforms in the last bits.
+# - GCC and Clang: only -fno-math-errno, which never changes a result. glibc's vector math needs
+#   -ffast-math and Apple's clang already omits errno, so there the gain comes from the loop changes.
+# The analysis files themselves (dio, harvest, cheaptrick, d4c, stonemask) keep strict math.
 set_source_files_properties(
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/synthesis.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/world/src/common.cpp
