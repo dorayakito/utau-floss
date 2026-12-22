@@ -191,7 +191,13 @@ jobs:
             exit 1
           fi
           cd build
-          cpack -C Release -G DragNDrop
+          # hdiutil on GitHub's macOS runners sometimes fails with "Resource busy": try again.
+          for attempt in 1 2 3; do
+            cpack -C Release -G DragNDrop && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "cpack failed (attempt $attempt), retrying in 20 s"
+            sleep 20
+          done
           cd ..
           mkdir -p dist
           mv build/utau-floss-*.dmg "dist/utau-floss-${{ steps.version.outputs.version }}-macos-${{ matrix.arch }}.dmg"
