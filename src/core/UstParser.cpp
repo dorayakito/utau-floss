@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <cmath>
 #include <fstream>
 #include <sstream>
@@ -353,6 +354,33 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
             else if (key == "Flags") metaTrack->globalFlags = val;
             else if (key == "VoiceDir") metaTrack->voiceDir = val;
             else if (key == "Phonemizer") metaTrack->phonemizer = val;
+            else if (key.rfind("Effect", 0) == 0 && key.size() > 6 && std::isdigit(static_cast<unsigned char>(key[6]))) {
+                // Effect<N>, Effect<N>Name, Effect<N>Bypass, Effect<N>Params, Effect<N>State
+                size_t end = 6;
+                while (end < key.size() && std::isdigit(static_cast<unsigned char>(key[end]))) ++end;
+                const int index = std::atoi(key.substr(6, std::min<size_t>(end - 6, 3)).c_str());
+                if (index >= 1 && index <= 64) {
+                    auto& fx = metaTrack->effects;
+                    if (fx.size() < static_cast<size_t>(index)) fx.resize(static_cast<size_t>(index));
+                    EffectSlot& slot = fx[static_cast<size_t>(index - 1)];
+                    const std::string field = key.substr(end);
+                    if (field.empty()) slot.kind = val;
+                    else if (field == "Name") slot.name = val;
+                    else if (field == "Bypass") slot.bypass = val == "True" || val == "true" || val == "1";
+                    else if (field == "State") slot.state = val;
+                    else if (field == "Params") {
+                        slot.params.clear();
+                        size_t pos = 0;
+                        while (pos < val.size()) {
+                            const size_t comma = std::min(val.find(',', pos), val.size());
+                            const std::string item = val.substr(pos, comma - pos);
+                            const size_t colon = item.find(':');
+                            if (colon != std::string::npos && colon > 0) slot.params.emplace_back(item.substr(0, colon), number(item.substr(colon + 1), 0.0));
+                            pos = comma + 1;
+                        }
+                    }
+                }
+            }
             else if (key == "Volume") metaTrack->volume = std::clamp(number(val, 1.0), 0.0, 2.0);
             else if (key == "Pan") metaTrack->pan = std::clamp(number(val, 0.0), -1.0, 1.0);
             else if (key == "Color") metaTrack->color = val;
@@ -374,6 +402,7 @@ bool parseProject(const std::string& rawBytes, Project& out, bool& embeddedCurve
     project.normalizeTracks();
     // A numbered instrumental without a path (a hand-edited file) is dropped, not left empty.
     std::erase_if(project.backings, [](const BackingTrack& b) { return b.path.empty(); });
+    for (auto& track : project.tracks) std::erase_if(track.effects, [](const EffectSlot& fx) { return fx.kind.empty(); });
     project.tempoChanges = normalizedTempoChanges(project.tempo,
                                                   hasExactTempoChanges ? exactTempoChanges : tempoChanges);
     out = std::move(project);

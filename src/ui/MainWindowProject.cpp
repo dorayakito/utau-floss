@@ -204,6 +204,7 @@ void MainWindow::applyProjectToUi() {
     loadPhonemizer();
     syncSingerDisplay();
     refreshCrossfades();
+    effectsFollowProject();
     m_applyingHistory = prevApplying;
 }
 
@@ -553,6 +554,8 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     onStop();
     stopWork();
     syncLayerVoices();
+    syncTrackEffects(true); // playback was stopped above: no render holds a chain
+    const audio::fx::EffectsForTrack effects = effectsForRender();
     m_exporting = true;
     ExportProgress progress;
     QStringList names;
@@ -571,7 +574,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Rendering));
             const audio::RenderResult rendered =
                 m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel,
-                                      [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); });
+                                      [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); }, effects);
             if (progress.cancel.load()) break;
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
             const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);

@@ -1238,3 +1238,112 @@ Undo	Desfazer
 Use the Voicebank's Opacity	Usar a opacidade do voicebank
 Writes the .frq file next to the WAV	Grava o arquivo .frq ao lado do WAV
 ✎ Draw FRQ	✎ Desenhar FRQ
+Drag up or down (Shift: finer); double-click: default	Arraste para cima ou para baixo (Shift: mais fino); clique duplo: padrão
+Vocal Presence	Presença vocal
+Warm	Quente
+Air	Ar
+Telephone	Telefone
+Drag across the bands to draw the curve. Double-click a band to reset it; right-click for starting points.	Arraste sobre as bandas para desenhar a curva. Clique duplo numa banda a zera; botão direito traz pontos de partida.
+Crossovers and timing	Divisões e tempo
+Low	Graves
+Mid	Médios
+High	Agudos
+In	Entrada
+Out	Saída
+GR	Redução
+Correction	Correção
+Find a parameter...	Procurar um parâmetro...
+This plugin could not be loaded.	Não foi possível carregar este plugin.
+The layer plays without it; its settings stay in the project for when the plugin is back.	A layer toca sem ele; os ajustes ficam guardados no projeto para quando o plugin voltar.
+Open Plugin Window	Abrir janela do plugin
+Plugin windows are not available on this system yet; use the values below.	Janelas de plugin ainda não estão disponíveis neste sistema; use os valores abaixo.
+Not found	Não encontrado
+Effects	Efeitos
+Add Effect	Adicionar efeito
+Signal chain, top to bottom	Cadeia de sinal, de cima para baixo
+No effects on this layer yet	Ainda não há efeitos nesta layer
+Add a reverb, an EQ or a compressor, or a VST3 plugin from your folders. Effects run in order, on this layer's voice only.	Adicione um reverb, um EQ, um compressor ou um plugin VST3 das suas pastas. Os efeitos rodam em ordem, só na voz desta layer.
+VST3 Folders...	Pastas VST3...
+Built-in	Integrado
+Choose an effect	Escolha um efeito
+The plugin is not installed, or failed to start.	O plugin não está instalado ou falhou ao iniciar.
+Looking for plugins...	Procurando plugins...
+No VST3 effects found	Nenhum efeito VST3 encontrado
+Look for New Plugins	Procurar plugins novos
+Scan All Plugins Again	Verificar todos os plugins de novo
+Could Not Open (%1)	Não abriram (%1)
+This plugin has no window of its own here; use the values below.	Este plugin não tem janela própria aqui; use os valores abaixo.
+Looking for VST3 plugins...	Procurando plugins VST3...
+No VST3 effects in the registered folders.	Nenhum efeito VST3 nas pastas cadastradas.
+%1 VST3 effects available.	%1 efeitos VST3 disponíveis.
+Took too long to open.	Demorou demais para abrir.
+The plugin crashed while opening.	O plugin travou ao abrir.
+No effects in this bundle.	Nenhum efeito neste pacote.
+Unknown effect.	Efeito desconhecido.
+Effect "%1" on %2 could not be loaded: %3	Não foi possível carregar o efeito "%1" em %2: %3
+VST3 effects	Efeitos VST3
+Add Folder...	Adicionar pasta...
+Also search the system's VST3 folders	Procurar também nas pastas VST3 do sistema
+Select a Folder of VST3 Plugins	Escolha uma pasta de plugins VST3
+Effects (%1)...	Efeitos (%1)...
+Effects...	Efeitos...
+Layer Effects...	Efeitos da layer...
+Reverb	Reverb
+A room around the voice: size, decay and how bright the tail is.	Uma sala ao redor da voz: tamanho, duração e o brilho da cauda.
+Delay	Delay
+Echoes, free or in time with the song, optionally bouncing left and right.	Ecos, livres ou no tempo da música, podendo alternar entre esquerda e direita.
+Vocal Tuning	Afinação vocal
+Pulls the pitch to the nearest note of a scale: gently, or hard and robotic at speed 0.	Puxa a afinação para a nota mais próxima de uma escala: de leve, ou forte e robótica na velocidade 0.
+31-Band EQ	EQ de 31 bandas
+A graphic equalizer, one band per third of an octave from 20 Hz to 20 kHz.	Um equalizador gráfico, uma banda a cada terço de oitava de 20 Hz a 20 kHz.
+Compressor	Compressor
+Evens out the loud and soft parts.	Equilibra as partes fortes e fracas.
+Multiband Compressor	Compressor multibanda
+Three compressors, one for the lows, one for the mids, one for the highs.	Três compressores: um para os graves, um para os médios, um para os agudos.
+Saturation	Saturação
+Warmth and grit: tape, tube or a harder clip.	Calor e aspereza: fita, válvula ou um clip mais duro.
+Vinyl	Vinil
+An old record: crackle, hiss, wavering speed and a narrower band.	Um disco antigo: estalos, chiado, rotação oscilante e banda estreita.
+Stereo Widener	Ampliador estéreo
+A wider voice that still sounds right in mono; the lows stay in the centre.	Uma voz mais larga que continua soando bem em mono; os graves ficam no centro.
+Pre-delay	Pré-delay
+Size	Tamanho
+Decay	Duração
+Damping	Abafamento
+Low cut	Corte de graves
+High cut	Corte de agudos
+Width	Largura
+Free	Livre
+Feedback	Realimentação
+Ping-pong	Pingue-pongue
+Amount	Quantidade
+Speed	Velocidade
+Key	Tom
+Scale	Escala
+Chromatic	Cromática
+Major	Maior
+Minor	Menor
+Output	Saída
+Threshold	Limiar
+Ratio	Razão
+Attack	Ataque
+Release	Liberação
+Knee	Joelho
+Makeup	Ganho de compensação
+Low / Mid	Graves / Médios
+Mid / High	Médios / Agudos
+Gain	Ganho
+Drive	Drive
+Character	Caráter
+Tape	Fita
+Tube	Válvula
+Clip	Clip
+Tone	Timbre
+Crackle	Estalos
+Hiss	Chiado
+Wow	Wow
+Flutter	Flutter
+Bandwidth	Largura de banda
+Spread	Espalhamento
+Spread time	Tempo de espalhamento
+Bass mono	Graves em mono

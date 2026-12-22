@@ -12,6 +12,9 @@ class QDoubleSpinBox;
 class QLineEdit;
 class QSpinBox;
 
+class QListWidget;
+class QTabWidget;
+
 namespace utau::ui {
 
 class ColorThemeEditor;
@@ -64,6 +67,8 @@ struct AppSettings {
 
     // Paths
     QString singersDir;
+    QStringList vst3Folders;        ///< Folders searched for VST3 effects, besides the system's
+    bool vst3SystemFolders = true;  ///< Also search where the system installs VST3 plugins
     QString lastVoicebankDir;
     QStringList recentProjects;
 
@@ -83,6 +88,8 @@ public:
     /// `hifisampler`: it is installed, so it is offered as a resampler.
     explicit SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent = nullptr);
     AppSettings settings() const;
+    /// Opens on the tab with this (untranslated) name: "Paths", "Audio"...
+    void showTab(const QString& name);
 
 private:
     QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);
@@ -93,6 +100,11 @@ private:
     QWidget* buildPathsTab(const AppSettings& current);
 
     AppSettings m_base;
+    QTabWidget* m_tabs = nullptr;
+    QStringList m_tabNames;
+
+    QListWidget* m_vst3List = nullptr;
+    QCheckBox* m_vst3SystemCheck = nullptr;
 
     // Engine
     QComboBox* m_resampCombo = nullptr;

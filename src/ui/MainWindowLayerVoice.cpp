@@ -181,6 +181,9 @@ void MainWindow::addLayerActions(QMenu* menu, int idx) {
     const int n = static_cast<int>(m_project.tracks.size());
     if (idx < 0 || idx >= n) return;
     const auto& track = m_project.tracks[static_cast<size_t>(idx)];
+    const int fxCount = effectCount(idx);
+    menu->addAction(fxCount > 0 ? T("Effects (%1)...").arg(fxCount) : T("Effects..."), this, [this, idx]() { openEffects(idx); });
+    menu->addSeparator();
     auto* mute = menu->addAction(T("Mute"), this, [this, idx]() { toggleLayer(idx, &core::Track::muted); });
     mute->setCheckable(true);
     mute->setChecked(track.muted);

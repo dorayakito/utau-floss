@@ -211,56 +211,71 @@ void finishProgress(RenderProgress* progress) {
 
 // Only limit the final sum. Clipping each layer in turn changes the sound when
 // a project is reordered and discards cancellations between voices.
-void mixStereo(std::span<float> dst, std::span<const float> mono, const core::Track& track, bool last) {
-    const float vol = static_cast<float>(std::clamp(track.volume, 0.0, 2.0));
-    const double pan = std::clamp(track.pan, -1.0, 1.0);
-    const float left = vol * static_cast<float>(std::min(1.0, 1.0 - pan));
-    const float right = vol * static_cast<float>(std::min(1.0, 1.0 + pan));
-    for (size_t i = 0; i < mono.size(); ++i) {
-        dst[i * 2] += mono[i] * left;
-        dst[i * 2 + 1] += mono[i] * right;
-    }
-    if (last) {
-        for (float& sample : dst) sample = std::isfinite(sample) ? std::clamp(sample, -0.98f, 0.98f) : 0.0f;
-    }
+void limitMix(std::span<float> dst) {
+    for (float& sample : dst) sample = std::isfinite(sample) ? std::clamp(sample, -0.98f, 0.98f) : 0.0f;
 }
+
+/// The chain of each layer, held for the whole render: one render at a time runs a chain.
+struct HeldChains {
+    std::vector<fx::TrackFx> fx;
+    std::vector<std::unique_lock<std::mutex>> locks;
+    HeldChains(const std::vector<const core::Track*>& tracks, const fx::EffectsForTrack& effectsFor) {
+        for (const auto* track : tracks) {
+            auto chain = effectsFor ? effectsFor(*track) : nullptr;
+            if (chain && !chain->empty()) {
+                locks.emplace_back(chain->renderMutex());
+                chain->reset();
+            } else {
+                chain = nullptr;
+            }
+            fx.emplace_back(std::move(chain), *track);
+        }
+    }
+};
 
 } // namespace
 
 RenderResult SynthEngine::renderMix(const core::Project& project, VoicebankCache& cache, int startTick,
                                     const std::vector<const core::Track*>& tracks, RenderProgress* progress,
-                                    const std::atomic<bool>* cancel, const CacheForTrack& cacheFor) const {
+                                    const std::atomic<bool>* cancel, const CacheForTrack& cacheFor,
+                                    const fx::EffectsForTrack& effectsFor) const {
     RenderResult master;
     master.channels = 2;
-    for (const auto* track : tracks) {
+    HeldChains held(tracks, effectsFor);
+    for (size_t t = 0; t < tracks.size(); ++t) {
+        const auto* track = tracks[t];
         if (cancel && cancel->load()) return {};
         const auto& flags = track->globalFlags.empty() ? project.globalFlags : track->globalFlags;
         VoicebankCache& voice = cacheFor ? cacheFor(*track) : cache;
         const auto sub = renderTrack(project, core::withLayerPhonemizer(track->notes, *track), flags, voice, startTick, cancel, nullptr, progress);
         if (cancel && cancel->load()) return {};
-        if (sub.samples.size() * 2 > master.samples.size()) master.samples.resize(sub.samples.size() * 2);
-        mixStereo(master.samples, sub.samples, *track, track == tracks.back());
+        fx::TrackFx& fx = held.fx[t];
+        const size_t frames = sub.samples.empty() ? 0 : sub.samples.size() + fx.tailFrames(master.sampleRate);
+        if (frames * 2 > master.samples.size()) master.samples.resize(frames * 2);
+        fx.mixInto(master.samples, sub.samples, 0, frames);
     }
+    limitMix(master.samples);
     finishProgress(progress);
     return master;
 }
 
 RenderResult SynthEngine::renderProject(const core::Project& project, VoicebankCache& cache, int startTick,
                                         RenderProgress* progress, const std::atomic<bool>* cancel,
-                                        const CacheForTrack& cacheFor) const {
+                                        const CacheForTrack& cacheFor, const fx::EffectsForTrack& effectsFor) const {
     const auto tracks = audibleTracks(project);
     beginProgress(progress, tracks, startTick);
-    return renderMix(project, cache, startTick, tracks, progress, cancel, cacheFor);
+    return renderMix(project, cache, startTick, tracks, progress, cancel, cacheFor, effectsFor);
 }
 
 bool SynthEngine::renderProjectStreaming(
     const core::Project& project, VoicebankCache& cache, int startTick,
     const std::atomic<bool>& cancelFlag,
     const std::function<void(std::vector<float>&& stereoSamples)>& onChunk,
-    RenderProgress* progress, const CacheForTrack& cacheFor) const {
+    RenderProgress* progress, const CacheForTrack& cacheFor, const fx::EffectsForTrack& effectsFor) const {
     if (!onChunk || cancelFlag.load()) return false;
     const auto activeTracks = audibleTracks(project);
     beginProgress(progress, activeTracks, startTick);
+    HeldChains held(activeTracks, effectsFor);
 
     // Every track renders in a thread of its own, but they take turns: the one that is furthest behind
     // goes on, so that the song comes out in order and the first seconds do not wait for the rest.
@@ -284,15 +299,27 @@ bool SynthEngine::renderProjectStreaming(
     const auto emit = [&] {
         const size_t behind = next();
         size_t safe = 0;
-        if (behind < parts.size()) safe = parts[behind].safe;
-        else for (const Part& p : parts) safe = std::max(safe, p.audio->size());
+        if (behind < parts.size()) {
+            safe = parts[behind].safe;
+        } else {
+            // All done: what is left, effect tails included.
+            for (size_t i = 0; i < parts.size(); ++i) {
+                const size_t size = parts[i].audio->size();
+                safe = std::max(safe, size ? size + held.fx[i].tailFrames(kDefaultSampleRate) : 0);
+            }
+        }
         if (safe <= emitted || cancelFlag.load()) return;
         std::vector<float> stereo((safe - emitted) * 2);
         for (size_t i = 0; i < parts.size(); ++i) {
+            if (!parts[i].audio) continue;
             const auto mono = std::span(*parts[i].audio);
-            const size_t from = std::min(emitted, mono.size());
-            mixStereo(stereo, mono.subspan(from, std::min(safe, mono.size()) - from), *activeTracks[i], i + 1 == parts.size());
+            // A layer that has ended adds only its tail, and stops where the offline mix stops it (a
+            // vinyl's hiss would go on forever); one with no voice at all adds nothing.
+            if (mono.empty()) continue;
+            const size_t to = parts[i].done ? std::min(safe, mono.size() + held.fx[i].tailFrames(kDefaultSampleRate)) : safe;
+            if (to > emitted) held.fx[i].mixInto(stereo, mono, emitted, to);
         }
+        limitMix(stereo);
         emitted = safe;
         onChunk(std::move(stereo));
     };

@@ -153,6 +153,25 @@ struct Voicebank {
 /// same as the level above" (a note follows its layer, a layer the project).
 inline constexpr const char* kAutomaticPhonemizer = "@automatic";
 
+/// One effect in a layer's chain: a built-in one ("reverb", "eq31", ...) or a VST3 plugin
+/// ("vst3:<bundle path>#<class id>"). Values are by parameter id; a VST3 keeps its own state.
+struct EffectSlot {
+    std::string kind;
+    std::string name;   ///< As shown; for a VST3, the plugin's name
+    bool bypass = false;
+    std::vector<std::pair<std::string, double>> params;
+    std::string state;  ///< VST3: component and controller state, base64
+    bool operator==(const EffectSlot&) const = default;
+    double param(const std::string& id, double fallback) const {
+        for (const auto& [k, v] : params) if (k == id) return v;
+        return fallback;
+    }
+    void setParam(const std::string& id, double value) {
+        for (auto& [k, v] : params) if (k == id) { v = value; return; }
+        params.emplace_back(id, value);
+    }
+};
+
 /// A single arrangement layer / track (multitrack support).
 struct Track {
     int id = 1;
@@ -163,6 +182,7 @@ struct Track {
     double pan = 0.0;              ///< -1.0 (Left) .. 0.0 (Center) .. +1.0 (Right)
     std::string voiceDir;          ///< Voicebank this layer sings with (empty = the project's)
     std::string phonemizer;        ///< Phonemizer of this layer (empty = the project's; see kAutomaticPhonemizer)
+    std::vector<EffectSlot> effects; ///< Applied in order to the layer's voice, before volume and pan
     std::string color = "#00A5E1"; ///< Hex color for layer notes and swatch
     double opacity = 1.0;          ///< 0.1 .. 1.0 visual opacity in piano roll
     bool muted = false;

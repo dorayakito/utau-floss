@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio/fx/Vst3Host.hpp"
 #include "ui/AppStyle.hpp"
 #include "ui/MainWindow.hpp"
 #include "ui/Translator.hpp"
@@ -12,7 +13,13 @@
 #include <QSurfaceFormat>
 #include <QVector>
 
+#include <string_view>
+
 int main(int argc, char* argv[]) {
+    // The VST3 scanner: opens one plugin bundle and prints its effects (see ui/fx/Vst3Catalog). A
+    // process of its own, so a plugin that crashes does not take the program with it.
+    if (argc == 3 && std::string_view(argv[1]) == "--scan-vst3") return utau::audio::vst3::scanMain(argv[2]);
+
     // Unlock VSync / FPS cap for GPU-accelerated Piano Roll rendering
     // Size of the interface and antialiasing are settings that only take effect at startup.
     const QSettings early("utau-rt", "utau-rt");

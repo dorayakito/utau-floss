@@ -1,6 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/MainWindow.hpp"
+#include "ui/fx/EffectsWindow.hpp"
+#include "ui/fx/Vst3Catalog.hpp"
 #include "ui/FeatureManager.hpp"
 #include "ui/Translator.hpp"
 #include "core/Vibrato.hpp"
@@ -140,6 +142,9 @@ void MainWindow::updateRenderProgress() {
 MainWindow::~MainWindow() {
     stopRenderThread();
     m_player.stop();
+    // The plugins' windows go before the plugins (m_trackFx), which go before the child widgets would.
+    delete m_effectsWindow;
+    m_trackFx.clear();
 }
 
 void MainWindow::stopRenderThread() {
@@ -576,13 +581,22 @@ void MainWindow::syncBatchLyrics() {
     m_batchLyricEdit->setCursorPosition(0);
 }
 
-void MainWindow::onOpenSettings() {
+void MainWindow::onOpenSettings() { openSettingsAt({}); }
+
+void MainWindow::openSettingsAt(const QString& tab) {
     SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), this);
+    if (!tab.isEmpty()) dlg.showTab(tab);
     if (dlg.exec() != QDialog::Accepted) return;
 
+    const bool vstFoldersChanged = dlg.settings().vst3Folders != m_settings.vst3Folders ||
+                                   dlg.settings().vst3SystemFolders != m_settings.vst3SystemFolders;
     m_settings = dlg.settings();
     m_settings.save();
     applySettings();
+    if (vstFoldersChanged) {
+        Vst3Catalog::instance().setFolders(m_settings.vst3Folders, m_settings.vst3SystemFolders);
+        Vst3Catalog::instance().refresh(false);
+    }
     if (!scanSingersFolder().isEmpty()) return; // the warning matters more than the summary below
     statusBar()->showMessage(T("Settings saved. Resampler: %1 | Wavtool: %2")
                                  .arg(QString::fromStdString(m_synth.resamplerName()))
@@ -611,6 +625,7 @@ void MainWindow::onPlayToggle() {
 
     stopRenderThread();
     syncLayerVoices(); // the singers and phonemizers the layers name, before the render reads them
+    syncTrackEffects(true);
     m_playStartTick = m_pianoRoll->playheadTick();
     if (!m_player.startStream(audio::SynthEngine::kDefaultSampleRate, 2)) {
         QMessageBox::warning(this, T("Audio Error"), T("Failed to initialize audio device (PulseAudio/PipeWire/ALSA)."));
@@ -634,7 +649,7 @@ void MainWindow::onPlayToggle() {
     }
     const int startTick = m_playStartTick;
     m_renderProgress.reset();
-    m_renderThread = std::thread([this, projSnap, startTick]() {
+    m_renderThread = std::thread([this, projSnap, startTick, effects = effectsForRender()]() {
         m_synth.renderProjectStreaming(
             projSnap, m_vbCache, startTick, m_renderCancel,
             [this](std::vector<float>&& chunk) {
@@ -642,7 +657,7 @@ void MainWindow::onPlayToggle() {
                     m_player.pushStreamSamples(chunk);
                 }
             },
-            &m_renderProgress, [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); });
+            &m_renderProgress, [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); }, effects);
         m_player.finishStream();
     });
     statusBar()->showMessage(T("Playing (%1)...").arg(QString::fromStdString(m_synth.resamplerName())));

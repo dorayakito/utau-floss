@@ -5,6 +5,7 @@
 #include "audio/NoteRenderQueue.hpp"
 #include "audio/VoicebankCache.hpp"
 #include "audio/Wavtool.hpp"
+#include "audio/fx/EffectChain.hpp"
 #include "core/Models.hpp"
 #include "core/PitchCurve.hpp"
 
@@ -131,7 +132,8 @@ public:
     /// `cancel`, when set to true, makes the render stop early: the result is then incomplete.
     RenderResult renderProject(const core::Project& project, VoicebankCache& cache,
                                int startTick = 0, RenderProgress* progress = nullptr,
-                               const std::atomic<bool>* cancel = nullptr, const CacheForTrack& cacheFor = {}) const;
+                               const std::atomic<bool>* cancel = nullptr, const CacheForTrack& cacheFor = {},
+                               const fx::EffectsForTrack& effectsFor = {}) const;
 
     /// Progressively renders a project in chunks for low-latency streaming playback.
     /// Returns false if cancelled before completion.
@@ -139,7 +141,8 @@ public:
         const core::Project& project, VoicebankCache& cache, int startTick,
         const std::atomic<bool>& cancelFlag,
         const std::function<void(std::vector<float>&& stereoSamples)>& onChunk,
-        RenderProgress* progress = nullptr, const CacheForTrack& cacheFor = {}) const;
+        RenderProgress* progress = nullptr, const CacheForTrack& cacheFor = {},
+        const fx::EffectsForTrack& effectsFor = {}) const;
 
     /// Resolved timing of every audible note of a track, using exactly the same rules as
     /// rendering. Used by the UI to draw crossfades. `withPhonemes` also locates the vowels and
@@ -164,7 +167,8 @@ public:
 private:
     RenderResult renderMix(const core::Project& project, VoicebankCache& cache, int startTick,
                            const std::vector<const core::Track*>& tracks, RenderProgress* progress,
-                           const std::atomic<bool>* cancel, const CacheForTrack& cacheFor) const;
+                           const std::atomic<bool>* cancel, const CacheForTrack& cacheFor,
+                           const fx::EffectsForTrack& effectsFor) const;
     RenderResult renderTrack(
         const core::Project& project, const std::vector<core::Note>& trackNotes,
         const std::string& trackFlags, VoicebankCache& cache, int startTick,

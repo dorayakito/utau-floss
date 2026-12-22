@@ -199,6 +199,7 @@ A licença acima cobre só o código do UTAU FLOSS. Ela não cobre os voicebanks
 - **macres**, de titinko, derivado do tn_fnds (GPL-3.0), integrado nativamente: <https://github.com/studiopomar/macres-rt>
 - **libpyin** e **libgvps**, de Kanru Hua (BSD de 3 cláusulas), estimativa de F0 no macres: <https://github.com/Sleepwalking>
 - **r8brain-free-src**, de Aleksey Vaneev (MIT), conversão de taxa de amostragem: <https://github.com/avaneev/r8brain-free-src>
+- **VST3 SDK**, da Steinberg Media Technologies (MIT; só as interfaces e as classes de host), carregamento de efeitos VST3 nas layers: <https://github.com/steinbergmedia/vst3sdk>
 - **wavtool-yawu**, de StarBrilliant / m13253 (`Copyright (C) 2015 StarBrilliant`, LGPL-3.0, veja `third_party/wavtool-yawu/COPYING`): <https://github.com/m13253/wavtool-yawu>
 - **miniaudio**, de David Reid / mackron (MIT-0 / Unlicense): <https://github.com/mackron/miniaudio>
 - **yaml-cpp**, de Jesse Beder (MIT), baixado na compilação para importar `.ustx`: <https://github.com/jbeder/yaml-cpp>

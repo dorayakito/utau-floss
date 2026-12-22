@@ -135,6 +135,8 @@ void MainWindow::buildViewMenu() {
         m_settings.save();
         syncArrangement();
     });
+    viewMenu->addAction(T("Layer Effects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), this,
+                        [this]() { openEffects(m_project.activeTrackIndex); });
     viewMenu->addAction(T("Previous Layer"), QKeySequence(Qt::ALT | Qt::Key_Up), this, [this]() { stepLayer(-1); });
     viewMenu->addAction(T("Next Layer"), QKeySequence(Qt::ALT | Qt::Key_Down), this, [this]() { stepLayer(1); });
     auto* aliasAct = viewMenu->addAction(T("Aliases Under Notes"));

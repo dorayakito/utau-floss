@@ -819,3 +819,116 @@ Undo	元に戻す
 Use the Voicebank's Opacity	音源の不透明度を使う
 Writes the .frq file next to the WAV	WAV の隣に .frq ファイルを書き出します
 ✎ Draw FRQ	✎ FRQ を描く
+Drag up or down (Shift: finer); double-click: default	上下にドラッグ（Shift で細かく）、ダブルクリックで初期値
+Vocal Presence	ボーカルの存在感
+Warm	温かみ
+Air	空気感
+Telephone	電話
+Drag across the bands to draw the curve. Double-click a band to reset it; right-click for starting points.	バンドの上をドラッグしてカーブを描きます。ダブルクリックでそのバンドをリセット、右クリックでプリセット。
+Crossovers and timing	クロスオーバーとタイミング
+Low	低域
+Mid	中域
+High	高域
+In	入力
+Out	出力
+GR	GR
+Correction	補正
+Find a parameter...	パラメーターを検索...
+This plugin could not be loaded.	このプラグインを読み込めませんでした。
+The layer plays without it; its settings stay in the project for when the plugin is back.	このレイヤーはプラグインなしで再生されます。設定はプロジェクトに残り、プラグインが戻れば使われます。
+Open Plugin Window	プラグイン画面を開く
+Plugin windows are not available on this system yet; use the values below.	このシステムではまだプラグイン画面を表示できません。下の値を使ってください。
+Not found	見つかりません
+Effects	エフェクト
+Add Effect	エフェクトを追加
+Signal chain, top to bottom	信号の流れ（上から下へ）
+No effects on this layer yet	このレイヤーにはまだエフェクトがありません
+Add a reverb, an EQ or a compressor, or a VST3 plugin from your folders. Effects run in order, on this layer's voice only.	リバーブ、EQ、コンプレッサー、またはフォルダーの VST3 プラグインを追加できます。エフェクトは上から順に、このレイヤーの声だけにかかります。
+VST3 Folders...	VST3 フォルダー...
+Built-in	内蔵
+Choose an effect	エフェクトを選んでください
+The plugin is not installed, or failed to start.	プラグインがインストールされていないか、起動に失敗しました。
+Looking for plugins...	プラグインを探しています...
+No VST3 effects found	VST3 エフェクトが見つかりません
+Look for New Plugins	新しいプラグインを探す
+Scan All Plugins Again	すべてのプラグインを再スキャン
+Could Not Open (%1)	開けなかったもの（%1）
+This plugin has no window of its own here; use the values below.	このプラグインはここでは独自の画面がありません。下の値を使ってください。
+Looking for VST3 plugins...	VST3 プラグインを探しています...
+No VST3 effects in the registered folders.	登録したフォルダーに VST3 エフェクトはありません。
+%1 VST3 effects available.	VST3 エフェクト %1 個が使えます。
+Took too long to open.	開くのに時間がかかりすぎました。
+The plugin crashed while opening.	プラグインが開く途中でクラッシュしました。
+No effects in this bundle.	このバンドルにエフェクトはありません。
+Unknown effect.	不明なエフェクトです。
+Effect "%1" on %2 could not be loaded: %3	%2 のエフェクト「%1」を読み込めませんでした: %3
+VST3 effects	VST3 エフェクト
+Add Folder...	フォルダーを追加...
+Also search the system's VST3 folders	システムの VST3 フォルダーも探す
+Select a Folder of VST3 Plugins	VST3 プラグインのフォルダーを選択
+Effects (%1)...	エフェクト（%1）...
+Effects...	エフェクト...
+Layer Effects...	レイヤーのエフェクト...
+Reverb	リバーブ
+A room around the voice: size, decay and how bright the tail is.	声のまわりの空間。広さ、残響の長さ、余韻の明るさ。
+Delay	ディレイ
+Echoes, free or in time with the song, optionally bouncing left and right.	自由な間隔、または曲のテンポに合わせたエコー。左右に跳ねさせることもできます。
+Vocal Tuning	ボーカルチューン
+Pulls the pitch to the nearest note of a scale: gently, or hard and robotic at speed 0.	音程をスケールの最も近い音に寄せます。穏やかに、または速度 0 で強くロボット的に。
+31-Band EQ	31 バンド EQ
+A graphic equalizer, one band per third of an octave from 20 Hz to 20 kHz.	20 Hz から 20 kHz まで、1/3 オクターブごとのグラフィック EQ。
+Compressor	コンプレッサー
+Evens out the loud and soft parts.	大きい部分と小さい部分の差をならします。
+Multiband Compressor	マルチバンドコンプレッサー
+Three compressors, one for the lows, one for the mids, one for the highs.	低域・中域・高域それぞれに一つずつ、三つのコンプレッサー。
+Saturation	サチュレーション
+Warmth and grit: tape, tube or a harder clip.	温かみと歪み。テープ、真空管、または硬めのクリップ。
+Vinyl	ビニール
+An old record: crackle, hiss, wavering speed and a narrower band.	古いレコード。プチノイズ、ヒスノイズ、揺れる回転、狭い帯域。
+Stereo Widener	ステレオワイドナー
+A wider voice that still sounds right in mono; the lows stay in the centre.	モノラルでも崩れない広がり。低域は中央に残ります。
+Mix	ミックス
+Pre-delay	プリディレイ
+Size	サイズ
+Decay	残響時間
+Damping	ダンピング
+Low cut	ローカット
+High cut	ハイカット
+Width	幅
+Time	時間
+Sync	同期
+Free	フリー
+Feedback	フィードバック
+Ping-pong	ピンポン
+Amount	量
+Speed	速度
+Key	キー
+Scale	スケール
+Chromatic	クロマチック
+Major	メジャー
+Minor	マイナー
+Output	出力
+Threshold	スレッショルド
+Ratio	レシオ
+Attack	アタック
+Release	リリース
+Knee	ニー
+Makeup	メイクアップ
+Low / Mid	低域 / 中域
+Mid / High	中域 / 高域
+Gain	ゲイン
+Drive	ドライブ
+Character	キャラクター
+Tape	テープ
+Tube	真空管
+Clip	クリップ
+Tone	トーン
+Crackle	プチノイズ
+Hiss	ヒスノイズ
+Wow	ワウ
+Flutter	フラッター
+Bandwidth	帯域幅
+Mono	モノラル
+Spread	スプレッド
+Spread time	スプレッド時間
+Bass mono	低域モノラル

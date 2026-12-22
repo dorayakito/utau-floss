@@ -7,10 +7,12 @@
 #include "ui/ColorThemeEditor.hpp"
 
 #include "audio/AudioPlayer.hpp"
+#include "audio/fx/Vst3Host.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -18,6 +20,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
@@ -85,6 +88,8 @@ AppSettings AppSettings::load() {
     s.uiScalePercent = qs.value("ui/scalePercent", 0).toInt();
     s.antialiasing = qs.value("ui/antialiasing", 4).toInt();
     s.singersDir = qs.value("paths/singersDir").toString();
+    s.vst3Folders = qs.value("paths/vst3Folders").toStringList();
+    s.vst3SystemFolders = qs.value("paths/vst3SystemFolders", true).toBool();
     s.lastVoicebankDir = qs.value("paths/lastVoicebankDir").toString();
     s.recentProjects = qs.value("files/recentProjects").toStringList();
     return s;
@@ -132,6 +137,8 @@ void AppSettings::save() const {
     qs.setValue("ui/scalePercent", uiScalePercent);
     qs.setValue("ui/antialiasing", antialiasing);
     qs.setValue("paths/singersDir", singersDir);
+    qs.setValue("paths/vst3Folders", vst3Folders);
+    qs.setValue("paths/vst3SystemFolders", vst3SystemFolders);
     qs.setValue("paths/lastVoicebankDir", lastVoicebankDir);
     qs.setValue("files/recentProjects", recentProjects);
 }
@@ -153,6 +160,8 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWi
     auto* root = new QVBoxLayout(this);
 
     auto* tabs = new QTabWidget(this);
+    m_tabs = tabs;
+    m_tabNames = {"Appearance", "Rendering", "Audio", "Editor", "Paths", "Advanced", "Updates"};
     tabs->addTab(buildAppearanceTab(current), T("Appearance"));
     tabs->addTab(buildRenderingTab(current, hifisampler), T("Rendering"));
     tabs->addTab(buildAudioTab(current), T("Audio"));
@@ -488,8 +497,42 @@ QWidget* SettingsDialog::buildPathsTab(const AppSettings& current) {
 
     pathsForm->addRow(T("Singers:"), singersRow);
     root->addWidget(pathsGroup);
+
+    // Where the VST3 effects for the layers are looked for. Any number of folders, each searched with
+    // its subfolders; the plugins are listed again when the effects window opens.
+    auto* vstGroup = new QGroupBox(T("VST3 effects"), page);
+    auto* vstBox = new QVBoxLayout(vstGroup);
+    m_vst3List = new QListWidget(vstGroup);
+    m_vst3List->addItems(current.vst3Folders);
+    m_vst3List->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_vst3List->setMinimumHeight(90);
+    vstBox->addWidget(m_vst3List);
+    auto* vstButtons = new QHBoxLayout();
+    auto* vstAdd = new QPushButton(T("Add Folder..."), vstGroup);
+    auto* vstRemove = new QPushButton(T("Remove"), vstGroup);
+    vstButtons->addWidget(vstAdd);
+    vstButtons->addWidget(vstRemove);
+    vstButtons->addStretch(1);
+    vstBox->addLayout(vstButtons);
+    QStringList systemFolders;
+    for (const auto& f : audio::vst3::defaultFolders()) systemFolders << QDir::toNativeSeparators(QString::fromStdString(f));
+    m_vst3SystemCheck = new QCheckBox(T("Also search the system's VST3 folders"), vstGroup);
+    m_vst3SystemCheck->setChecked(current.vst3SystemFolders);
+    m_vst3SystemCheck->setToolTip(systemFolders.join('\n'));
+    vstBox->addWidget(m_vst3SystemCheck);
+    connect(vstAdd, &QPushButton::clicked, this, [this]() {
+        const QString d = QFileDialog::getExistingDirectory(this, T("Select a Folder of VST3 Plugins"));
+        if (!d.isEmpty() && m_vst3List->findItems(d, Qt::MatchExactly).isEmpty()) m_vst3List->addItem(d);
+    });
+    connect(vstRemove, &QPushButton::clicked, this, [this]() { qDeleteAll(m_vst3List->selectedItems()); });
+    root->addWidget(vstGroup);
     root->addStretch(1);
     return page;
+}
+
+void SettingsDialog::showTab(const QString& name) {
+    const int i = static_cast<int>(m_tabNames.indexOf(name));
+    if (m_tabs && i >= 0) m_tabs->setCurrentIndex(i);
 }
 
 AppSettings SettingsDialog::settings() const {
@@ -523,6 +566,9 @@ AppSettings SettingsDialog::settings() const {
     out.abResamplerMode = m_abResamplerCombo->currentData().toInt();
     out.abFlags = m_abFlagsEdit->text().trimmed();
     out.singersDir = m_singersDirEdit->text().trimmed();
+    out.vst3Folders.clear();
+    for (int i = 0; i < m_vst3List->count(); ++i) out.vst3Folders << m_vst3List->item(i)->text();
+    out.vst3SystemFolders = m_vst3SystemCheck->isChecked();
     return out;
 }
 

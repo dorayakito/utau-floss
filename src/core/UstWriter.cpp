@@ -191,11 +191,24 @@ void writeTrackMeta(std::ostream& os, const Track& track, size_t index) {
     os << "Muted=" << (track.muted ? "True" : "False") << "\n";
     os << "Solo=" << (track.solo ? "True" : "False") << "\n";
     os << "Visible=" << (track.visible ? "True" : "False") << "\n";
+    for (size_t i = 0; i < track.effects.size(); ++i) {
+        const EffectSlot& fx = track.effects[i];
+        const std::string key = "Effect" + std::to_string(i + 1);
+        os << key << "=" << fx.kind << "\n";
+        if (!fx.name.empty()) os << key << "Name=" << fx.name << "\n";
+        if (fx.bypass) os << key << "Bypass=True\n";
+        if (!fx.params.empty()) {
+            os << key << "Params=";
+            for (size_t k = 0; k < fx.params.size(); ++k) os << (k ? "," : "") << fx.params[k].first << ":" << fx.params[k].second;
+            os << "\n";
+        }
+        if (!fx.state.empty()) os << key << "State=" << fx.state << "\n";
+    }
 }
 
 bool hasDefaultTrackMeta(const Track& t) {
     const Track def{};
-    return t.name == def.name && t.globalFlags.empty() && t.voiceDir.empty() && t.phonemizer.empty() && t.volume == def.volume &&
+    return t.name == def.name && t.globalFlags.empty() && t.voiceDir.empty() && t.phonemizer.empty() && t.effects.empty() && t.volume == def.volume &&
            t.pan == def.pan && t.color == def.color && t.opacity == def.opacity &&
            t.muted == def.muted && t.solo == def.solo && t.visible == def.visible;
 }
@@ -258,6 +271,12 @@ std::string serializeUst(const Project& project) {
         const auto& track = tracks[i];
         if (!singleLine(track.name) || !singleLine(track.globalFlags) || !singleLine(track.color) ||
             !singleLine(track.voiceDir) || !singleLine(track.phonemizer)) return {};
+        for (const EffectSlot& fx : track.effects) {
+            if (!singleLine(fx.kind) || !singleLine(fx.name) || !singleLine(fx.state)) return {};
+            for (const auto& [id, v] : fx.params) {
+                if (!singleLine(id) || id.find_first_of(":,") != std::string::npos) return {};
+            }
+        }
         if (i > 0) writeTrackMeta(os, track, i);
         if (!writeTrackNotes(os, track.notes, sectionsLeft, project.tempoChanges)) return {};
         if (i == 0 && writeMeta) writeTrackMeta(os, track, i);

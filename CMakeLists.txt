@@ -263,6 +263,10 @@ add_library(utau_audio STATIC
     src/audio/VoicebankCache.hpp
     src/audio/Wavtool.cpp
     src/audio/Wavtool.hpp
+    src/audio/fx/BuiltinEffects.cpp
+    src/audio/fx/Effect.hpp
+    src/audio/fx/EffectChain.cpp
+    src/audio/fx/EffectChain.hpp
     src/audio/miniaudio_impl.cpp
     src/audio/decoders_impl.cpp
     third_party/stb_vorbis/stb_vorbis.c
@@ -291,6 +295,66 @@ target_compile_options(utau_audio PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
     $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
 )
+
+# VST3 hosting: the MIT-licensed part of Steinberg's SDK that a host needs (third_party/vst3sdk), and
+# our host on top of it. No Qt here: the scanner runs in a child process of the same program.
+set(VST3SDK ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vst3sdk)
+set(VST3SDK_SOURCES
+    ${VST3SDK}/pluginterfaces/base/conststringtable.cpp
+    ${VST3SDK}/pluginterfaces/base/coreiids.cpp
+    ${VST3SDK}/pluginterfaces/base/funknown.cpp
+    ${VST3SDK}/pluginterfaces/base/ustring.cpp
+    ${VST3SDK}/public.sdk/source/common/commoniids.cpp
+    ${VST3SDK}/public.sdk/source/common/commonstringconvert.cpp
+    ${VST3SDK}/public.sdk/source/common/memorystream.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/connectionproxy.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/eventlist.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/hostclasses.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/module.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/parameterchanges.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/pluginterfacesupport.cpp
+    ${VST3SDK}/public.sdk/source/vst/hosting/processdata.cpp
+    ${VST3SDK}/public.sdk/source/vst/utility/stringconvert.cpp
+    ${VST3SDK}/public.sdk/source/vst/vstinitiids.cpp
+)
+if(APPLE)
+    enable_language(OBJCXX)
+    list(APPEND VST3SDK_SOURCES
+        ${VST3SDK}/public.sdk/source/vst/hosting/module_mac.mm
+        ${VST3SDK}/public.sdk/source/common/threadchecker_mac.mm)
+elseif(WIN32)
+    list(APPEND VST3SDK_SOURCES
+        ${VST3SDK}/public.sdk/source/vst/hosting/module_win32.cpp
+        ${VST3SDK}/public.sdk/source/common/threadchecker_win32.cpp)
+else()
+    list(APPEND VST3SDK_SOURCES
+        ${VST3SDK}/public.sdk/source/vst/hosting/module_linux.cpp
+        ${VST3SDK}/public.sdk/source/common/threadchecker_linux.cpp)
+endif()
+set_source_files_properties(${VST3SDK_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
+if(APPLE)
+    set_source_files_properties(
+        ${VST3SDK}/public.sdk/source/vst/hosting/module_mac.mm
+        ${VST3SDK}/public.sdk/source/common/threadchecker_mac.mm
+        PROPERTIES COMPILE_OPTIONS "-w;-fobjc-arc")
+endif()
+
+add_library(utau_vst3 STATIC
+    ${VST3SDK_SOURCES}
+    src/audio/fx/Vst3Host.cpp
+    src/audio/fx/Vst3Host.hpp
+)
+target_include_directories(utau_vst3 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(utau_vst3 SYSTEM PUBLIC ${VST3SDK})
+target_compile_definitions(utau_vst3 PUBLIC $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+target_link_libraries(utau_vst3 PUBLIC utau_audio)
+if(APPLE)
+    target_link_libraries(utau_vst3 PUBLIC "-framework Cocoa" "-framework CoreFoundation")
+elseif(WIN32)
+    target_link_libraries(utau_vst3 PUBLIC ole32 shell32)
+else()
+    target_link_libraries(utau_vst3 PUBLIC dl)
+endif()
 
 add_executable(utau-rt
     src/main.cpp
@@ -321,6 +385,15 @@ add_executable(utau-rt
     src/ui/MainWindowDrop.cpp
     src/ui/MainWindowTranscribe.cpp
     src/ui/MainWindowLayerVoice.cpp
+    src/ui/MainWindowEffects.cpp
+    src/ui/fx/EffectEditor.cpp
+    src/ui/fx/EffectEditor.hpp
+    src/ui/fx/EffectWidgets.cpp
+    src/ui/fx/EffectWidgets.hpp
+    src/ui/fx/EffectsWindow.cpp
+    src/ui/fx/EffectsWindow.hpp
+    src/ui/fx/Vst3Catalog.cpp
+    src/ui/fx/Vst3Catalog.hpp
     src/ui/MainWindowLanes.cpp
     src/ui/CommandPalette.cpp
     src/ui/ExportDialog.cpp
@@ -396,6 +469,7 @@ endif()
 target_link_libraries(utau-rt PRIVATE
     utau_core
     utau_audio
+    utau_vst3
     Qt6::Core
     Qt6::Gui
     Qt6::Network
@@ -422,7 +496,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve Effects Vst3)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)
@@ -438,6 +512,9 @@ if(BUILD_TESTING)
     foreach(suite ${UTAU_TEST_SUITES_PRESENT})
         add_executable(utau_${suite}_tests tests/${suite}Tests.cpp)
         target_link_libraries(utau_${suite}_tests PRIVATE utau_audio Qt6::Core)
+        if(suite STREQUAL "Vst3")
+            target_link_libraries(utau_${suite}_tests PRIVATE utau_vst3)
+        endif()
         add_test(NAME ${suite}Tests COMMAND utau_${suite}_tests)
         target_compile_definitions(utau_${suite}_tests PRIVATE UTAU_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     endforeach()
@@ -522,6 +599,8 @@ install(FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/wavtool-yawu/COPYING
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/wavtool-yawu/NOTICE.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/wavtool-yawu)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vst3sdk/LICENSE.txt
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/vst3sdk)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.svg

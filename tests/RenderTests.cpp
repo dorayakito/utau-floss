@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <iostream>
 #include <limits>
 #include <numbers>
@@ -297,6 +298,64 @@ void parallelAndStreaming(Bank& bank) {
     }
 }
 
+/// Layers with effects: the streamed song equals the offline one, chunk boundaries and all, and a
+/// reverb's tail is heard after the last note.
+void layerEffects(Bank& bank) {
+    auto a = track(30, 60), b = track(20, 64), c = track(12, 67);
+    a.id = 1;
+    b.id = 2;
+    c.id = 3;
+    for (auto& n : c.notes) n.startTick += 240 * 10;
+    b.pan = -0.5;
+    const auto slot = [](const char* kind, std::vector<std::pair<std::string, double>> params = {}) {
+        core::EffectSlot s;
+        s.kind = kind;
+        s.params = std::move(params);
+        return s;
+    };
+    const std::map<int, std::vector<core::EffectSlot>> effects{
+        {1, {slot("reverb", {{"mix", 40}}), slot("delay", {{"mix", 30}})}},
+        {2, {slot("eq31", {{"g10", 6}, {"g20", -4}}), slot("comp", {{"threshold", -30}})}},
+        {3, {slot("saturate"), slot("vinyl"), slot("widen")}},
+    };
+    const auto p = project({a, b, c});
+    const auto chainsFor = [&]() {
+        auto chains = std::make_shared<std::map<int, std::shared_ptr<fx::EffectChain>>>();
+        for (const auto& [id, list] : effects) (*chains)[id] = fx::EffectChain::build(list, {44100, 512, 120, false});
+        return fx::EffectsForTrack([chains](const core::Track& t) {
+            const auto it = chains->find(t.id);
+            return it == chains->end() ? nullptr : it->second;
+        });
+    };
+    SynthEngine engine;
+    engine.setResampler(std::make_shared<ToneResampler>(true));
+    const auto dry = engine.renderProject(p, bank.cache, 0);
+    const auto wet = engine.renderProject(p, bank.cache, 0, nullptr, nullptr, {}, chainsFor());
+    check(wet.samples.size() > dry.samples.size() + 44100 * 2, "effect tails lengthen the song");
+    double tail = 0.0;
+    for (size_t i = dry.samples.size(); i < wet.samples.size(); ++i) tail = std::max(tail, static_cast<double>(std::abs(wet.samples[i])));
+    check(tail > 1e-3, "the tail sounds");
+    for (float x : wet.samples) check(std::isfinite(x) && std::abs(x) <= 0.98f, "mix with effects stays in range");
+
+    // The same chains, reset by the render, give the same song when streamed.
+    const auto fxAgain = chainsFor();
+    std::atomic<bool> cancel{false};
+    std::vector<float> streamed;
+    check(engine.renderProjectStreaming(p, bank.cache, 0, cancel, [&](std::vector<float>&& chunk) { streamed.insert(streamed.end(), chunk.begin(), chunk.end()); },
+                                        nullptr, {}, fxAgain),
+          "streaming with effects finished");
+    check(streamed.size() == wet.samples.size(), "streamed length with tails");
+    double diff = 0.0;
+    for (size_t i = 0; i < std::min(streamed.size(), wet.samples.size()); ++i) diff = std::max(diff, static_cast<double>(std::abs(streamed[i] - wet.samples[i])));
+    check(diff < 1e-6, "streamed effects equal offline");
+    // Played twice with the same chains: the second render starts from silence, not from the first's tail.
+    std::vector<float> again;
+    check(engine.renderProjectStreaming(p, bank.cache, 0, cancel, [&](std::vector<float>&& chunk) { again.insert(again.end(), chunk.begin(), chunk.end()); },
+                                        nullptr, {}, fxAgain),
+          "second streaming");
+    check(again == streamed, "chains reset between renders");
+}
+
 void crossfadeFromOto(Bank& bank) {
     const auto crossfadeMs = [&](const SynthEngine& engine, const char* lyric, std::optional<double> own = {}) {
         auto t = track(2, 60);
@@ -575,6 +634,7 @@ int main(int argc, char** argv) {
     parallelAndStreaming(bank);
     crossfadeFromOto(bank);
     layerMix(bank);
+    layerEffects(bank);
     externalProtocol(argv[0]);
     aliasSounds();
     phonemeLengths();

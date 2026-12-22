@@ -10,6 +10,7 @@
 #include "audio/Hifisampler.hpp"
 #include "audio/JunctionAnalysis.hpp"
 #include "audio/SynthEngine.hpp"
+#include "audio/fx/EffectChain.hpp"
 #include "audio/VoicebankCache.hpp"
 #include "core/Models.hpp"
 #include "core/UtauPlugin.hpp"
@@ -27,6 +28,7 @@ class QLineEdit;
 #include <QHash>
 #include <QElapsedTimer>
 #include <QMainWindow>
+#include <QPointer>
 #include <QMap>
 #include <QSet>
 
@@ -70,6 +72,10 @@ class OnnxModel;
 
 namespace utau::core::autopitch {
 struct Curve;
+}
+
+namespace utau::ui::fx {
+class EffectsWindow;
 }
 
 namespace utau::ui {
@@ -337,6 +343,31 @@ private:
     QString phonemizerLabel(const std::string& name) const;
     void addLayerVoiceMenus(QMenu* menu, int idx);
     void addLayerActions(QMenu* menu, int idx);
+
+    // Effects of the layers (MainWindowEffects.cpp)
+    void openEffects(int trackIndex);
+    void openSettingsAt(const QString& tab);
+    /// Makes each layer's chain match its effects. Changing which effects there are, or loading a
+    /// VST3 state, waits for `renderStopped`.
+    void syncTrackEffects(bool renderStopped);
+    bool effectsNeedRebuild() const;
+    /// The chains for a render, as they are now.
+    audio::fx::EffectsForTrack effectsForRender() const;
+    void refreshEffectsWindow();
+    void effectsFollowProject();
+    void saveEditedPluginStates();
+    int effectCount(int trackIndex) const;
+    struct TrackFx {
+        std::shared_ptr<audio::fx::EffectChain> chain;
+        std::vector<std::string> states; ///< The VST3 state each slot's plugin holds
+        std::vector<QString> errors;     ///< Why a slot's plugin could not be loaded
+    };
+    std::map<int, TrackFx> m_trackFx; ///< By core::Track::id
+    QPointer<fx::EffectsWindow> m_effectsWindow;
+    int m_effectsTrack = -1;
+    QTimer* m_fxRestartTimer = nullptr;
+    QTimer* m_fxStateTimer = nullptr;
+    std::set<std::pair<int, int>> m_fxEditedPlugins; ///< Layer and slot of VST3s edited since the last save
     void setNotesPhonemizer(const QList<int>& ids, const QString& name);
     void convertLyricStyleOf(const QList<int>& ids, int from, int to); ///< core::LyricStyle values
     void moveNotesToLayer(const QList<int>& ids, int layer, bool copy);
