@@ -8,7 +8,7 @@
 #include "world/d4c.h"
 
 #include <math.h>
-#include <algorithm>  // for std::sort()
+#include <algorithm>  // for std::nth_element()
 
 #include "world/common.h"
 #include "world/constantnumbers.h"
@@ -212,12 +212,17 @@ static void GetCoarseAperiodicity(const double *static_group_delay, int fs,
       power_spectrum[j] =
         forward_real_fft->spectrum[j][0] * forward_real_fft->spectrum[j][0] +
         forward_real_fft->spectrum[j][1] * forward_real_fft->spectrum[j][1];
-    std::sort(power_spectrum, power_spectrum + fft_size / 2 + 1);
-    for (int j = 1 ; j <= fft_size / 2; ++j)
-      power_spectrum[j] += power_spectrum[j - 1];
-    coarse_aperiodicity[i] =
-      10 * log10(power_spectrum[fft_size / 2 - boundary - 1] /
-                 power_spectrum[fft_size / 2]);
+    // UTAU FLOSS: the ratio needs only the sum of the smallest values up to one rank and the
+    // sum of them all, so the smallest are set apart (linear time) instead of sorting every bin.
+    // Only the order of the additions changes, so the result may differ in the last bits.
+    const int bins = fft_size / 2 + 1;
+    const int rank = fft_size / 2 - boundary - 1;
+    std::nth_element(power_spectrum, power_spectrum + rank, power_spectrum + bins);
+    double lower = 0.0, total = 0.0;
+    for (int j = 0; j <= rank; ++j) lower += power_spectrum[j];
+    total = lower;
+    for (int j = rank + 1; j < bins; ++j) total += power_spectrum[j];
+    coarse_aperiodicity[i] = 10 * log10(lower / total);
   }
   delete[] power_spectrum;
 }

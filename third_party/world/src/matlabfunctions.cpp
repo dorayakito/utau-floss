@@ -253,22 +253,29 @@ void randn_reseed() {
 }
 
 double randn(void) {
+  // UTAU FLOSS: the state is read into locals once and written back at the end, instead of
+  // reaching the thread_local variables a dozen times per call. Same numbers, same order.
+  uint32_t x = g_randn_x, y = g_randn_y, z = g_randn_z, w = g_randn_w;
   uint32_t t;
-  t = g_randn_x ^ (g_randn_x << 11);
-  g_randn_x = g_randn_y;
-  g_randn_y = g_randn_z;
-  g_randn_z = g_randn_w;
-  g_randn_w = (g_randn_w ^ (g_randn_w >> 19)) ^ (t ^ (t >> 8));
+  t = x ^ (x << 11);
+  x = y;
+  y = z;
+  z = w;
+  w = (w ^ (w >> 19)) ^ (t ^ (t >> 8));
 
-  uint32_t tmp = g_randn_w >> 4;
+  uint32_t tmp = w >> 4;
   for (int i = 0; i < 11; ++i) {
-    t = g_randn_x ^ (g_randn_x << 11);
-    g_randn_x = g_randn_y;
-    g_randn_y = g_randn_z;
-    g_randn_z = g_randn_w;
-    g_randn_w = (g_randn_w ^ (g_randn_w >> 19)) ^ (t ^ (t >> 8));
-    tmp += g_randn_w >> 4;
+    t = x ^ (x << 11);
+    x = y;
+    y = z;
+    z = w;
+    w = (w ^ (w >> 19)) ^ (t ^ (t >> 8));
+    tmp += w >> 4;
   }
+  g_randn_x = x;
+  g_randn_y = y;
+  g_randn_z = z;
+  g_randn_w = w;
   return tmp / 268435456.0 - 6.0;
 }
 
