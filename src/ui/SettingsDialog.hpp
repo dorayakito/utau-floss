@@ -91,6 +91,10 @@ public:
     /// Opens on the tab with this (untranslated) name: "Paths", "Audio"...
     void showTab(const QString& name);
 
+signals:
+    /// Apply was pressed: settings() holds the choices and the user themes are saved; the dialog stays open.
+    void applied();
+
 private:
     QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);
     QWidget* buildAdvancedTab(const AppSettings& current, bool hifisampler);

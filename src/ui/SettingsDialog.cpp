@@ -171,10 +171,16 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWi
     tabs->addTab(new UpdatesPanel(this), T("Updates"));
     root->addWidget(tabs);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    auto* buttons =
+        new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
-        m_themeEditor->commit(); // user themes are saved only on OK
+        m_themeEditor->commit(); // user themes are saved only on OK or Apply
         accept();
+    });
+    // Apply keeps the dialog open, so a theme (or anything else) can be tried and changed again.
+    connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, [this]() {
+        m_themeEditor->commit();
+        emit applied();
     });
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     root->addWidget(buttons);

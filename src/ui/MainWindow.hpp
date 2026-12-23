@@ -347,6 +347,7 @@ private:
     // Effects of the layers (MainWindowEffects.cpp)
     void openEffects(int trackIndex);
     void openSettingsAt(const QString& tab);
+    void takeSettings(const AppSettings& chosen); ///< Saves and applies the settings from the dialog (OK or Apply)
     /// Makes each layer's chain match its effects. Changing which effects there are, or loading a
     /// VST3 state, waits for `renderStopped`.
     void syncTrackEffects(bool renderStopped);

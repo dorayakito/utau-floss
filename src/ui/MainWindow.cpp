@@ -586,11 +586,15 @@ void MainWindow::onOpenSettings() { openSettingsAt({}); }
 void MainWindow::openSettingsAt(const QString& tab) {
     SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), this);
     if (!tab.isEmpty()) dlg.showTab(tab);
+    connect(&dlg, &SettingsDialog::applied, this, [this, &dlg]() { takeSettings(dlg.settings()); });
     if (dlg.exec() != QDialog::Accepted) return;
+    takeSettings(dlg.settings());
+}
 
-    const bool vstFoldersChanged = dlg.settings().vst3Folders != m_settings.vst3Folders ||
-                                   dlg.settings().vst3SystemFolders != m_settings.vst3SystemFolders;
-    m_settings = dlg.settings();
+void MainWindow::takeSettings(const AppSettings& chosen) {
+    const bool vstFoldersChanged =
+        chosen.vst3Folders != m_settings.vst3Folders || chosen.vst3SystemFolders != m_settings.vst3SystemFolders;
+    m_settings = chosen;
     m_settings.save();
     applySettings();
     if (vstFoldersChanged) {
