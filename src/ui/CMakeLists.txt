@@ -86,6 +86,8 @@ add_executable(utau-rt
     showcase/ShowcaseScene.cpp
     showcase/ShowcaseScene.hpp
     widgets/ButtonWidth.hpp
+    widgets/InspectorControls.cpp
+    widgets/InspectorControls.hpp
     widgets/JunctionBalloon.cpp
     widgets/JunctionBalloon.hpp
     widgets/JunctionPanel.cpp

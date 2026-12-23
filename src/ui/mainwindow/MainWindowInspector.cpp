@@ -7,13 +7,12 @@
 #include "ui/widgets/JunctionPanel.hpp"
 #include "ui/widgets/ToolBarControls.hpp"
 #include "ui/app/Translator.hpp"
-#include "ui/widgets/KnobWidget.hpp"
+#include "ui/widgets/InspectorControls.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/pianoroll/SidePreviews.hpp"
 #include "core/model/TempoMap.hpp"
 
 #include <QComboBox>
-#include <QRegularExpression>
 #include <QStatusBar>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -38,121 +37,6 @@
 namespace utau::ui {
 
 namespace {
-
-/// A knob with its name above and its spin box below. Dragging shows the value on the piano roll at once
-/// (`preview`) and applies it on release, as one undo step (`commit`); wheel, keys and typing in the box
-/// apply directly.
-template <typename SpinT>
-QWidget* makeKnob(const QString& name, SpinT* spin, int defaultValue, QWidget* parent,
-                  const std::function<void()>& commit, const std::function<void()>& preview) {
-    auto* cell = new QWidget(parent);
-    auto* v = new QVBoxLayout(cell);
-    v->setContentsMargins(0, 0, 0, 4);
-    v->setSpacing(1);
-
-    auto* knob = new KnobWidget(cell);
-    knob->setRange(static_cast<int>(std::lround(spin->minimum())), static_cast<int>(std::lround(spin->maximum())));
-    knob->setValue(static_cast<int>(std::lround(spin->value())));
-    knob->setDefaultValue(defaultValue);
-    knob->followEnabled(spin);
-    knob->setToolTip(T("Drag up or down (Shift: finer). Double-click: default"));
-    spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    spin->setAlignment(Qt::AlignCenter);
-    spin->setMinimumWidth(54);
-    spin->setMaximumWidth(76);
-    auto* label = new QLabel(name, cell);
-    v->addWidget(label, 0, Qt::AlignHCenter);
-    v->addWidget(knob, 0, Qt::AlignHCenter);
-    v->addWidget(spin, 0, Qt::AlignHCenter);
-
-    QObject::connect(knob, &KnobWidget::valueChanged, [spin, knob, commit, preview](int value) {
-        {
-            QSignalBlocker block(spin);
-            spin->setValue(value);
-        }
-        if (knob->isSliderDown()) preview();
-        else commit();
-    });
-    QObject::connect(knob, &KnobWidget::sliderReleased, [commit]() { commit(); });
-    QObject::connect(spin, &SpinT::valueChanged, [spin, knob]() {
-        QSignalBlocker block(knob);
-        knob->setValue(static_cast<int>(std::lround(spin->value())));
-        knob->update();
-    });
-    return cell;
-}
-
-/// Knobs side by side, four to a row.
-QWidget* makeKnobGrid(QWidget* parent, const std::vector<QWidget*>& knobs) {
-    auto* box = new QWidget(parent);
-    auto* grid = new QGridLayout(box);
-    grid->setContentsMargins(0, 2, 0, 2);
-    grid->setHorizontalSpacing(4);
-    grid->setVerticalSpacing(4);
-    for (size_t i = 0; i < knobs.size(); ++i) {
-        grid->addWidget(knobs[i], static_cast<int>(i / 4), static_cast<int>(i % 4));
-        grid->setColumnStretch(static_cast<int>(i % 4), 1);
-    }
-    return box;
-}
-
-} // namespace
-
-namespace {
-
-/// A value that can also be automatic: its minimum reads "Auto". Stepping goes from the automatic
-/// value upwards, and from below zero back to automatic.
-class AutoSpinBox : public QDoubleSpinBox {
-public:
-    explicit AutoSpinBox(QWidget* parent) : QDoubleSpinBox(parent) {
-        setRange(-1000.0, 2000.0);
-        setSingleStep(5.0);
-        setValue(minimum());
-    }
-    void stepBy(int steps) override {
-        const double from = value() <= minimum() ? property("autoValue").toDouble() : value();
-        const double to = from + steps * singleStep();
-        setValue(to < 0.0 ? minimum() : to);
-    }
-    StepEnabled stepEnabled() const override { return isEnabled() ? StepUpEnabled | StepDownEnabled : StepEnabled(StepNone); }
-};
-
-/// The pitch of a note by its name (C4, F#3); a MIDI number typed in is taken too.
-class NoteNameSpinBox : public QSpinBox {
-public:
-    using QSpinBox::QSpinBox;
-
-protected:
-    QString textFromValue(int value) const override {
-        static const char* const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-        return QStringLiteral("%1%2  (%3)").arg(QLatin1String(names[((value % 12) + 12) % 12])).arg(value / 12 - 1).arg(value);
-    }
-    int valueFromText(const QString& text) const override {
-        const auto parsed = parse(text);
-        return parsed ? *parsed : value();
-    }
-    QValidator::State validate(QString& text, int&) const override {
-        if (text.trimmed().isEmpty()) return QValidator::Intermediate;
-        const auto parsed = parse(text);
-        return parsed && *parsed >= minimum() && *parsed <= maximum() ? QValidator::Acceptable : QValidator::Intermediate;
-    }
-
-private:
-    static std::optional<int> parse(const QString& raw) {
-        const QString text = raw.section(QLatin1Char('('), 0, 0).trimmed();
-        bool isNumber = false;
-        const int number = text.toInt(&isNumber);
-        if (isNumber) return number;
-        static const QRegularExpression re(QStringLiteral("^([A-Ga-g])([#b]?)(-?\\d+)$"));
-        const auto m = re.match(text);
-        if (!m.hasMatch()) return std::nullopt;
-        static const int steps[] = {9, 11, 0, 2, 4, 5, 7}; // A..G
-        int semis = steps[m.captured(1).toUpper().at(0).unicode() - 'A'];
-        if (m.captured(2) == QLatin1String("#")) ++semis;
-        if (m.captured(2) == QLatin1String("b")) --semis;
-        return (m.captured(3).toInt() + 1) * 12 + semis;
-    }
-};
 
 /// Vibrato shapes: length, depth, period, fade in, fade out (as the Vibrato page shows them).
 struct VibratoPreset {
