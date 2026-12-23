@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "core/PitchCurve.hpp"
-#include "core/Vibrato.hpp"
+#include "core/model/PitchCurve.hpp"
+#include "core/model/Vibrato.hpp"
 
 #include <cmath>
 #include <cstdlib>

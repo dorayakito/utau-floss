@@ -1,9 +1,9 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/fx/Vst3Host.hpp"
-#include "ui/AppStyle.hpp"
-#include "ui/MainWindow.hpp"
-#include "ui/Translator.hpp"
+#include "ui/app/AppStyle.hpp"
+#include "ui/mainwindow/MainWindow.hpp"
+#include "ui/app/Translator.hpp"
 #include "update/UpdateChecker.hpp"
 
 #include <QApplication>

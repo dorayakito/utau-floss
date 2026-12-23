@@ -3,8 +3,8 @@
 // The built-in effects: they make no NaN or runaway level, do nothing when set to nothing, keep their
 // tails, are cheap, and their slots survive a save and load of the project.
 #include "audio/fx/EffectChain.hpp"
-#include "core/UstParser.hpp"
-#include "core/UstWriter.hpp"
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstWriter.hpp"
 
 #include <chrono>
 #include <cmath>

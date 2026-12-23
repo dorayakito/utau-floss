@@ -1,11 +1,11 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "audio/CrossfadeTools.hpp"
-#include "audio/SynthEngine.hpp"
-#include "audio/SynthInternal.hpp"
-#include "core/TempFiles.hpp"
-#include "core/UtauPitchCodec.hpp"
-#include "core/WavFile.hpp"
+#include "audio/engine/CrossfadeTools.hpp"
+#include "audio/engine/SynthEngine.hpp"
+#include "audio/engine/SynthInternal.hpp"
+#include "core/system/TempFiles.hpp"
+#include "core/model/UtauPitchCodec.hpp"
+#include "core/formats/WavFile.hpp"
 #include "tainah.h"
 
 #include <atomic>

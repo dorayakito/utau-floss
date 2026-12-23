@@ -3,8 +3,8 @@
 #include "ui/fx/EffectEditor.hpp"
 
 #include "audio/fx/Vst3Host.hpp"
-#include "ui/AppStyle.hpp"
-#include "ui/Translator.hpp"
+#include "ui/app/AppStyle.hpp"
+#include "ui/app/Translator.hpp"
 #include "ui/fx/EffectWidgets.hpp"
 
 #include "pluginterfaces/base/funknownimpl.h"

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "audio/BackingAudio.hpp"
-#include "core/Models.hpp"
-#include "core/UstParser.hpp"
-#include "core/UstWriter.hpp"
-#include "core/WavFile.hpp"
+#include "audio/playback/BackingAudio.hpp"
+#include "core/model/Models.hpp"
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstWriter.hpp"
+#include "core/formats/WavFile.hpp"
 
 #include <cmath>
 #include <filesystem>

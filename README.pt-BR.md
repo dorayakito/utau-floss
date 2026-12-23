@@ -175,11 +175,25 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/core/` | Modelos, leitura e escrita de `.ust`, importação de `.ustx`, `oto.ini`, `prefix.map`, `.frq`, codificação de texto, fonemizadores, pitch, vibrato, envelopes, arquivos temporários e protocolo de plugins |
-| `src/tainah/` | O motor Tainah, biblioteca estática com ABI em C (`tainah.h`), sobre o WORLD de `third_party/world` |
-| `src/classic/` | world4utau e macres, portados do WORLD 0.0.4. A análise que os dois compartilham está em `world004.cpp` |
-| `src/audio/` | Agendamento das notas, mixagem, caches, resamplers, wavtools e reprodução com miniaudio |
-| `src/ui/` | Janela principal, piano roll, editor de oto e diálogos |
+| `src/core/model/` | O projeto na memória: notas, camadas, mapa de andamento, curvas de pitch, vibrato |
+| `src/core/formats/` | Arquivos: leitura e escrita de `.ust`, importação de `.ustx` e outros formatos, `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, arquivos compactados, codificação de texto, FFmpeg |
+| `src/core/lyrics/` | Fonemizadores, as vogais e consoantes de cada sample, texto e estilo das letras |
+| `src/core/tools/` | AutoPitch, harmonias, verificação de voicebank, temas de cores, as partes de áudio e texto do showcase |
+| `src/core/system/` | Processos, arquivos temporários e atômicos, o protocolo de plugins do UTAU |
+| `src/audio/engine/` | Agendamento das notas, mixagem, wavtools, crossfades e caches de render |
+| `src/audio/resamplers/` | Os resamplers internos e externos, hifisampler e conversão de taxa de amostragem |
+| `src/audio/playback/` | Reprodução com miniaudio, instrumentais e decodificadores de áudio |
+| `src/audio/analysis/` | Análise das emendas e transcrição de voz |
+| `src/audio/fx/` | Efeitos por camada e hospedagem de VST3 |
+| `src/engines/tainah/` | O motor Tainah, biblioteca estática com ABI em C (`tainah.h`), sobre o WORLD de `third_party/world` |
+| `src/engines/classic/` | world4utau e macres, portados do WORLD 0.0.4. A análise que os dois compartilham está em `world004.cpp` |
+| `src/ui/mainwindow/` | A janela principal, um arquivo por área (menus, camadas, exportação, voicebank...) |
+| `src/ui/pianoroll/` | O piano roll, suas lanes, o minimapa e a visão de arranjo |
+| `src/ui/dialogs/` | Diálogos de configurações, exportação, harmonias, AutoPitch, recursos e voicebank |
+| `src/ui/widgets/` | Knobs, controles da barra, painéis de emendas, editor de oto, página inicial |
+| `src/ui/app/` | Traduções, a aparência do programa, recursos instaláveis |
+| `src/ui/fx/`, `src/ui/showcase/` | A janela de efeitos e o showcase (a música como vídeo) |
+| `src/update/` | A verificação de atualizações |
 
 `MainWindow` e `PianoRollWidget` são divididos em vários arquivos por assunto, como `MainWindowLayers.cpp` e `PianoRollInput.cpp`. O `Vibrato.hpp` é usado pelo renderizador e pelo piano roll, para que som e desenho coincidam.
 
@@ -207,7 +221,7 @@ A licença acima cobre só o código do UTAU FLOSS. Ela não cobre os voicebanks
 
 - **Tainah**, do Studio Pomar (LGPL-3.0-or-later), integrado nativamente: <https://github.com/studiopomar/Tainah-rt>
 - **WORLD**, de M. Morise (BSD modificada): <https://github.com/mmorise/World>
-- **world4utau**, de Ameya (GPL-3.0, veja `src/classic/LICENSE`), integrado nativamente: <https://github.com/studiopomar/w4u-rt>
+- **world4utau**, de Ameya (GPL-3.0, veja `src/engines/classic/LICENSE`), integrado nativamente: <https://github.com/studiopomar/w4u-rt>
 - **macres**, de titinko, derivado do tn_fnds (GPL-3.0), integrado nativamente: <https://github.com/studiopomar/macres-rt>
 - **libpyin** e **libgvps**, de Kanru Hua (BSD de 3 cláusulas), estimativa de F0 no macres: <https://github.com/Sleepwalking>
 - **r8brain-free-src**, de Aleksey Vaneev (MIT), conversão de taxa de amostragem: <https://github.com/avaneev/r8brain-free-src>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The parts of "Convert to vocal arrangement" that need no model: cutting the recording into phrases,
 // and turning what the models heard into notes and a pitch curve.
-#include "audio/VocalTranscriber.hpp"
+#include "audio/analysis/VocalTranscriber.hpp"
 
 #include <cmath>
 #include <cstdlib>

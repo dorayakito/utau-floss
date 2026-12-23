@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Tainah's tension, nasality and growl drawn as curves: the render takes them, a curve held at a
 // value sounds like the flag at that value, and a curve that moves changes the sound only where it moves.
-#include "audio/Resampler.hpp"
+#include "audio/resamplers/Resampler.hpp"
 
 #include <algorithm>
 #include <cmath>

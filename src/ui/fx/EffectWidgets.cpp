@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/fx/EffectWidgets.hpp"
 
-#include "ui/AppStyle.hpp"
-#include "ui/Translator.hpp"
+#include "ui/app/AppStyle.hpp"
+#include "ui/app/Translator.hpp"
 
 #include <QContextMenuEvent>
 #include <QMenu>

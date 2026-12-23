@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "audio/Wavtool.hpp"
-#include "core/WavFile.hpp"
+#include "audio/engine/Wavtool.hpp"
+#include "core/formats/WavFile.hpp"
 
 #include <cmath>
 #include <cstdlib>

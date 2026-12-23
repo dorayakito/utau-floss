@@ -1,0 +1,693 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/mainwindow/MainWindow.hpp"
+#include "ui/app/Translator.hpp"
+#include "core/model/LayerColors.hpp"
+#include "core/system/TempFiles.hpp"
+
+#include "core/formats/UstxParser.hpp"
+#include "core/formats/ProjectImport.hpp"
+#include <QLabel>
+#include <QDir>
+#include <QStackedWidget>
+#include <QStandardPaths>
+#include <QDir>
+#include <limits>
+#include <set>
+#include <cmath>
+#include "core/formats/Mp3.hpp"
+#include "core/formats/Ffmpeg.hpp"
+#include "core/system/TempFiles.hpp"
+#include "ui/dialogs/ExportDialog.hpp"
+#include "ui/app/FeatureManager.hpp"
+#include "ui/dialogs/ExportProgressDialog.hpp"
+#include <algorithm>
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstWriter.hpp"
+#include "core/formats/WavFile.hpp"
+#include "ui/pianoroll/PianoRollWidget.hpp"
+#include "tainah.h"
+
+#include <QCheckBox>
+#include <QCoreApplication>
+#include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
+#include <QStatusBar>
+#include <QThread>
+
+#include <atomic>
+#include <filesystem>
+#include <thread>
+
+namespace utau::ui {
+
+void MainWindow::loadDemoProject() {
+    m_currentUstPath.clear();
+    m_project = core::Project{};
+    m_project.name = "Demo UTAU FLOSS";
+    m_project.tempo = m_settings.defaultTempo;
+    m_project.globalFlags = m_settings.defaultFlags.toStdString();
+
+    const std::vector<std::pair<std::string, int>> demo = {
+        {"a", 60}, {"i", 62}, {"u", 64}, {"e", 65}, {"o", 67}
+    };
+    int tick = 0, id = 1;
+    for (const auto& [lyric, pitch] : demo) {
+        core::Note n;
+        n.id = id++;
+        n.startTick = tick;
+        n.lengthTicks = core::kTicksPerBeat;
+        n.noteNum = pitch;
+        n.lyric = lyric;
+        n.intensity = 100 + (id % 3) * 15;
+        m_project.activeTrack().notes.push_back(n);
+        tick += core::kTicksPerBeat;
+    }
+
+    m_bpmSpin->blockSignals(true);
+    m_bpmSpin->setValue(m_project.tempo);
+    m_bpmSpin->blockSignals(false);
+    m_globalFlagsEdit->blockSignals(true);
+    m_globalFlagsEdit->setText(m_settings.defaultFlags);
+    m_globalFlagsEdit->blockSignals(false);
+
+    applyProjectToUi();
+    resetHistory();
+    setDirty(false);
+}
+
+void MainWindow::setDirty(bool dirty) {
+    m_isDirty = dirty;
+    updateWindowTitle();
+}
+
+void MainWindow::updateWindowTitle() {
+    const QString fileLabel = m_currentUstPath.isEmpty()
+        ? "Untitled"
+        : QFileInfo(m_currentUstPath).fileName();
+    setWindowTitle(T("%1%2 - UTAU FLOSS").arg(m_isDirty ? "*" : "").arg(fileLabel));
+    m_fileLabel->setText((m_isDirty ? QStringLiteral("*") : QString()) + fileLabel);
+    placeFileLabel();
+}
+
+void MainWindow::refreshRecentMenu() {
+    if (!m_recentMenu) return;
+    m_recentMenu->clear();
+    if (m_settings.recentProjects.isEmpty()) {
+        auto* emptyAct = m_recentMenu->addAction(T("(No recent projects)"));
+        emptyAct->setEnabled(false);
+        return;
+    }
+    for (const QString& path : m_settings.recentProjects) {
+        m_recentMenu->addAction(path, this, [this, path]() {
+            if (maybeSaveChanges()) {
+                openUstPath(path);
+            }
+        });
+    }
+    m_recentMenu->addSeparator();
+    m_recentMenu->addAction(T("Clear Recent Projects"), this, [this]() {
+        m_settings.recentProjects.clear();
+        m_settings.save();
+        refreshRecentMenu();
+    });
+}
+
+bool MainWindow::maybeSaveChanges() {
+    if (!m_isDirty) return true;
+    const auto res = QMessageBox::question(
+        this, T("Unsaved Changes"),
+        T("The current project has unsaved changes. Save before continuing?"),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+    if (res == QMessageBox::Cancel) return false;
+    if (res == QMessageBox::Save) {
+        onSaveUst();
+        return !m_isDirty;
+    }
+    return true;
+}
+
+namespace {
+
+/// History compares project content only: switching the active layer is navigation, not an edit.
+bool sameProjectContent(const core::Project& a, const core::Project& b) {
+    if (a.activeTrackIndex == b.activeTrackIndex) return a == b;
+    core::Project tmp = b;
+    tmp.activeTrackIndex = a.activeTrackIndex;
+    return a == tmp;
+}
+
+} // namespace
+
+void MainWindow::pushUndoSnapshot() {
+    if (m_applyingHistory) return;
+    syncActiveTrackFromRoll();
+    if (!sameProjectContent(m_lastCommitted, m_project)) {
+        m_undoStack.push_back(m_lastCommitted);
+        const size_t maxSteps = static_cast<size_t>(std::max(16, m_settings.undoSteps));
+        if (m_undoStack.size() > maxSteps) {
+            m_undoStack.erase(m_undoStack.begin());
+        }
+        m_redoStack.clear();
+        m_lastCommitted = m_project;
+        setDirty(true);
+    }
+}
+
+void MainWindow::resetHistory() {
+    // Called when another project is opened.
+    m_ignoredJunctions.clear();
+    m_analysis.reset();
+    m_fix.reset();
+    m_selectedJunction = -1;
+    m_pickJunction = true;
+    m_pianoRoll->setWaveform({}, 1.0);
+    m_pianoRoll->setPhonemes({}, {});
+    showJunctions();
+    m_pickJunction = true;
+    m_pianoRoll->showNotesFromTop();
+    syncActiveTrackFromRoll();
+    m_undoStack.clear();
+    m_redoStack.clear();
+    m_lastCommitted = m_project;
+}
+
+void MainWindow::applyProjectToUi() {
+    const bool prevApplying = m_applyingHistory;
+    m_applyingHistory = true;
+    m_project.normalizeTracks();
+
+    m_bpmSpin->blockSignals(true);
+    m_bpmSpin->setValue(m_project.tempo);
+    m_bpmSpin->blockSignals(false);
+    m_mode2Check->blockSignals(true);
+    m_mode2Check->setChecked(m_project.mode2);
+    m_mode2Check->blockSignals(false);
+    m_globalFlagsEdit->blockSignals(true);
+    m_globalFlagsEdit->setText(QString::fromStdString(m_project.globalFlags));
+    m_globalFlagsEdit->blockSignals(false);
+
+    m_pianoRoll->setTempoMap(core::tempoMapOf(m_project));
+    m_pianoRoll->setMode2(m_project.mode2);
+    refreshLayersList();
+    const auto& active = m_project.activeTrack();
+    m_pianoRoll->setNotes(active.notes);
+    updateGhostTracks();
+    loadPhonemizer();
+    syncSingerDisplay();
+    refreshCrossfades();
+    effectsFollowProject();
+    m_applyingHistory = prevApplying;
+}
+
+void MainWindow::showEditor() {
+    m_pages->setCurrentWidget(m_editorPage);
+}
+
+void MainWindow::showStart() {
+    m_startPage->setRecent(m_settings.recentProjects);
+    refreshStartBanks();
+    m_pages->setCurrentIndex(0); // the start page, in its scroll area
+}
+
+void MainWindow::onNewProject() {
+    if (!maybeSaveChanges()) return;
+    showEditor();
+    onStop();
+    m_currentUstPath.clear();
+    m_project = core::Project{};
+    m_project.tempo = m_settings.defaultTempo;
+    m_project.globalFlags = m_settings.defaultFlags.toStdString();
+    applyProjectToUi();
+    resetHistory();
+    setDirty(false);
+    statusBar()->showMessage(T("New project created."));
+}
+
+// Old projects stored automation by track, tick and pitch in a JSON sidecar.
+// New saves (including recovery copies) carry the curves in the UST itself.
+namespace {
+
+std::vector<core::ValuePoint> curvePointsFrom(const QJsonValue& v) {
+    std::vector<core::ValuePoint> pts;
+    for (const auto& item : v.toArray()) {
+        const QJsonArray pair = item.toArray();
+        if (pair.size() == 2) pts.push_back(core::ValuePoint{pair[0].toDouble(), pair[1].toDouble()});
+    }
+    return pts;
+}
+
+bool readLegacyCurves(const QString& path, core::Project& project) {
+    QFile file(path);
+    if (!file.exists()) return true;
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    const auto bytes = file.read(core::kMaxUstBytes + 1);
+    if (bytes.size() > static_cast<qsizetype>(core::kMaxUstBytes) || file.error() != QFile::NoError) return false;
+    const QJsonValue entries = QJsonDocument::fromJson(bytes).object().value("notes");
+    if (!entries.isArray()) return false;
+    for (const auto& entry : entries.toArray()) {
+        const auto o = entry.toObject();
+        const int t = o["track"].toInt(-1);
+        if (t < 0 || t >= static_cast<int>(project.tracks.size())) continue;
+        auto& notes = project.tracks[t].notes;
+        const int tick = o["startTick"].toInt(-1);
+        auto it = std::lower_bound(notes.begin(), notes.end(), tick,
+                                   [](const auto& n, int pos) { return n.startTick < pos; });
+        for (; it != notes.end() && it->startTick == tick; ++it) {
+            if (it->noteNum != o["noteNum"].toInt(-1)) continue;
+            it->intensityCurve = curvePointsFrom(o["intensity"]);
+            it->modulationCurve = curvePointsFrom(o["modulation"]);
+            break;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+namespace {
+
+/// The file dialog filter: every format the project import reads, then each one on its own.
+QString projectFileFilter() {
+    return T("Projects (*.ust *.ustx *.mid *.midi *.svp *.musicxml *.xml);;UTAU Sequence (*.ust);;OpenUtau Project (*.ustx);;"
+             "MIDI (*.mid *.midi);;Synthesizer V Studio (*.svp);;MusicXML (*.musicxml *.xml);;All Files (*)");
+}
+
+} // namespace
+
+void MainWindow::onOpenUst() {
+    if (!maybeSaveChanges()) return;
+    const QString path = QFileDialog::getOpenFileName(this, T("Open Project"), QString(), projectFileFilter());
+    if (!path.isEmpty()) {
+        openUstPath(path);
+    }
+}
+
+void MainWindow::onImportUstx() {
+    if (!maybeSaveChanges()) return;
+    const QString path = QFileDialog::getOpenFileName(this, T("Import Project"), QString(), projectFileFilter());
+    if (path.isEmpty()) return;
+    showEditor();
+    openImportedPath(path);
+}
+
+void MainWindow::openImportedPath(const QString& path) {
+    core::ProjectImport imported;
+    std::string error;
+    if (!core::importProjectFile(path.toStdString(), imported, error)) {
+        QMessageBox::warning(this, T("Import Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    onStop();
+    m_project = std::move(imported.project);
+    // An imported project has no .ust file yet, so the next save asks for a location.
+    m_currentUstPath.clear();
+    applyProjectToUi();
+    resetHistory();
+    setDirty(true);
+
+    if (!imported.warnings.empty()) {
+        QStringList lines;
+        for (const auto& w : imported.warnings) lines << QString::fromStdString(w);
+        QMessageBox::information(this, T("Imported with notes"),
+                                 T("Some features were not imported:\n\n- ") + lines.join("\n- "));
+    }
+    size_t totalNotes = 0;
+    for (const auto& t : m_project.tracks) totalNotes += t.notes.size();
+    statusBar()->showMessage(T("Imported %1 (%2 notes, %3 layers)")
+                                 .arg(path).arg(totalNotes).arg(m_project.tracks.size()));
+}
+
+void MainWindow::openUstPath(const QString& path) {
+    if (!QFileInfo::exists(path)) {
+        QMessageBox::warning(this, T("File Not Found"), T("Could not find '%1'.").arg(path));
+        m_settings.recentProjects.removeAll(path);
+        m_settings.save();
+        refreshRecentMenu();
+        return;
+    }
+    showEditor();
+    if (QFileInfo(path).suffix().compare("ust", Qt::CaseInsensitive) != 0) {
+        openImportedPath(path);
+        return;
+    }
+
+    core::Project loaded;
+    bool embeddedCurves;
+    if (!core::loadUstFile(path.toStdString(), loaded, embeddedCurves)) {
+        QMessageBox::warning(this, T("Import Failed"),
+                             T("Cannot open %1. Check the file format, size and permissions.").arg(path));
+        return;
+    }
+    const auto sidecar = path + ".curves.json";
+    if (!embeddedCurves && !readLegacyCurves(sidecar, loaded)) {
+        QMessageBox::warning(this, T("Import Failed"),
+                             T("Could not load the automation curves from %1.").arg(sidecar));
+    }
+    onStop();
+    m_currentUstPath = path;
+    m_project = std::move(loaded);
+    // Imported before the layers had colors of their own: every one was left with the default.
+    if (std::all_of(m_project.tracks.begin(), m_project.tracks.end(),
+                    [](const core::Track& t) { return t.color == core::Track{}.color; })) {
+        core::giveLayersOwnColors(m_project.tracks);
+    }
+    applyProjectToUi();
+    resetHistory();
+
+    m_settings.addRecentProject(path);
+    m_settings.save();
+    refreshRecentMenu();
+    setDirty(false);
+    size_t totalNotes = 0;
+    for (const auto& t : m_project.tracks) totalNotes += t.notes.size();
+    statusBar()->showMessage(T("Loaded %1 (%2 notes, %3 layers)")
+                                 .arg(path).arg(totalNotes).arg(m_project.tracks.size()));
+}
+
+void MainWindow::onSaveUst() {
+    if (m_currentUstPath.isEmpty()) {
+        onSaveUstAs();
+        return;
+    }
+    saveUstToPath(m_currentUstPath);
+}
+
+void MainWindow::onAutosave() {
+    // Recovery copy only: the project path, undo history and dirty flag are left untouched.
+    if (!m_isDirty) return;
+    syncActiveTrackFromRoll();
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/autosave";
+    QDir().mkpath(dir);
+    const QString base = m_currentUstPath.isEmpty() ? QString("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
+    const QString path = dir + "/" + base + ".recovery.ust";
+    if (core::saveUstFile(path.toStdString(), m_project)) {
+        statusBar()->showMessage(T("Recovery copy saved: %1").arg(path), 3000);
+    } else {
+        statusBar()->showMessage(T("Could not write the .ust file.") + " " + path, 6000);
+    }
+}
+
+void MainWindow::onSaveUstAs() {
+    const QString path = QFileDialog::getSaveFileName(this, T("Save .ust File"), "project.ust", T("UTAU Sequence (*.ust)"));
+    if (!path.isEmpty()) {
+        saveUstToPath(path);
+    }
+}
+
+bool MainWindow::saveUstToPath(const QString& path) {
+    syncActiveTrackFromRoll();
+    if (core::saveUstFile(path.toStdString(), m_project)) {
+        m_currentUstPath = path;
+        m_settings.addRecentProject(path);
+        m_settings.save();
+        refreshRecentMenu();
+        setDirty(false);
+        statusBar()->showMessage(T("Project saved to %1").arg(path));
+        return true;
+    }
+    QMessageBox::warning(this, T("Save Error"), T("Could not write the .ust file."));
+    return false;
+}
+
+namespace {
+
+/// The samples as the file gets them: the channels asked for, the range plus its tail, normalized.
+std::vector<float> finishExport(const audio::RenderResult& rendered, double startSec, double endSec, const ExportRequest& req) {
+    const int rate = rendered.sampleRate;
+    const size_t srcCh = static_cast<size_t>(std::max(1, rendered.channels));
+    const size_t outCh = req.stereo ? 2 : 1;
+    const size_t frames = rendered.samples.size() / srcCh;
+    const auto want = static_cast<size_t>(std::llround((endSec - startSec + req.tailMs / 1000.0) * rate));
+    std::vector<float> out(want * outCh, 0.0f);
+    for (size_t f = 0; f < std::min(frames, want); ++f) {
+        const float* in = &rendered.samples[f * srcCh];
+        if (outCh == 2) {
+            out[f * 2] = in[0];
+            out[f * 2 + 1] = srcCh == 2 ? in[1] : in[0];
+        } else {
+            float sum = 0.0f;
+            for (size_t c = 0; c < srcCh; ++c) sum += in[c];
+            out[f] = sum / static_cast<float>(srcCh);
+        }
+    }
+    if (req.normalize) {
+        float peak = 0.0f;
+        for (float v : out) peak = std::max(peak, std::abs(v));
+        if (peak > 1e-9f) {
+            const auto gain = static_cast<float>(std::pow(10.0, req.normalizeDb / 20.0) / peak);
+            for (float& v : out) v *= gain;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+void MainWindow::onExportWav() {
+    onStop();
+    syncActiveTrackFromRoll();
+
+    ExportInfo info;
+    info.projectName = m_currentUstPath.isEmpty() ? T("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
+    info.tempo = core::tempoMapOf(m_project);
+    int lastEnd = 0;
+    for (const auto& t : m_project.tracks) {
+        info.layers.push_back({QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), t.volume, t.pan, t.muted, t.solo});
+        for (const auto& n : t.notes) lastEnd = std::max(lastEnd, n.startTick + n.lengthTicks);
+    }
+    info.wholeSec = info.tempo.secondsAt(lastEnd);
+    const auto& selected = m_pianoRoll->selectedNoteIds();
+    if (!selected.empty()) {
+        int from = std::numeric_limits<int>::max(), to = 0;
+        for (const auto& n : m_pianoRoll->notes()) {
+            if (!selected.count(n.id)) continue;
+            from = std::min(from, n.startTick);
+            to = std::max(to, n.startTick + n.lengthTicks);
+        }
+        info.hasSelection = to > from;
+        info.selectionStartSec = info.tempo.secondsAt(from);
+        info.selectionEndSec = info.tempo.secondsAt(to);
+    }
+    info.cursorSec = info.tempo.secondsAt(m_pianoRoll->playheadTick());
+    info.folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + QLatin1Char('/') + info.projectName;
+    info.mp3Available = core::mp3Available();
+    info.ffmpegAvailable = !m_features->executablePath(QStringLiteral("ffmpeg")).isEmpty();
+
+    ExportDialog dlg(info, this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    runExport(dlg.request(), info);
+}
+
+void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
+    if (req.layers.empty()) {
+        statusBar()->showMessage(T("Nothing to export: no layer is checked."));
+        return;
+    }
+    double startSec = 0.0, endSec = info.wholeSec;
+    if (req.range == ExportRequest::Range::Selection) { startSec = info.selectionStartSec; endSec = info.selectionEndSec; }
+    if (req.range == ExportRequest::Range::FromCursor) { startSec = info.cursorSec; endSec = std::max(info.wholeSec, info.cursorSec); }
+    const int startTick = static_cast<int>(std::llround(info.tempo.ticksAt(startSec)));
+    const bool mp3 = req.format == ExportRequest::Format::Mp3;
+    const bool viaFfmpeg = needsFfmpeg(req.format);
+    const std::string ffmpeg = viaFfmpeg ? m_features->executablePath(QStringLiteral("ffmpeg")).toStdString() : std::string();
+    if (viaFfmpeg && ffmpeg.empty()) {
+        statusBar()->showMessage(T("This format needs FFmpeg. Install it in the Features menu."));
+        return;
+    }
+    const core::FfmpegCodec codec = req.format == ExportRequest::Format::Ogg   ? core::FfmpegCodec::Ogg
+                                    : req.format == ExportRequest::Format::M4a ? core::FfmpegCodec::M4a
+                                                                               : core::FfmpegCodec::Flac;
+    const int outCh = req.stereo ? 2 : 1;
+    const std::set<int> checked(req.layers.begin(), req.layers.end());
+
+    // One job per file. Each renders a copy of the song where only the layers it needs are heard.
+    struct Job { QString path; core::Project project; };
+    std::vector<Job> jobs;
+    const auto applyChoice = [&](core::Project& project) {
+        if (!req.respectMuteSolo) {
+            for (auto& t : project.tracks) { t.muted = false; t.solo = false; }
+        }
+    };
+    const QString folder = req.folder;
+    QDir().mkpath(folder);
+    const QString ext = exportExtension(req.format);
+    if (req.scope == ExportRequest::Scope::Mix) {
+        Job job;
+        job.project = m_project;
+        applyChoice(job.project);
+        for (int i = 0; i < static_cast<int>(job.project.tracks.size()); ++i) {
+            if (!checked.count(i)) job.project.tracks[static_cast<size_t>(i)].muted = true;
+        }
+        job.path = folder + QLatin1Char('/') + info.projectName + ext;
+        jobs.push_back(std::move(job));
+    } else {
+        for (int i : req.layers) {
+            if (i < 0 || i >= static_cast<int>(m_project.tracks.size())) continue;
+            Job job;
+            job.project = m_project;
+            applyChoice(job.project);
+            for (int j = 0; j < static_cast<int>(job.project.tracks.size()); ++j) {
+                auto& t = job.project.tracks[static_cast<size_t>(j)];
+                t.muted = j != i;
+                t.solo = false;
+            }
+            QString name = req.nameTemplate;
+            name.replace(QStringLiteral("{projeto}"), info.projectName)
+                .replace(QStringLiteral("{camada}"), info.layers[static_cast<size_t>(i)].name);
+            job.path = folder + QLatin1Char('/') + name + ext;
+            jobs.push_back(std::move(job));
+        }
+    }
+
+    // Rendered off the UI thread. The dialog shows how far it got and can cancel it; it is modal, so the
+    // rest of the window waits until the export ends.
+    onStop();
+    stopWork();
+    syncLayerVoices();
+    syncTrackEffects(true); // playback was stopped above: no render holds a chain
+    const audio::fx::EffectsForTrack effects = effectsForRender();
+    m_exporting = true;
+    ExportProgress progress;
+    QStringList names;
+    for (const Job& job : jobs) names << job.path;
+    ExportProgressDialog dialog(progress, names, this);
+    dialog.show();
+    std::string error;
+    int written = 0;
+    const core::WavFormat wavFormat = req.wavFormat;
+    const double kbps = req.mp3Kbps;
+    std::thread worker([&]() {
+        for (size_t i = 0; i < jobs.size() && !progress.cancel.load(); ++i) {
+            const Job& job = jobs[i];
+            progress.job.store(static_cast<int>(i));
+            progress.render.reset();
+            progress.stage.store(static_cast<int>(ExportProgress::Stage::Rendering));
+            const audio::RenderResult rendered =
+                m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel,
+                                      [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); }, effects);
+            if (progress.cancel.load()) break;
+            progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
+            const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);
+            progress.stage.store(static_cast<int>(mp3 || viaFfmpeg ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
+            std::string err;
+            bool ok = false;
+            if (viaFfmpeg) {
+                // FFmpeg reads a WAV of the song and writes the chosen format; 32-bit float is not a FLAC depth.
+                const std::filesystem::path wav = core::uniqueTempPath("export-", ".wav");
+                const core::WavFormat pcm = wavFormat == core::WavFormat::Float32 ? core::WavFormat::Pcm24 : wavFormat;
+                ok = !wav.empty() && core::saveWav(wav.string(), rendered.sampleRate, samples, pcm, &err, outCh) &&
+                     core::encodeWithFfmpeg(ffmpeg, wav.string(), job.path.toStdString(), codec, &err);
+                std::error_code ec;
+                if (!wav.empty()) std::filesystem::remove(wav, ec);
+            } else if (mp3) {
+                ok = core::saveMp3(job.path.toStdString(), rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err);
+            } else {
+                ok = core::saveWav(job.path.toStdString(), rendered.sampleRate, samples, wavFormat, &err, outCh);
+            }
+            if (!ok) {
+                error = err;
+                break;
+            }
+            ++written;
+        }
+        progress.finished.store(true, std::memory_order_release);
+    });
+    statusBar()->showMessage(T("Exporting..."));
+    while (!progress.finished.load(std::memory_order_acquire)) {
+        dialog.refresh();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 16);
+        QThread::msleep(8);
+    }
+    worker.join();
+    // hide(), not close(): a close of a dialog that is still open is taken as a cancel.
+    dialog.hide();
+    m_exporting = false;
+    resumeWork();
+    updateRenderProgress();
+
+    if (!error.empty()) {
+        QMessageBox::warning(this, T("WAV Export Error"), QString::fromStdString(error));
+        return;
+    }
+    if (progress.cancel.load()) {
+        statusBar()->showMessage(written > 0 ? T("Export cancelled. %1 file(s) were written before that.").arg(written)
+                                             : T("Export cancelled."));
+        return;
+    }
+    if (written == 1) statusBar()->showMessage(T("Audio exported to %1").arg(jobs.front().path));
+    else statusBar()->showMessage(T("%1 files exported to %2").arg(written).arg(folder));
+}
+
+void MainWindow::restoreHistoryState(core::Project state) {
+    m_project = std::move(state);
+    applyProjectToUi();
+    // The piano roll may normalize notes (auto Mode2 links); commit what it actually shows.
+    syncActiveTrackFromRoll();
+    m_lastCommitted = m_project;
+    syncInspectorFromNote(m_pianoRoll->selectedNoteId());
+    setDirty(true);
+}
+
+void MainWindow::onUndo() {
+    pushUndoSnapshot(); // capture any pending uncommitted edit first
+    if (m_undoStack.empty()) return;
+    m_redoStack.push_back(m_project);
+    core::Project prev = std::move(m_undoStack.back());
+    m_undoStack.pop_back();
+    restoreHistoryState(std::move(prev));
+    statusBar()->showMessage(T("Undo."));
+}
+
+void MainWindow::onRedo() {
+    pushUndoSnapshot();
+    if (m_redoStack.empty()) return;
+    m_undoStack.push_back(m_project);
+    core::Project next = std::move(m_redoStack.back());
+    m_redoStack.pop_back();
+    restoreHistoryState(std::move(next));
+    statusBar()->showMessage(T("Redo."));
+}
+
+namespace {
+std::filesystem::path pluginCacheDir() { return core::userCacheDir() / "plugin-cache"; }
+
+std::uint64_t directorySize(const std::filesystem::path& dir) {
+    std::uint64_t total = 0;
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) return 0;
+    for (const auto& e : std::filesystem::recursive_directory_iterator(dir, ec)) {
+        std::error_code fec;
+        if (e.is_regular_file(fec)) total += e.file_size(fec);
+    }
+    return total;
+}
+} // namespace
+
+std::uint64_t MainWindow::cacheUsageBytes() const {
+    return lt_cache_disk_usage() + directorySize(pluginCacheDir()) + directorySize(audio::HifisamplerResampler::cacheDir()) +
+           m_synth.cacheMemoryBytes();
+}
+
+void MainWindow::clearAllCaches() {
+    stopAudioWork();
+    const double mb = cacheUsageBytes() / (1024.0 * 1024.0);
+    m_synth.clearCache();
+    lt_cache_clear_disk();
+    std::error_code ec;
+    std::filesystem::remove_all(pluginCacheDir(), ec);
+    std::filesystem::remove_all(audio::HifisamplerResampler::cacheDir(), ec);
+    statusBar()->showMessage(T("Cache cleared (%1 MB freed). Notes will be re-analyzed on the next render.")
+                                 .arg(mb, 0, 'f', 1), 6000);
+}
+
+} // namespace utau::ui

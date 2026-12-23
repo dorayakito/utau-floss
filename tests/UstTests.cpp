@@ -1,11 +1,11 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "core/AtomicFile.hpp"
-#include "core/TempFiles.hpp"
-#include "core/UstParser.hpp"
-#include "core/UstxParser.hpp"
-#include "core/LayerColors.hpp"
-#include "core/UstWriter.hpp"
+#include "core/system/AtomicFile.hpp"
+#include "core/system/TempFiles.hpp"
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstxParser.hpp"
+#include "core/model/LayerColors.hpp"
+#include "core/formats/UstWriter.hpp"
 
 #include <cmath>
 #include <cstdlib>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Junction analysis on synthetic vowels whose spectrum, level and pitch are known.
-#include "audio/JunctionAnalysis.hpp"
+#include "audio/analysis/JunctionAnalysis.hpp"
 
 #include <cmath>
 #include <cstdlib>

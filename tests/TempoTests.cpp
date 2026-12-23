@@ -1,10 +1,10 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Tempo changes: the map's conversions, their normalization, the UST round trip and the vibrato switch.
-#include "core/TempoMap.hpp"
-#include "core/UstParser.hpp"
-#include "core/UstWriter.hpp"
-#include "core/Vibrato.hpp"
+#include "core/model/TempoMap.hpp"
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstWriter.hpp"
+#include "core/model/Vibrato.hpp"
 
 #include <cmath>
 #include <filesystem>

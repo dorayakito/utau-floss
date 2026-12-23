@@ -99,24 +99,24 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${MSVC}>,/fp:fast,-fno-math-errno>>")
 
 add_library(tainah_engine STATIC
-    src/tainah/tainah.h
-    src/tainah/abi.cpp
-    src/tainah/analysis_cache.cpp
-    src/tainah/analysis_cache.h
-    src/tainah/common.h
-    src/tainah/formants.cpp
-    src/tainah/formants.h
-    src/tainah/options.cpp
-    src/tainah/options.h
-    src/tainah/pitch_curve.cpp
-    src/tainah/pitch_curve.h
-    src/tainah/render.cpp
-    src/tainah/render.h
-    src/tainah/timing.h
-    src/tainah/world_model.cpp
-    src/tainah/world_model.h
+    src/engines/tainah/tainah.h
+    src/engines/tainah/abi.cpp
+    src/engines/tainah/analysis_cache.cpp
+    src/engines/tainah/analysis_cache.h
+    src/engines/tainah/common.h
+    src/engines/tainah/formants.cpp
+    src/engines/tainah/formants.h
+    src/engines/tainah/options.cpp
+    src/engines/tainah/options.h
+    src/engines/tainah/pitch_curve.cpp
+    src/engines/tainah/pitch_curve.h
+    src/engines/tainah/render.cpp
+    src/engines/tainah/render.h
+    src/engines/tainah/timing.h
+    src/engines/tainah/world_model.cpp
+    src/engines/tainah/world_model.h
 )
-target_include_directories(tainah_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tainah)
+target_include_directories(tainah_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/tainah)
 # Linked statically: on Windows the header must not ask for a DLL import.
 target_compile_definitions(tainah_engine PUBLIC MOTOR_TAINAH_STATIC PRIVATE MOTOR_TAINAH_BUILD)
 target_link_libraries(tainah_engine PRIVATE world_core Threads::Threads)
@@ -139,84 +139,84 @@ set_target_properties(pyin PROPERTIES C_STANDARD 11 POSITION_INDEPENDENT_CODE ON
 target_compile_options(pyin PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 add_library(classic_engines STATIC
-    src/classic/macres.cpp
-    src/classic/macres.hpp
-    src/classic/w4u.cpp
-    src/classic/w4u.hpp
-    src/classic/world004.cpp
-    src/classic/world004.hpp
+    src/engines/classic/macres.cpp
+    src/engines/classic/macres.hpp
+    src/engines/classic/w4u.cpp
+    src/engines/classic/w4u.hpp
+    src/engines/classic/world004.cpp
+    src/engines/classic/world004.hpp
 )
 target_include_directories(classic_engines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(classic_engines PRIVATE world_core pyin)
 target_compile_options(classic_engines PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra> $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
 add_library(utau_core STATIC
-    src/core/AtomicFile.cpp
-    src/core/AtomicFile.hpp
-    src/core/Archive.cpp
-    src/core/Archive.hpp
-    src/core/AutoPitch.cpp
-    src/core/AutoPitch.hpp
-    src/core/HarmonyGenerator.cpp
-    src/core/HarmonyGenerator.hpp
-    src/core/OnnxModel.cpp
-    src/core/OnnxModel.hpp
-    src/core/Encoding.cpp
-    src/core/Encoding.hpp
-    src/core/FrqFile.cpp
-    src/core/FrqFile.hpp
-    src/core/JapanesePhonemizer.cpp
-    src/core/LyricText.cpp
-    src/core/LyricStyle.cpp
-    src/core/LyricText.hpp
-    src/core/JapanesePhonemizer.hpp
-    src/core/Models.hpp
-    src/core/TempoMap.hpp
-    src/core/TempoMap.cpp
-    src/core/OtoParser.cpp
-    src/core/OtoParser.hpp
-    src/core/Phonemes.cpp
-    src/core/Phonemes.hpp
-    src/core/Phonemizer.cpp
-    src/core/Phonemizer.hpp
-    src/core/PitchCurve.cpp
-    src/core/PitchCurve.hpp
-    src/core/PrefixMap.cpp
-    src/core/PrefixMap.hpp
-    src/core/Process.cpp
-    src/core/Process.hpp
-    src/core/StringUtils.hpp
-    src/core/UstParser.cpp
-    src/core/BankCheck.cpp
-    src/core/BankCheck.hpp
-    src/core/ReferenceNotes.cpp
-    src/core/ReferenceNotes.hpp
-    src/core/ColorTheme.cpp
-    src/core/ColorTheme.hpp
-    src/core/TempFiles.cpp
-    src/core/TempFiles.hpp
-    src/core/UstxParser.cpp
-    src/core/ProjectImport.cpp
-    src/core/ProjectImport.hpp
-    src/core/JsonLite.cpp
-    src/core/JsonLite.hpp
-    src/core/XmlLite.cpp
-    src/core/XmlLite.hpp
-    src/core/UstxParser.hpp
-    src/core/UstParser.hpp
-    src/core/UstWriter.cpp
-    src/core/UstWriter.hpp
-    src/core/UtauPitchCodec.cpp
-    src/core/UtauPitchCodec.hpp
-    src/core/UtauPlugin.cpp
-    src/core/UtauPlugin.hpp
-    src/core/WavFile.cpp
-    src/core/Mp3.cpp
-    src/core/Ffmpeg.cpp
-    src/core/Showcase.cpp
-    src/core/Showcase.hpp
-    src/core/Mp3.hpp
-    src/core/WavFile.hpp
+    src/core/system/AtomicFile.cpp
+    src/core/system/AtomicFile.hpp
+    src/core/formats/Archive.cpp
+    src/core/formats/Archive.hpp
+    src/core/tools/AutoPitch.cpp
+    src/core/tools/AutoPitch.hpp
+    src/core/tools/HarmonyGenerator.cpp
+    src/core/tools/HarmonyGenerator.hpp
+    src/core/tools/OnnxModel.cpp
+    src/core/tools/OnnxModel.hpp
+    src/core/formats/Encoding.cpp
+    src/core/formats/Encoding.hpp
+    src/core/formats/FrqFile.cpp
+    src/core/formats/FrqFile.hpp
+    src/core/lyrics/JapanesePhonemizer.cpp
+    src/core/lyrics/LyricText.cpp
+    src/core/lyrics/LyricStyle.cpp
+    src/core/lyrics/LyricText.hpp
+    src/core/lyrics/JapanesePhonemizer.hpp
+    src/core/model/Models.hpp
+    src/core/model/TempoMap.hpp
+    src/core/model/TempoMap.cpp
+    src/core/formats/OtoParser.cpp
+    src/core/formats/OtoParser.hpp
+    src/core/lyrics/Phonemes.cpp
+    src/core/lyrics/Phonemes.hpp
+    src/core/lyrics/Phonemizer.cpp
+    src/core/lyrics/Phonemizer.hpp
+    src/core/model/PitchCurve.cpp
+    src/core/model/PitchCurve.hpp
+    src/core/formats/PrefixMap.cpp
+    src/core/formats/PrefixMap.hpp
+    src/core/system/Process.cpp
+    src/core/system/Process.hpp
+    src/core/system/StringUtils.hpp
+    src/core/formats/UstParser.cpp
+    src/core/tools/BankCheck.cpp
+    src/core/tools/BankCheck.hpp
+    src/core/lyrics/ReferenceNotes.cpp
+    src/core/lyrics/ReferenceNotes.hpp
+    src/core/tools/ColorTheme.cpp
+    src/core/tools/ColorTheme.hpp
+    src/core/system/TempFiles.cpp
+    src/core/system/TempFiles.hpp
+    src/core/formats/UstxParser.cpp
+    src/core/formats/ProjectImport.cpp
+    src/core/formats/ProjectImport.hpp
+    src/core/formats/JsonLite.cpp
+    src/core/formats/JsonLite.hpp
+    src/core/formats/XmlLite.cpp
+    src/core/formats/XmlLite.hpp
+    src/core/formats/UstxParser.hpp
+    src/core/formats/UstParser.hpp
+    src/core/formats/UstWriter.cpp
+    src/core/formats/UstWriter.hpp
+    src/core/model/UtauPitchCodec.cpp
+    src/core/model/UtauPitchCodec.hpp
+    src/core/system/UtauPlugin.cpp
+    src/core/system/UtauPlugin.hpp
+    src/core/formats/WavFile.cpp
+    src/core/formats/Mp3.cpp
+    src/core/formats/Ffmpeg.cpp
+    src/core/tools/Showcase.cpp
+    src/core/tools/Showcase.hpp
+    src/core/formats/Mp3.hpp
+    src/core/formats/WavFile.hpp
 )
 
 target_include_directories(utau_core PUBLIC
@@ -237,44 +237,44 @@ target_compile_options(utau_core PRIVATE
 )
 
 add_library(utau_audio STATIC
-    src/audio/AudioPlayer.cpp
-    src/audio/AudioPlayer.hpp
-    src/audio/BackingAudio.cpp
-    src/audio/VocalTranscriber.cpp
-    src/audio/BackingAudio.hpp
-    src/audio/ClassicResamplers.cpp
-    src/audio/CrossfadeTools.cpp
-    src/audio/CrossfadeTools.hpp
-    src/audio/DspUtils.hpp
-    src/audio/NoteRenderQueue.cpp
-    src/audio/NoteRenderQueue.hpp
-    src/audio/RateConverter.cpp
-    src/audio/RateConverter.hpp
-    src/audio/Hifisampler.cpp
-    src/audio/Resampler.cpp
-    src/audio/Resampler.hpp
-    src/audio/ResamplerInternal.hpp
-    src/audio/SynthEngine.cpp
-    src/audio/JunctionAnalysis.cpp
-    src/audio/JunctionAnalysis.hpp
-    src/audio/SynthFallback.cpp
-    src/audio/SynthInternal.hpp
-    src/audio/SynthSchedule.cpp
-    src/audio/SynthEngine.hpp
-    src/audio/VoicebankCache.cpp
-    src/audio/VoicebankCache.hpp
-    src/audio/Wavtool.cpp
-    src/audio/Wavtool.hpp
+    src/audio/playback/AudioPlayer.cpp
+    src/audio/playback/AudioPlayer.hpp
+    src/audio/playback/BackingAudio.cpp
+    src/audio/analysis/VocalTranscriber.cpp
+    src/audio/playback/BackingAudio.hpp
+    src/audio/resamplers/ClassicResamplers.cpp
+    src/audio/engine/CrossfadeTools.cpp
+    src/audio/engine/CrossfadeTools.hpp
+    src/audio/engine/DspUtils.hpp
+    src/audio/engine/NoteRenderQueue.cpp
+    src/audio/engine/NoteRenderQueue.hpp
+    src/audio/resamplers/RateConverter.cpp
+    src/audio/resamplers/RateConverter.hpp
+    src/audio/resamplers/Hifisampler.cpp
+    src/audio/resamplers/Resampler.cpp
+    src/audio/resamplers/Resampler.hpp
+    src/audio/resamplers/ResamplerInternal.hpp
+    src/audio/engine/SynthEngine.cpp
+    src/audio/analysis/JunctionAnalysis.cpp
+    src/audio/analysis/JunctionAnalysis.hpp
+    src/audio/engine/SynthFallback.cpp
+    src/audio/engine/SynthInternal.hpp
+    src/audio/engine/SynthSchedule.cpp
+    src/audio/engine/SynthEngine.hpp
+    src/audio/engine/VoicebankCache.cpp
+    src/audio/engine/VoicebankCache.hpp
+    src/audio/engine/Wavtool.cpp
+    src/audio/engine/Wavtool.hpp
     src/audio/fx/BuiltinEffects.cpp
     src/audio/fx/Effect.hpp
     src/audio/fx/EffectChain.cpp
     src/audio/fx/EffectChain.hpp
-    src/audio/miniaudio_impl.cpp
-    src/audio/decoders_impl.cpp
+    src/audio/playback/miniaudio_impl.cpp
+    src/audio/playback/decoders_impl.cpp
     third_party/stb_vorbis/stb_vorbis.c
 )
 # The single-header decoders (WAV, MP3, Ogg Vorbis) are third party code: no warnings from them.
-set_source_files_properties(src/audio/decoders_impl.cpp third_party/stb_vorbis/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "-w")
+set_source_files_properties(src/audio/playback/decoders_impl.cpp third_party/stb_vorbis/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "-w")
 
 target_include_directories(utau_audio PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -366,31 +366,31 @@ add_executable(utau-rt
     resources/i18n.qrc
     resources/features.qrc
     resources/phonemizers.qrc
-    src/ui/ButtonWidth.hpp
-    src/ui/FeatureManager.cpp
-    src/ui/FeatureManager.hpp
-    src/ui/FeaturesDialog.cpp
-    src/ui/FeaturesDialog.hpp
-    src/ui/AutoPitchDialog.cpp
-    src/ui/AutoPitchDialog.hpp
-    src/ui/HarmonyDialog.cpp
-    src/ui/HarmonyDialog.hpp
-    src/ui/MainWindowFeatures.cpp
-    src/ui/KnobWidget.cpp
-    src/ui/KnobWidget.hpp
-    src/ui/AppStyle.cpp
-    src/ui/AppStyle.hpp
-    src/ui/JunctionBalloon.cpp
-    src/ui/JunctionBalloon.hpp
-    src/ui/JunctionMarks.hpp
-    src/ui/JunctionPanel.cpp
-    src/ui/JunctionPanel.hpp
-    src/ui/MainWindowJunctions.cpp
-    src/ui/MainWindowBacking.cpp
-    src/ui/MainWindowDrop.cpp
-    src/ui/MainWindowTranscribe.cpp
-    src/ui/MainWindowLayerVoice.cpp
-    src/ui/MainWindowEffects.cpp
+    src/ui/widgets/ButtonWidth.hpp
+    src/ui/app/FeatureManager.cpp
+    src/ui/app/FeatureManager.hpp
+    src/ui/dialogs/FeaturesDialog.cpp
+    src/ui/dialogs/FeaturesDialog.hpp
+    src/ui/dialogs/AutoPitchDialog.cpp
+    src/ui/dialogs/AutoPitchDialog.hpp
+    src/ui/dialogs/HarmonyDialog.cpp
+    src/ui/dialogs/HarmonyDialog.hpp
+    src/ui/mainwindow/MainWindowFeatures.cpp
+    src/ui/widgets/KnobWidget.cpp
+    src/ui/widgets/KnobWidget.hpp
+    src/ui/app/AppStyle.cpp
+    src/ui/app/AppStyle.hpp
+    src/ui/widgets/JunctionBalloon.cpp
+    src/ui/widgets/JunctionBalloon.hpp
+    src/ui/pianoroll/JunctionMarks.hpp
+    src/ui/widgets/JunctionPanel.cpp
+    src/ui/widgets/JunctionPanel.hpp
+    src/ui/mainwindow/MainWindowJunctions.cpp
+    src/ui/mainwindow/MainWindowBacking.cpp
+    src/ui/mainwindow/MainWindowDrop.cpp
+    src/ui/mainwindow/MainWindowTranscribe.cpp
+    src/ui/mainwindow/MainWindowLayerVoice.cpp
+    src/ui/mainwindow/MainWindowEffects.cpp
     src/ui/fx/EffectEditor.cpp
     src/ui/fx/EffectEditor.hpp
     src/ui/fx/EffectWidgets.cpp
@@ -399,71 +399,71 @@ add_executable(utau-rt
     src/ui/fx/EffectsWindow.hpp
     src/ui/fx/Vst3Catalog.cpp
     src/ui/fx/Vst3Catalog.hpp
-    src/ui/MainWindowLanes.cpp
-    src/ui/CommandPalette.cpp
-    src/ui/ExportDialog.cpp
-    src/ui/ExportDialog.hpp
-    src/ui/ExportProgressDialog.cpp
-    src/ui/ExportProgressDialog.hpp
-    src/ui/MainWindowShowcase.cpp
+    src/ui/mainwindow/MainWindowLanes.cpp
+    src/ui/dialogs/CommandPalette.cpp
+    src/ui/dialogs/ExportDialog.cpp
+    src/ui/dialogs/ExportDialog.hpp
+    src/ui/dialogs/ExportProgressDialog.cpp
+    src/ui/dialogs/ExportProgressDialog.hpp
+    src/ui/mainwindow/MainWindowShowcase.cpp
     src/ui/showcase/ShowcaseDialog.cpp
     src/ui/showcase/ShowcaseDialog.hpp
     src/ui/showcase/ShowcaseScene.cpp
     src/ui/showcase/ShowcaseScene.hpp
-    src/ui/StartPage.cpp
-    src/ui/SidePreviews.cpp
-    src/ui/SidePreviews.hpp
-    src/ui/PitchPointPanel.cpp
-    src/ui/PitchPointPanel.hpp
-    src/ui/StartPage.hpp
-    src/ui/CommandPalette.hpp
-    src/ui/ToolBarControls.cpp
-    src/ui/ToolBarControls.hpp
-    src/ui/ArrangementWidget.cpp
-    src/ui/MinimapWidget.cpp
-    src/ui/MetalToolBar.hpp
-    src/ui/ArrangementWidget.hpp
-    src/ui/MinimapWidget.hpp
-    src/ui/MainWindow.cpp
-    src/ui/MainWindow.hpp
-    src/ui/MainWindowLayers.cpp
-    src/ui/Translator.cpp
-    src/ui/Translator.hpp
-    src/ui/ColorThemeEditor.cpp
-    src/ui/ColorThemeEditor.hpp
-    src/ui/MainWindowPlugins.cpp
-    src/ui/MainWindowVoicebank.cpp
-    src/ui/MainWindowProject.cpp
-    src/ui/MainWindowSetup.cpp
-    src/ui/MainWindowMenus.cpp
-    src/ui/MainWindowToolBar.cpp
-    src/ui/MainWindowInspector.cpp
-    src/ui/OtoEditorWidget.cpp
-    src/ui/OtoEditorWidget.hpp
-    src/ui/MainWindowPhonemizer.cpp
-    src/ui/PianoRollEnvelope.cpp
-    src/ui/PianoRollInput.cpp
-    src/ui/PianoRollLanes.cpp
-    src/ui/PianoRollPaint.cpp
-    src/ui/PianoRollBrushes.cpp
-    src/ui/PianoRollNoteEdit.cpp
-    src/ui/PianoRollLyricEdit.cpp
-    src/ui/PianoRollPitchPoints.cpp
-    src/ui/MainWindowNoteMenu.cpp
-    src/ui/PianoRollPhonemes.cpp
-    src/ui/PianoRollWidget.cpp
-    src/ui/RenderProgressOverlay.cpp
-    src/ui/RenderProgressOverlay.hpp
-    src/ui/PianoRollWidget.hpp
-    src/ui/SettingsDialog.cpp
-    src/ui/SettingsDialog.hpp
-    src/ui/UpdatesPanel.cpp
-    src/ui/UpdatesPanel.hpp
+    src/ui/widgets/StartPage.cpp
+    src/ui/pianoroll/SidePreviews.cpp
+    src/ui/pianoroll/SidePreviews.hpp
+    src/ui/widgets/PitchPointPanel.cpp
+    src/ui/widgets/PitchPointPanel.hpp
+    src/ui/widgets/StartPage.hpp
+    src/ui/dialogs/CommandPalette.hpp
+    src/ui/widgets/ToolBarControls.cpp
+    src/ui/widgets/ToolBarControls.hpp
+    src/ui/pianoroll/ArrangementWidget.cpp
+    src/ui/pianoroll/MinimapWidget.cpp
+    src/ui/widgets/MetalToolBar.hpp
+    src/ui/pianoroll/ArrangementWidget.hpp
+    src/ui/pianoroll/MinimapWidget.hpp
+    src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindow.hpp
+    src/ui/mainwindow/MainWindowLayers.cpp
+    src/ui/app/Translator.cpp
+    src/ui/app/Translator.hpp
+    src/ui/dialogs/ColorThemeEditor.cpp
+    src/ui/dialogs/ColorThemeEditor.hpp
+    src/ui/mainwindow/MainWindowPlugins.cpp
+    src/ui/mainwindow/MainWindowVoicebank.cpp
+    src/ui/mainwindow/MainWindowProject.cpp
+    src/ui/mainwindow/MainWindowSetup.cpp
+    src/ui/mainwindow/MainWindowMenus.cpp
+    src/ui/mainwindow/MainWindowToolBar.cpp
+    src/ui/mainwindow/MainWindowInspector.cpp
+    src/ui/widgets/OtoEditorWidget.cpp
+    src/ui/widgets/OtoEditorWidget.hpp
+    src/ui/mainwindow/MainWindowPhonemizer.cpp
+    src/ui/pianoroll/PianoRollEnvelope.cpp
+    src/ui/pianoroll/PianoRollInput.cpp
+    src/ui/pianoroll/PianoRollLanes.cpp
+    src/ui/pianoroll/PianoRollPaint.cpp
+    src/ui/pianoroll/PianoRollBrushes.cpp
+    src/ui/pianoroll/PianoRollNoteEdit.cpp
+    src/ui/pianoroll/PianoRollLyricEdit.cpp
+    src/ui/pianoroll/PianoRollPitchPoints.cpp
+    src/ui/mainwindow/MainWindowNoteMenu.cpp
+    src/ui/pianoroll/PianoRollPhonemes.cpp
+    src/ui/pianoroll/PianoRollWidget.cpp
+    src/ui/pianoroll/RenderProgressOverlay.cpp
+    src/ui/pianoroll/RenderProgressOverlay.hpp
+    src/ui/pianoroll/PianoRollWidget.hpp
+    src/ui/dialogs/SettingsDialog.cpp
+    src/ui/dialogs/SettingsDialog.hpp
+    src/ui/dialogs/UpdatesPanel.cpp
+    src/ui/dialogs/UpdatesPanel.hpp
     src/update/UpdateChecker.cpp
     src/update/UpdateChecker.hpp
     src/update/Version.hpp
-    src/ui/VoicebankDialogs.cpp
-    src/ui/VoicebankDialogs.hpp
+    src/ui/dialogs/VoicebankDialogs.cpp
+    src/ui/dialogs/VoicebankDialogs.hpp
 )
 
 if(WIN32)
@@ -560,7 +560,7 @@ if(BUILD_TESTING AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CoreTests.cpp)
     add_test(NAME TainahAbi COMMAND tainah_abi_test)
 
     add_executable(tainah_timing_test tests/tainah/tainah_timing_test.cpp)
-    target_include_directories(tainah_timing_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/tainah)
+    target_include_directories(tainah_timing_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/tainah)
     add_test(NAME TainahTiming COMMAND tainah_timing_test)
 endif()
 
@@ -592,12 +592,12 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
 install(FILES ${yaml-cpp_SOURCE_DIR}/LICENSE
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/yaml-cpp)
 install(FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/tainah/LICENSE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/tainah/NOTICE.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/tainah/LICENSE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/tainah/NOTICE.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/tainah)
 install(FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/classic/LICENSE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/classic/NOTICE.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/classic/LICENSE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/classic/NOTICE.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/classic)
 foreach(lib libpyin libgvps onnxruntime r8brain utauv)
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/${lib}/LICENSE
@@ -623,7 +623,7 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/utau-rt.svg
 # ---------------------------------------------------------------------------
 if(WIN32 OR APPLE)
     # Leave out what the app never loads, to keep the package small:
-    # - Qt's own translations (qt_*.qm): the app has its own table translator (src/ui/Translator.cpp);
+    # - Qt's own translations (qt_*.qm): the app has its own table translator (src/ui/app/Translator.cpp);
     # - vc_redist.x64.exe: InstallRequiredSystemLibraries above already ships the runtime DLLs;
     # - the Direct3D shader compilers: the UI is Qt Widgets plus OpenGL, and Windows 10+ has
     #   d3dcompiler_47.dll in System32 anyway.

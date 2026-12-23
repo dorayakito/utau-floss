@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/fx/Vst3Catalog.hpp"
-#include "ui/Translator.hpp"
+#include "ui/app/Translator.hpp"
 
 #include <QCoreApplication>
 #include <QDir>

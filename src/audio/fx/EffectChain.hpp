@@ -6,7 +6,7 @@
 #pragma once
 
 #include "audio/fx/Effect.hpp"
-#include "core/Models.hpp"
+#include "core/model/Models.hpp"
 
 #include <functional>
 #include <memory>

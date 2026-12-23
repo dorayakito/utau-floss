@@ -11,7 +11,7 @@
 //
 // Options: <engine> runs one engine; --notes N; --noise DB adds a noise floor to the sample;
 // --dump PREFIX writes each engine's output to PREFIX.<engine>.f32 instead of timing it.
-#include "audio/Resampler.hpp"
+#include "audio/resamplers/Resampler.hpp"
 
 #include <algorithm>
 #include <chrono>

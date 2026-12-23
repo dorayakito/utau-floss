@@ -1,6 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "core/BankCheck.hpp"
+#include "core/tools/BankCheck.hpp"
 
 #include <cstdio>
 #include <cstdlib>

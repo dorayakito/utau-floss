@@ -6,7 +6,7 @@
 #pragma once
 
 #include "audio/fx/EffectChain.hpp"
-#include "core/Models.hpp"
+#include "core/model/Models.hpp"
 
 #include <QPointer>
 #include <QWidget>

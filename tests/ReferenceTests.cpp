@@ -1,6 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "core/ReferenceNotes.hpp"
+#include "core/lyrics/ReferenceNotes.hpp"
 
 #include <cmath>
 #include <iostream>

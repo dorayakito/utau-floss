@@ -4,7 +4,7 @@
 // The showcase: the song drawn as a video frame (background, singer, piano roll, lyrics, spectrum,
 // particles). A frame depends only on the time, so the preview shows what the video will have.
 
-#include "core/Showcase.hpp"
+#include "core/tools/Showcase.hpp"
 
 #include <QColor>
 #include <QImage>

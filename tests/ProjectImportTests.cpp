@@ -1,8 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "core/JsonLite.hpp"
-#include "core/ProjectImport.hpp"
-#include "core/XmlLite.hpp"
+#include "core/formats/JsonLite.hpp"
+#include "core/formats/ProjectImport.hpp"
+#include "core/formats/XmlLite.hpp"
 
 #include <cmath>
 #include <filesystem>

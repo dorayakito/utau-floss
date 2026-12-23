@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The showcase without drawing: lyric text, phrases, the spectrum, repeatable chance and the FFmpeg command.
-#include "core/Showcase.hpp"
+#include "core/tools/Showcase.hpp"
 
 #include <algorithm>
 #include <cmath>

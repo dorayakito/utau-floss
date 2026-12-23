@@ -1,7 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Lyrics written for another kind of voicebank (Note menu > Lyric): CV, VCV and CVVC, both ways.
-#include "core/LyricStyle.hpp"
+#include "core/lyrics/LyricStyle.hpp"
 
 #include <cstdlib>
 #include <iostream>

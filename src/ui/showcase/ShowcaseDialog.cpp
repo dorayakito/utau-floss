@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/showcase/ShowcaseDialog.hpp"
 
-#include "audio/AudioPlayer.hpp"
-#include "core/Showcase.hpp"
-#include "core/TempFiles.hpp"
-#include "core/WavFile.hpp"
-#include "ui/Translator.hpp"
+#include "audio/playback/AudioPlayer.hpp"
+#include "core/tools/Showcase.hpp"
+#include "core/system/TempFiles.hpp"
+#include "core/formats/WavFile.hpp"
+#include "ui/app/Translator.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>

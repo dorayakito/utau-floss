@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A layer's own singer and phonemizer, and a note's own phonemizer: saved in the project, and the
 // note's choice winning over the layer's.
-#include "core/Models.hpp"
-#include "core/UstParser.hpp"
-#include "core/UstWriter.hpp"
+#include "core/model/Models.hpp"
+#include "core/formats/UstParser.hpp"
+#include "core/formats/UstWriter.hpp"
 
 #include <cstdlib>
 #include <iostream>

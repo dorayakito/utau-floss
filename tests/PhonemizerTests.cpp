@@ -1,10 +1,10 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "audio/CrossfadeTools.hpp"
-#include "audio/SynthEngine.hpp"
-#include "core/JapanesePhonemizer.hpp"
-#include "core/Phonemizer.hpp"
-#include "core/WavFile.hpp"
+#include "audio/engine/CrossfadeTools.hpp"
+#include "audio/engine/SynthEngine.hpp"
+#include "core/lyrics/JapanesePhonemizer.hpp"
+#include "core/lyrics/Phonemizer.hpp"
+#include "core/formats/WavFile.hpp"
 
 #include <cmath>
 #include <cstdio>
