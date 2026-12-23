@@ -204,8 +204,8 @@ bool MainWindow::ensureTranscriptionModels() {
 void MainWindow::convertBackingToNotes(int index) {
     if (m_transcribing || index < 0 || index >= static_cast<int>(m_project.backings.size())) return;
     const core::BackingTrack backing = m_project.backings[static_cast<size_t>(index)];
-    const auto found = m_backingAudio.find(backing.path);
-    if (found == m_backingAudio.end() || !found->second->stereo) {
+    const auto found = m_backings.find(backing.path);
+    if (!found || !found->stereo) {
         statusBar()->showMessage(T("The recording is not loaded yet."));
         return;
     }
@@ -226,7 +226,7 @@ void MainWindow::convertBackingToNotes(int index) {
     const audio::transcribe::Options options = dlg.options();
 
     // The models take the recording in mono.
-    const std::vector<float>& stereo = *found->second->stereo;
+    const std::vector<float>& stereo = *found->stereo;
     auto mono = std::make_shared<std::vector<float>>(stereo.size() / 2);
     for (size_t i = 0; i < mono->size(); ++i) (*mono)[i] = 0.5f * (stereo[2 * i] + stereo[2 * i + 1]);
 

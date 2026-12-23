@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/playback/BackingAudio.hpp"
+#include "audio/playback/BackingLibrary.hpp"
 #include "core/model/Models.hpp"
 #include "core/formats/UstParser.hpp"
 #include "core/formats/UstWriter.hpp"
@@ -123,6 +124,29 @@ void inTheProjectFile() {
     check(gap.backings.empty(), "an instrumental without a file is dropped");
 }
 
+void library() {
+    audio::BackingLibrary lib;
+    auto toLoad = lib.keepOnly({"/a.wav", "/b.wav"});
+    check(toLoad.size() == 2, "the files the project names are loaded");
+    for (const auto& p : toLoad) lib.startLoading(p);
+    check(lib.keepOnly({"/a.wav", "/b.wav"}).empty(), "not twice while on their way");
+    check(lib.loadingCount() == 2 && lib.loading("/a.wav"), "both are loading");
+
+    lib.loaded("/a.wav", std::make_shared<audio::BackingAudio>());
+    lib.failed("/b.wav", true);
+    check(lib.has("/a.wav") && lib.find("/a.wav") && !lib.loading("/a.wav"), "a decoded file is kept");
+    check(lib.missing("/b.wav") && !lib.find("/b.wav") && lib.loadingCount() == 0, "a failed one is remembered");
+    check(lib.keepOnly({"/a.wav", "/b.wav"}).empty(), "a missing file is not tried again");
+
+    check(lib.keepOnly({"/a.wav"}).empty() && !lib.missing("/b.wav"), "a file the project drops is forgotten");
+    check(lib.keepOnly({"/a.wav", "/b.wav"}).size() == 1, "and tried again if named again");
+    check(lib.keepOnly({}).empty() && !lib.has("/a.wav"), "decoded files the project drops are let go");
+
+    lib.startLoading("/c.wav");
+    lib.failed("/c.wav", false);
+    check(!lib.missing("/c.wav") && lib.loadingCount() == 0, "a file the user chose can be tried at once");
+}
+
 } // namespace
 
 int main() {
@@ -131,6 +155,7 @@ int main() {
     refusals();
     mixing();
     inTheProjectFile();
+    library();
     if (failures == 0) std::cout << "Backing tests passed\n";
     return failures == 0 ? 0 : 1;
 }

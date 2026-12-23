@@ -28,6 +28,8 @@ add_library(utau_audio STATIC
     playback/AudioPlayer.hpp
     playback/BackingAudio.cpp
     playback/BackingAudio.hpp
+    playback/BackingLibrary.cpp
+    playback/BackingLibrary.hpp
     playback/decoders_impl.cpp
     playback/miniaudio_impl.cpp
     resamplers/ClassicResamplers.cpp

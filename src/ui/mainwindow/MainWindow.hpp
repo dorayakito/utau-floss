@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include "audio/engine/CrossfadeTools.hpp"
 #include "audio/playback/AudioPlayer.hpp"
-#include "audio/playback/BackingAudio.hpp"
+#include "audio/playback/BackingLibrary.hpp"
 #include "audio/resamplers/Hifisampler.hpp"
 #include "audio/analysis/JunctionAnalysis.hpp"
 #include "audio/engine/SynthEngine.hpp"
@@ -550,9 +550,7 @@ private:
     QLabel* m_sideOtoState = nullptr;
     int m_sideBankEntry = -1;
     bool m_otoUnsaved = false;
-    std::map<std::string, std::shared_ptr<const audio::BackingAudio>> m_backingAudio; ///< Decoded instrumentals, by path
-    std::set<std::string> m_backingLoading; ///< Paths being decoded now
-    std::set<std::string> m_backingMissing; ///< Paths the project names that cannot be loaded
+    audio::BackingLibrary m_backings; ///< The instrumentals decoded, being decoded, and missing
     bool m_updatingBackingRow = false;
     QTimer* m_backingUndoTimer = nullptr;
     QWidget* m_backingRows = nullptr;       ///< One row per instrumental

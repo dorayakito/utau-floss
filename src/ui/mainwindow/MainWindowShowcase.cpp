@@ -116,10 +116,10 @@ void MainWindow::onShowcase() {
     std::vector<Mixed> backings;
     if (rate == audio::BackingAudio::kRate) {
         for (const core::BackingTrack& b : m_project.backings) {
-            const auto it = m_backingAudio.find(b.path);
-            if (b.muted || it == m_backingAudio.end() || !it->second || !it->second->stereo) continue;
-            backings.push_back({&b, it->second});
-            const double end = b.offsetMs / 1000.0 + static_cast<double>(it->second->stereo->size() / 2) / rate;
+            const auto decoded = m_backings.find(b.path);
+            if (b.muted || !decoded || !decoded->stereo) continue;
+            backings.push_back({&b, decoded});
+            const double end = b.offsetMs / 1000.0 + static_cast<double>(decoded->stereo->size() / 2) / rate;
             frames = std::max(frames, static_cast<size_t>(std::llround(std::max(0.0, end) * rate)));
         }
     }
