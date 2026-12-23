@@ -13,6 +13,7 @@
 #include "audio/fx/EffectChain.hpp"
 #include "audio/engine/VoicebankCache.hpp"
 #include "core/model/Models.hpp"
+#include "core/model/ProjectHistory.hpp"
 #include "core/system/UtauPlugin.hpp"
 #include "ui/dialogs/CommandPalette.hpp"
 #include "ui/dialogs/ExportDialog.hpp"
@@ -481,9 +482,7 @@ private:
     RenderProgressOverlay* m_renderOverlay = nullptr;
     QTimer* m_renderBarHideTimer = nullptr;
 
-    std::vector<core::Project> m_undoStack;
-    std::vector<core::Project> m_redoStack;
-    core::Project m_lastCommitted; ///< Last state recorded in history (diff base for the next step)
+    core::ProjectHistory m_history;
     bool m_applyingHistory = false;
 
     QLabel* m_vbIconLabel = nullptr;

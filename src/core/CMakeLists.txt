@@ -46,6 +46,8 @@ add_library(utau_core STATIC
     model/Models.hpp
     model/PitchCurve.cpp
     model/PitchCurve.hpp
+    model/ProjectHistory.cpp
+    model/ProjectHistory.hpp
     model/TempoMap.cpp
     model/TempoMap.hpp
     model/UtauPitchCodec.cpp

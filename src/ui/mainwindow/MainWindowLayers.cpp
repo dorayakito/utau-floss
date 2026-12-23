@@ -545,7 +545,7 @@ void MainWindow::editLayer(int index) {
         switchActiveTrack(index);
         m_pianoRoll->showNotesOfView();
         // Undoing the next edit goes back to before it on this layer, not to the layer of the edit before.
-        if (m_lastCommitted.tracks.size() == m_project.tracks.size()) m_lastCommitted.activeTrackIndex = index;
+        m_history.followLayer(index, m_project.tracks.size());
         statusBar()->showMessage(T("Editing the layer %1").arg(QString::fromStdString(m_project.activeTrack().name)), 4000);
     }
     refreshLayersList();

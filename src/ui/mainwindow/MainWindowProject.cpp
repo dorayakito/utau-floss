@@ -135,31 +135,10 @@ bool MainWindow::maybeSaveChanges() {
     return true;
 }
 
-namespace {
-
-/// History compares project content only: switching the active layer is navigation, not an edit.
-bool sameProjectContent(const core::Project& a, const core::Project& b) {
-    if (a.activeTrackIndex == b.activeTrackIndex) return a == b;
-    core::Project tmp = b;
-    tmp.activeTrackIndex = a.activeTrackIndex;
-    return a == tmp;
-}
-
-} // namespace
-
 void MainWindow::pushUndoSnapshot() {
     if (m_applyingHistory) return;
     syncActiveTrackFromRoll();
-    if (!sameProjectContent(m_lastCommitted, m_project)) {
-        m_undoStack.push_back(m_lastCommitted);
-        const size_t maxSteps = static_cast<size_t>(std::max(16, m_settings.undoSteps));
-        if (m_undoStack.size() > maxSteps) {
-            m_undoStack.erase(m_undoStack.begin());
-        }
-        m_redoStack.clear();
-        m_lastCommitted = m_project;
-        setDirty(true);
-    }
+    if (m_history.record(m_project, static_cast<size_t>(std::max(16, m_settings.undoSteps)))) setDirty(true);
 }
 
 void MainWindow::resetHistory() {
@@ -175,9 +154,7 @@ void MainWindow::resetHistory() {
     m_pickJunction = true;
     m_pianoRoll->showNotesFromTop();
     syncActiveTrackFromRoll();
-    m_undoStack.clear();
-    m_redoStack.clear();
-    m_lastCommitted = m_project;
+    m_history.reset(m_project);
 }
 
 void MainWindow::applyProjectToUi() {
@@ -633,28 +610,24 @@ void MainWindow::restoreHistoryState(core::Project state) {
     applyProjectToUi();
     // The piano roll may normalize notes (auto Mode2 links); commit what it actually shows.
     syncActiveTrackFromRoll();
-    m_lastCommitted = m_project;
+    m_history.settle(m_project);
     syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     setDirty(true);
 }
 
 void MainWindow::onUndo() {
     pushUndoSnapshot(); // capture any pending uncommitted edit first
-    if (m_undoStack.empty()) return;
-    m_redoStack.push_back(m_project);
-    core::Project prev = std::move(m_undoStack.back());
-    m_undoStack.pop_back();
-    restoreHistoryState(std::move(prev));
+    auto prev = m_history.undo(m_project);
+    if (!prev) return;
+    restoreHistoryState(std::move(*prev));
     statusBar()->showMessage(T("Undo."));
 }
 
 void MainWindow::onRedo() {
     pushUndoSnapshot();
-    if (m_redoStack.empty()) return;
-    m_undoStack.push_back(m_project);
-    core::Project next = std::move(m_redoStack.back());
-    m_redoStack.pop_back();
-    restoreHistoryState(std::move(next));
+    auto next = m_history.redo(m_project);
+    if (!next) return;
+    restoreHistoryState(std::move(*next));
     statusBar()->showMessage(T("Redo."));
 }
 
