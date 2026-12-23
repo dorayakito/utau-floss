@@ -74,6 +74,7 @@ void rtProperties() {
     first.stpMs = 23.5678;
     first.consonantStretch = 175;
     first.vowelStretch = 60;
+    first.partStretch = {{-1, {100, 80}}, {1, {45, 100}}, {101, {130, 70}}};
     Note second;
     second.id = 2;
     second.startTick = 470;

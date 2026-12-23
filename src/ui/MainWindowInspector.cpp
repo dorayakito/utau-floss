@@ -385,6 +385,7 @@ QWidget* MainWindow::buildSidePanel() {
             n.velocity = from.velocity;
             n.consonantStretch = from.consonantStretch;
             n.vowelStretch = from.vowelStretch;
+            n.partStretch = from.partStretch;
             n.flags = from.flags;
             n.voiceColor = from.voiceColor;
             n.envelope = from.envelope;
@@ -410,6 +411,7 @@ QWidget* MainWindow::buildSidePanel() {
             n.velocity = d.velocity;
             n.consonantStretch = d.consonantStretch;
             n.vowelStretch = d.vowelStretch;
+            n.partStretch.clear();
             n.envelope = d.envelope;
             n.stpMs = d.stpMs;
             n.preUtteranceOverrideMs.reset();

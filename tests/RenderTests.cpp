@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/CrossfadeTools.hpp"
 #include "audio/SynthEngine.hpp"
+#include "audio/SynthInternal.hpp"
 #include "core/TempFiles.hpp"
 #include "core/UtauPitchCodec.hpp"
 #include "core/WavFile.hpp"
@@ -552,6 +553,25 @@ void phonemeSchedule() {
     // What the lane does: dragging the handle to a length gives back the same percentage.
     const auto& h = longer.handles.front();
     check(h.kind == core::PhonemeKind::Consonant && near((h.edgeSec - h.timeSec) * 1000 / h.naturalMs, 2.0, 1e-6), "handle");
+    check(h.part == 0, "the main sample's handle");
+
+    // Each sample of a note keeps its own lengths: stretching a final sound ("e R", part 1) or a
+    // transition (part -1) leaves the main sample where it was.
+    core::Note other = b;
+    other.consonantStretch = 100; // the main sample as in `plain`
+    other.partStretch[1] = {50, 100};
+    other.partStretch[-1] = {300, 300};
+    const auto untouched = second(other);
+    check(near(untouched.actualStartSec, plain.actualStartSec, 1e-9) && near(consonant(untouched).startSec, consonant(plain).startSec, 1e-9) &&
+              near(consonant(untouched).endSec, consonant(plain).endSec, 1e-9),
+          "another sample's stretch does not move the main one");
+    const core::OtoEntry* asa = cache.findAlias("a sa");
+    check(asa && !detail::phonemeTiming(other, *asa, cache, 0) && detail::phonemeTiming(other, *asa, cache, 1) &&
+              detail::phonemeTiming(other, *asa, cache, -1),
+          "each part reads its own stretch");
+    check(other.consonantStretchOf(1) == 50 && other.vowelStretchOf(1) == 100 && other.consonantStretchOf(2) == 100 &&
+              other.consonantStretchOf(0) == other.consonantStretch,
+          "missing parts are at their own length");
 
     // ACPT writes the timing in use: it must not be stretched twice.
     std::vector<core::Note> notes{a, b};

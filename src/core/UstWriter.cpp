@@ -161,6 +161,15 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         if (note.vibratoVolLinkPct != 0.0) os << "UtauRtVolLink=" << note.vibratoVolLinkPct << "\n";
         if (note.consonantStretch != 100) os << "UtauRtConsonantStretch=" << note.consonantStretch << "\n";
         if (note.vowelStretch != 100) os << "UtauRtVowelStretch=" << note.vowelStretch << "\n";
+        if (!note.partStretch.empty()) {
+            os << "UtauRtPartStretch=";
+            bool first = true;
+            for (const auto& [part, p] : note.partStretch) {
+                os << (first ? "" : ",") << part << ':' << p.consonant << ':' << p.vowel;
+                first = false;
+            }
+            os << "\n";
+        }
         if (!note.voiceColor.empty()) os << "UtauRtVoiceColor=" << note.voiceColor << "\n";
         if (!note.transitionAlias.empty()) os << "UtauRtTransition=" << note.transitionAlias << "\n";
         if (!note.phonemizer.empty()) os << "UtauRtPhonemizer=" << note.phonemizer << "\n";

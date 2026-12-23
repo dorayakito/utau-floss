@@ -623,6 +623,10 @@ void addPhonemes(NoteTiming& t, const core::Note& note, const ScheduledNote& s, 
     const double fixedSec = s.actualStartSec + (timing.outAt(fixedMs) - skippedOut) / 1000.0;
     // After the fixed region the sample plays as recorded, slower if the note needs more.
     const double slow = std::max(1.0, (s.actualEndSec - fixedSec) * 1000.0 / std::max(1.0, regionMs - fixedMs));
+    // The main sample keeps its onset on the beat. The others are laid out from their end (the sounds
+    // after the note end where it ends, those before it where it begins), so a sound of theirs grows
+    // towards its start and the sounds around it stay where they are.
+    const bool fromEnd = s.part % 100 != 0;
     const auto at = [&](double sourceMs) {
         if (sourceMs > fixedMs) return fixedSec + (sourceMs - fixedMs) * slow / 1000.0;
         return s.actualStartSec + (timing.outAt(sourceMs) - skippedOut) / 1000.0;
@@ -638,13 +642,13 @@ void addPhonemes(NoteTiming& t, const core::Note& note, const ScheduledNote& s, 
         // The onset stays on the beat, so a sound grows away from it: what comes before starts
         // earlier, what comes after ends later.
         const double from = sound.startMs, to = std::min(sound.endMs, fixedMs);
-        const bool before = onset - from >= to - onset;
-        const double edge = before ? std::min(to, onset) : std::max(from, onset);
+        const bool before = fromEnd || onset - from >= to - onset;
+        const double edge = fromEnd ? to : before ? std::min(to, onset) : std::max(from, onset);
         const double moving = before ? from : to;
         const double natural = std::abs(moving - edge) * velocity;
         const double where = at(moving);
         if (natural < 8.0 || where > s.actualEndSec || shown(at(edge)) <= s.actualStartSec + 1e-4) continue;
-        t.handles.push_back({sound.kind, shown(where), at(edge), natural});
+        t.handles.push_back({sound.kind, shown(where), at(edge), natural, s.part});
     }
 }
 

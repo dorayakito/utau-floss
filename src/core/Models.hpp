@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -67,6 +68,13 @@ struct ValuePoint {
     bool operator==(const ValuePoint&) const = default;
 };
 
+/// Lengths of the sounds of one sample a note sings, % of the recording.
+struct PartStretch {
+    int consonant = 100;
+    int vowel = 100;
+    bool operator==(const PartStretch&) const = default;
+};
+
 /// A single note (or rest "R") in a track.
 struct Note {
     int id = 0;
@@ -79,6 +87,11 @@ struct Note {
     int velocity = 100;       ///< Consonant velocity (0..200)
     int consonantStretch = 100; ///< Length of the consonant sounds, % of the recording (see Phonemes.hpp)
     int vowelStretch = 100;     ///< Length of the note's vowel up to the end of the fixed region, %
+    /// The note's other samples, each stretched on its own so that changing one never moves another:
+    /// keys below 0 are the transitions before the main sample (-1 the nearest), above 0 the sounds
+    /// after it (1 the first, as "e R"). A syllable sung later in the same note adds 100 per syllable.
+    /// The main sample (key 0) is consonantStretch / vowelStretch. Missing keys are 100 %.
+    std::map<int, PartStretch> partStretch;
     std::string flags;        ///< Note-level resampler flags
     std::string voiceColor;   ///< Voicebank subbank/voice color name (empty = default)
     std::string transitionAlias; ///< Alias of the transition sung into this note (empty = chosen automatically)
@@ -120,6 +133,17 @@ struct Note {
     std::vector<ValuePoint> tensionCurve;
     std::vector<ValuePoint> nasalityCurve;
     std::vector<ValuePoint> growlCurve;
+
+    int consonantStretchOf(int part) const {
+        if (part == 0) return consonantStretch;
+        const auto it = partStretch.find(part);
+        return it == partStretch.end() ? 100 : it->second.consonant;
+    }
+    int vowelStretchOf(int part) const {
+        if (part == 0) return vowelStretch;
+        const auto it = partStretch.find(part);
+        return it == partStretch.end() ? 100 : it->second.vowel;
+    }
 };
 
 /// The curve of a note that stands for one of Tainah's flags ('T', 'N', 'G'), or null for other flags.

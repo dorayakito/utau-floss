@@ -61,6 +61,7 @@ struct PhonemeHandle {
     core::PhonemeKind kind = core::PhonemeKind::Vowel;
     double timeSec = 0.0, edgeSec = 0.0;
     double naturalMs = 0.0; ///< Length between the two at 100%
+    int part = 0;           ///< Which of the note's samples (core::Note::partStretch)
 };
 
 /// Where a note really sounds once preutterance and overlap are resolved (project seconds).

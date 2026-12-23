@@ -152,6 +152,7 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
         editNotes(ids, [&d](core::Note& n) {
             n.consonantStretch = d.consonantStretch;
             n.vowelStretch = d.vowelStretch;
+            n.partStretch.clear();
             n.preUtteranceOverrideMs = d.preUtteranceOverrideMs;
             n.voiceOverlapOverrideMs = d.voiceOverlapOverrideMs;
             n.stpMs = d.stpMs;

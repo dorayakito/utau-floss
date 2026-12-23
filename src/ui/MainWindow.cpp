@@ -831,7 +831,7 @@ void MainWindow::showPhonemes(const std::vector<audio::NoteTiming>& timings) {
                               tempo.ticksAt(s.startSec), tempo.ticksAt(s.endSec)});
         }
         for (const auto& h : t.handles) {
-            handles.push_back({t.noteId, h.kind, tempo.ticksAt(h.timeSec), tempo.ticksAt(h.edgeSec), h.naturalMs});
+            handles.push_back({t.noteId, h.kind, tempo.ticksAt(h.timeSec), tempo.ticksAt(h.edgeSec), h.naturalMs, h.part});
         }
     }
     m_pianoRoll->setPhonemes(std::move(sounds), std::move(handles));

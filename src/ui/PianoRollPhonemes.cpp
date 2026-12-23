@@ -36,8 +36,19 @@ namespace {
 
 constexpr int kGrabPx = 6;
 
-int& stretchOf(core::Note& note, core::PhonemeKind kind) {
-    return kind == core::PhonemeKind::Consonant ? note.consonantStretch : note.vowelStretch;
+/// The length of one kind of sound in one of the note's samples: each sample has its own, so moving
+/// one sound never changes another sample's.
+int& stretchOf(core::Note& note, core::PhonemeKind kind, int part) {
+    if (part == 0) return kind == core::PhonemeKind::Consonant ? note.consonantStretch : note.vowelStretch;
+    core::PartStretch& p = note.partStretch[part];
+    return kind == core::PhonemeKind::Consonant ? p.consonant : p.vowel;
+}
+
+/// Drops the samples left at their own length, so that an untouched note stays equal to a new one.
+void tidy(core::Note& note) {
+    for (auto it = note.partStretch.begin(); it != note.partStretch.end();) {
+        it = it->second == core::PartStretch{} ? note.partStretch.erase(it) : std::next(it);
+    }
 }
 
 } // namespace
@@ -82,9 +93,10 @@ void PianoRollWidget::dragPhoneme(const QPoint& pos) {
     if (pos.x() == m_dragStartPos.x() && !m_dragModified) return;
     bool changed = false;
     for (core::Note* n : phonemeTargets(h.noteId)) {
-        int& value = stretchOf(*n, h.kind);
+        int& value = stretchOf(*n, h.kind, h.part);
         changed = changed || value != percent;
         value = percent;
+        tidy(*n);
     }
     if (!changed) return;
     m_dragModified = true;
@@ -96,7 +108,10 @@ void PianoRollWidget::showPhonemeMenu(int handleIdx, const QPoint& pos) {
     const PhonemeHandle h = m_phonemeHandles[static_cast<size_t>(handleIdx)];
     QMenu menu(this);
     const auto apply = [this, h](int percent) {
-        for (core::Note* n : phonemeTargets(h.noteId)) stretchOf(*n, h.kind) = percent;
+        for (core::Note* n : phonemeTargets(h.noteId)) {
+            stretchOf(*n, h.kind, h.part) = percent;
+            tidy(*n);
+        }
         emit notesChanged();
         update();
     };
@@ -184,8 +199,9 @@ void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
         if (x < area.left() - 40 || x > area.right() + 40) continue;
         const core::Note* note = noteById(h.noteId);
         if (!note) continue;
-        const int percent = h.kind == core::PhonemeKind::Consonant ? note->consonantStretch : note->vowelStretch;
-        const bool dragged = m_dragMode == DragMode::Phoneme && m_dragPhoneme.noteId == h.noteId && m_dragPhoneme.kind == h.kind;
+        const int percent = h.kind == core::PhonemeKind::Consonant ? note->consonantStretchOf(h.part) : note->vowelStretchOf(h.part);
+        const bool dragged = m_dragMode == DragMode::Phoneme && m_dragPhoneme.noteId == h.noteId && m_dragPhoneme.kind == h.kind &&
+                             m_dragPhoneme.part == h.part;
         if (!hover && !dragged && percent == 100) continue;
         const QColor color = outlineOf(h.kind == core::PhonemeKind::Consonant ? m_palette.consonant : m_palette.vowel);
         p.setPen(QPen(color, 1.4));

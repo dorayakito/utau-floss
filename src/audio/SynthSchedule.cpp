@@ -42,13 +42,14 @@ double velocityStretch(const core::Note& note) {
 }
 
 std::shared_ptr<const core::PhonemeTiming> phonemeTiming(const core::Note& note, const core::OtoEntry& oto,
-                                                         VoicebankCache& cache) {
-    if (note.consonantStretch == 100 && note.vowelStretch == 100) return nullptr;
+                                                         VoicebankCache& cache, int part) {
+    const int consonant = note.consonantStretchOf(part), vowel = note.vowelStretchOf(part);
+    if (consonant == 100 && vowel == 100) return nullptr;
     const auto scale = [](int percent) {
         return std::clamp(percent, core::kMinPhonemeStretch, core::kMaxPhonemeStretch) / 100.0;
     };
     return std::make_shared<const core::PhonemeTiming>(*cache.getPhonemes(oto), oto.consonantMs, velocityStretch(note),
-                                                       scale(note.consonantStretch), scale(note.vowelStretch));
+                                                       scale(consonant), scale(vowel));
 }
 
 namespace {
@@ -114,7 +115,8 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
                 vc.nominalStartSec = cur.nominalStartSec;
                 vc.oto = vo;
                 vc.wav = vwav;
-                vc.phonemes = phonemeTiming(curNote, *vo, cache);
+                vc.part = cur.part - 1;
+                vc.phonemes = phonemeTiming(curNote, *vo, cache, vc.part);
                 // The transition's head must not start before the previous note's own start.
                 const double headroom = (k > 0) ? std::max(0.0, cur.nominalStartSec - (sched[k - 1].actualStartSec + 0.01))
                                                 : std::max(0.0, cur.nominalStartSec);
@@ -174,14 +176,21 @@ void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector
             p.item.noteTempo = main.noteTempo;
             p.item.oto = oto;
             p.item.wav = std::move(wav);
-            p.item.phonemes = phonemeTiming(note, *oto, cache);
+            // Before the main sample: -1 for the nearest. After it: 1 for the first.
+            const int index = static_cast<int>(&w - wanted.data());
+            p.item.part = main.part + (ending ? index + 1 : index - static_cast<int>(wanted.size()));
+            p.item.phonemes = phonemeTiming(note, *oto, cache, p.item.part);
             p.item.ending = ending;
             const double stretch = velocityStretch(note);
             const auto ms = [&](double source) { return stretchedMs(p.item.phonemes.get(), stretch, source); };
             p.lead = std::max(0.0, ms(oto->preutteranceMs) / 1000.0);
             p.item.overlapSec = std::max(0.0, ms(oto->overlapMs) / 1000.0);
             if (ending && &w == &wanted.back() && !w.intoNext) {
-                p.rest = std::clamp((ms(oto->consonantMs) - ms(oto->preutteranceMs)) / 1000.0, 0.05, 0.15);
+                // A final sound lasts its recording, kept from 50 to 150 ms; stretched, it grows or shrinks
+                // from there by the same share, without those limits.
+                const double natural = (oto->consonantMs - oto->preutteranceMs) * stretch / 1000.0;
+                const double stretched = (ms(oto->consonantMs) - ms(oto->preutteranceMs)) / 1000.0;
+                p.rest = std::clamp(natural, 0.05, 0.15) * (natural > 1e-6 ? std::max(0.0, stretched) / natural : 1.0);
             }
             if (w.length > 0.0) {
                 const double length = w.percent ? main.durSec * w.length / 100.0 : w.length / 1000.0;
@@ -460,8 +469,10 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
             item.isFallback = !(item.oto && item.wav);
 
             const double stretch = velocityStretch(note);
+            // A later syllable in the same note is a sample of its own, with its own lengths.
+            item.part = item.inner ? 100 * static_cast<int>(part) : 0;
             if (!item.isFallback) {
-                item.phonemes = phonemeTiming(note, *item.oto, cache);
+                item.phonemes = phonemeTiming(note, *item.oto, cache, item.part);
                 const double leadInMs = stretchedMs(item.phonemes.get(), stretch, item.oto->preutteranceMs);
                 item.stretchedLeadMs = leadInMs - item.oto->preutteranceMs * stretch;
                 // A set preutterance is the one of the sounds at their own length: a longer consonant still

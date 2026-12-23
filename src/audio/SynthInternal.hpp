@@ -57,6 +57,7 @@ struct ScheduledNote {
     /// Placed by a phonemizer, with other samples of the same note before or after it.
     bool joinsPrevious = false, joinsNext = false;
     bool ending = false;          ///< Comes after the note's main sample: not the one its timing parameters are for
+    int part = 0;                 ///< Which of the note's samples this is: its key in Note::partStretch (0 = main)
     /// A later syllable of a word: on a "+" note, or (`inner`) in the same note as the one before.
     bool continues = false, inner = false;
     bool overlapExplicit = false; ///< VoiceOverlap set on the note (user-defined crossfade)
@@ -65,8 +66,9 @@ struct ScheduledNote {
 /// Speed of the fixed region from the consonant velocity (2 = twice as long).
 double velocityStretch(const core::Note& note);
 /// Timing of an entry sung by `note`. Null when the note leaves the sounds at their own length.
+/// `part`: which of the note's samples (Note::partStretch), so that each keeps its own lengths.
 std::shared_ptr<const core::PhonemeTiming> phonemeTiming(const core::Note& note, const core::OtoEntry& oto,
-                                                         VoicebankCache& cache);
+                                                         VoicebankCache& cache, int part = 0);
 
 /// Pass 1 + 2 of rendering: resolves aliases, preutterance/overlap and the actual
 /// start/end of every audible note. Shared by rendering and the UI's transition view.

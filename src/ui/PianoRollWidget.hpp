@@ -103,6 +103,7 @@ public:
         core::PhonemeKind kind = core::PhonemeKind::Vowel;
         double tick = 0.0, edgeTick = 0.0;
         double naturalMs = 0.0; ///< Length at 100%
+        int part = 0;           ///< Which of the note's samples (core::Note::partStretch)
     };
     void setPhonemes(std::vector<Phoneme> phonemes, std::vector<PhonemeHandle> handles);
 

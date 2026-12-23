@@ -135,6 +135,19 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         currentNote.consonantStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
     } else if (key == "UtauRtVowelStretch") {
         currentNote.vowelStretch = std::clamp(parseIntOr(val, 100), kMinPhonemeStretch, kMaxPhonemeStretch);
+    } else if (key == "UtauRtPartStretch") {
+        // "part:consonant:vowel", comma-separated: "-1:100:80,1:60:100".
+        std::stringstream list(val);
+        std::string item;
+        while (std::getline(list, item, ',')) {
+            int part = 0, consonant = 100, vowel = 100;
+            char c1 = 0, c2 = 0;
+            std::istringstream in(item);
+            if (!(in >> part >> c1 >> consonant >> c2 >> vowel) || c1 != ':' || c2 != ':' || part == 0) continue;
+            PartStretch p{std::clamp(consonant, kMinPhonemeStretch, kMaxPhonemeStretch),
+                          std::clamp(vowel, kMinPhonemeStretch, kMaxPhonemeStretch)};
+            if (p != PartStretch{}) currentNote.partStretch[part] = p;
+        }
     } else if (key == "UtauRtVoiceColor") {
         currentNote.voiceColor = val;
     } else if (key == "UtauRtTransition") {

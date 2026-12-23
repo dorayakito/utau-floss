@@ -330,6 +330,39 @@ void schedule() {
     check(before.size() == after.size(), "samples after ACPT");
     for (size_t i = 0; i < before.size(); ++i) check(std::abs(before[i].actualStartSec - after[i].actualStartSec) < 1e-6, "ACPT moved " + before[i].alias);
 
+    // Each sample of a note has its own lengths. Shortening the final "a -" of "tra" (part 1) moves only
+    // that sample's start, towards its end: the transitions "a t", "t r" and the syllable "ra" stay.
+    {
+        auto edited = notes;
+        edited[2].partStretch[1] = {50, 50};
+        const auto plain = engine.computeNoteTimings(project, notes, cache);
+        const auto shorter = engine.computeNoteTimings(project, edited, cache);
+        check(plain.size() == shorter.size(), "samples after stretching an ending");
+        bool endingMoved = false;
+        for (size_t i = 0; i < plain.size(); ++i) {
+            const bool ending = plain[i].noteId == 3 && plain[i].alias == "a -";
+            if (ending) {
+                endingMoved = shorter[i].actualStartSec > plain[i].actualStartSec + 1e-4;
+                check(std::abs(shorter[i].actualEndSec - plain[i].actualEndSec) < 1e-6, "the ending still ends with its note");
+                continue;
+            }
+            check(std::abs(shorter[i].actualStartSec - plain[i].actualStartSec) < 1e-6 && std::abs(shorter[i].nominalStartSec - plain[i].nominalStartSec) < 1e-6,
+                  "stretching the ending moved " + plain[i].alias);
+        }
+        check(endingMoved, "the shorter ending starts later");
+        // The main sample's own setting does not reach the ending either.
+        auto main = notes;
+        main[2].vowelStretch = 50;
+        const auto mainOnly = engine.computeNoteTimings(project, main, cache);
+        for (size_t i = 0; i < plain.size(); ++i) {
+            if (plain[i].noteId == 3 && plain[i].alias == "a -") {
+                check(std::abs(mainOnly[i].actualStartSec - plain[i].actualStartSec) < 1e-6 &&
+                          std::abs(mainOnly[i].actualEndSec - plain[i].actualEndSec) < 1e-6,
+                      "the main sample's vowel leaves the ending alone");
+            }
+        }
+    }
+
     // A word spread over the "+" after it; what is left over shares the last one. "+~" only holds.
     cache.setPhonemizer(load("[vowels]\na\n[consonants]\nk t r s\n[note]\n!c => +\n({pv} {c}) > {c}{v}\n[end]\nlast => {v} -\n", "words"));
     auto words = std::vector<core::Note>{note(1, 0, 480, "kata"), note(2, 480, 480, "+~"), note(3, 960, 480, "+"), note(4, 1440, 480, "karata"), note(5, 1920, 480, "+"), note(6, 2400, 480, "a")};
