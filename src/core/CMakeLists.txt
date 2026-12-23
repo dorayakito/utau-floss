@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# utau_core: the project, its files, lyrics and tools. No Qt and no audio here.
+
+add_library(utau_core STATIC
+    formats/Archive.cpp
+    formats/Archive.hpp
+    formats/Encoding.cpp
+    formats/Encoding.hpp
+    formats/Ffmpeg.cpp
+    formats/Ffmpeg.hpp
+    formats/FrqFile.cpp
+    formats/FrqFile.hpp
+    formats/JsonLite.cpp
+    formats/JsonLite.hpp
+    formats/Mp3.cpp
+    formats/Mp3.hpp
+    formats/OtoParser.cpp
+    formats/OtoParser.hpp
+    formats/PrefixMap.cpp
+    formats/PrefixMap.hpp
+    formats/ProjectImport.cpp
+    formats/ProjectImport.hpp
+    formats/UstParser.cpp
+    formats/UstParser.hpp
+    formats/UstWriter.cpp
+    formats/UstWriter.hpp
+    formats/UstxParser.cpp
+    formats/UstxParser.hpp
+    formats/WavFile.cpp
+    formats/WavFile.hpp
+    formats/XmlLite.cpp
+    formats/XmlLite.hpp
+    lyrics/JapanesePhonemizer.cpp
+    lyrics/JapanesePhonemizer.hpp
+    lyrics/LyricStyle.cpp
+    lyrics/LyricStyle.hpp
+    lyrics/LyricText.cpp
+    lyrics/LyricText.hpp
+    lyrics/Phonemes.cpp
+    lyrics/Phonemes.hpp
+    lyrics/Phonemizer.cpp
+    lyrics/Phonemizer.hpp
+    lyrics/ReferenceNotes.cpp
+    lyrics/ReferenceNotes.hpp
+    model/LayerColors.hpp
+    model/Models.hpp
+    model/PitchCurve.cpp
+    model/PitchCurve.hpp
+    model/TempoMap.cpp
+    model/TempoMap.hpp
+    model/UtauPitchCodec.cpp
+    model/UtauPitchCodec.hpp
+    model/Vibrato.hpp
+    system/AtomicFile.cpp
+    system/AtomicFile.hpp
+    system/Process.cpp
+    system/Process.hpp
+    system/StringUtils.hpp
+    system/TempFiles.cpp
+    system/TempFiles.hpp
+    system/UtauPlugin.cpp
+    system/UtauPlugin.hpp
+    tools/AutoPitch.cpp
+    tools/AutoPitch.hpp
+    tools/BankCheck.cpp
+    tools/BankCheck.hpp
+    tools/ColorTheme.cpp
+    tools/ColorTheme.hpp
+    tools/HarmonyGenerator.cpp
+    tools/HarmonyGenerator.hpp
+    tools/OnnxModel.cpp
+    tools/OnnxModel.hpp
+    tools/Showcase.cpp
+    tools/Showcase.hpp
+)
+
+target_include_directories(utau_core PUBLIC
+    ${PROJECT_SOURCE_DIR}/src
+)
+# ONNX Runtime: headers only. The library is downloaded by the AutoPitch feature and dlopen'ed.
+target_include_directories(utau_core PRIVATE ${PROJECT_SOURCE_DIR}/third_party/onnxruntime/include)
+target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Iconv ${CMAKE_DL_LIBS})
+if(LAME_LIBRARY AND LAME_INCLUDE_DIR)
+    target_compile_definitions(utau_core PRIVATE UTAU_HAS_LAME=1)
+    target_include_directories(utau_core PRIVATE ${LAME_INCLUDE_DIR})
+    target_link_libraries(utau_core PUBLIC ${LAME_LIBRARY})
+endif()
+
+target_compile_options(utau_core PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
+    $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
+)
