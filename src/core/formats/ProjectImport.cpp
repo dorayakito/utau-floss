@@ -46,11 +46,6 @@ std::string lowerExtension(const std::string& path) {
     return ext;
 }
 
-/// Ticks of this project from a count of quarter notes.
-int quartersToTicks(double quarters) {
-    return static_cast<int>(std::lround(quarters * kTicksPerBeat));
-}
-
 void sortAndNumber(Track& track) {
     std::stable_sort(track.notes.begin(), track.notes.end(),
                      [](const Note& a, const Note& b) { return a.startTick < b.startTick; });

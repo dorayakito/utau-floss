@@ -40,21 +40,21 @@ std::vector<BankIssue> checkBank(const std::vector<OtoEntry>& entries, const Ban
 
         const bool hasWav = !files.wavExists || files.wavExists(e.wavFile);
         if (!hasWav) {
-            issues.push_back({BankProblem::MissingWav, BankSeverity::Error, i, e.alias, e.wavFile});
+            issues.push_back({BankProblem::MissingWav, BankSeverity::Error, i, e.alias, e.wavFile, {}});
             continue; // the other checks need the file
         }
         if (e.overlapMs > e.preutteranceMs) {
-            BankIssue issue{BankProblem::OverlapAbovePreutterance, BankSeverity::Warning, i, e.alias, e.wavFile};
+            BankIssue issue{BankProblem::OverlapAbovePreutterance, BankSeverity::Warning, i, e.alias, e.wavFile, {}};
             issue.overlapMs = e.overlapMs;
             issue.preutteranceMs = e.preutteranceMs;
             issues.push_back(issue);
         }
         if (files.frqExists && !files.frqExists(e.wavFile)) {
-            issues.push_back({BankProblem::MissingFrq, BankSeverity::Info, i, e.alias, e.wavFile});
+            issues.push_back({BankProblem::MissingFrq, BankSeverity::Info, i, e.alias, e.wavFile, {}});
         }
         const int rate = files.sampleRate ? files.sampleRate(e.wavFile) : 0;
         if (rate > 0 && rate != 44100) {
-            BankIssue issue{BankProblem::SampleRate, BankSeverity::Info, i, e.alias, e.wavFile};
+            BankIssue issue{BankProblem::SampleRate, BankSeverity::Info, i, e.alias, e.wavFile, {}};
             issue.sampleRate = rate;
             issues.push_back(issue);
         }
@@ -62,7 +62,7 @@ std::vector<BankIssue> checkBank(const std::vector<OtoEntry>& entries, const Ban
     for (const auto& [alias, owners] : byAlias) {
         if (owners.size() < 2) continue;
         for (int i : owners) {
-            BankIssue issue{BankProblem::DuplicateAlias, BankSeverity::Warning, i, alias, entries[static_cast<size_t>(i)].wavFile};
+            BankIssue issue{BankProblem::DuplicateAlias, BankSeverity::Warning, i, alias, entries[static_cast<size_t>(i)].wavFile, {}};
             issue.owners = static_cast<int>(owners.size());
             // The other WAV that has the alias, for the message.
             for (int j : owners) {
