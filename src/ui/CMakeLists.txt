@@ -95,6 +95,8 @@ add_executable(utau-rt
     widgets/MetalToolBar.hpp
     widgets/OtoEditorWidget.cpp
     widgets/OtoEditorWidget.hpp
+    widgets/OtoSheet.cpp
+    widgets/OtoSheet.hpp
     widgets/PitchPointPanel.cpp
     widgets/PitchPointPanel.hpp
     widgets/StartPage.cpp

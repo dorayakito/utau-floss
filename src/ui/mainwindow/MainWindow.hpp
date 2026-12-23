@@ -22,7 +22,6 @@
 #include "ui/widgets/StartPage.hpp"
 
 class QStackedWidget;
-class QAbstractTableModel;
 class QTableView;
 class QLineEdit;
 
@@ -81,6 +80,7 @@ class EffectsWindow;
 
 namespace utau::ui {
 class SearchField;
+class BankTableModel;
 
 class FeatureManager;
 
@@ -544,7 +544,7 @@ private:
     QLabel* m_sideBankInfo = nullptr;
     QLineEdit* m_sideBankSearch = nullptr;
     QTableView* m_sideBankTable = nullptr;
-    QAbstractTableModel* m_sideBankModel = nullptr;
+    BankTableModel* m_sideBankModel = nullptr;
     OtoPreview* m_sideOtoPreview = nullptr;
     std::array<QDoubleSpinBox*, 5> m_sideOtoSpins{}; ///< Offset, consonant, cutoff, preutterance, overlap
     QLabel* m_sideOtoState = nullptr;
@@ -590,7 +590,7 @@ private:
     QLabel* m_bankSummary = nullptr;
     QListWidget* m_bankIssues = nullptr;
     QPushButton* m_pageRollBtn = nullptr;
-    QAbstractTableModel* m_bankModel = nullptr;
+    BankTableModel* m_bankModel = nullptr;
     QTableView* m_bankTable = nullptr;
     QLineEdit* m_bankSearch = nullptr;
     QPushButton* m_bankFilterBtns[3] = {nullptr, nullptr, nullptr};

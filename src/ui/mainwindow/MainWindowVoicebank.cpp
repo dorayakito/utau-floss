@@ -13,6 +13,7 @@
 #include "ui/app/Translator.hpp"
 #include "core/formats/OtoParser.hpp"
 #include "ui/widgets/OtoEditorWidget.hpp"
+#include "ui/widgets/OtoSheet.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/dialogs/VoicebankDialogs.hpp"
 #include "ui/pianoroll/SidePreviews.hpp"
@@ -22,17 +23,14 @@
 #include <QFileDialog>
 #include <QMap>
 #include <QTableView>
-#include <QStyledItemDelegate>
-#include <QKeyEvent>
 #include <QMenu>
 #include <QAction>
 #include <functional>
 #include <cmath>
 #include <QLineEdit>
+#include <QLocale>
 #include <QHeaderView>
 #include <QItemSelectionModel>
-#include <QAbstractTableModel>
-#include <QLocale>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QDoubleSpinBox>
@@ -75,193 +73,6 @@ std::vector<core::OtoEntry> readBankEntries(const std::string& dirPath) {
     }
     return out;
 }
-
-/// The alias table of the voice bank: one row per entry that passes the filter, so a bank of
-/// thousands of entries costs only the rows on screen.
-class BankTableModel : public QAbstractTableModel {
-public:
-    explicit BankTableModel(QObject* parent) : QAbstractTableModel(parent) {}
-
-    /// Cells that can be typed into (the alias and the five numbers); `edited` hears of each change.
-    void setEditable(std::vector<core::OtoEntry>* entries, std::function<void(int entry)> edited) {
-        m_editable = entries;
-        m_edited = std::move(edited);
-    }
-    Qt::ItemFlags flags(const QModelIndex& index) const override {
-        Qt::ItemFlags f = QAbstractTableModel::flags(index);
-        if (m_editable && index.isValid() && index.column() != 1) f |= Qt::ItemIsEditable;
-        return f;
-    }
-    bool setData(const QModelIndex& index, const QVariant& value, int role) override {
-        if (!m_editable || role != Qt::EditRole || !index.isValid()) return false;
-        const int entry = entryAt(index.row());
-        if (entry < 0) return false;
-        core::OtoEntry& e = (*m_editable)[static_cast<size_t>(entry)];
-        if (index.column() == 0) {
-            const std::string alias = value.toString().trimmed().toStdString();
-            if (alias == e.alias) return false;
-            e.alias = alias;
-        } else {
-            // Either decimal mark is fine, whatever the language of the system.
-            QString text = value.toString().trimmed();
-            text.replace(QLocale().decimalPoint(), QStringLiteral("."));
-            text.replace(QLatin1Char(','), QLatin1Char('.'));
-            bool ok = false;
-            const double v = text.toDouble(&ok);
-            if (!ok || !std::isfinite(v)) return false;
-            double* field[] = {nullptr, nullptr, &e.offsetMs, &e.consonantMs, &e.cutoffMs, &e.preutteranceMs, &e.overlapMs};
-            if (index.column() >= 7 || *field[index.column()] == v) return false;
-            *field[index.column()] = index.column() == 5 ? std::max(0.0, v) : v;
-        }
-        emit dataChanged(index, index);
-        if (m_edited) m_edited(entry);
-        return true;
-    }
-
-    void setEntries(const std::vector<core::OtoEntry>* entries) {
-        beginResetModel();
-        m_entries = entries;
-        m_rows.clear();
-        endResetModel();
-    }
-    void setRows(std::vector<int> rows) {
-        beginResetModel();
-        m_rows = std::move(rows);
-        endResetModel();
-    }
-    /// Index into the entries of a row, or -1.
-    /// Row of an entry, or -1 when the filter hides it.
-    int rowOf(int entry) const {
-        const auto it = std::find(m_rows.begin(), m_rows.end(), entry);
-        return it == m_rows.end() ? -1 : static_cast<int>(it - m_rows.begin());
-    }
-    /// The entries changed in place: the rows on screen are drawn again.
-    void touch() {
-        if (!m_rows.empty()) emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
-    }
-    int entryAt(int row) const {
-        return row >= 0 && row < static_cast<int>(m_rows.size()) ? m_rows[static_cast<size_t>(row)] : -1;
-    }
-
-    int rowCount(const QModelIndex& parent = {}) const override {
-        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
-    }
-    int columnCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : 7; }
-
-    QVariant data(const QModelIndex& index, int role) const override {
-        if (!index.isValid() || (role != Qt::DisplayRole && role != Qt::EditRole)) return {};
-        const int entry = entryAt(index.row());
-        if (entry < 0 || !m_entries) return {};
-        const core::OtoEntry& e = (*m_entries)[static_cast<size_t>(entry)];
-        const QLocale& locale = m_locale;
-        if (role == Qt::EditRole) {
-            // What is typed over: the alias as it is, the numbers with their decimals.
-            switch (index.column()) {
-            case 0: return QString::fromStdString(e.alias);
-            case 2: return locale.toString(e.offsetMs, 'g', 10);
-            case 3: return locale.toString(e.consonantMs, 'g', 10);
-            case 4: return locale.toString(e.cutoffMs, 'g', 10);
-            case 5: return locale.toString(e.preutteranceMs, 'g', 10);
-            case 6: return locale.toString(e.overlapMs, 'g', 10);
-            default: return {};
-            }
-        }
-        switch (index.column()) {
-        case 0: return QString::fromStdString(e.alias.empty() ? e.wavFile : e.alias);
-        case 1: return QString::fromStdString(e.wavFile);
-        case 2: return locale.toString(e.offsetMs, 'f', 0);
-        case 3: return locale.toString(e.consonantMs, 'f', 0);
-        case 4: return locale.toString(e.cutoffMs, 'f', 0);
-        case 5: return locale.toString(e.preutteranceMs, 'f', 0);
-        case 6: return locale.toString(e.overlapMs, 'f', 0);
-        default: return {};
-        }
-    }
-    QVariant headerData(int section, Qt::Orientation orientation, int role) const override {
-        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
-        static const char* const names[] = {"Alias", "File", "Offset", "Cons.", "Cutoff", "Pre", "Over"};
-        return section >= 0 && section < 7 ? QVariant(QString::fromLatin1(names[section])) : QVariant();
-    }
-
-private:
-    const std::vector<core::OtoEntry>* m_entries = nullptr;
-    std::vector<core::OtoEntry>* m_editable = nullptr;
-    std::function<void(int)> m_edited;
-    std::vector<int> m_rows;
-    const QLocale m_locale; ///< Asked for every cell drawn: made once
-};
-
-/// The aliases as a sheet, as in a spreadsheet: typing over a cell edits it, Tab and Enter go on to
-/// the next cell, and the arrows move between cells (between aliases going up and down). A cell opened
-/// with a double click or F2 keeps Left and Right for the text cursor.
-class OtoSheetView : public QTableView {
-public:
-    using QTableView::QTableView;
-    bool typedIn() const { return m_typedIn; }
-    /// Goes to the cell `dRow` and `dCol` away (columns that cannot be edited are skipped).
-    void step(int dRow, int dCol) {
-        const QModelIndex cur = currentIndex();
-        if (!cur.isValid()) return;
-        int row = std::clamp(cur.row() + dRow, 0, model()->rowCount() - 1);
-        int col = cur.column();
-        if (dCol != 0) {
-            do {
-                col += dCol;
-            } while (col >= 0 && col < model()->columnCount() && !(model()->flags(model()->index(row, col)) & Qt::ItemIsEditable));
-            if (col < 0 || col >= model()->columnCount()) col = cur.column();
-        }
-        const QModelIndex next = model()->index(row, col);
-        setCurrentIndex(next);
-        scrollTo(next);
-    }
-
-protected:
-    bool edit(const QModelIndex& index, EditTrigger trigger, QEvent* event) override {
-        if (trigger == AnyKeyPressed) m_typedIn = true;
-        else if (trigger == DoubleClicked || trigger == EditKeyPressed) m_typedIn = false;
-        return QTableView::edit(index, trigger, event);
-    }
-
-private:
-    bool m_typedIn = false;
-};
-
-class OtoSheetDelegate : public QStyledItemDelegate {
-public:
-    OtoSheetDelegate(OtoSheetView* view) : QStyledItemDelegate(view), m_view(view) {}
-
-protected:
-    bool eventFilter(QObject* object, QEvent* event) override {
-        auto* editor = qobject_cast<QWidget*>(object);
-        if (editor && event->type() == QEvent::KeyPress) {
-            const auto* key = static_cast<QKeyEvent*>(event);
-            int dRow = 0, dCol = 0;
-            switch (key->key()) {
-            case Qt::Key_Up: dRow = -1; break;
-            case Qt::Key_Down: dRow = 1; break;
-            case Qt::Key_Return:
-            case Qt::Key_Enter: dRow = (key->modifiers() & Qt::ShiftModifier) ? -1 : 1; break;
-            case Qt::Key_Left:
-                if (m_view->typedIn()) dCol = -1;
-                break;
-            case Qt::Key_Right:
-                if (m_view->typedIn()) dCol = 1;
-                break;
-            default: break;
-            }
-            if (dRow != 0 || dCol != 0) {
-                emit commitData(editor);
-                emit closeEditor(editor, QAbstractItemDelegate::NoHint);
-                m_view->step(dRow, dCol);
-                return true;
-            }
-        }
-        return QStyledItemDelegate::eventFilter(object, event);
-    }
-
-private:
-    OtoSheetView* m_view;
-};
 
 } // namespace
 
@@ -429,8 +240,8 @@ void MainWindow::applyOtoChange() {
     m_synth.clearCache();
     refreshVoiceColors();
     refreshCrossfades();
-    if (m_bankModel) static_cast<BankTableModel*>(m_bankModel)->touch();
-    if (m_sideBankModel) static_cast<BankTableModel*>(m_sideBankModel)->touch();
+    if (m_bankModel) m_bankModel->touch();
+    if (m_sideBankModel) m_sideBankModel->touch();
 }
 
 QList<int> MainWindow::selectedBankEntries() const {
@@ -440,7 +251,7 @@ QList<int> MainWindow::selectedBankEntries() const {
     for (const QModelIndex& i : m_bankTable->selectionModel()->selectedIndexes()) rows.insert(i.row());
     if (rows.empty() && m_bankTable->currentIndex().isValid()) rows.insert(m_bankTable->currentIndex().row());
     for (int r : rows) {
-        const int e = static_cast<BankTableModel*>(m_bankModel)->entryAt(r);
+        const int e = m_bankModel->entryAt(r);
         if (e >= 0) out << e;
     }
     return out;
@@ -472,7 +283,7 @@ void MainWindow::bankEntriesChanged(int select) {
     applySideBankFilter();
     applyOtoChange();
     if (select >= 0) {
-        const int row = static_cast<BankTableModel*>(m_bankModel)->rowOf(select);
+        const int row = m_bankModel->rowOf(select);
         if (row >= 0) {
             m_bankTable->setCurrentIndex(m_bankModel->index(row, 0));
             m_bankTable->scrollTo(m_bankModel->index(row, 0));
@@ -602,8 +413,8 @@ void MainWindow::onOtoSaveRequested() {
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshVoiceColors();
-    if (m_bankModel) static_cast<BankTableModel*>(m_bankModel)->touch();
-    if (m_sideBankModel) static_cast<BankTableModel*>(m_sideBankModel)->touch();
+    if (m_bankModel) m_bankModel->touch();
+    if (m_sideBankModel) m_sideBankModel->touch();
     m_otoUnsaved = false;
     if (m_sideBankEntry >= 0) showSideBankEntry(m_sideBankEntry);
     m_pianoRoll->update();
@@ -672,8 +483,8 @@ QWidget* MainWindow::buildBankPage() {
     auto* sheet = new OtoSheetView(page);
     m_bankTable = sheet;
     m_bankModel = new BankTableModel(m_bankTable);
-    static_cast<BankTableModel*>(m_bankModel)->setEntries(&m_voicebank.entries);
-    static_cast<BankTableModel*>(m_bankModel)->setEditable(&m_voicebank.entries, [this](int entry) { onBankCellEdited(entry); });
+    m_bankModel->setEntries(&m_voicebank.entries);
+    m_bankModel->setEditable(&m_voicebank.entries, [this](int entry) { onBankCellEdited(entry); });
     m_bankTable->setModel(m_bankModel);
     m_bankTable->setItemDelegate(new OtoSheetDelegate(sheet));
     m_bankTable->setSelectionBehavior(QAbstractItemView::SelectItems);
@@ -725,7 +536,7 @@ QWidget* MainWindow::buildBankPage() {
     m_bankTable->setMinimumWidth(420);
     connect(m_bankTable->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
             [this](const QModelIndex& current, const QModelIndex&) {
-                openOtoEntry(static_cast<BankTableModel*>(m_bankModel)->entryAt(current.row()));
+                openOtoEntry(m_bankModel->entryAt(current.row()));
             });
     left->addWidget(m_bankTable, 1);
     body->addLayout(left, 3);
@@ -773,7 +584,7 @@ void MainWindow::applyBankFilter() {
         }
         rows.push_back(i);
     }
-    static_cast<BankTableModel*>(m_bankModel)->setRows(std::move(rows));
+    m_bankModel->setRows(std::move(rows));
     if (m_bankFilterBtns[0]) {
         m_bankFilterBtns[0]->setText(T("All") + QStringLiteral(" %1").arg(entries.size()));
         m_bankFilterBtns[1]->setText(T("With problems") + QStringLiteral(" %1").arg(problems));
@@ -1014,10 +825,10 @@ QWidget* MainWindow::buildSideBankPage(QWidget* parent) {
     m_sideBankTable->setToolTip(T("Double-click: sing this alias on the selected note"));
     connect(m_sideBankTable->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
             [this](const QModelIndex& current, const QModelIndex&) {
-                showSideBankEntry(static_cast<BankTableModel*>(m_sideBankModel)->entryAt(current.row()));
+                showSideBankEntry(m_sideBankModel->entryAt(current.row()));
             });
     connect(m_sideBankTable, &QTableView::doubleClicked, this, [this](const QModelIndex& index) {
-        const int entry = static_cast<BankTableModel*>(m_sideBankModel)->entryAt(index.row());
+        const int entry = m_sideBankModel->entryAt(index.row());
         const auto* note = m_pianoRoll->findNoteById(m_pianoRoll->selectedNoteId());
         if (entry < 0 || !note) return;
         core::Note updated = *note;
@@ -1092,7 +903,7 @@ QWidget* MainWindow::buildSideBankPage(QWidget* parent) {
         showPage(m_bankPageIndex);
         openOtoEntry(m_sideBankEntry);
         if (m_bankTable && m_bankModel) {
-            const int row = static_cast<BankTableModel*>(m_bankModel)->rowOf(m_sideBankEntry);
+            const int row = m_bankModel->rowOf(m_sideBankEntry);
             if (row >= 0) m_bankTable->selectRow(row);
         }
     });
@@ -1134,7 +945,7 @@ void MainWindow::applySideBankFilter() {
             !QString::fromStdString(e.wavFile).toLower().contains(query)) continue;
         rows.push_back(i);
     }
-    auto* model = static_cast<BankTableModel*>(m_sideBankModel);
+    auto* model = m_sideBankModel;
     model->setRows(std::move(rows));
     if (m_sideBankEntry >= static_cast<int>(entries.size())) m_sideBankEntry = -1;
     const int row = model->rowOf(m_sideBankEntry);
