@@ -130,6 +130,7 @@ private slots:
     void onSaveUstAs();
     void onAutosave();
     void onExportWav();
+    void onShowcase(); ///< The song as a video (MainWindowShowcase.cpp)
     void runExport(const ExportRequest& req, const ExportInfo& info);
     void onLoadOtoIni();
     void onLoadVoicebankDir();

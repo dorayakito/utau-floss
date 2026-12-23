@@ -932,3 +932,69 @@ Mono	モノラル
 Spread	スプレッド
 Spread time	スプレッド時間
 Bass mono	低域モノラル
+Audio Visualizer	オーディオビジュアライザー
+Automatic (the layer with the most notes)	自動 (ノートが最も多いレイヤー)
+Background Image	背景画像
+Background	背景
+Bars:	バー:
+Blur:	ぼかし:
+Bounce on each note	ノートごとに弾む
+Center	中央
+Choose Image...	画像を選択...
+Darken:	暗さ:
+Export Video	動画を書き出し
+Export Video...	動画を書き出し...
+FFmpeg could not be started.	FFmpeg を起動できませんでした。
+FFmpeg could not write the video.	FFmpeg が動画を書き込めませんでした。
+Finishing the video...	動画を仕上げています...
+Frame rate:	フレームレート:
+From / to:	開始 / 終了:
+From Here	ここから
+Glow (notes being sung, pulse with the music)	グロー (歌っているノート、音楽に合わせた脈動)
+Gradient	グラデーション
+Horizontal 16:9 (YouTube)	横長 16:9 (YouTube)
+Images	画像
+Layer:	レイヤー:
+Left	左
+MP4 video	MP4 動画
+Making the video... %1 of %2	動画を作成中... %1 / %2
+Making the video...	動画を作成中...
+No image: a gradient in the color of the layer	画像なし: レイヤーの色のグラデーション
+No notes to show: the showcase needs a song with notes.	表示するノートがありません。ショーケースにはノートのある曲が必要です。
+Particles (sparks on each note, floating lights)	パーティクル (ノートごとの火花、漂う光)
+Pause	一時停止
+Play or pause the preview (Space)	プレビューを再生 / 一時停止 (スペース)
+Play	再生
+Position:	位置:
+Progress bar	進行バー
+Resolution:	解像度:
+Right	右
+Ring around the singer	歌手を囲むリング
+Seconds on screen:	画面に表示する秒数:
+Shape:	形:
+Show in Folder	フォルダーで表示
+Show the lyrics, karaoke style	歌詞をカラオケ風に表示
+Show the notes	ノートを表示
+Show the singer's picture	歌手の画像を表示
+Show&case (Video for TikTok, YouTube)...	ショーケース(&C) (TikTok・YouTube 用動画)...
+Showcase - UTAU FLOSS	ショーケース - UTAU FLOSS
+Showcase cancelled.	ショーケースを中止しました。
+Showcase	ショーケース
+Singer Picture	歌手の画像
+Singer's Own	歌手のもの
+Size:	サイズ:
+Spectrum bars	スペクトラムバー
+Square 1:1	正方形 1:1
+Start the video at the time shown in the preview	プレビューに表示中の時点から動画を開始
+Subtitle:	サブタイトル:
+The audio could not be written: %1	音声を書き込めませんでした: %1
+The singer's own picture (character.yaml portrait, else the voicebank image).	歌手自身の画像 (character.yaml の立ち絵、なければ音源の画像)。
+This FFmpeg has no video encoder that can write MP4 (H.264).	この FFmpeg には MP4 (H.264) を書き出せる動画エンコーダーがありません。
+Title:	タイトル:
+Vertical 9:16 (TikTok, Reels, Shorts)	縦長 9:16 (TikTok, Reels, Shorts)
+Video saved to %1	動画を保存しました: %1
+Video	動画
+Videos are made with FFmpeg. Install it in the Features menu, then try again.	動画は FFmpeg で作成します。機能メニューからインストールして、もう一度お試しください。
+Wave	波形
+Whole Song	曲全体
+Untitled	無題

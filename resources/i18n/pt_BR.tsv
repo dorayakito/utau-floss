@@ -1347,3 +1347,68 @@ Bandwidth	Largura de banda
 Spread	Espalhamento
 Spread time	Tempo de espalhamento
 Bass mono	Graves em mono
+Audio Visualizer	Visualizador de áudio
+Automatic (the layer with the most notes)	Automática (a camada com mais notas)
+Background Image	Imagem de fundo
+Background	Fundo
+Bars:	Barras:
+Blur:	Desfoque:
+Bounce on each note	Pular a cada nota
+Center	Centro
+Choose Image...	Escolher imagem...
+Darken:	Escurecer:
+Export Video	Exportar vídeo
+Export Video...	Exportar vídeo...
+FFmpeg could not be started.	Não foi possível iniciar o FFmpeg.
+FFmpeg could not write the video.	O FFmpeg não conseguiu gravar o vídeo.
+Finishing the video...	Finalizando o vídeo...
+Frame rate:	Quadros por segundo:
+From / to:	De / até:
+From Here	Daqui
+Glow (notes being sung, pulse with the music)	Brilho (notas sendo cantadas, pulso com a música)
+Gradient	Degradê
+Horizontal 16:9 (YouTube)	Horizontal 16:9 (YouTube)
+Images	Imagens
+Layer:	Camada:
+Left	Esquerda
+MP4 video	Vídeo MP4
+Making the video... %1 of %2	Gerando o vídeo... %1 de %2
+Making the video...	Gerando o vídeo...
+No image: a gradient in the color of the layer	Sem imagem: um degradê na cor da camada
+No notes to show: the showcase needs a song with notes.	Nenhuma nota para mostrar: o showcase precisa de uma música com notas.
+Particles (sparks on each note, floating lights)	Partículas (faíscas a cada nota, luzes flutuantes)
+Pause	Pausar
+Play or pause the preview (Space)	Tocar ou pausar a prévia (Espaço)
+Play	Tocar
+Position:	Posição:
+Progress bar	Barra de progresso
+Resolution:	Resolução:
+Right	Direita
+Ring around the singer	Anel em volta do cantor
+Seconds on screen:	Segundos na tela:
+Shape:	Formato:
+Show in Folder	Mostrar na pasta
+Show the lyrics, karaoke style	Mostrar a letra, estilo karaokê
+Show the notes	Mostrar as notas
+Show the singer's picture	Mostrar a imagem do cantor
+Show&case (Video for TikTok, YouTube)...	Show&case (vídeo para TikTok, YouTube)...
+Showcase - UTAU FLOSS	Showcase - UTAU FLOSS
+Showcase cancelled.	Showcase cancelado.
+Showcase	Showcase
+Singer Picture	Imagem do cantor
+Singer's Own	A do cantor
+Size:	Tamanho:
+Spectrum bars	Barras de espectro
+Square 1:1	Quadrado 1:1
+Start the video at the time shown in the preview	Começar o vídeo no ponto mostrado na prévia
+Subtitle:	Subtítulo:
+The audio could not be written: %1	Não foi possível gravar o áudio: %1
+The singer's own picture (character.yaml portrait, else the voicebank image).	A imagem do próprio cantor (o retrato do character.yaml, senão a imagem do voicebank).
+This FFmpeg has no video encoder that can write MP4 (H.264).	Este FFmpeg não tem um codificador de vídeo que grave MP4 (H.264).
+Title:	Título:
+Vertical 9:16 (TikTok, Reels, Shorts)	Vertical 9:16 (TikTok, Reels, Shorts)
+Video saved to %1	Vídeo salvo em %1
+Video	Vídeo
+Videos are made with FFmpeg. Install it in the Features menu, then try again.	Os vídeos são feitos com o FFmpeg. Instale-o no menu Recursos e tente de novo.
+Wave	Onda
+Whole Song	Música inteira

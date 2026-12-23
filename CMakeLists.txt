@@ -213,6 +213,8 @@ add_library(utau_core STATIC
     src/core/WavFile.cpp
     src/core/Mp3.cpp
     src/core/Ffmpeg.cpp
+    src/core/Showcase.cpp
+    src/core/Showcase.hpp
     src/core/Mp3.hpp
     src/core/WavFile.hpp
 )
@@ -403,6 +405,11 @@ add_executable(utau-rt
     src/ui/ExportDialog.hpp
     src/ui/ExportProgressDialog.cpp
     src/ui/ExportProgressDialog.hpp
+    src/ui/MainWindowShowcase.cpp
+    src/ui/showcase/ShowcaseDialog.cpp
+    src/ui/showcase/ShowcaseDialog.hpp
+    src/ui/showcase/ShowcaseScene.cpp
+    src/ui/showcase/ShowcaseScene.hpp
     src/ui/StartPage.cpp
     src/ui/SidePreviews.cpp
     src/ui/SidePreviews.hpp
@@ -499,7 +506,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve Effects Vst3)
+    set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve Effects Vst3 Showcase)
     # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/PhonemizerTests.cpp)
         list(APPEND UTAU_TEST_SUITES Phonemizer)
