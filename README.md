@@ -161,7 +161,7 @@ Showcase turns the song into a video for TikTok, Reels, Shorts or YouTube: verti
 The preview plays the song with the effects, and what you see is exactly what the video gets. The video is an MP4 (H.264 and AAC) at up to 4K and 60 fps, encoded by FFmpeg. Turn Showcase on in the `Features` menu, and install FFmpeg there too to save videos.
 
 <p align="center">
-  <img src="docs/showcase.png" alt="Two Showcase frames of the same song: a vertical one for TikTok with the portrait, the piano roll, the lyrics and bars, and a horizontal one for YouTube over a blurred background picture, with a wave" width="100%">
+  <img src="docs/showcase.png" alt="Two Showcase frames of the same song sung by Viictor: a vertical one for TikTok with his portrait, the piano roll, the lyrics and bars, and a horizontal one for YouTube over a blurred background picture, with a wave" width="100%">
 </p>
 
 ### Appearance and settings

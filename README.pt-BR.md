@@ -159,7 +159,7 @@ O Showcase transforma a música num vídeo para TikTok, Reels, Shorts ou YouTube
 A prévia toca a música com os efeitos, e o que você vê é exatamente o que vai para o vídeo. O vídeo sai em MP4 (H.264 e AAC), em até 4K e 60 fps, gravado pelo FFmpeg. Ative o Showcase no menu `Features` e instale o FFmpeg lá também para salvar os vídeos.
 
 <p align="center">
-  <img src="docs/showcase.png" alt="Dois quadros do Showcase da mesma música: um vertical para o TikTok, com o retrato, o piano roll, a letra e barras, e um horizontal para o YouTube, sobre uma imagem de fundo desfocada, com uma onda" width="100%">
+  <img src="docs/showcase.png" alt="Dois quadros do Showcase da mesma música cantada pelo Viictor: um vertical para o TikTok, com o retrato dele, o piano roll, a letra e barras, e um horizontal para o YouTube, sobre uma imagem de fundo desfocada, com uma onda" width="100%">
 </p>
 
 ### Aparência e configurações
