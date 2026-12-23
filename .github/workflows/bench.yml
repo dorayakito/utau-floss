@@ -1,0 +1,94 @@
+# Engine benchmark on Linux: builds utau_engine_bench with and without WORLD's vector math
+# (libmvec), times both in turns, compares their audio and runs the tests. Runs on pushes to
+# bench/* branches, or by hand.
+name: Bench
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["bench/**"]
+
+env:
+  QT_EXACT: "6.8.3"
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+            aqt_host: linux
+            aqt_arch: linux_gcc_64
+            qt_dir: gcc_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            aqt_host: linux_arm64
+            aqt_arch: linux_gcc_arm64
+            qt_dir: gcc_arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pipx zlib1g-dev libgl-dev libegl-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libxcb-cursor-dev libfontconfig1-dev libdbus-1-dev
+
+      - name: Install Qt
+        run: |
+          pipx run --spec aqtinstall aqt install-qt ${{ matrix.aqt_host }} desktop ${{ env.QT_EXACT }} \
+            ${{ matrix.aqt_arch }} -O "$HOME/Qt"
+
+      - name: Build with and without libmvec
+        run: |
+          qt="$HOME/Qt/${{ env.QT_EXACT }}/${{ matrix.qt_dir }}"
+          for mode in ON OFF; do
+            cmake -S . -B build-$mode -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+              -DUTAU_BUILD_BENCH=ON -DUTAU_WORLD_LIBMVEC=$mode -DCMAKE_PREFIX_PATH="$qt"
+          done
+          cmake --build build-ON --parallel
+          cmake --build build-OFF --parallel --target utau_engine_bench
+          gcc --version | head -1
+          ldd --version | head -1
+
+      - name: Which math the synthesis calls
+        run: |
+          for mode in ON OFF; do
+            echo "== $mode"
+            nm -u $(find build-$mode -name 'synthesis.cpp.o') $(find build-$mode -path '*world*' -name 'common.cpp.o') \
+              | grep -E '_ZGV|\b(log|exp|sin|cos)\b' | sort -u
+          done
+
+      - name: Test
+        run: ctest --test-dir build-ON --output-on-failure
+
+      - name: Same sound
+        run: |
+          build-OFF/utau_engine_bench --dump off > /dev/null
+          build-ON/utau_engine_bench --dump on > /dev/null
+          python3 bench/compare_dumps.py off on
+
+      - name: Time, in turns
+        run: |
+          for i in 1 2 3 4 5 6; do
+            echo "OFF $(build-OFF/utau_engine_bench tainah | tail -1)"
+            echo "ON  $(build-ON/utau_engine_bench tainah | tail -1)"
+          done | tee times.txt
+          python3 - <<'PY'
+          import statistics as st
+          rows = {"OFF": [], "ON": []}
+          for line in open("times.txt"):
+              p = line.split()
+              rows[p[0]].append((float(p[3]), float(p[4]), float(p[5])))
+          for name, i in [("warm ms", 0), ("parallel ms", 1), ("x RT", 2)]:
+              off = st.median(r[i] for r in rows["OFF"]); on = st.median(r[i] for r in rows["ON"])
+              gain = off / on if i < 2 else on / off
+              print(f"{name:12s} without libmvec {off:7.1f}  with libmvec {on:7.1f}  ({gain:.2f}x)")
+          PY
+          echo "--- every engine, with libmvec"
+          build-ON/utau_engine_bench

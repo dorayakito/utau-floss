@@ -8,6 +8,16 @@ if(APPLE)
     # fft.cpp runs its transforms on vDSP (see the note at its top).
     target_link_libraries(world_core PUBLIC "-framework Accelerate")
 endif()
+# On Linux with GCC, the synthesis loops call glibc's vector math (libmvec; see synthesis.cpp).
+option(UTAU_WORLD_LIBMVEC "Linux and GCC: run WORLD's synthesis math on glibc's libmvec" ON)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    find_library(UTAU_LIBMVEC mvec)
+    if(UTAU_WORLD_LIBMVEC AND UTAU_LIBMVEC)
+        target_link_libraries(world_core PUBLIC ${UTAU_LIBMVEC})
+    else()
+        target_compile_definitions(world_core PRIVATE WORLD_NO_LIBMVEC)
+    endif()
+endif()
 # No LTO for WORLD: avoids a GCC false-positive -Wstringop-overflow in dio.cpp at link time
 set_target_properties(world_core PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_options(world_core PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)

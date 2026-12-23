@@ -8,10 +8,25 @@
 //-----------------------------------------------------------------------------
 // UTAU FLOSS: on Apple systems the log, exp, sin and cos loops below run on vForce (Accelerate),
 // the vector math library, as accurate as the scalar functions. Define WORLD_NO_ACCELERATE to keep
-// the plain loops, which are what every other system compiles.
+// the plain loops, which every other system compiles.
 #if defined(__APPLE__) && !defined(WORLD_NO_ACCELERATE)
 #define WORLD_USE_VFORCE 1
 #include <Accelerate/Accelerate.h>
+#endif
+
+// UTAU FLOSS: on Linux with GCC, the plain loops use glibc's vector math library (libmvec). glibc
+// only declares its vector variants under -ffast-math, which would relax all the math here, so
+// these four are declared with them on their own. The build defines WORLD_NO_LIBMVEC where
+// libmvec is missing (see cmake/ThirdParty.cmake).
+#if !defined(WORLD_USE_VFORCE) && defined(__linux__) && defined(__GNUC__) && !defined(__clang__) && \
+    (defined(__x86_64__) || defined(__aarch64__)) && !defined(WORLD_NO_LIBMVEC) && !defined(__FAST_MATH__)
+#include <math.h>
+extern "C" {
+__attribute__((__simd__("notinbranch"))) double log(double) __THROW;
+__attribute__((__simd__("notinbranch"))) double exp(double) __THROW;
+__attribute__((__simd__("notinbranch"))) double sin(double) __THROW;
+__attribute__((__simd__("notinbranch"))) double cos(double) __THROW;
+}
 #endif
 
 #include "world/synthesis.h"
