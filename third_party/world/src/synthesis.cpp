@@ -6,6 +6,14 @@
 // Voice synthesis based on f0, spectrogram and aperiodicity.
 // forward_real_fft, inverse_real_fft and minimum_phase are used to speed up.
 //-----------------------------------------------------------------------------
+// UTAU FLOSS: on Apple systems the log, exp, sin and cos loops below run on vForce (Accelerate),
+// the vector math library, as accurate as the scalar functions. Define WORLD_NO_ACCELERATE to keep
+// the plain loops, which are what every other system compiles.
+#if defined(__APPLE__) && !defined(WORLD_NO_ACCELERATE)
+#define WORLD_USE_VFORCE 1
+#include <Accelerate/Accelerate.h>
+#endif
+
 #include "world/synthesis.h"
 
 #include <math.h>
@@ -49,12 +57,21 @@ static void GetAperiodicResponse(int noise_size, int fft_size,
   double * __restrict const log_spectrum = minimum_phase->log_spectrum;
   const double * __restrict const envelope = spectrum;
   const double * __restrict const ratio = aperiodic_ratio;
+#if WORLD_USE_VFORCE
+  if (current_vuv != 0.0)
+    for (int i = 0; i < bins; ++i) log_spectrum[i] = envelope[i] * ratio[i];
+  else
+    for (int i = 0; i < bins; ++i) log_spectrum[i] = envelope[i];
+  vvlog(log_spectrum, log_spectrum, &bins);
+  for (int i = 0; i < bins; ++i) log_spectrum[i] /= 2.0;
+#else
   if (current_vuv != 0.0)
     for (int i = 0; i < bins; ++i)
       log_spectrum[i] = log(envelope[i] * ratio[i]) / 2.0;
   else
     for (int i = 0; i < bins; ++i)
       log_spectrum[i] = log(envelope[i]) / 2.0;
+#endif
   GetMinimumPhaseSpectrum(minimum_phase);
 
   for (int i = 0; i <= fft_size / 2; ++i) {
@@ -104,7 +121,11 @@ static void GetSpectrumWithFractionalTimeShift(int fft_size,
   double * __restrict const c = cosine.data();
   double * __restrict const s = sine.data();
   for (int i = 0; i < bins; ++i) s[i] = coefficient * i;  // the angles first
+#if WORLD_USE_VFORCE
+  vvcos(c, s, &bins);
+#else
   for (int i = 0; i < bins; ++i) c[i] = cos(s[i]);
+#endif
   for (int i = 0; i < bins; ++i) s[i] = sqrt(1.0 - c[i] * c[i]);  // sin(pshift)
 
   fft_complex * const spectrum = inverse_real_fft->spectrum;
@@ -135,9 +156,16 @@ static void GetPeriodicResponse(int fft_size, const double *spectrum,
   double * __restrict const log_spectrum = minimum_phase->log_spectrum;
   const double * __restrict const envelope = spectrum;
   const double * __restrict const ratio = aperiodic_ratio;
+#if WORLD_USE_VFORCE
+  for (int i = 0; i < bins; ++i)
+    log_spectrum[i] = envelope[i] * (1.0 - ratio[i]) + world::kMySafeGuardMinimum;
+  vvlog(log_spectrum, log_spectrum, &bins);
+  for (int i = 0; i < bins; ++i) log_spectrum[i] /= 2.0;
+#else
   for (int i = 0; i < bins; ++i)
     log_spectrum[i] = log(envelope[i] * (1.0 - ratio[i]) +
       world::kMySafeGuardMinimum) / 2.0;
+#endif
   GetMinimumPhaseSpectrum(minimum_phase);
 
   for (int i = 0; i <= fft_size / 2; ++i) {

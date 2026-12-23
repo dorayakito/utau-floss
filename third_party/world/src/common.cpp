@@ -16,6 +16,14 @@
 // because forward FFT and inverse FFT can run in one step.
 //
 //-----------------------------------------------------------------------------
+// UTAU FLOSS: on Apple systems the log, exp, sin and cos loops below run on vForce (Accelerate),
+// the vector math library, as accurate as the scalar functions. Define WORLD_NO_ACCELERATE to keep
+// the plain loops, which are what every other system compiles.
+#if defined(__APPLE__) && !defined(WORLD_NO_ACCELERATE)
+#define WORLD_USE_VFORCE 1
+#include <Accelerate/Accelerate.h>
+#endif
+
 #include "world/common.h"
 
 #include <math.h>
@@ -231,9 +239,14 @@ void GetMinimumPhaseSpectrum(const MinimumPhaseAnalysis *minimum_phase) {
     r[i] = spectrum[i][0] * scale;
     m[i] = spectrum[i][1] * scale;
   }
+#if WORLD_USE_VFORCE
+  vvexp(e, r, &bins);
+  vvsincos(s, c, m, &bins);
+#else
   for (int i = 0; i < bins; ++i) e[i] = exp(r[i]);
   for (int i = 0; i < bins; ++i) c[i] = cos(m[i]);
   for (int i = 0; i < bins; ++i) s[i] = sin(m[i]);
+#endif
   for (int i = 0; i < bins; ++i) {
     spectrum[i][0] = e[i] * c[i];
     spectrum[i][1] = e[i] * s[i];
