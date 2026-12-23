@@ -69,6 +69,10 @@ void MainWindow::refreshFeaturesMenu() {
         m_featuresMenu->addAction(T("AutoPitch..."), this, &MainWindow::runAutoPitch);
         any = true;
     }
+    if (m_features->isInstalled("showcase")) {
+        m_featuresMenu->addAction(T("Show&case (Video for TikTok, YouTube)..."), this, &MainWindow::onShowcase);
+        any = true;
+    }
     if (!any) {
         QAction* hint = m_featuresMenu->addAction(T("(Turn features on in Manage Features)"));
         hint->setEnabled(false);

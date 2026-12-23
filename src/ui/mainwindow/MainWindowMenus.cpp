@@ -57,7 +57,6 @@ void MainWindow::buildFileMenu() {
     fileMenu->addAction(T("&Save .ust"), QKeySequence::Save, this, &MainWindow::onSaveUst);
     fileMenu->addAction(T("Save .ust &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveUstAs);
     fileMenu->addAction(T("&Export WAV..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::onExportWav);
-    fileMenu->addAction(T("Show&case (Video for TikTok, YouTube)..."), this, &MainWindow::onShowcase);
     fileMenu->addSeparator();
     fileMenu->addAction(T("Load &oto.ini..."), this, &MainWindow::onLoadOtoIni);
     fileMenu->addAction(T("Load &Voicebank Folder..."), this, &MainWindow::onLoadVoicebankDir);

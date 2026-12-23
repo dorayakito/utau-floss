@@ -154,6 +154,16 @@ AutoPitch uses a neural model to draw a pitch curve over the notes. A preview wi
 
 Both are optional. Turn them on from the `Features` menu, which also installs FFmpeg and other tools, and checks the SHA-256 of each download. Nothing is downloaded unless you ask for it.
 
+### Showcase
+
+Showcase turns the song into a video for TikTok, Reels, Shorts or YouTube: vertical (9:16), horizontal (16:9) or square. Each frame shows the piano roll and the lyrics as they are sung, over a background picture or a gradient in the layer's color. You can add the singer's portrait, which bounces on each note, an audio visualizer (bars, wave or a ring), particles, glow and a progress bar.
+
+The preview plays the song with the effects, and what you see is exactly what the video gets. The video is an MP4 (H.264 and AAC) at up to 4K and 60 fps, encoded by FFmpeg. Turn Showcase on in the `Features` menu, and install FFmpeg there too to save videos.
+
+<p align="center">
+  <img src="docs/showcase.png" alt="Two Showcase frames of the same song: a vertical one for TikTok with the portrait, the piano roll, the lyrics and bars, and a horizontal one for YouTube over a blurred background picture, with a wave" width="100%">
+</p>
+
 ### Appearance and settings
 
 The interface is in English, Brazilian Portuguese and Japanese. Piano roll color themes are compatible with UTAU Colours and the classic `setting.ini`.
@@ -232,6 +242,7 @@ The license above covers only the code of UTAU FLOSS. It does not cover the voic
 - **miniaudio** by David Reid / mackron (MIT-0 / Unlicense): <https://github.com/mackron/miniaudio>
 - **yaml-cpp** by Jesse Beder (MIT), fetched at build time for `.ustx` import: <https://github.com/jbeder/yaml-cpp>
 - **UtauV** / **OpenUtau** (MIT, Copyright (c) 2014 StAkira, see `third_party/utauv/LICENSE`): the harmony generator and the AutoPitch pipeline are ported from it: <https://github.com/emeraldsingers/UtauV>
+- **UtaViewer** by ryder-flyder (MIT): the design reference for Showcase; no code is copied: <https://github.com/ryder-flyder/utaviewer>
 - **ONNX Runtime** by Microsoft (MIT): only its headers are included; the library is downloaded with AutoPitch: <https://github.com/microsoft/onnxruntime>
 - The phonemizer files in `resources/phonemizers` follow the rules of the phonemizers of **OpenUtau** (MIT, Copyright (c) 2014 StAkira): PT-BR CVC by HAI-D and [Team BRAPA](https://github.com/Team-BRAPA/BRAPA-CVC-Phonemizer), JA VCV & CVVC by Maiko, and EN ARPA. PT-BR VCCV follows the one by xiao in Kamafeu Studio (MIT).
 - **CMUdict** by Carnegie Mellon University (`Copyright (C) 1993-2015`, BSD-style license at the top of `resources/phonemizers/dictionaries/cmudict.txt`): the English dictionary.

@@ -12,6 +12,17 @@
       "homepage": "https://github.com/emeraldsingers/UtauV"
     },
     {
+      "id": "showcase",
+      "kind": "builtin",
+      "name": "Showcase",
+      "version": "1.0",
+      "description": "Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll and the lyrics over a background picture, the singer's portrait, an audio visualizer, particles and glow. Vertical, horizontal or square.",
+      "author": "UTAU FLOSS, after UtaViewer by ryder-flyder",
+      "license": "GPL-3.0-or-later",
+      "homepage": "https://github.com/ryder-flyder/utaviewer",
+      "requirement": "Saving the video needs FFmpeg (also in this list)"
+    },
+    {
       "id": "autopitch",
       "kind": "package",
       "name": "AutoPitch Curve",
@@ -182,13 +193,13 @@
       "kind": "package",
       "name": "FFmpeg",
       "version": "build 2026-12-20",
-      "description": "Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3.",
+      "description": "Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.",
       "author": "FFmpeg developers (builds from FFmpeg-Builds)",
       "license": "LGPL-2.1-or-later",
       "homepage": "https://ffmpeg.org",
       "library": "bin/ffmpeg",
       "detect": "ffmpeg",
-      "requirement": "Used only when you export FLAC, OGG or M4A",
+      "requirement": "Used only when you export FLAC, OGG or M4A, or save a Showcase video",
       "setup": {
         "macos": "brew install ffmpeg"
       },

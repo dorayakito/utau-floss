@@ -972,8 +972,6 @@ Open in Terminal	Abrir no Terminal
 Needs FFmpeg. Install it in the Features menu.	Precisa do FFmpeg. Instale-o no menu Recursos.
 This format needs FFmpeg. Install it in the Features menu.	Este formato precisa do FFmpeg. Instale-o no menu Recursos.
 Encoding...	Codificando...
-Used only when you export FLAC, OGG or M4A	Usado só quando você exporta FLAC, OGG ou M4A
-Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3.
 Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.	Roda programas do Windows neste computador: reamostradores e wavtools .exe, e os plugins do Windows como o Contextual ん. Não é preciso no Windows.
 Alias of the transition sung into this note (the dashed box under it). Empty: chosen automatically	Alias da transição cantada para esta nota (a caixa tracejada abaixo dela). Vazio: escolhido automaticamente
 Choose among the voicebank's aliases (or double-click the dashed box)	Escolher entre os aliases do banco de voz (ou clique duas vezes na caixa tracejada)
@@ -1412,3 +1410,7 @@ Video	Vídeo
 Videos are made with FFmpeg. Install it in the Features menu, then try again.	Os vídeos são feitos com o FFmpeg. Instale-o no menu Recursos e tente de novo.
 Wave	Onda
 Whole Song	Música inteira
+Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll and the lyrics over a background picture, the singer's portrait, an audio visualizer, particles and glow. Vertical, horizontal or square.	Transforma a música num vídeo para TikTok, Reels, Shorts ou YouTube: o piano roll e a letra sobre uma imagem de fundo, o retrato do cantor, um visualizador de áudio, partículas e brilho. Vertical, horizontal ou quadrado.
+Saving the video needs FFmpeg (also in this list)	Para salvar o vídeo é preciso o FFmpeg (também nesta lista)
+Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3, e o Showcase salvar seus vídeos.
+Used only when you export FLAC, OGG or M4A, or save a Showcase video	Usado só quando você exporta FLAC, OGG ou M4A, ou salva um vídeo do Showcase
