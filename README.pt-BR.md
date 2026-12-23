@@ -14,7 +14,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>Windows: v0.1.1-beta.2 · macOS e Linux: v0.1.0-beta.1 · <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a></sub></p>
+<p align="center"><sub>Windows, Linux e Macs Intel: v0.1.1-rc.2 · Macs Apple Silicon: v0.1.1-rc.1 · <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a></sub></p>
 
 <p align="center">
   <a href="https://github.com/dorayakito/utau-floss/stargazers"><img src="https://img.shields.io/github/stars/dorayakito/utau-floss?style=flat-square&label=estrelas" alt="Estrelas no GitHub"></a>
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/languages.svg" alt="Linhas de código por linguagem: C++ 35.448 (98,3%), CMake 526 (1,5%), Shell 93 (0,3%)" width="640">
+  <img src="docs/languages.svg" alt="Linhas de código por linguagem: C++ 48.899 (98,4%), CMake 672 (1,4%), Shell 98 (0,2%)" width="640">
 </p>
 
 UTAU FLOSS é um sintetizador de voz cantada, livre e de código aberto (FLOSS, *Free/Libre and Open Source Software*), para Windows, macOS e Linux. Ele segue a interface e o fluxo de trabalho do [UTAU clássico](https://utau2008.xrea.jp/), abre voicebanks e arquivos `.ust`, e é escrito em C++20 e Qt 6.
@@ -32,7 +32,19 @@ O projeto começou em 2018, ficou parado por anos e agora está sendo refeito do
 
 ## Instalação
 
-Versões prontas para uso estão na página de [Releases](https://github.com/dorayakito/utau-floss/releases), com os links no topo desta página: um instalador para Windows x64 e pacotes para macOS (Apple Silicon) e Linux x64. Versões de pré-lançamento vêm marcadas como tal; a mais recente é a que vale testar.
+Versões prontas para uso estão na página de [Releases](https://github.com/dorayakito/utau-floss/releases), com os links no topo desta página. Versões de pré-lançamento vêm marcadas como tal; a mais recente é a que vale testar.
+
+| Sistema | Versões | Download |
+| --- | --- | --- |
+| Windows | Windows 10 (versão 1809 ou mais nova) e Windows 11, 64 bits (x64) | Instalador (`.exe`) |
+| macOS | macOS 14 Sonoma ou mais novo, Apple Silicon (arm64) e Intel (x86_64) | Imagem de disco (`.dmg`) |
+| Linux, qualquer distribuição | glibc 2.39 ou mais nova (Ubuntu 24.04, Debian 13, Fedora 40 ou mais novos), x86_64 e aarch64 | `.AppImage` ou `.tar.gz`, com o Qt dentro |
+| Ubuntu e Debian | Ubuntu 24.04 ou mais novo, Debian 13, x86_64 e aarch64 | `.deb` |
+| Fedora | Fedora 42 ou mais novo, x86_64 e aarch64 | `.rpm` |
+| Arch Linux | Versão atual, x86_64 | `.pkg.tar.zst` |
+| Flatpak | Qualquer distribuição com Flatpak (runtime KDE 6.10), x86_64 e aarch64 | `.flatpak` |
+
+Os pacotes `.deb`, `.rpm` e do Arch usam o Qt da própria distribuição, que o gerenciador de pacotes instala junto. O AppImage, o `.tar.gz` e o Flatpak não precisam de mais nada instalado.
 
 Para compilar por conta própria, você precisa de Git, CMake 3.21 ou mais novo, um compilador com C++20, Qt 6 (com os módulos Network, OpenGL e Widgets), zlib e iconv. Na primeira vez, o CMake baixa o yaml-cpp, então é preciso estar conectado à internet.
 

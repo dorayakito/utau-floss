@@ -16,7 +16,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>Windows: v0.1.1-beta.2 · macOS and Linux: v0.1.0-beta.1 · <a href="https://github.com/dorayakito/utau-floss/releases">All releases</a></sub></p>
+<p align="center"><sub>Windows, Linux and Intel Macs: v0.1.1-rc.2 · Apple Silicon Macs: v0.1.1-rc.1 · <a href="https://github.com/dorayakito/utau-floss/releases">All releases</a></sub></p>
 
 <p align="center">
   <a href="https://github.com/dorayakito/utau-floss/stargazers"><img src="https://img.shields.io/github/stars/dorayakito/utau-floss?style=flat-square&label=stars" alt="GitHub stars"></a>
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/languages.svg" alt="Lines of code per language: C++ 35,448 (98.3%), CMake 526 (1.5%), Shell 93 (0.3%)" width="640">
+  <img src="docs/languages.svg" alt="Lines of code per language: C++ 48,899 (98.4%), CMake 672 (1.4%), Shell 98 (0.2%)" width="640">
 </p>
 
 UTAU FLOSS is a free/libre and open source (FLOSS) singing voice synthesizer for Windows, macOS and Linux. It follows the interface and workflow of [classic UTAU](https://utau2008.xrea.jp/), opens UTAU voicebanks and `.ust` files, and is written in C++20 and Qt 6.
@@ -34,7 +34,19 @@ The project started in 2018, sat untouched for years, and is now being rebuilt f
 
 ## Installation
 
-Ready-to-run builds are on the [Releases](https://github.com/dorayakito/utau-floss/releases) page, with the links at the top of this page: a Windows x64 installer, and macOS (Apple Silicon) and Linux x64 archives. Pre-releases are marked as such; the newest one is the one to try.
+Ready-to-run builds are on the [Releases](https://github.com/dorayakito/utau-floss/releases) page, with the links at the top of this page. Pre-releases are marked as such; the newest one is the one to try.
+
+| System | Versions | Download |
+| --- | --- | --- |
+| Windows | Windows 10 (version 1809 or later) and Windows 11, 64-bit (x64) | Installer (`.exe`) |
+| macOS | macOS 14 Sonoma or later, Apple Silicon (arm64) and Intel (x86_64) | Disk image (`.dmg`) |
+| Linux, any distribution | glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40 or newer), x86_64 and aarch64 | `.AppImage` or `.tar.gz`, with Qt inside |
+| Ubuntu and Debian | Ubuntu 24.04 or later, Debian 13, x86_64 and aarch64 | `.deb` |
+| Fedora | Fedora 42 or later, x86_64 and aarch64 | `.rpm` |
+| Arch Linux | Current release, x86_64 | `.pkg.tar.zst` |
+| Flatpak | Any distribution with Flatpak (KDE runtime 6.10), x86_64 and aarch64 | `.flatpak` |
+
+The `.deb`, `.rpm` and Arch packages use the distribution's own Qt, so the package manager installs it. The AppImage, the `.tar.gz` and the Flatpak need nothing else installed.
 
 To build it yourself you need Git, CMake 3.21 or newer, a C++20 compiler, Qt 6 (with the Network, OpenGL and Widgets modules), zlib and iconv. CMake downloads yaml-cpp the first time, so you need an internet connection.
 
