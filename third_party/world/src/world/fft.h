@@ -32,6 +32,7 @@ typedef struct {
   double *input;
   int *ip;
   double *w;
+  void *accel;  // UTAU FLOSS: the platform FFT used instead of Ooura's, when there is one
 } fft_plan;
 
 fft_plan fft_plan_dft_1d(int n, fft_complex *in, fft_complex *out, int sign,

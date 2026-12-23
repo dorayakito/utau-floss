@@ -4,6 +4,10 @@
 file(GLOB UTAU_WORLD_SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/third_party/world/src/*.cpp)
 add_library(world_core STATIC ${UTAU_WORLD_SOURCES})
 target_include_directories(world_core PUBLIC ${PROJECT_SOURCE_DIR}/third_party/world/src)
+if(APPLE)
+    # fft.cpp runs its transforms on vDSP (see the note at its top).
+    target_link_libraries(world_core PUBLIC "-framework Accelerate")
+endif()
 # No LTO for WORLD: avoids a GCC false-positive -Wstringop-overflow in dio.cpp at link time
 set_target_properties(world_core PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_options(world_core PRIVATE -w $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
