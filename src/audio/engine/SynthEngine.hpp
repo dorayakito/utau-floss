@@ -81,6 +81,7 @@ struct NoteTiming {
     std::string alias;            ///< oto.ini entry used. A note with a VC transition has two timings
     std::string wavFile;          ///< Sample of that entry
     bool ending = false;          ///< After the note's main sample: a final sound, or another syllable (phonemizer formulas)
+    int part = 0;                 ///< Which of the note's samples (Note::partStretch); before the main one: a VC transition
     std::vector<int> tiedNoteIds; ///< "+" notes that hold this one
     std::vector<core::EnvelopePoint> envelope; ///< Volume as it is heard, crossfades included. From actualStartSec
     std::vector<PhonemeSpan> phonemes;   ///< Only when asked for

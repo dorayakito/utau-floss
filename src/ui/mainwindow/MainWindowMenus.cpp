@@ -62,7 +62,7 @@ void MainWindow::buildFileMenu() {
     fileMenu->addSeparator();
     fileMenu->addAction(T("&Import Project (UtaFormatix formats)..."), this, &MainWindow::onImportUstx);
     fileMenu->addAction(T("Import &Instrumental..."), this, &MainWindow::onImportBacking);
-    fileMenu->addAction(T("&Export WAV..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::onExportWav);
+    fileMenu->addAction(T("&Export Audio..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::onExportWav);
     fileMenu->addSeparator();
     fileMenu->addAction(T("E&xit"), QKeySequence::Quit, this, &QWidget::close);
 }
@@ -310,7 +310,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>"
             "• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>"
             "• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>"
-            "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export WAV<br>"
+            "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export Audio<br>"
             "• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected"));
     });
     helpMenu->addAction(T("About UTAU FLOSS"), [this]() {

@@ -408,6 +408,35 @@ void schedule() {
     cache.setPhonemizer(nullptr);
     const auto again = engine.computeNoteTimings(project, notes, cache);
     check(again.size() == automatic.size() && engine.renderProject(project, cache).samples == rendered, "automatic mode comes back unchanged");
+
+    // The lead-in from silence ("- k", "-k") at a phrase start can be turned off, in both modes.
+    {
+        std::ofstream oto(cleanup.dir / "oto.ini", std::ios::app);
+        for (const char* alias : {"- k", "-t"}) oto << "a.wav=" << alias << ",50,140,-300,80,30\n";
+    }
+    audio::VoicebankCache starts;
+    check(starts.loadDirectory(cleanup.dir.string(), vb), "voicebank with lead-ins");
+    const std::vector<core::Note> phrase{note(1, 480, 480, "ka"), note(2, 960, 480, "ka")};
+    const auto aliases = [&]() {
+        std::string out;
+        for (const auto& x : engine.computeNoteTimings(project, phrase, starts)) out += std::to_string(x.noteId) + ":" + x.alias + " ";
+        return out;
+    };
+    expect(aliases(), "1:- k 1:ka 2:a k 2:ka ");
+    starts.setAutoStarts(false);
+    expect(aliases(), "1:ka 2:a k 2:ka ");
+    starts.setAutoStarts(true);
+    starts.setPhonemizer(load("[vowels]\na\n[consonants]\nk t\n[note]\nfirst => (-{c1}) > {c1}{v}\n({pv} {c1}) > {c1}{v}\n", "starts"));
+    const std::vector<core::Note> spoken{note(1, 480, 480, "ta"), note(2, 960, 480, "ta")};
+    const auto spokenAliases = [&]() {
+        std::string out;
+        for (const auto& x : engine.computeNoteTimings(project, spoken, starts)) out += std::to_string(x.noteId) + ":" + x.alias + " ";
+        return out;
+    };
+    expect(spokenAliases(), "1:-t 1:ta 2:a t 2:ta ");
+    starts.setAutoStarts(false);
+    expect(spokenAliases(), "1:ta 2:a t 2:ta ");
+    check(core::isPhraseStartAlias("- k") && core::isPhraseStartAlias("-k") && !core::isPhraseStartAlias("-") && !core::isPhraseStartAlias("ka"), "lead-in aliases");
 }
 
 // "D3 " is in the map but not in the bank: those notes sing the nearest recorded pitch.

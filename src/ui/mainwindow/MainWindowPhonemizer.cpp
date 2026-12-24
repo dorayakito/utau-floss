@@ -385,6 +385,7 @@ bool MainWindow::syncLayerVoices() {
         voice->cache.setPhonemizer(m_vbCache.phonemizer());
         voice->cache.setAutoVcv(m_vbCache.autoVcv());
         voice->cache.setAutoEndings(m_vbCache.autoReleases(), m_vbCache.autoBreaths());
+        voice->cache.setAutoStarts(m_vbCache.autoStarts());
     }
     if (stamp != m_layerVoicesStamp) changed = true;
     m_layerVoicesStamp = stamp;
@@ -420,6 +421,11 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     breaths->setChecked(m_vbCache.autoBreaths());
     breaths->setEnabled(!current.isEmpty());
     connect(breaths, &QAction::toggled, this, [this](bool on) { setAutoEndings(m_vbCache.autoReleases(), on); });
+    // The lead-in from silence ("- k", "-k"): the built-in choice for CV-VC banks adds it too.
+    auto* starts = menu->addAction(T("Automatic \"- C\" at the Start of Phrases"));
+    starts->setCheckable(true);
+    starts->setChecked(m_vbCache.autoStarts());
+    connect(starts, &QAction::toggled, this, [this](bool on) { setAutoStarts(on); });
     menu->addSeparator();
     menu->addAction(T("Edit This Phonemizer"), this, &MainWindow::editPhonemizer)->setEnabled(!phonemizerPath(current).isEmpty());
     menu->addAction(T("New Phonemizer..."), this, &MainWindow::newPhonemizer);

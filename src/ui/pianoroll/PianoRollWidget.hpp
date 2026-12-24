@@ -35,7 +35,7 @@ class PianoRollWidget : public QOpenGLWidget {
 
 public:
     enum class EditTool { Select, DrawNote, DrawPitch, Erase, Vibrato };
-    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, Voice };
+    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, PhonemesVc, Voice };
 
     struct GhostTrack {
         std::vector<core::Note> notes;
@@ -89,6 +89,7 @@ public:
         QString label;
         bool lead = false; ///< Tail of the previous vowel: shown, not edited
         double startTick = 0.0, endTick = 0.0;
+        bool vc = false;   ///< In a VC transition (a sample before the note's own): the Phonemes (VC) lane
     };
     /// A sound as the phoneme lane shows it: shared sounds once, each up to where the next begins.
     struct PhonemeBlock {
@@ -104,6 +105,7 @@ public:
         double tick = 0.0, edgeTick = 0.0;
         double naturalMs = 0.0; ///< Length at 100%
         int part = 0;           ///< Which of the note's samples (core::Note::partStretch)
+        bool vc = false;        ///< In a VC transition: dragged in the Phonemes (VC) lane
     };
     void setPhonemes(std::vector<Phoneme> phonemes, std::vector<PhonemeHandle> handles);
     /// How the Voice lane names a note's tone (its prefix.map entry); empty: by its own pitch.

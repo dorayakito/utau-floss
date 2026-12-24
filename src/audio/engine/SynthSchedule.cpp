@@ -103,7 +103,14 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
                     if (!vowel.empty()) key = vowel + " " + consonant;
                 }
             }
-            if (key.empty()) key = "- " + consonant;
+            if (key.empty()) {
+                // The lead-in from silence can be turned off: the syllable then starts on its own.
+                if (!cache.autoStarts()) {
+                    out.push_back(cur);
+                    continue;
+                }
+                key = "- " + consonant;
+            }
 
             const core::OtoEntry* vo = cache.findAlias(key, core::aliasPitch(curNote), curNote.voiceColor);
             std::shared_ptr<const core::WavData> vwav = vo ? cache.getWav(vo->wavFile) : nullptr;
@@ -439,6 +446,12 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                     auto found = phonemizer->sing(prevSung ? &sounds[k - 1].syllable : nullptr, s.syllable, next ? &*next : nullptr,
                                                   [&](const std::string& a) { return cache.findAlias(a, core::aliasPitch(note), note.voiceColor) != nullptr; });
                     if (!next) trimEnding(found.end, s.syllable);
+                    // The lead-in from silence ("- k", "-k") at a phrase start can be turned off.
+                    if (!prevSung && !cache.autoStarts() && found.note.size() > 1) {
+                        std::erase_if(found.note, [&](const core::Phonemizer::Sound& x) {
+                            return &x != &found.note.back() && core::isPhraseStartAlias(x.alias);
+                        });
+                    }
                     if (found.hold && k > 0 && !sched[k - 1].isFallback) {
                         // Sung by the sample of the note before, as if this one were a "+".
                         ScheduledNote& held = sched[k - 1];

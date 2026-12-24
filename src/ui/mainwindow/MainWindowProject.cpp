@@ -258,8 +258,21 @@ namespace {
 
 /// The file dialog filter: every format the project import reads, then each one on its own.
 QString projectFileFilter() {
-    return T("Projects (*.ust *.ustx *.mid *.midi *.svp *.musicxml *.xml);;UTAU Sequence (*.ust);;OpenUtau Project (*.ustx);;"
-             "MIDI (*.mid *.midi);;Synthesizer V Studio (*.svp);;MusicXML (*.musicxml *.xml);;All Files (*)");
+    const std::pair<const char*, const char*> kinds[] = {
+        {"UTAU Sequence", "*.ust"},        {"OpenUtau Project", "*.ustx"},  {"MIDI", "*.mid *.midi"},
+        {"VOCALOID 2", "*.vsq"},   {"Synthesizer V Studio", "*.svp"}, {"UtaFormatix Data", "*.ufdata"},
+        {"TuneLab", "*.tlp"},              {"DiffSinger", "*.ds"},           {"DiffScope", "*.dspx"},
+        {"MusicXML", "*.musicxml *.xml"},
+    };
+    QStringList all;
+    QStringList each;
+    for (const auto& [name, glob] : kinds) {
+        all << QString::fromLatin1(glob);
+        each << QStringLiteral("%1 (%2)").arg(T(name), QString::fromLatin1(glob));
+    }
+    each.prepend(T("Projects") + QStringLiteral(" (") + all.join(QLatin1Char(' ')) + QLatin1Char(')'));
+    each << T("All Files") + QStringLiteral(" (*)");
+    return each.join(QStringLiteral(";;"));
 }
 
 } // namespace
@@ -298,7 +311,7 @@ void MainWindow::openImportedPath(const QString& path) {
 
     if (!imported.warnings.empty()) {
         QStringList lines;
-        for (const auto& w : imported.warnings) lines << QString::fromStdString(w);
+        for (const auto& w : imported.warnings) lines << T(w.c_str());
         QMessageBox::information(this, T("Imported with notes"),
                                  T("Some features were not imported:\n\n- ") + lines.join("\n- "));
     }

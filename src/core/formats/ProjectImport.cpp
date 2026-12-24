@@ -542,6 +542,370 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
     return true;
 }
 
+// ---------------------------------------------------------------- UFData and TuneLab
+
+namespace {
+
+/// A stretch of pitch: (tick, semitones) points, absolute or relative to the note.
+using PitchRun = std::vector<std::pair<double, double>>;
+
+/// A note's PitchBend (cents every 5 ms, as SVP's import makes it) from runs of pitch. `steps`: a value
+/// holds until the next point (UFData); else it goes in a line to it. Empty when the line stays on the note.
+std::vector<double> bendFromRuns(const std::vector<PitchRun>& runs, bool steps, bool relative, const TempoMap& timeline,
+                                 const Note& n) {
+    std::vector<double> bend;
+    if (runs.empty()) return bend;
+    const double startSec = timeline.secondsAt(n.startTick), endSec = timeline.secondsAt(n.startTick + n.lengthTicks);
+    const size_t count = static_cast<size_t>(std::max(1.0, std::ceil((endSec - startSec) * 200.0)));
+    bend.assign(count + 1, 0.0);
+    bool any = false;
+    for (size_t i = 0; i <= count; ++i) {
+        const double tick = timeline.ticksAt(startSec + static_cast<double>(i) * 0.005);
+        // The last run that starts at or before this tick.
+        auto run = std::upper_bound(runs.begin(), runs.end(), tick, [](double t, const PitchRun& r) { return t < r.front().first; });
+        if (run == runs.begin()) continue;
+        const PitchRun& r = *std::prev(run);
+        if (tick > r.back().first) continue; // between runs: the note's own pitch
+        auto next = std::upper_bound(r.begin(), r.end(), tick, [](double t, const auto& p) { return t < p.first; });
+        const auto& a = *std::prev(next);
+        double value = a.second;
+        if (!steps && next != r.end() && next->first > a.first) {
+            value += (next->second - a.second) * (tick - a.first) / (next->first - a.first);
+        }
+        bend[i] = relative ? value * 100.0 : (value - n.noteNum) * 100.0;
+        any = any || std::abs(bend[i]) >= 0.5;
+    }
+    if (!any) bend.clear();
+    return bend;
+}
+
+/// Shared by UFData and TuneLab: tempo at ticks (480 per quarter), then each layer's notes with their bends.
+struct JsonLayer {
+    std::string name;
+    bool muted = false, solo = false;
+    double volume = 1.0, pan = 0.0;
+    std::vector<Note> notes;
+    std::vector<PitchRun> runs;
+    bool steps = false, relative = false;
+};
+
+bool finishJsonImport(const std::string& filePath, const std::vector<std::pair<double, double>>& tempos,
+                      std::vector<JsonLayer>& layers, ProjectImport& out, std::string& error) {
+    std::vector<std::pair<double, double>> sorted = tempos;
+    std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const double tempo = sorted.empty() ? 120.0 : sorted.front().second;
+    std::vector<TempoChange> changes;
+    for (size_t i = 1; i < sorted.size(); ++i) changes.push_back({static_cast<int>(std::lround(sorted[i].first)), sorted[i].second});
+    const TempoMap timeline(tempo, changes);
+    Project& project = out.project;
+    project.tracks.clear();
+    project.tempo = tempo;
+    project.tempoChanges = normalizedTempoChanges(tempo, changes);
+    project.name = std::filesystem::path(filePath).stem().string();
+    project.mode2 = true;
+    for (JsonLayer& layer : layers) {
+        if (layer.notes.empty()) continue;
+        std::stable_sort(layer.runs.begin(), layer.runs.end(), [](const PitchRun& a, const PitchRun& b) { return a.front().first < b.front().first; });
+        Track track;
+        track.name = layer.name.empty() ? "Layer" : layer.name;
+        track.muted = layer.muted;
+        track.solo = layer.solo;
+        track.volume = layer.volume;
+        track.pan = layer.pan;
+        for (Note& n : layer.notes) {
+            // The pitch is the curve alone: no automatic portamento between the notes.
+            n.portamentoMs = 0.0;
+            n.pbStartMs = 0.0;
+            n.pitchBend = bendFromRuns(layer.runs, layer.steps, layer.relative, timeline, n);
+            track.notes.push_back(std::move(n));
+        }
+        sortAndNumber(track);
+        project.tracks.push_back(std::move(track));
+    }
+    if (project.tracks.empty()) {
+        error = "The project has no notes";
+        return false;
+    }
+    giveLayersOwnColors(project.tracks);
+    project.normalizeTracks();
+    return true;
+}
+
+Note jsonNote(double startTick, double lengthTicks, double key, const std::string& lyric) {
+    Note n;
+    n.startTick = static_cast<int>(std::lround(startTick));
+    n.lengthTicks = std::max(1, static_cast<int>(std::lround(startTick + lengthTicks)) - n.startTick);
+    n.noteNum = std::clamp(static_cast<int>(std::lround(key)), 0, 127);
+    n.lyric = lyric.empty() ? "a" : lyric;
+    return n;
+}
+
+bool readJsonProject(const std::string& filePath, const char* what, json::Value& doc, std::string& error) {
+    std::string text;
+    if (!readFile(filePath, text, error)) return false;
+    if (!json::parse(text, doc, error) || !doc.isObject()) {
+        error = std::string("Not a ") + what + " file" + (error.empty() ? "" : ": " + error);
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool importUfData(const std::string& filePath, ProjectImport& out, std::string& error) {
+    json::Value doc;
+    if (!readJsonProject(filePath, "UtaFormatix Data", doc, error)) return false;
+    const json::Value& p = doc["project"];
+    if (!p.isObject() || !p["tracks"].isArray()) {
+        error = "Not a UtaFormatix Data file (no project tracks)";
+        return false;
+    }
+    if (doc["formatVersion"].numberOr(1) > 1) out.warnings.push_back("This file is from a newer UtaFormatix Data version; parts may be missing.");
+    std::vector<std::pair<double, double>> tempos;
+    for (const json::Value& t : p["tempos"].array) tempos.emplace_back(t["tickPosition"].numberOr(0), t["bpm"].numberOr(120));
+    for (const json::Value& ts : p["timeSignatures"].array) {
+        if (ts["numerator"].numberOr(4) != 4 || ts["denominator"].numberOr(4) != 4) {
+            out.warnings.push_back("Time signatures are not kept: the project is in 4/4.");
+            break;
+        }
+    }
+    std::vector<JsonLayer> layers;
+    int phonemes = 0;
+    for (const json::Value& t : p["tracks"].array) {
+        JsonLayer layer;
+        layer.name = t["name"].stringOr("");
+        layer.steps = true;
+        for (const json::Value& n : t["notes"].array) {
+            const double on = n["tickOn"].numberOr(0), off = n["tickOff"].numberOr(on + 480);
+            layer.notes.push_back(jsonNote(on, off - on, n["key"].numberOr(60), n["lyric"].stringOr("")));
+            if (!n["phoneme"].stringOr("").empty()) ++phonemes;
+        }
+        const json::Value& pitch = t["pitch"];
+        if (pitch.isObject()) {
+            layer.relative = !(pitch["isAbsolute"].kind == json::Value::Kind::Bool ? pitch["isAbsolute"].boolean : true);
+            const auto& ticks = pitch["ticks"].array;
+            const auto& values = pitch["values"].array;
+            PitchRun run;
+            for (size_t i = 0; i < ticks.size() && i < values.size(); ++i) {
+                const double tick = ticks[i].numberOr(0);
+                if (values[i].isNull()) {
+                    // Back to the notes: the run holds its last value up to here.
+                    if (!run.empty()) {
+                        run.emplace_back(tick, run.back().second);
+                        layer.runs.push_back(std::move(run));
+                        run.clear();
+                    }
+                    continue;
+                }
+                run.emplace_back(tick, values[i].numberOr(0));
+            }
+            if (!run.empty()) { // the last value holds to the end of the notes
+                double end = run.back().first;
+                for (const Note& n : layer.notes) end = std::max(end, static_cast<double>(n.startTick + n.lengthTicks));
+                run.emplace_back(end, run.back().second);
+                layer.runs.push_back(std::move(run));
+            }
+        }
+        layers.push_back(std::move(layer));
+    }
+    if (!finishJsonImport(filePath, tempos, layers, out, error)) return false;
+    if (phonemes > 0) out.warnings.push_back("Phonemes are not imported; the lyrics are used.");
+    return true;
+}
+
+bool importTlp(const std::string& filePath, ProjectImport& out, std::string& error) {
+    json::Value doc;
+    if (!readJsonProject(filePath, "TuneLab", doc, error)) return false;
+    if (!doc["tracks"].isArray()) {
+        error = "Not a TuneLab project (no tracks)";
+        return false;
+    }
+    std::vector<std::pair<double, double>> tempos;
+    for (const json::Value& t : doc["tempos"].array) tempos.emplace_back(t["pos"].numberOr(0), t["bpm"].numberOr(120));
+    for (const json::Value& ts : doc["timeSignatures"].array) {
+        if (ts["numerator"].numberOr(4) != 4 || ts["denominator"].numberOr(4) != 4) {
+            out.warnings.push_back("Time signatures are not kept: the project is in 4/4.");
+            break;
+        }
+    }
+    std::vector<JsonLayer> layers;
+    int audioParts = 0;
+    for (const json::Value& t : doc["tracks"].array) {
+        JsonLayer layer;
+        layer.name = t["name"].stringOr("");
+        layer.muted = t["mute"].kind == json::Value::Kind::Bool && t["mute"].boolean;
+        layer.solo = t["solo"].kind == json::Value::Kind::Bool && t["solo"].boolean;
+        for (const json::Value& part : t["parts"].array) {
+            if (part["type"].stringOr("midi") != "midi") { ++audioParts; continue; }
+            const double pos = part["pos"].numberOr(0);
+            for (const json::Value& n : part["notes"].array) {
+                layer.notes.push_back(jsonNote(pos + n["pos"].numberOr(0), n["dur"].numberOr(480), n["pitch"].numberOr(60), n["lyric"].stringOr("")));
+            }
+            for (const json::Value& segment : part["pitch"].array) {
+                PitchRun run;
+                for (size_t i = 0; i + 1 < segment.array.size(); i += 2) {
+                    run.emplace_back(pos + segment.array[i].numberOr(0), segment.array[i + 1].numberOr(60));
+                }
+                if (!run.empty()) layer.runs.push_back(std::move(run));
+            }
+        }
+        layers.push_back(std::move(layer));
+    }
+    if (!finishJsonImport(filePath, tempos, layers, out, error)) return false;
+    if (audioParts > 0) out.warnings.push_back("Audio parts are not imported.");
+    return true;
+}
+
+// ---------------------------------------------------------------- DiffSinger and DiffScope
+
+namespace {
+
+/// "C4", "D#4", "Eb3", "C#4+12" (cents after the octave) as a MIDI key with its cents; -1 when it is not a note.
+double dsNoteKey(const std::string& name) {
+    static const int kSteps[] = {9, 11, 0, 2, 4, 5, 7}; // A B C D E F G
+    if (name.empty()) return -1;
+    const char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+    if (letter < 'A' || letter > 'G') return -1;
+    int key = kSteps[letter - 'A'];
+    size_t i = 1;
+    for (; i < name.size() && (name[i] == '#' || name[i] == 'b'); ++i) key += name[i] == '#' ? 1 : -1;
+    char* end = nullptr;
+    const long octave = std::strtol(name.c_str() + i, &end, 10);
+    if (end == name.c_str() + i) return -1;
+    double cents = 0.0;
+    if (*end == '+' || *end == '-') cents = std::strtod(end, nullptr);
+    return key + (octave + 1) * 12 + cents / 100.0;
+}
+
+std::vector<std::string> words(const std::string& s) {
+    std::vector<std::string> out;
+    std::istringstream in(s);
+    for (std::string w; in >> w;) out.push_back(w);
+    return out;
+}
+
+} // namespace
+
+bool importDs(const std::string& filePath, ProjectImport& out, std::string& error) {
+    std::string text;
+    if (!readFile(filePath, text, error)) return false;
+    json::Value doc;
+    if (!json::parse(text, doc, error) || !(doc.isArray() || doc.isObject())) {
+        error = std::string("Not a DiffSinger script") + (error.empty() ? "" : ": " + error);
+        return false;
+    }
+    // A script is a list of segments (one object: a single segment), each placed by its offset in seconds.
+    // Without a tempo, the project is at 120 BPM: 960 ticks a second.
+    constexpr double kTicksPerSec = 960.0;
+    std::vector<const json::Value*> segments;
+    if (doc.isObject()) segments.push_back(&doc);
+    for (const json::Value& s : doc.array) segments.push_back(&s);
+    JsonLayer layer;
+    layer.name = std::filesystem::path(filePath).stem().string();
+    bool missingText = false;
+    for (const json::Value* seg : segments) {
+        const json::Value& s = *seg;
+        const double offset = s["offset"].numberOr(0.0);
+        const auto keys = words(s["note_seq"].stringOr(""));
+        const auto durs = words(s["note_dur"].stringOr(""));
+        const auto slurs = words(s["note_slur"].stringOr(""));
+        const auto lyrics = words(s["text"].stringOr(""));
+        if (lyrics.empty() && !keys.empty()) missingText = true;
+        double sec = offset;
+        size_t word = 0;
+        for (size_t i = 0; i < keys.size() && i < durs.size(); ++i) {
+            const double dur = std::strtod(durs[i].c_str(), nullptr);
+            const bool slur = i < slurs.size() && slurs[i] == "1";
+            // The text has one word per note that is not a slur, rests (SP, AP) included.
+            const std::string lyric = slur ? std::string("+") : word < lyrics.size() ? lyrics[word] : std::string("a");
+            if (!slur) ++word;
+            const double key = dsNoteKey(keys[i]);
+            if (key >= 0 && dur > 0 && lyric != "SP" && lyric != "AP") {
+                layer.notes.push_back(jsonNote(sec * kTicksPerSec, dur * kTicksPerSec, std::round(key), lyric));
+            }
+            sec += dur;
+        }
+        // The f0 in Hz every f0_timestep seconds from the offset; 0 or less: no pitch there.
+        const auto f0 = words(s["f0_seq"].stringOr(""));
+        const double step = std::strtod(s["f0_timestep"].stringOr("0.005").c_str(), nullptr);
+        PitchRun run;
+        for (size_t i = 0; i < f0.size() && step > 0; ++i) {
+            const double hz = std::strtod(f0[i].c_str(), nullptr);
+            const double tick = (offset + static_cast<double>(i) * step) * kTicksPerSec;
+            if (hz > 0) {
+                run.emplace_back(tick, 69.0 + 12.0 * std::log2(hz / 440.0));
+            } else if (!run.empty()) {
+                layer.runs.push_back(std::move(run));
+                run.clear();
+            }
+        }
+        if (!run.empty()) layer.runs.push_back(std::move(run));
+    }
+    std::vector<JsonLayer> layers;
+    layers.push_back(std::move(layer));
+    if (!finishJsonImport(filePath, {{0.0, 120.0}}, layers, out, error)) return false;
+    out.warnings.push_back("Phonemes are not imported; the lyrics are used.");
+    if (missingText) out.warnings.push_back("Segments without text are sung on \"a\".");
+    return true;
+}
+
+bool importDspx(const std::string& filePath, ProjectImport& out, std::string& error) {
+    std::string text;
+    if (!readFile(filePath, text, error)) return false;
+    if (text.size() >= 4 && static_cast<unsigned char>(text[0]) == 0x28 && static_cast<unsigned char>(text[1]) == 0xB5 &&
+        static_cast<unsigned char>(text[2]) == 0x2F && static_cast<unsigned char>(text[3]) == 0xFD) {
+        error = "This DiffScope project is compressed (zstd), which UTAU FLOSS does not read yet. Save it uncompressed to import it.";
+        return false;
+    }
+    json::Value doc;
+    if (!json::parse(text, doc, error) || !doc.isObject() || !doc["content"].isObject()) {
+        error = std::string("Not a DiffScope project") + (error.empty() ? "" : ": " + error);
+        return false;
+    }
+    if (doc["version"].stringOr("1.0.0") != "1.0.0") out.warnings.push_back("This file is from a newer DiffScope version; parts may be missing.");
+    const json::Value& content = doc["content"];
+    // 480 ticks per quarter, as here. A note's position counts from the start of its clip's content.
+    std::vector<std::pair<double, double>> tempos;
+    for (const json::Value& t : content["timeline"]["tempos"].array) tempos.emplace_back(t["pos"].numberOr(0), t["value"].numberOr(120));
+    for (const json::Value& ts : content["timeline"]["timeSignatures"].array) {
+        if (ts["numerator"].numberOr(4) != 4 || ts["denominator"].numberOr(4) != 4) {
+            out.warnings.push_back("Time signatures are not kept: the project is in 4/4.");
+            break;
+        }
+    }
+    std::vector<JsonLayer> layers;
+    int audioClips = 0;
+    bool pitch = false;
+    for (const json::Value& t : content["tracks"].array) {
+        JsonLayer layer;
+        layer.name = t["name"].stringOr("");
+        const json::Value& c = t["control"];
+        layer.muted = c["mute"].kind == json::Value::Kind::Bool && c["mute"].boolean;
+        layer.solo = c["solo"].kind == json::Value::Kind::Bool && c["solo"].boolean;
+        layer.volume = std::clamp(std::pow(10.0, c["gain"].numberOr(0.0) / 20.0), 0.0, 2.0); // gain in dB
+        layer.pan = std::clamp(c["pan"].numberOr(0.0), -1.0, 1.0);
+        for (const json::Value& clip : t["clips"].array) {
+            if (clip["type"].stringOr("") != "singing") { ++audioClips; continue; }
+            const json::Value& time = clip["time"];
+            const double clipStart = time["clipStart"].numberOr(0), clipLen = time["clipLen"].numberOr(0);
+            const double origin = time["pos"].numberOr(0) - clipStart;
+            for (const json::Value& n : clip["notes"].array) {
+                const double pos = n["pos"].numberOr(0);
+                if (pos < clipStart || (clipLen > 0 && pos >= clipStart + clipLen)) continue; // trimmed away
+                layer.notes.push_back(jsonNote(origin + pos, n["length"].numberOr(480), n["keyNum"].numberOr(60), n["lyric"].stringOr("")));
+            }
+            for (const auto& [name, param] : clip["params"].object) {
+                if (name == "pitch" && (!param["edited"].array.empty() || !param["original"].array.empty())) pitch = true;
+            }
+        }
+        layers.push_back(std::move(layer));
+    }
+    if (!finishJsonImport(filePath, tempos, layers, out, error)) return false;
+    if (pitch) out.warnings.push_back("The pitch line is not imported: the notes keep their own.");
+    if (audioClips > 0) out.warnings.push_back("Audio parts are not imported.");
+    return true;
+}
+
 // ---------------------------------------------------------------- MusicXML
 
 namespace {
@@ -689,7 +1053,7 @@ bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string
 // ---------------------------------------------------------------- dispatch
 
 const std::vector<std::string>& importableExtensions() {
-    static const std::vector<std::string> list = {"ust", "ustx", "mid", "midi", "vsq", "svp", "musicxml", "xml"};
+    static const std::vector<std::string> list = {"ust", "ustx", "mid", "midi", "vsq", "svp", "ufdata", "tlp", "ds", "dspx", "musicxml", "xml"};
     return list;
 }
 
@@ -719,6 +1083,10 @@ bool importProjectFile(const std::string& filePath, ProjectImport& out, std::str
     if (ext == "mid" || ext == "midi") return importMidi(filePath, out, error);
     if (ext == "vsq") return importVsq(filePath, out, error);
     if (ext == "svp") return importSvp(filePath, out, error);
+    if (ext == "ufdata") return importUfData(filePath, out, error);
+    if (ext == "tlp") return importTlp(filePath, out, error);
+    if (ext == "ds") return importDs(filePath, out, error);
+    if (ext == "dspx") return importDspx(filePath, out, error);
     if (ext == "musicxml" || ext == "xml") return importMusicXml(filePath, out, error);
 
     std::string list;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/dialogs/FeaturesDialog.hpp"
 #include "ui/app/FeatureManager.hpp"
+#include "ui/dialogs/ResamplersDialog.hpp"
 #include "ui/app/Translator.hpp"
 
 #include <algorithm>
@@ -15,12 +16,14 @@
 #include <QProcess>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -91,7 +94,7 @@ void showByHand(QWidget* parent, const FeatureInfo& f) {
 
 FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDialog(parent), m_manager(manager) {
     setWindowTitle(T("Features"));
-    resize(640, 620);
+    resize(680, 680);
     auto* root = new QVBoxLayout(this);
     auto* intro = new QLabel(T("Optional extras. Downloads come from each author's official page and are checked "
                                "before installing."), this);
@@ -100,92 +103,18 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
     m_summary = new QLabel(this);
     m_summary->setObjectName("dim");
     root->addWidget(m_summary);
-    auto* resamplers = new QPushButton(T("Resamplers and Wavtools..."), this);
-    resamplers->setToolTip(T("Download other resamplers and wavtools, from the list of the OpenUtau wiki"));
-    connect(resamplers, &QPushButton::clicked, this, &FeaturesDialog::resamplersRequested);
-    root->addWidget(resamplers, 0, Qt::AlignLeft);
 
-    auto* scroll = new QScrollArea(this);
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    auto* host = new QWidget(scroll);
-    auto* list = new QVBoxLayout(host);
-    list->setSpacing(8);
-
-    bool pluginsHeading = false;
-    for (const FeatureInfo& f : manager->features()) {
-        if (f.isTool()) continue; // in the Resamplers and Wavtools window
-        if (f.kind == "utau-plugin" && !pluginsHeading) {
-            pluginsHeading = true;
-            auto* heading = new QLabel(QStringLiteral("<b>%1</b>").arg(T("UTAU plugins")), host);
-            auto* note = new QLabel(T("Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up "
-                                      "in the Plugins menu."), host);
-            note->setObjectName("dim");
-            note->setWordWrap(true);
-            list->addSpacing(6);
-            list->addWidget(heading);
-            list->addWidget(note);
-        }
-        auto* card = new QFrame(host);
-        card->setFrameShape(QFrame::StyledPanel);
-        auto* lay = new QVBoxLayout(card);
-        lay->setSpacing(4);
-
-        auto* head = new QHBoxLayout();
-        auto* title = new QLabel(QString("<b>%1</b> %2").arg(f.name.toHtmlEscaped(), f.version.toHtmlEscaped()), card);
-        head->addWidget(title, 1);
-        Row row;
-        row.status = new QLabel(card);
-        head->addWidget(row.status);
-        lay->addLayout(head);
-
-        auto* desc = new QLabel(T(f.description.toUtf8().constData()), card);
-        desc->setWordWrap(true);
-        lay->addWidget(desc);
-
-        QStringList meta;
-        meta << kindText(f.kind) << f.author.toHtmlEscaped() << T("License: %1").arg(T(f.license.toUtf8().constData()).toHtmlEscaped());
-        if (f.size > 0) meta << sizeText(f.size);
-        if (!f.homepage.isEmpty()) {
-            meta << QString("<a href=\"%1\">%2</a>").arg(f.homepage.toHtmlEscaped(), QUrl(f.homepage).host());
-        }
-        auto* info = new QLabel(meta.join(" · "), card);
-        info->setOpenExternalLinks(true);
-        info->setWordWrap(true);
-        QFont small = info->font();
-        if (small.pointSizeF() > 0) small.setPointSizeF(small.pointSizeF() * 0.9);
-        else if (small.pixelSize() > 0) small.setPixelSize(std::max(9, qRound(small.pixelSize() * 0.9))); // set in pixels by the style
-        info->setFont(small);
-        lay->addWidget(info);
-        if (!f.requirement.isEmpty()) {
-            auto* req = new QLabel(T(f.requirement.toUtf8().constData()), card);
-            req->setFont(small);
-            req->setWordWrap(true);
-            lay->addWidget(req);
-        }
-
-        auto* buttons = new QHBoxLayout();
-        row.bar = new QProgressBar(card);
-        row.bar->setTextVisible(false);
-        row.bar->setMaximumHeight(8);
-        row.bar->hide();
-        buttons->addWidget(row.bar, 1);
-        buttons->addStretch();
-        row.remove = new QPushButton(card);
-        row.action = new QPushButton(card);
-        buttons->addWidget(row.remove);
-        buttons->addWidget(row.action);
-        lay->addLayout(buttons);
-
-        const QString id = f.id;
-        connect(row.action, &QPushButton::clicked, this, [this, id]() { onAction(id); });
-        connect(row.remove, &QPushButton::clicked, this, [this, id]() { onRemove(id); });
-        m_rows.insert(id, row);
-        list->addWidget(card);
-    }
-    list->addStretch();
-    scroll->setWidget(host);
-    root->addWidget(scroll, 1);
+    m_tabs = new QTabWidget(this);
+    m_tabs->setDocumentMode(true);
+    m_tabs->addTab(makePage(false), T("Features"));
+    m_tabs->addTab(makePage(true), T("UTAU plugins"));
+    // The resamplers window, as a page of this one: it keeps its own search and summary.
+    auto* resamplers = new ResamplersDialog(manager, m_tabs);
+    resamplers->setWindowFlags(Qt::Widget);
+    resamplers->hideButtons();
+    connect(resamplers, &ResamplersDialog::useRequested, this, &FeaturesDialog::useRequested);
+    m_tabs->addTab(resamplers, T("Resamplers and Wavtools"));
+    root->addWidget(m_tabs, 1);
 
     auto* box = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -211,7 +140,115 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
     refresh();
 }
 
+void FeaturesDialog::showTab(Tab tab) {
+    m_tabs->setCurrentIndex(static_cast<int>(tab));
+}
+
+QWidget* FeaturesDialog::makePage(bool plugins) {
+    auto* page = new QWidget(m_tabs);
+    auto* lay = new QVBoxLayout(page);
+    lay->setContentsMargins(0, 8, 0, 0);
+    if (plugins) {
+        auto* note = new QLabel(T("Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up "
+                                  "in the Plugins menu."), page);
+        note->setObjectName("dim");
+        note->setWordWrap(true);
+        lay->addWidget(note);
+    }
+    auto* search = new QLineEdit(page);
+    search->setPlaceholderText(T("Search by name, author or description"));
+    search->setClearButtonEnabled(true);
+    connect(search, &QLineEdit::textChanged, this, [this, plugins](const QString& text) { filter(plugins, text); });
+    lay->addWidget(search);
+
+    auto* scroll = new QScrollArea(page);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto* host = new QWidget(scroll);
+    auto* list = new QVBoxLayout(host);
+    list->setSpacing(8);
+    for (const FeatureInfo& f : m_manager->features()) {
+        if (f.isTool()) continue; // in the resamplers tab
+        if ((f.kind == "utau-plugin") == plugins) addCard(f, host, list);
+    }
+    list->addStretch();
+    scroll->setWidget(host);
+    lay->addWidget(scroll, 1);
+    return page;
+}
+
+void FeaturesDialog::addCard(const FeatureInfo& f, QWidget* host, QVBoxLayout* list) {
+    auto* card = new QFrame(host);
+    card->setFrameShape(QFrame::StyledPanel);
+    auto* lay = new QVBoxLayout(card);
+    lay->setSpacing(4);
+
+    auto* head = new QHBoxLayout();
+    auto* title = new QLabel(QString("<b>%1</b> %2").arg(f.name.toHtmlEscaped(), f.version.toHtmlEscaped()), card);
+    head->addWidget(title, 1);
+    Row row;
+    row.card = card;
+    row.text = (f.name + ' ' + f.author + ' ' + f.description + ' ' + T(f.description.toUtf8().constData())).toLower();
+    row.status = new QLabel(card);
+    head->addWidget(row.status);
+    lay->addLayout(head);
+
+    auto* desc = new QLabel(T(f.description.toUtf8().constData()), card);
+    desc->setWordWrap(true);
+    lay->addWidget(desc);
+
+    QStringList meta;
+    meta << kindText(f.kind) << f.author.toHtmlEscaped() << T("License: %1").arg(T(f.license.toUtf8().constData()).toHtmlEscaped());
+    if (f.size > 0) meta << sizeText(f.size);
+    if (!f.homepage.isEmpty()) {
+        meta << QString("<a href=\"%1\">%2</a>").arg(f.homepage.toHtmlEscaped(), QUrl(f.homepage).host());
+    }
+    auto* info = new QLabel(meta.join(" · "), card);
+    info->setOpenExternalLinks(true);
+    info->setWordWrap(true);
+    QFont small = info->font();
+    if (small.pointSizeF() > 0) small.setPointSizeF(small.pointSizeF() * 0.9);
+    else if (small.pixelSize() > 0) small.setPixelSize(std::max(9, qRound(small.pixelSize() * 0.9))); // set in pixels by the style
+    info->setFont(small);
+    lay->addWidget(info);
+    if (!f.requirement.isEmpty()) {
+        auto* req = new QLabel(T(f.requirement.toUtf8().constData()), card);
+        req->setFont(small);
+        req->setWordWrap(true);
+        lay->addWidget(req);
+    }
+
+    auto* buttons = new QHBoxLayout();
+    row.bar = new QProgressBar(card);
+    row.bar->setTextVisible(false);
+    row.bar->setMaximumHeight(8);
+    row.bar->hide();
+    buttons->addWidget(row.bar, 1);
+    buttons->addStretch();
+    row.remove = new QPushButton(card);
+    row.action = new QPushButton(card);
+    buttons->addWidget(row.remove);
+    buttons->addWidget(row.action);
+    lay->addLayout(buttons);
+
+    const QString id = f.id;
+    connect(row.action, &QPushButton::clicked, this, [this, id]() { onAction(id); });
+    connect(row.remove, &QPushButton::clicked, this, [this, id]() { onRemove(id); });
+    m_rows.insert(id, row);
+    list->addWidget(card);
+}
+
+void FeaturesDialog::filter(bool plugins, const QString& text) {
+    const QString needle = text.trimmed().toLower();
+    for (auto it = m_rows.cbegin(); it != m_rows.cend(); ++it) {
+        const FeatureInfo* f = m_manager->find(it.key());
+        if (!f || (f->kind == "utau-plugin") != plugins) continue;
+        it->card->setVisible(needle.isEmpty() || it->text.contains(needle));
+    }
+}
+
 void FeaturesDialog::refresh() {
+    m_manager->rescanPlugins(); // a plugin may have been unzipped by hand since
     const bool busy = m_manager->isBusy();
     int installedCount = 0, downloadable = 0, switchedOn = 0;
     qint64 onDisk = 0;
@@ -245,7 +282,7 @@ void FeaturesDialog::refresh() {
         row.remove->setEnabled(!busy);
         if (builtin) {
             switchedOn += installed ? 1 : 0;
-        } else if (!f->byHand()) { // a plugin installed by hand cannot be seen from here
+        } else {
             ++downloadable;
             installedCount += installed ? 1 : 0;
             onDisk += managed ? m_manager->diskUsage(f->id) : 0;

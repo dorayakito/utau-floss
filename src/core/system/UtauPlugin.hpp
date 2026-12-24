@@ -20,6 +20,10 @@ struct UtauPluginInfo {
 /// Discovers UTAU plugins by scanning `searchDirs` (and 1-level subdirs) for `plugin.txt`.
 std::vector<UtauPluginInfo> discoverUtauPlugins(const std::vector<std::string>& searchDirs);
 
+/// Whether `plugin` is the one named by any of `tokens`, by its folder, its plugin.txt name or its program.
+/// Case, spaces, '_', '-' and '.' are ignored ("AutoVibrato_v121" matches "autovibrato").
+bool utauPluginMatches(const UtauPluginInfo& plugin, const std::vector<std::string>& tokens);
+
 /// Writes a legacy UTAU plugin exchange .ust file (`#SETTING`, `#PREV`, `#0000`.., `#NEXT`).
 bool writePluginTempUst(const std::string& filePath,
                         const Project& project,

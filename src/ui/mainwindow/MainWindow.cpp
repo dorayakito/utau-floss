@@ -5,6 +5,7 @@
 #include <QTableView>
 #include <QAbstractSpinBox>
 #include <QLineEdit>
+#include <QAbstractItemView>
 #include <QKeyEvent>
 #include "ui/fx/EffectsWindow.hpp"
 #include "ui/fx/Vst3Catalog.hpp"
@@ -173,6 +174,18 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    // Ctrl+A in a list that can select several rows selects its rows, not the notes: in a side panel
+    // or in a tool window (those get the main window's shortcuts too). The voice bank page has its own
+    // rule below.
+    if (event->type() == QEvent::ShortcutOverride && static_cast<QKeyEvent*>(event)->matches(QKeySequence::SelectAll)) {
+        auto* view = qobject_cast<QAbstractItemView*>(QApplication::focusWidget());
+        const bool many = view && (view->selectionMode() == QAbstractItemView::ExtendedSelection ||
+                                   view->selectionMode() == QAbstractItemView::MultiSelection);
+        if (many && view != m_bankTable) {
+            event->accept(); // delivered as a key press: the view selects all its rows
+            return true;
+        }
+    }
     // On the voice bank page the keys belong to what has the focus there (the alias sheet, the
     // oto editor), not to the piano roll's menu shortcuts. Ctrl+S and the like stay global.
     if (event->type() == QEvent::ShortcutOverride && m_tabs && m_tabs->currentIndex() == m_bankPageIndex) {
@@ -214,7 +227,15 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (watched == m_bankPageWidget && event->type() == QEvent::Resize && m_bankSplit) {
         // The sheet beside the editor needs room for both; below that, one above the other.
         const auto o = m_bankPageWidget->width() < 820 ? Qt::Vertical : Qt::Horizontal;
-        if (m_bankSplit->orientation() != o) m_bankSplit->setOrientation(o);
+        if (m_bankSplit->orientation() != o) {
+            m_bankSplit->setOrientation(o);
+            // Stacked, the sheet keeps a few rows in sight; the page scrolls instead of squeezing it.
+            if (m_bankTable) m_bankTable->setMinimumHeight(o == Qt::Vertical ? 220 : 0);
+            // A new share at each turn: the sheet keeps room for rows above the editor, and 3:2 beside it.
+            const int total = o == Qt::Vertical ? m_bankSplit->height() : m_bankSplit->width();
+            const int sheet = total * (o == Qt::Vertical ? 2 : 3) / 5;
+            m_bankSplit->setSizes({sheet, total - sheet});
+        }
     }
     if (watched == menuBar() && event->type() == QEvent::Resize) placeFileLabel();
     if (m_toolScroll && watched == m_toolScroll->viewport() && event->type() == QEvent::Resize) updateToolBarLayout();
@@ -314,6 +335,12 @@ void MainWindow::applySettings() {
     m_synth.setMinCrossfadeMs(m_settings.minCrossfadeMs);
     if (m_vbCache.autoReleases() != m_settings.phonemizerReleases || m_vbCache.autoBreaths() != m_settings.phonemizerBreaths) {
         m_vbCache.setAutoEndings(m_settings.phonemizerReleases, m_settings.phonemizerBreaths);
+        m_synth.clearCache();
+        if (m_pianoRoll) refreshCrossfades();
+    }
+    if (m_vbCache.autoStarts() != m_settings.phonemizerStarts) {
+        m_vbCache.setAutoStarts(m_settings.phonemizerStarts);
+        for (auto& [dir, voice] : m_layerVoices) voice->cache.setAutoStarts(m_settings.phonemizerStarts);
         m_synth.clearCache();
         if (m_pianoRoll) refreshCrossfades();
     }
@@ -434,6 +461,17 @@ void MainWindow::setAutoEndings(bool releases, bool breaths) {
     refreshCrossfades();
     statusBar()->showMessage(T("End of phrases: automatic R %1, automatic breath %2.")
                                  .arg(releases ? T("on") : T("off"), breaths ? T("on") : T("off")));
+}
+
+void MainWindow::setAutoStarts(bool on) {
+    stopAudioWork();
+    m_settings.phonemizerStarts = on;
+    m_settings.save();
+    m_vbCache.setAutoStarts(on);
+    for (auto& [dir, voice] : m_layerVoices) voice->cache.setAutoStarts(on);
+    m_synth.clearCache();
+    refreshCrossfades();
+    statusBar()->showMessage(T("Start of phrases: lead-in from silence (\"- k\") %1.").arg(on ? T("on") : T("off")));
 }
 
 void MainWindow::updateDurationLabel() {
@@ -794,7 +832,8 @@ void MainWindow::refreshCrossfades() {
     const bool hasVoice = !activeCache().isEmpty();
     m_noteTimings.clear();
     // Locating the sounds of a whole song takes a while the first time: the analysis does that.
-    const bool phonemes = m_phonemesReady && m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes);
+    const bool phonemes = m_phonemesReady && (m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes) ||
+                                              m_pianoRoll->hasLane(PianoRollWidget::ParamMode::PhonemesVc));
     if (!hasVoice) m_pianoRoll->setPhonemes({}, {});
     const auto timings = m_synth.computeNoteTimings(m_project, activeNotesForEngine(), activeCache(), phonemes);
     if (phonemes) showPhonemes(timings);
@@ -891,12 +930,15 @@ void MainWindow::showPhonemes(const std::vector<audio::NoteTiming>& timings) {
     std::vector<PianoRollWidget::Phoneme> sounds;
     std::vector<PianoRollWidget::PhonemeHandle> handles;
     for (const auto& t : timings) {
+        // A sample before the note's own (a VC transition) goes to the Phonemes (VC) lane, as the engine
+        // lays it out: from its end, towards the note.
+        const bool vc = !t.ending && t.part % 100 != 0;
         for (const auto& s : t.phonemes) {
             sounds.push_back({t.noteId, s.kind, QString::fromStdString(s.label), s.lead,
-                              tempo.ticksAt(s.startSec), tempo.ticksAt(s.endSec)});
+                              tempo.ticksAt(s.startSec), tempo.ticksAt(s.endSec), vc});
         }
         for (const auto& h : t.handles) {
-            handles.push_back({t.noteId, h.kind, tempo.ticksAt(h.timeSec), tempo.ticksAt(h.edgeSec), h.naturalMs, h.part});
+            handles.push_back({t.noteId, h.kind, tempo.ticksAt(h.timeSec), tempo.ticksAt(h.edgeSec), h.naturalMs, h.part, vc});
         }
     }
     m_pianoRoll->setPhonemes(std::move(sounds), std::move(handles));

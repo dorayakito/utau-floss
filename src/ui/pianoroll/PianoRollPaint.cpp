@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PianoRollWidget: painting (grid, keyboard, notes, pitch curves, parameter lanes).
 #include "ui/pianoroll/PianoRollWidget.hpp"
+#include "core/tools/ColorTheme.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/pianoroll/JunctionMarks.hpp"
 #include "ui/app/Translator.hpp"
@@ -459,21 +460,32 @@ void PianoRollWidget::drawGhosts(QPainter& p, const QRect& area) {
     p.setClipRect(area);
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setFont(uiFont(9.5, false));
+    // Quieter than a note, but readable on both kinds of row: the theme's edge color alone vanished on
+    // dark themes. Text at 4.5:1, the dashed outline at 3:1.
+    const auto readableOnRows = [this](QColor c, double ratio) {
+        uint32_t rgb = c.rgb() & 0xFFFFFF;
+        for (int pass = 0; pass < 2; ++pass) {
+            for (const QColor& row : {m_palette.rowWhite, m_palette.rowBlack}) rgb = core::readableOn(rgb, row.rgb() & 0xFFFFFF, ratio);
+        }
+        return QColor::fromRgb(rgb);
+    };
+    const QColor soft = QColor::fromRgb(core::blend(m_palette.text.rgb() & 0xFFFFFF, m_palette.rowWhite.rgb() & 0xFFFFFF, 0.35));
+    const QColor ghostInk = readableOnRows(soft, 4.5), ghostEdge = readableOnRows(soft, 3.0);
     for (const Ghost& g : m_ghosts) {
         const core::Note* note = noteById(g.noteId);
         if (!note || noteWidthPx(*note) < kLodNearPx) continue;
         const double x1 = tickToXF(note->startTick + g.fromTick), x2 = tickToXF(note->startTick + g.toTick);
         const double top = noteToY(note->noteNum) + m_rowHeight + 2.0, height = 12.0;
         if (x2 - x1 < 2.0 || x2 < area.left() || x1 > area.right() || top > area.bottom()) continue;
-        const QColor edge = g.missing ? markColors(m_palette.dark).missing : look().edge;
+        const QColor edge = g.missing ? markColors(m_palette.dark).missing : ghostEdge;
         QColor fill = edge;
-        fill.setAlphaF(0.14f);
+        fill.setAlphaF(m_palette.dark ? 0.2f : 0.14f);
         p.setPen(dashedPen(edge, 1.0, 3, 2));
         p.setBrush(fill);
         p.drawRect(QRectF(x1, top, x2 - x1, height));
         const double w = p.fontMetrics().horizontalAdvance(g.label);
         if (w + 6 < x2 - x1) {
-            p.setPen(edge);
+            p.setPen(g.missing ? edge : ghostInk);
             p.drawText(QPointF(x1 + 3, top + 9.0), g.label);
         }
     }

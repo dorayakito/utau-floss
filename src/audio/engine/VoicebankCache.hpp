@@ -85,6 +85,9 @@ public:
     }
     bool autoReleases() const { return m_autoReleases; }
     bool autoBreaths() const { return m_autoBreaths; }
+    /// Whether a phrase may start with a lead-in from silence into its consonant ("- k", "-k").
+    void setAutoStarts(bool on) { m_autoStarts = on; }
+    bool autoStarts() const { return m_autoStarts; }
 
     /// Formulas that choose the aliases of each note; null for the built-in choice. Can be replaced
     /// while a song renders: each render keeps the one it started with.
@@ -150,6 +153,7 @@ private:
     std::atomic<bool> m_autoVcv{true};
     std::atomic<bool> m_autoReleases{true};
     std::atomic<bool> m_autoBreaths{true};
+    std::atomic<bool> m_autoStarts{true};
     std::shared_ptr<const core::Phonemizer> m_phonemizer;
     NamedPhonemizers m_namedPhonemizers;
     std::unordered_map<std::string, core::OtoEntry> m_otoByAlias;

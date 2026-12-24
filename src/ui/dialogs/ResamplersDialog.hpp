@@ -22,6 +22,8 @@ class ResamplersDialog : public QDialog {
     Q_OBJECT
 public:
     ResamplersDialog(FeatureManager* manager, QWidget* parent = nullptr);
+    /// Shown as a page of another window: no Close button of its own.
+    void hideButtons();
 
 signals:
     /// The installed resampler or wavtool `id` should be the one in use.
@@ -44,6 +46,7 @@ private:
 
     FeatureManager* m_manager;
     QLineEdit* m_search = nullptr;
+    QWidget* m_buttons = nullptr;
     QLabel* m_summary = nullptr; ///< How many are installed and the room they take
     QMap<QString, Row> m_rows;
 };

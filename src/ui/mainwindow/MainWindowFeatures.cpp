@@ -70,8 +70,13 @@ void MainWindow::buildFeaturesMenu() {
 }
 
 void MainWindow::openResamplersDialog() {
-    ResamplersDialog dlg(m_features, this);
-    connect(&dlg, &ResamplersDialog::useRequested, this, [this](const QString& id) {
+    openFeaturesDialog(FeaturesDialog::ResamplersTab);
+}
+
+void MainWindow::openFeaturesDialog(int tab) {
+    FeaturesDialog dlg(m_features, this);
+    dlg.showTab(static_cast<FeaturesDialog::Tab>(tab));
+    connect(&dlg, &FeaturesDialog::useRequested, this, [this](const QString& id) {
         const FeatureInfo* f = m_features->find(id);
         const QString path = m_features->executablePath(id);
         if (!f || path.isEmpty()) return;
@@ -122,11 +127,7 @@ void MainWindow::syncInstalledTools() {
 void MainWindow::refreshFeaturesMenu() {
     if (!m_featuresMenu) return;
     m_featuresMenu->clear();
-    m_featuresMenu->addAction(T("Manage Features..."), this, [this]() {
-        FeaturesDialog dlg(m_features, this);
-        connect(&dlg, &FeaturesDialog::resamplersRequested, this, &MainWindow::openResamplersDialog);
-        dlg.exec();
-    });
+    m_featuresMenu->addAction(T("Manage Features..."), this, [this]() { openFeaturesDialog(FeaturesDialog::FeaturesTab); });
     m_featuresMenu->addAction(T("Resamplers and Wavtools..."), this, &MainWindow::openResamplersDialog);
     m_featuresMenu->addSeparator();
     bool any = false;

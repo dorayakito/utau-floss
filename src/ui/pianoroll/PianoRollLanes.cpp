@@ -113,11 +113,29 @@ void PianoRollWidget::drawLaneHeader(QPainter& p, int index) {
     p.fillRect(QRect(0, r.top(), kKeyWidth, r.height()), m_palette.panel);
     p.setPen(m_palette.laneText);
     p.setFont(uiFont(11, true));
-    p.drawText(QPointF(8, r.top() + 18), p.fontMetrics().elidedText(lane.label, Qt::ElideRight, kKeyWidth + 4));
+    // A name that does not fit goes on two lines, broken at a space ("Phonemes" / "(VC)"), before it is cut.
+    const int room = kKeyWidth + 4;
+    QString first = lane.label, second;
+    if (p.fontMetrics().horizontalAdvance(first) > room) {
+        for (qsizetype at = first.lastIndexOf(' '); at > 0; at = first.lastIndexOf(' ', at - 1)) {
+            if (p.fontMetrics().horizontalAdvance(first.left(at)) <= room) {
+                second = first.mid(at + 1);
+                first = first.left(at);
+                break;
+            }
+        }
+    }
+    if (r.height() < 64) { // no room for a second line: cut it as before
+        first = lane.label;
+        second.clear();
+    }
+    p.drawText(QPointF(8, r.top() + 18), p.fontMetrics().elidedText(first, Qt::ElideRight, room));
+    if (!second.isEmpty()) p.drawText(QPointF(8, r.top() + 31), p.fontMetrics().elidedText(second, Qt::ElideRight, room));
+    const double rangeTop = second.isEmpty() ? 33.0 : 46.0;
     const QColor dim = look().dim;
     p.setFont(uiFont(11));
     p.setPen(dim);
-    p.drawText(QPointF(8, r.top() + 33), p.fontMetrics().elidedText(lane.range, Qt::ElideRight, kKeyWidth + 4));
+    p.drawText(QPointF(8, r.top() + rangeTop), p.fontMetrics().elidedText(lane.range, Qt::ElideRight, room));
 
     const QPointF star(14, r.bottom() + 1 - 11.6);
     QPolygonF points;
@@ -156,11 +174,14 @@ void PianoRollWidget::drawLanes(QPainter& p) {
         case ParamMode::PitchBend: drawPitchBendLane(p, area); break;
         case ParamMode::Flag: drawFlagLane(p, area); break;
         case ParamMode::Crossfade: drawCrossfadeLane(p, area); break;
-        case ParamMode::Phonemes: drawPhonemeLane(p, area); break;
+        case ParamMode::Phonemes:
+        case ParamMode::PhonemesVc: drawPhonemeLane(p, area); break;
         case ParamMode::Voice: drawVoiceLane(p, area); break;
         default: drawAutomationLane(p, area); break;
         }
-        if (m_paramMode == ParamMode::Phonemes || m_paramMode == ParamMode::Crossfade) drawJunctionBand(p, area);
+        if (m_paramMode == ParamMode::Phonemes || m_paramMode == ParamMode::PhonemesVc || m_paramMode == ParamMode::Crossfade) {
+            drawJunctionBand(p, area);
+        }
         p.restore();
         p.save();
         p.setRenderHint(QPainter::Antialiasing, true);

@@ -398,7 +398,10 @@
       "license": "Not stated by the author",
       "homepage": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
       "page": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "autovibrato"
+      ]
     },
     {
       "id": "omakase2020",
@@ -410,7 +413,12 @@
       "license": "Not stated by the author",
       "homepage": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
       "page": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "omakase",
+        "おま☆かせ",
+        "おまかせ"
+      ]
     },
     {
       "id": "vibratostocker",
@@ -422,7 +430,10 @@
       "license": "Not stated by the author",
       "homepage": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
       "page": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "vibratostocker"
+      ]
     },
     {
       "id": "plugin-launcher",
@@ -434,7 +445,10 @@
       "license": "Not stated by the author",
       "homepage": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
       "page": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "pluginlauncher"
+      ]
     },
     {
       "id": "lyric-parser",
@@ -446,7 +460,10 @@
       "license": "Not stated by the author",
       "homepage": "https://snowphones.weebly.com/lyric-parser-20.html",
       "page": "https://snowphones.weebly.com/lyric-parser-20.html",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "lyricparser"
+      ]
     },
     {
       "id": "lab2ust",
@@ -458,7 +475,10 @@
       "license": "MIT",
       "homepage": "https://github.com/UtaUtaUtau/nnsvslabeling#lab2ust",
       "page": "https://github.com/UtaUtaUtau/nnsvslabeling/tree/main/lab2ust",
-      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "lab2ust"
+      ]
     }
   ]
 }

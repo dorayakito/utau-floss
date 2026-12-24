@@ -6,6 +6,7 @@
 #include "core/system/Process.hpp"
 #include "core/system/UtauPlugin.hpp"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
@@ -100,6 +101,25 @@ FeatureManager::FeatureManager(QObject* parent) : QObject(parent), m_net(new QNe
     loadCatalog();
 }
 
+void FeatureManager::rescanPlugins() {
+    // The same folders as the Plugins menu.
+    const std::vector<std::string> dirs = {(QCoreApplication::applicationDirPath() + "/plugins").toStdString(),
+                                           (dataRoot() + "/plugins").toStdString()};
+    const auto plugins = core::discoverUtauPlugins(dirs);
+    m_foundPlugins.clear();
+    for (const FeatureInfo& f : m_features) {
+        if (!f.byHand() || f.match.isEmpty()) continue;
+        std::vector<std::string> tokens;
+        for (const QString& m : f.match) tokens.push_back(m.toStdString());
+        for (const auto& plugin : plugins) {
+            if (core::utauPluginMatches(plugin, tokens)) {
+                m_foundPlugins.insert(f.id);
+                break;
+            }
+        }
+    }
+}
+
 FeatureManager::~FeatureManager() {
     cancel();
 }
@@ -129,6 +149,7 @@ void FeatureManager::loadCatalog(const QString& file) {
         info.homepage = o.value("homepage").toString();
         info.requirement = o.value("requirement").toString();
         info.page = o.value("page").toString();
+        for (const QJsonValue& m : o.value("match").toArray()) info.match << m.toString();
         info.library = o.value("library").toString();
         info.detect = o.value("detect").toString();
         info.included = o.value("included").toBool();
@@ -192,6 +213,7 @@ bool FeatureManager::isInstalled(const QString& id) const {
     const FeatureInfo* f = find(id);
     if (!f) return false;
     if (f->kind == "builtin") return QSettings("utau-rt", "utau-rt").value("features/" + id + "/enabled", false).toBool();
+    if (f->byHand()) return m_foundPlugins.contains(id); // unzipped by the user into a plugins folder
     return isManaged(id) || !systemPath(*f).isEmpty(); // installed here, or a copy the computer already has
 }
 

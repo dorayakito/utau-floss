@@ -151,7 +151,7 @@ void PianoRollWidget::pressRuler(const QPoint& pos) {
 
 void PianoRollWidget::pressParamLane(QMouseEvent* event) {
     const QPoint pos = event->pos();
-    if (m_paramMode == ParamMode::Crossfade || m_paramMode == ParamMode::Phonemes) return; // only its handles are editable (see mousePressEvent)
+    if (m_paramMode == ParamMode::Crossfade || m_paramMode == ParamMode::Phonemes || m_paramMode == ParamMode::PhonemesVc) return; // only its handles are editable (see mousePressEvent)
     if (m_paramMode == ParamMode::Voice) {
         // A menu of the voice colors and tones, for this note or the selection it is in.
         const int tick = xToTick(pos.x());

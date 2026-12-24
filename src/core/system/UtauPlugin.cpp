@@ -85,6 +85,26 @@ bool parsePluginTxt(const fs::path& txtPath, UtauPluginInfo& out) {
 
 } // namespace
 
+bool utauPluginMatches(const UtauPluginInfo& plugin, const std::vector<std::string>& tokens) {
+    const auto plain = [](const std::string& text) {
+        std::string out;
+        for (unsigned char c : text) {
+            if (c == ' ' || c == '_' || c == '-' || c == '.' || c == '\t') continue;
+            out += static_cast<char>(c < 0x80 ? std::tolower(c) : c); // UTF-8 bytes kept as they are
+        }
+        return out;
+    };
+    const std::string folder = plain(fs::path(plugin.pluginDir).filename().string());
+    const std::string name = plain(plugin.name);
+    const std::string program = plain(fs::path(plugin.execute).stem().string());
+    for (const std::string& token : tokens) {
+        const std::string t = plain(token);
+        if (t.empty()) continue;
+        if (folder.find(t) != std::string::npos || name.find(t) != std::string::npos || program.find(t) != std::string::npos) return true;
+    }
+    return false;
+}
+
 std::vector<UtauPluginInfo> discoverUtauPlugins(const std::vector<std::string>& searchDirs) {
     std::vector<UtauPluginInfo> plugins;
     std::error_code ec;

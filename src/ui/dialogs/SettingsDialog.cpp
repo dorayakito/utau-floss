@@ -55,6 +55,7 @@ AppSettings AppSettings::load() {
     s.minCrossfadeMs = qs.value("engine/otoCrossfadeFloorMs", oldMinimum == 30.0 ? 0.0 : oldMinimum).toDouble();
     s.phonemizerReleases = qs.value("phonemizer/autoReleases", true).toBool();
     s.phonemizerBreaths = qs.value("phonemizer/autoBreaths", true).toBool();
+    s.phonemizerStarts = qs.value("phonemizer/autoStarts", true).toBool();
     s.noteCacheMb = qs.value("cache/noteMb", 128).toInt();
     s.diskCacheMb = qs.value("cache/diskMb", 1000).toInt();
     s.audioDevice = qs.value("audio/device").toString();
@@ -114,6 +115,7 @@ void AppSettings::save() const {
     qs.setValue("engine/otoCrossfadeFloorMs", minCrossfadeMs);
     qs.setValue("phonemizer/autoReleases", phonemizerReleases);
     qs.setValue("phonemizer/autoBreaths", phonemizerBreaths);
+    qs.setValue("phonemizer/autoStarts", phonemizerStarts);
     qs.setValue("cache/noteMb", noteCacheMb);
     qs.setValue("cache/diskMb", diskCacheMb);
     qs.setValue("audio/device", audioDevice);
@@ -324,6 +326,10 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     m_breathsCheck->setToolTip(T("The phonemizer ends each phrase with a breath such as \"a BR\" or \"息\", when the voicebank has one."));
     stretchForm->addRow(T("Phonemizer:"), m_releasesCheck);
     stretchForm->addRow(QString(), m_breathsCheck);
+    m_startsCheck = new QCheckBox(T("Automatic \"- C\" at the start of phrases"), stretchGroup);
+    m_startsCheck->setChecked(current.phonemizerStarts);
+    m_startsCheck->setToolTip(T("Each phrase starts with a lead-in from silence into its consonant, such as \"- k\" or \"-k\", when the voicebank has one."));
+    stretchForm->addRow(QString(), m_startsCheck);
     root->addWidget(stretchGroup);
 
     auto* wineLabel = new QLabel(
@@ -611,6 +617,7 @@ AppSettings SettingsDialog::settings() const {
     out.minCrossfadeMs = m_minCrossfadeSpin->value();
     out.phonemizerReleases = m_releasesCheck->isChecked();
     out.phonemizerBreaths = m_breathsCheck->isChecked();
+    out.phonemizerStarts = m_startsCheck->isChecked();
     out.noteCacheMb = m_noteCacheSpin->value();
     out.diskCacheMb = m_diskCacheSpin->value();
     out.audioDevice = m_deviceCombo->currentData().toString();

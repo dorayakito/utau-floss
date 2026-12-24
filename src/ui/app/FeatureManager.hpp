@@ -4,6 +4,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -31,6 +32,7 @@ struct FeatureInfo {
     QString detect;        ///< Program looked for on this computer ("ffmpeg", "wine"), used when not installed here
     QString setup;         ///< Command to install it by hand on this system, when there is no download here
     QString page;          ///< Author's download page, for a plugin with no file that can be pinned and checked
+    QStringList match;     ///< Words that name it in the plugins folder, to see that it was installed by hand
     QStringList dependencies;
     // Download for this machine; empty url = not available here.
     QString url;
@@ -61,6 +63,8 @@ public:
     bool isInstalled(const QString& id) const;  ///< Built-in: switched on. Others: unpacked.
     bool isAvailable(const QString& id) const;  ///< Has a download or a setup command for this machine (or is built in)
     bool isManaged(const QString& id) const;    ///< Installed by UTAU FLOSS (so it can remove it)
+    /// Looks in the plugins folders for the plugins installed by hand (FeatureInfo::match).
+    void rescanPlugins();
     /// The program to run: the installed copy, else one this computer already has; empty when none.
     QString executablePath(const QString& id) const;
     QString installDir(const QString& id) const;
@@ -98,6 +102,7 @@ private:
     QStringList m_queue;
     QString m_current;
     QString m_target;
+    QSet<QString> m_foundPlugins; ///< Plugins installed by hand, by id (rescanPlugins)
 };
 
 } // namespace utau::ui

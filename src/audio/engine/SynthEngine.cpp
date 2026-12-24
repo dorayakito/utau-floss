@@ -676,6 +676,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         t.stpExtraMs = s.stpExtraMs;
         t.stretchedLeadMs = s.stretchedLeadMs;
         t.ending = s.ending;
+        t.part = s.part;
         t.sampled = !s.isFallback;
         if (s.oto) {
             t.alias = s.oto->alias;

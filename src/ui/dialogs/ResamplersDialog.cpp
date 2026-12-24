@@ -130,6 +130,7 @@ ResamplersDialog::ResamplersDialog(FeatureManager* manager, QWidget* parent) : Q
     auto* box = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     root->addWidget(box);
+    m_buttons = box;
 
     connect(manager, &FeatureManager::changed, this, &ResamplersDialog::refresh);
     connect(manager, &FeatureManager::progress, this, [this](const QString& id, qint64 got, qint64 total) {
@@ -148,6 +149,11 @@ ResamplersDialog::ResamplersDialog(FeatureManager* manager, QWidget* parent) : Q
         if (!ok && m_rows.contains(id)) QMessageBox::warning(this, T("Resamplers and Wavtools"), message);
     });
     refresh();
+}
+
+void ResamplersDialog::hideButtons() {
+    m_buttons->hide();
+    layout()->setContentsMargins(0, 8, 0, 0);
 }
 
 void ResamplersDialog::filter(const QString& text) {

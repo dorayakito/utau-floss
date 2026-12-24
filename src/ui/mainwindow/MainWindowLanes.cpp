@@ -118,6 +118,7 @@ std::vector<PianoRollWidget::Lane> MainWindow::laneCatalog() const {
     const QString stretch = QStringLiteral("%1–%2%").arg(core::kMinPhonemeStretch).arg(core::kMaxPhonemeStretch);
     std::vector<PianoRollWidget::Lane> out = {
         lane("phonemes", T("Phonemes"), stretch, Mode::Phonemes),
+        lane("phonemes-vc", T("Phonemes (VC)"), stretch, Mode::PhonemesVc),
         lane("crossfade", T("Crossfade"), QStringLiteral("ms"), Mode::Crossfade),
         lane("envelope", T("Envelope"), T("volume · p1–p5"), Mode::Envelope),
         lane("intensity", T("Intensity"), QStringLiteral("0…200"), Mode::Intensity),
@@ -264,11 +265,14 @@ void MainWindow::showLanes() {
         lanes.back().favorite = m_favoriteLanes.contains(tag);
         lanes.back().height = m_laneHeights.value(tag, PianoRollWidget::kDefaultLaneHeight);
     }
-    const bool needsPhonemes = !m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes);
+    const auto showsPhonemes = [this]() {
+        return m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes) || m_pianoRoll->hasLane(PianoRollWidget::ParamMode::PhonemesVc);
+    };
+    const bool needsPhonemes = !showsPhonemes();
     m_pianoRoll->setLanes(std::move(lanes));
     m_pianoRoll->setShowPitchPoints(m_editMode != 2);
     m_pianoRoll->setPitchScreen(m_editMode == 1);
-    if (needsPhonemes && m_pianoRoll->hasLane(PianoRollWidget::ParamMode::Phonemes)) refreshCrossfades();
+    if (needsPhonemes && showsPhonemes()) refreshCrossfades();
 
     // The chips: deleteLater, because one of them may be what called this.
     for (QWidget* chip : m_laneChips) {

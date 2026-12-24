@@ -133,5 +133,7 @@ bool isBreathAlias(const std::string& alias);
 /// A release into silence: "a R", "a_R", "aR", "a -", "a-". After a closed syllable such an alias
 /// also carries the final consonant ("as-"), so it is only a release after an open one.
 bool isReleaseAlias(const std::string& alias);
+/// A lead-in from silence into a phrase's first consonant: "- k", "-k", "- kl".
+bool isPhraseStartAlias(const std::string& alias);
 
 } // namespace utau::core

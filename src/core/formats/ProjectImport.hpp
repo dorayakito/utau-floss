@@ -27,12 +27,28 @@ bool importVsq(const std::string& filePath, ProjectImport& out, std::string& err
 /// blicks (705600000 per quarter note), so the notes keep their place in the bar at any tempo.
 bool importSvp(const std::string& filePath, ProjectImport& out, std::string& error);
 
+/// Reads a UtaFormatix Data file (.ufdata, JSON; github.com/sdercolin/utaformatix-data). Each track is one
+/// layer; the pitch becomes the notes' PitchBend.
+bool importUfData(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads a TuneLab project (.tlp, JSON). Each track with MIDI parts is one layer; the pitch becomes the
+/// notes' PitchBend.
+bool importTlp(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads a DiffSinger script (.ds, JSON; the samples and inference of github.com/openvpi/DiffSinger): one
+/// layer at 120 BPM, a note per entry of note_seq with the word of `text`, slurs as "+", the f0 as PitchBend.
+bool importDs(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads an uncompressed DiffScope project (.dspx 1.0.0, dspx.diffscope.org). Each track is one layer with
+/// its gain (dB), pan, mute and solo; the singing clips' notes, trimmed as the clips are.
+bool importDspx(const std::string& filePath, ProjectImport& out, std::string& error);
+
 /// Reads an uncompressed MusicXML score (score-partwise). Each part is one layer; ties join
 /// notes, and the lyric of a note is its first <lyric> text.
 bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string& error);
 
 /// Opens a project of any format this build reads, chosen by its extension: .ust, .ustx, .mid,
-/// .midi, .vsq, .svp, .musicxml, .xml. Other extensions give an error that says which ones are supported.
+/// .midi, .vsq, .svp, .ufdata, .tlp, .ds, .dspx, .musicxml, .xml. Other extensions give an error that says which ones are supported.
 bool importProjectFile(const std::string& filePath, ProjectImport& out, std::string& error);
 
 /// The extensions importProjectFile reads, without the dot.

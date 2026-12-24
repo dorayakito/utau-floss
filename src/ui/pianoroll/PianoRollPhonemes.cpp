@@ -60,10 +60,12 @@ void PianoRollWidget::setPhonemes(std::vector<Phoneme> phonemes, std::vector<Pho
 }
 
 int PianoRollWidget::hitTestPhonemeHandle(const QPoint& pos) const {
-    if (m_paramMode != ParamMode::Phonemes || !paramLaneRect().contains(pos)) return -1;
+    const bool vcLane = m_paramMode == ParamMode::PhonemesVc;
+    if ((m_paramMode != ParamMode::Phonemes && !vcLane) || !paramLaneRect().contains(pos)) return -1;
     int best = -1;
     double nearest = kGrabPx + 0.5;
     for (size_t i = 0; i < m_phonemeHandles.size(); ++i) {
+        if (m_phonemeHandles[i].vc != vcLane) continue; // each lane moves only its own sounds
         const double d = std::abs(tickToXF(m_phonemeHandles[i].tick) - pos.x());
         if (d < nearest) {
             nearest = d;
@@ -126,9 +128,11 @@ void PianoRollWidget::showPhonemeMenu(int handleIdx, const QPoint& pos) {
 std::vector<PianoRollWidget::PhonemeBlock> PianoRollWidget::phonemeBlocks() const {
     // In the order they sound, each one up to where the next begins. The tail of the previous vowel
     // that some samples bring ("a" of "a い") continues that vowel: it fills up to the next sound.
+    // The VC transitions in their own lane, the rest in Phonemes: neither covers the other.
+    const bool vcLane = m_paramMode == ParamMode::PhonemesVc;
     std::vector<const Phoneme*> order;
     for (const Phoneme& ph : m_phonemes) {
-        if (ph.kind != core::PhonemeKind::Silence) order.push_back(&ph);
+        if (ph.kind != core::PhonemeKind::Silence && ph.vc == vcLane) order.push_back(&ph);
     }
     std::stable_sort(order.begin(), order.end(), [](const Phoneme* a, const Phoneme* b) { return a->startTick < b->startTick; });
     std::vector<PhonemeBlock> blocks;
@@ -158,13 +162,20 @@ void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
     const double height = std::max(16.0, area.height() - 44.0);
     const double baseline = top + height / 2.0 + 4.0;
     p.setFont(uiFont(12));
+    const bool vcLane = m_paramMode == ParamMode::PhonemesVc;
     if (m_phonemes.empty() && m_noteAliases.empty()) {
         p.setPen(m_palette.laneText);
         p.drawText(area, Qt::AlignCenter, T("No voicebank samples here: load a voicebank to see its vowels and consonants"));
         return;
     }
+    const std::vector<PhonemeBlock> blocks = phonemeBlocks();
+    if (vcLane && blocks.empty()) {
+        p.setPen(m_palette.laneText);
+        p.drawText(area, Qt::AlignCenter, T("No VC transitions here: CV-VC banks sing one (such as \"a k\") before a consonant"));
+        return;
+    }
 
-    for (const PhonemeBlock& b : phonemeBlocks()) {
+    for (const PhonemeBlock& b : blocks) {
         const double x1 = tickToXF(b.startTick);
         const double x2 = tickToXF(b.endTick);
         if (x2 - x1 < 0.5 || x2 < area.left() || x1 > area.right()) continue;
@@ -179,6 +190,7 @@ void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
     }
 
     for (const auto& n : m_notes) {
+        if (vcLane) break; // a note missing from the bank is marked in Phonemes
         const NoteAlias* alias = noteAlias(n.id);
         if (!alias || !alias->missing) continue;
         const double x1 = tickToXF(n.startTick), x2 = tickToXF(n.startTick + n.lengthTicks);
@@ -195,6 +207,7 @@ void PianoRollWidget::drawPhonemeLane(QPainter& p, const QRect& area) {
     p.setFont(uiFont(11));
     const bool hover = m_hoverLane == m_laneIdx;
     for (const PhonemeHandle& h : m_phonemeHandles) {
+        if (h.vc != vcLane) continue;
         const double x = tickToXF(h.tick);
         if (x < area.left() - 40 || x > area.right() + 40) continue;
         const core::Note* note = noteById(h.noteId);

@@ -753,4 +753,9 @@ bool isReleaseAlias(const std::string& alias) {
     return !a.empty() && (a.back() == 'R' || a.back() == '-');
 }
 
+bool isPhraseStartAlias(const std::string& alias) {
+    if (alias.empty() || alias.front() != '-') return false;
+    return alias.find_first_not_of(' ', 1) != std::string::npos;
+}
+
 } // namespace utau::core

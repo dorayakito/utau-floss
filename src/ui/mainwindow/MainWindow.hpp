@@ -288,6 +288,7 @@ private:
     void setAutoVcv(bool on);
     /// Turns the phonemizer's release ("a R") and breath at the end of phrases on or off, and keeps it.
     void setAutoEndings(bool releases, bool breaths);
+    void setAutoStarts(bool on);
     void updateDurationLabel();
     void updatePhonemizerLabel();
     QPushButton* m_autoVcvBtn = nullptr;
@@ -531,6 +532,7 @@ private:
     /// neural-resampler and its two models are installed.
     bool neuralResamplerReady() const;
     void openResamplersDialog();
+    void openFeaturesDialog(int tab); ///< FeaturesDialog::Tab
     QIcon singerIcon(const QString& dir); ///< The voicebank's picture, for menus
     QString singerName(const QString& dir); ///< The voicebank's name from character.txt, else its folder
     QString layerSingerFolder(int index) const; ///< The voicebank the layer sings with (the project's if it has none)
@@ -597,7 +599,7 @@ private:
 
     MetalToolBar* m_toolBar = nullptr;
     QScrollArea* m_toolScroll = nullptr;
-    QWidget* m_toolRight = nullptr;          ///< Search and Export WAV
+    QWidget* m_toolRight = nullptr;          ///< Search and Export Audio
     SearchField* m_toolSearch = nullptr;
     QHBoxLayout* m_toolRow1 = nullptr;
     QHBoxLayout* m_toolRow2 = nullptr;

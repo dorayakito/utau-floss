@@ -123,6 +123,66 @@ void svp() {
     keepsBend(r.project, "svp");
 }
 
+void ufdata() {
+    const auto path = write("ufdata");
+    ProjectImport r;
+    std::string error;
+    check(importProjectFile(path, r, error), "ufdata: read " + error);
+    sameNotes(r.project, "ufdata");
+    keepsBend(r.project, "ufdata");
+}
+
+void tlp() {
+    const auto path = write("tlp");
+    ProjectImport r;
+    std::string error;
+    check(importProjectFile(path, r, error), "tlp: read " + error);
+    sameNotes(r.project, "tlp");
+    keepsBend(r.project, "tlp");
+}
+
+void ds() {
+    ExportReport report;
+    const auto path = write("ds", &report);
+    ProjectImport r;
+    std::string error;
+    check(importProjectFile(path, r, error), "ds: read " + error);
+    check(!r.project.tracks.empty(), "ds: a layer");
+    const auto& n = r.project.tracks.front().notes;
+    check(n.size() == 4, "ds: four sung notes, got " + std::to_string(n.size()));
+    // The script is in seconds: the notes come back at the same times, at 120 BPM.
+    const TempoMap was = tempoMapOf(sample()), now = tempoMapOf(r.project);
+    const double starts[] = {was.secondsAt(480), was.secondsAt(960), was.secondsAt(1440), was.secondsAt(2400)};
+    for (size_t i = 0; i < 4 && i < n.size(); ++i) {
+        check(std::abs(now.secondsAt(n[i].startTick) - starts[i]) < 0.002, "ds: time of note " + std::to_string(i));
+    }
+    check(n.size() == 4 && n[0].lyric == "a" && n[1].lyric == "ka" && n[2].lyric == "+" && n[3].lyric == "sa", "ds: lyrics");
+    check(n.size() == 4 && n[0].noteNum == 60 && n[1].noteNum == 64 && n[3].noteNum == 62, "ds: keys");
+    const double line = pitchLineAtTime(r.project.tracks.front().notes, 1, was.secondsAt(1200), now, r.project.mode2);
+    check(std::abs(line - 65.0) < 0.1, "ds: the bend survives (" + std::to_string(line) + ")");
+    const std::string text = slurp(path);
+    check(text.find("\"note_slur\": \"0 0 1 0") != std::string::npos || text.find("\"note_slur\": \"0 0 0 1") != std::string::npos,
+          "ds: the held note is a slur");
+}
+
+void dspx() {
+    Project p = sample();
+    p.tracks.front().volume = 0.5;
+    p.tracks.front().pan = -0.25;
+    p.tracks.front().solo = true;
+    ExportReport report;
+    const std::string path = (dir() / "song.dspx").string();
+    std::string error;
+    check(exportProject(p, "dspx", path, report, error), "dspx: written " + error);
+    const std::string text = slurp(path);
+    check(text.find("\"version\": \"1.0.0\"") != std::string::npos && text.find("\"gain\": -6.02") != std::string::npos, "dspx: version and gain in dB");
+    ProjectImport r;
+    check(importProjectFile(path, r, error), "dspx: read " + error);
+    sameNotes(r.project, "dspx");
+    const Track& t = r.project.tracks.front();
+    check(std::abs(t.volume - 0.5) < 0.001 && std::abs(t.pan + 0.25) < 1e-9 && t.solo && !t.muted, "dspx: volume, pan and solo");
+}
+
 void midi() {
     const auto path = write("mid");
     ProjectImport r;
@@ -199,6 +259,25 @@ void ccs() {
     check(notes[0]->attribute("Clock") == std::to_string(480 * 2 + 3840) && notes[0]->attribute("PitchStep") == "0" &&
               notes[0]->attribute("PitchOctave") == "4",
           "ccs: 960 per quarter, after one measure");
+
+    // The pitch line as ln(Hz) every 5 ms, from the start of the measure before the song (1.6 s at 150 bpm).
+    const auto* logF0 = root->child("Sequence")->child("Scene")->child("Units")->child("Unit")->child("Song")->child("Parameter");
+    logF0 = logF0 ? logF0->child("LogF0") : nullptr;
+    check(logF0 != nullptr && std::stol(logF0->attribute("Length", "0")) > 0, "ccs: a LogF0 parameter");
+    const auto valueAt = [&](long frame) {
+        long next = 0;
+        for (const auto* d : logF0->childrenNamed("Data")) {
+            const long index = d->attribute("Index").empty() ? next : std::stol(d->attribute("Index"));
+            const long repeat = d->attribute("Repeat").empty() ? 1 : std::stol(d->attribute("Repeat"));
+            if (frame >= index && frame < index + repeat) return std::stod(d->text);
+            next = index + repeat;
+        }
+        return -1.0;
+    };
+    const auto lnHz = [](double key) { return std::log(440.0 * std::pow(2.0, (key - 69.0) / 12.0)); };
+    check(std::abs(valueAt(440) - lnHz(60)) < 0.01, "ccs: middle of the first note (0.6 s) at its key");
+    check(std::abs(valueAt(520) - lnHz(65)) < 0.01, "ccs: the +100 cent bend of the second note (1.0 s)");
+    check(valueAt(10) < 0.0, "ccs: nothing in the measure before the song");
 }
 
 void lyrics() {
@@ -271,6 +350,10 @@ int main() {
         formatsByExtension();
         ustx();
         svp();
+        ufdata();
+        tlp();
+        ds();
+        dspx();
         midi();
         musicXml();
         vsqx();

@@ -376,7 +376,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     right->addWidget(search, 1000);
     right->addSpacing(12);
 
-    auto* exportBtn = barButton(T("Export WAV"), 120, "primary", m_toolRight);
+    auto* exportBtn = barButton(T("Export Audio"), 120, "primary", m_toolRight);
     connect(exportBtn, &QPushButton::clicked, this, &MainWindow::onExportWav);
     right->addWidget(exportBtn);
     row1->addWidget(m_toolRight);

@@ -38,6 +38,7 @@ struct AppSettings {
     double minCrossfadeMs = 0.0; ///< Lengthens shorter oto.ini overlaps up to this; 0 = use the oto.ini as it is
     bool phonemizerReleases = true; ///< The phonemizer ends phrases with a release ("a R", "a -")
     bool phonemizerBreaths = true;  ///< The phonemizer ends phrases with a breath ("a BR", "息")
+    bool phonemizerStarts = true;   ///< Phrases start with a lead-in from silence ("- k", "-k")
     int noteCacheMb = 128;        ///< Memory budget for rendered notes
     int diskCacheMb = 1000;       ///< Disk budget for the voice analysis cache
 
@@ -127,6 +128,7 @@ private:
     QDoubleSpinBox* m_minCrossfadeSpin = nullptr;
     QCheckBox* m_releasesCheck = nullptr;
     QCheckBox* m_breathsCheck = nullptr;
+    QCheckBox* m_startsCheck = nullptr;
     QSpinBox* m_noteCacheSpin = nullptr;
     QSpinBox* m_diskCacheSpin = nullptr;
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The test suites (ctest). Each tests/<Suite>Tests.cpp is one executable.
 
-set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve Effects Vst3 Showcase History Neural Frq Export)
+set(UTAU_TEST_SUITES Render Wavtool Pitch Ust Tempo Junction ColorTheme BankCheck Reference ProjectImport Backing Update Transcribe LyricStyle LayerVoice TainahCurve Effects Vst3 Showcase History Neural Frq Export Plugin)
 # PhonemizerTests depends on local voicebanks, so it is only built where the file exists.
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/PhonemizerTests.cpp)
     list(APPEND UTAU_TEST_SUITES Phonemizer)
