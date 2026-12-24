@@ -36,6 +36,17 @@ int PianoRollWidget::makeRoomAt(int tick, int wantedLength) {
     return freeEndAt(tick);
 }
 
+int PianoRollWidget::groupPitchDelta(const std::vector<core::Note>& notes, int delta, int alsoId) const {
+    int low = kMaxNote, high = kMinNote;
+    for (const auto& n : notes) {
+        if (m_selectedIds.count(n.id) == 0 && n.id != alsoId) continue;
+        low = std::min(low, n.noteNum);
+        high = std::max(high, n.noteNum);
+    }
+    if (low > high) return delta; // nothing selected
+    return std::clamp(delta, kMinNote - low, kMaxNote - high);
+}
+
 void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge) {
     // The edge of the dragged note goes to the grid; every selected note's same edge moves as much.
     // Measured from where the drag began, so going back restores the notes and their neighbours.
@@ -186,11 +197,12 @@ void PianoRollWidget::dragNote(const QPoint& pos) {
 
     if (m_dragMode == DragMode::Move) {
         const int deltaRows = static_cast<int>(std::round(static_cast<double>(pos.y() - m_dragStartPos.y()) / m_rowHeight));
+        const int deltaPitch = groupPitchDelta(m_dragOrigNotes, -deltaRows, m_dragNoteId);
         const int snappedDeltaTicks = snapTick(m_dragOrigStartTick + deltaTicks) - m_dragOrigStartTick;
         for (size_t i = 0; i < m_notes.size() && i < m_dragOrigNotes.size(); ++i) {
             if (m_selectedIds.count(m_notes[i].id) > 0 || m_notes[i].id == m_dragNoteId) {
                 m_notes[i].startTick = std::max(0, m_dragOrigNotes[i].startTick + snappedDeltaTicks);
-                m_notes[i].noteNum = std::clamp(m_dragOrigNotes[i].noteNum - deltaRows, kMinNote, kMaxNote);
+                m_notes[i].noteNum = std::clamp(m_dragOrigNotes[i].noteNum + deltaPitch, kMinNote, kMaxNote);
             }
         }
         if (n->noteNum != m_lastAuditionedPitch) {

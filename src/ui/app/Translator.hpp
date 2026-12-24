@@ -7,6 +7,8 @@
 #include <QCoreApplication>
 #include <QString>
 
+#include <string>
+
 namespace utau::ui {
 
 /// Translates a UI string (English source text) into the active language.
@@ -15,6 +17,10 @@ inline QString T(const char* text) {
 }
 
 /// Languages offered in Settings: code ("" = system), native name.
+/// A message from the core (English, sometimes "Head: detail"). Translated whole when it can be, else
+/// head and detail apart, so "MIDI: a track is cut short" still reads in the user's language.
+QString TCore(const std::string& message);
+
 struct LanguageInfo {
     const char* code;
     const char* nativeName;

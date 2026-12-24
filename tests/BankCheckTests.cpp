@@ -1,6 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/tools/BankCheck.hpp"
+#include "core/formats/OtoParser.hpp"
+#include "core/system/TempFiles.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -8,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <sstream>
 
 using namespace utau::core;
 
@@ -27,9 +30,53 @@ std::size_t countOf(const std::vector<BankIssue>& issues, BankProblem p) {
     return n;
 }
 
+std::string bytesOf(const std::filesystem::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    std::ostringstream s;
+    s << in.rdbuf();
+    return s.str();
+}
+
+// Saving an oto.ini keeps what the file was: Shift-JIS (classic UTAU reads it so), CRLF, a UTF-8 BOM.
+void otoKeepsItsEncoding() {
+    namespace fs = std::filesystem;
+    const fs::path dir = uniqueTempPath("oto-encoding-", "");
+    fs::create_directories(dir);
+    const fs::path oto = dir / "oto.ini";
+    const std::string sjisA = "\x82\xA0"; // あ in Shift-JIS
+
+    std::ofstream(oto, std::ios::binary) << sjisA << ".wav=- " << sjisA << ",10,20,-30,40,5\r\n";
+    auto entries = loadOtoIniFile(oto.string());
+    check(entries.size() == 1 && entries[0].alias == "- \xE3\x81\x82", "Shift-JIS read as UTF-8");
+    check(saveOtoIniFile(oto.string(), entries), "save");
+    const std::string saved = bytesOf(oto);
+    check(saved.rfind(sjisA + ".wav=- " + sjisA + ",10.00,", 0) == 0, "saved back in Shift-JIS");
+    check(saved.find("\r\n") != std::string::npos && saved.find("\n") == saved.find("\r\n") + 1, "CRLF kept");
+
+    // A character Shift-JIS has no place for: UTF-8, rather than lose it.
+    entries[0].alias = "\xC3\xA7"; // ç
+    check(saveOtoIniFile(oto.string(), entries), "save with ç");
+    check(bytesOf(oto).find("\xC3\xA7") != std::string::npos, "ç kept as UTF-8");
+
+    // UTF-8 with a BOM keeps the BOM; a new file is plain UTF-8 with \n.
+    std::ofstream(oto, std::ios::binary | std::ios::trunc) << "\xEF\xBB\xBF" << "a.wav=a,1,2,3,4,5\n";
+    check(saveOtoIniFile(oto.string(), loadOtoIniFile(oto.string())), "save with BOM");
+    check(bytesOf(oto).rfind("\xEF\xBB\xBF" "a.wav=a,", 0) == 0, "BOM kept");
+    const fs::path fresh = dir / "new" ;
+    fs::create_directories(fresh);
+    check(saveOtoIniFile((fresh / "oto.ini").string(), {OtoEntry{"a.wav", "a", 1, 2, 3, 4, 5}}), "new file");
+    check(bytesOf(fresh / "oto.ini") == "a.wav=a,1.00,2.00,3.00,4.00,5.00\n", "a new file is UTF-8 with \\n");
+
+    // An emptied oto.ini is written (empty), so its deleted aliases do not come back.
+    check(saveOtoIniFile(oto.string(), {}) && bytesOf(oto).empty() && loadOtoIniFile(oto.string()).empty(), "emptied");
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
 } // namespace
 
 int main() {
+    otoKeepsItsEncoding();
     const auto everyFile = BankFiles{[](const std::string&) { return true; }, [](const std::string&) { return true; },
                                      [](const std::string&) { return 44100; }};
 

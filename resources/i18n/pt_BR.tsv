@@ -1694,3 +1694,38 @@ Knife	Faca
 Knife: click a note to cut it in two there; the second part sings "+" (6 / K)	Faca: clique numa nota para cortá-la em duas ali; a segunda parte canta "+" (6 / K)
 %1 ticks	%1 ticks
 bar %1	compasso %1
+A part has too many notes to import.	Uma parte tem notas demais para importar.
+Could not read the file.	Não foi possível ler o arquivo.
+The file is damaged or not in the format its name says.	O arquivo está danificado ou não está no formato que o nome indica.
+Notes more than an hour from the start were left out.	As notas a mais de uma hora do início ficaram de fora.
+a channel event is cut short	um evento de canal está cortado
+a delta time is cut short	um tempo delta está cortado
+a meta event is cut short	um meta-evento está cortado
+a system event is cut short	um evento de sistema está cortado
+running status without a status byte	running status sem byte de status
+the track ends inside an event	a trilha termina no meio de um evento
+SMPTE timing is not supported	a temporização SMPTE não é suportada
+a track is cut short	uma trilha está cortada
+format 2 (independent sequences) is not supported	o formato 2 (sequências independentes) não é suportado
+the header is too short	o cabeçalho é curto demais
+the timing division is zero	a divisão de tempo é zero
+Not a MIDI file (no MThd header)	Não é um arquivo MIDI (sem cabeçalho MThd)
+Not a VSQ file (no MThd header)	Não é um arquivo VSQ (sem cabeçalho MThd)
+Not a MusicXML file	Não é um arquivo MusicXML
+Not a Synthesizer V Studio project (no tracks)	Não é um projeto do Synthesizer V Studio (sem trilhas)
+Not a Synthesizer V project	Não é um projeto do Synthesizer V
+Not a TuneLab project (no tracks)	Não é um projeto do TuneLab (sem trilhas)
+Not a TuneLab file	Não é um arquivo do TuneLab
+Not a UtaFormatix Data file (no project tracks)	Não é um arquivo UtaFormatix Data (sem trilhas no projeto)
+Not a UtaFormatix Data file	Não é um arquivo UtaFormatix Data
+Not a valid .ustx file.	Não é um arquivo .ustx válido.
+Not a valid .ustx file	Não é um arquivo .ustx válido
+The .ustx file is too large to import.	O arquivo .ustx é grande demais para importar.
+The MusicXML score has no notes	A partitura MusicXML não tem notas
+The project has no notes	O projeto não tem notas
+This format is not supported yet. Supported	Este formato ainda não é suportado. Suportados
+Not a DiffScope project	Não é um projeto do DiffScope
+Not a DiffSinger script	Não é um script do DiffSinger
+The VSQ file has no notes	O arquivo VSQ não tem notas
+The MIDI file has no notes	O arquivo MIDI não tem notas
+Unknown format	Formato desconhecido

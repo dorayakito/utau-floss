@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <cstdlib>
+#include <exception>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -30,7 +31,7 @@ constexpr double kSynthVBlicksPerTick = 705600000.0 / kTicksPerBeat; ///< Synthe
 bool readFile(const std::string& path, std::string& out, std::string& error) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
-        error = "Cannot open " + path;
+        error = "Could not read the file.";
         return false;
     }
     std::ostringstream buf;
@@ -1063,12 +1064,14 @@ bool isImportableFile(const std::string& filePath) {
     return std::find(list.begin(), list.end(), ext) != list.end();
 }
 
-bool importProjectFile(const std::string& filePath, ProjectImport& out, std::string& error) {
+namespace {
+
+bool importByExtension(const std::string& filePath, ProjectImport& out, std::string& error) {
     const std::string ext = lowerExtension(filePath);
     if (ext == "ust") {
         bool embedded = false;
         if (!loadUstFile(filePath, out.project, embedded)) {
-            error = "Cannot open " + filePath;
+            error = "Could not read the file.";
             return false;
         }
         return true;
@@ -1093,6 +1096,35 @@ bool importProjectFile(const std::string& filePath, ProjectImport& out, std::str
     for (const auto& e : importableExtensions()) list += (list.empty() ? "." : ", .") + e;
     error = "This format is not supported yet. Supported: " + list;
     return false;
+}
+
+} // namespace
+
+void dropNotesPastLimit(Project& project, std::vector<std::string>& warnings) {
+    const TempoMap tempo = tempoMapOf(project);
+    size_t dropped = 0;
+    for (auto& track : project.tracks) {
+        const auto past = [&tempo](const Note& n) {
+            return tempo.secondsAt(static_cast<double>(n.startTick) + n.lengthTicks) > kMaxImportSeconds;
+        };
+        const auto before = track.notes.size();
+        track.notes.erase(std::remove_if(track.notes.begin(), track.notes.end(), past), track.notes.end());
+        dropped += before - track.notes.size();
+    }
+    if (dropped > 0) warnings.push_back("Notes more than an hour from the start were left out.");
+}
+
+bool importProjectFile(const std::string& filePath, ProjectImport& out, std::string& error) {
+    // A damaged file must give an error, never take the app down with it.
+    try {
+        if (!importByExtension(filePath, out, error)) return false;
+    } catch (const std::exception&) {
+        out = ProjectImport{};
+        error = "The file is damaged or not in the format its name says.";
+        return false;
+    }
+    dropNotesPastLimit(out.project, out.warnings);
+    return true;
 }
 
 } // namespace utau::core

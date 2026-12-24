@@ -290,6 +290,7 @@ bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& 
         if (toLowerAscii(it.path().filename().string()) == "oto.ini") {
             const fs::path relDir = fs::relative(it.path().parent_path(), dirPath);
             auto entries = core::loadOtoIniFile(it.path().string());
+            outVb.otoFiles.push_back(it.path().string());
             for (auto& e : entries) {
                 if (relDir != ".") {
                     e.wavFile = (relDir / e.wavFile).generic_string();

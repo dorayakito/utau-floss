@@ -67,6 +67,15 @@ const LanguageInfo* languages(int& count) {
     return kLanguages;
 }
 
+QString TCore(const std::string& message) {
+    const QString whole = T(message.c_str());
+    if (whole != QString::fromStdString(message)) return whole;
+    const auto colon = message.find(": ");
+    if (colon == std::string::npos) return whole;
+    const std::string head = message.substr(0, colon), detail = message.substr(colon + 2);
+    return T(head.c_str()) + QStringLiteral(": ") + TCore(detail);
+}
+
 void installTranslator(QCoreApplication& app, const QString& code) {
     QString lang = code;
     if (lang.isEmpty()) {

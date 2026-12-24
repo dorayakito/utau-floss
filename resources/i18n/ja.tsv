@@ -1300,3 +1300,38 @@ Knife	ナイフ
 Knife: click a note to cut it in two there; the second part sings "+" (6 / K)	ナイフ: ノートをクリックするとその位置で2つに分割し、後半は「+」で歌います (6 / K)
 %1 ticks	%1 ティック
 bar %1	%1 小節
+A part has too many notes to import.	ノートが多すぎるパートがあるため、読み込めません。
+Could not read the file.	ファイルを読み込めませんでした。
+The file is damaged or not in the format its name says.	ファイルが壊れているか、拡張子どおりの形式ではありません。
+Notes more than an hour from the start were left out.	開始から1時間を超えるノートは読み込みませんでした。
+a channel event is cut short	チャンネルイベントが途中で切れています
+a delta time is cut short	デルタタイムが途中で切れています
+a meta event is cut short	メタイベントが途中で切れています
+a system event is cut short	システムイベントが途中で切れています
+running status without a status byte	ステータスバイトのないランニングステータスがあります
+the track ends inside an event	イベントの途中でトラックが終わっています
+SMPTE timing is not supported	SMPTE タイミングには対応していません
+a track is cut short	トラックが途中で切れています
+format 2 (independent sequences) is not supported	フォーマット2（独立シーケンス）には対応していません
+the header is too short	ヘッダーが短すぎます
+the timing division is zero	タイムベースが0です
+Not a MIDI file (no MThd header)	MIDI ファイルではありません（MThd ヘッダーがありません）
+Not a VSQ file (no MThd header)	VSQ ファイルではありません（MThd ヘッダーがありません）
+Not a MusicXML file	MusicXML ファイルではありません
+Not a Synthesizer V Studio project (no tracks)	Synthesizer V Studio のプロジェクトではありません（トラックがありません）
+Not a Synthesizer V project	Synthesizer V のプロジェクトではありません
+Not a TuneLab project (no tracks)	TuneLab のプロジェクトではありません（トラックがありません）
+Not a TuneLab file	TuneLab のファイルではありません
+Not a UtaFormatix Data file (no project tracks)	UtaFormatix Data ファイルではありません（プロジェクトにトラックがありません）
+Not a UtaFormatix Data file	UtaFormatix Data ファイルではありません
+Not a valid .ustx file.	有効な .ustx ファイルではありません。
+Not a valid .ustx file	有効な .ustx ファイルではありません
+The .ustx file is too large to import.	.ustx ファイルが大きすぎるため、読み込めません。
+The MusicXML score has no notes	MusicXML の楽譜にノートがありません
+The project has no notes	プロジェクトにノートがありません
+This format is not supported yet. Supported	この形式にはまだ対応していません。対応形式
+Not a DiffScope project	DiffScope のプロジェクトではありません
+Not a DiffSinger script	DiffSinger のスクリプトではありません
+The VSQ file has no notes	VSQ ファイルにノートがありません
+The MIDI file has no notes	MIDI ファイルにノートがありません
+Unknown format	不明な形式

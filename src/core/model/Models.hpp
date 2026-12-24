@@ -175,6 +175,7 @@ struct Voicebank {
     std::string rootDir;
     std::vector<std::string> voiceColors; ///< Named voice colors from character.yaml (excluding default)
     std::vector<OtoEntry> entries;
+    std::vector<std::string> otoFiles; ///< The oto.ini files `entries` were read from (saving rewrites each)
 };
 
 /// Phonemizer name that means the built-in choice of aliases, where an empty name would mean "the

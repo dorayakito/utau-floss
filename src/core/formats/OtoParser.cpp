@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/OtoParser.hpp"
 #include "core/formats/Encoding.hpp"
+#include "core/system/AtomicFile.hpp"
 #include "core/system/StringUtils.hpp"
 
 #include <filesystem>
@@ -79,12 +80,39 @@ std::string serializeOtoIni(const std::vector<OtoEntry>& entries) {
     return os.str();
 }
 
+std::string otoBytesLike(const std::string& text, const std::string& previous) {
+    // Written the way the file already was: other programs (classic UTAU among them) read
+    // oto.ini as Shift-JIS, and some editors keep CRLF line ends.
+    if (text.empty()) return {};
+    std::string out = text;
+    if (previous.find("\r\n") != std::string::npos) {
+        std::string crlf;
+        crlf.reserve(out.size() + out.size() / 16);
+        for (char c : out) {
+            if (c == '\n') crlf += '\r';
+            crlf += c;
+        }
+        out = std::move(crlf);
+    }
+    if (isShiftJisText(previous)) {
+        std::string sjis;
+        // A character Shift-JIS has no place for: UTF-8 keeps it rather than lose it.
+        if (utf8ToShiftJis(out, sjis)) return sjis;
+    } else if (previous.rfind("\xEF\xBB\xBF", 0) == 0) {
+        out.insert(0, "\xEF\xBB\xBF");
+    }
+    return out;
+}
+
 bool saveOtoIniFile(const std::string& filePath, const std::vector<OtoEntry>& entries) {
-    std::ofstream file(filePath, std::ios::binary);
-    if (!file) return false;
-    const std::string text = serializeOtoIni(entries);
-    file.write(text.data(), static_cast<std::streamsize>(text.size()));
-    return static_cast<bool>(file);
+    std::string previous;
+    if (std::ifstream old(filePath, std::ios::binary); old) {
+        std::ostringstream buffer;
+        buffer << old.rdbuf();
+        previous = buffer.str();
+    }
+    // Atomically: a failed write (a full disk, a removed drive) leaves the old oto.ini whole.
+    return writeFileAtomically(filePath, otoBytesLike(serializeOtoIni(entries), previous));
 }
 
 } // namespace utau::core

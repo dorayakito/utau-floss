@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/UstxParser.hpp"
 #include "core/model/LayerColors.hpp"
+#include "core/formats/UstParser.hpp"
 #include "core/model/TempoMap.hpp"
 
 #include <yaml-cpp/yaml.h>
@@ -101,6 +102,9 @@ void readVibrato(const YAML::Node& vib, Note& note) {
     note.vibratoVolLinkPct = std::clamp(readKey<double>(vib, "vol_link", "volLink", 0.0), -100.0, 100.0);
 }
 
+/// A position read from the file, kept where the editor can still add lengths to it without overflow.
+int tickInRange(int64_t tick) { return static_cast<int>(std::clamp<int64_t>(tick, 0, kMaxUstTick)); }
+
 /// OpenUtau stores the name of one of its track colors; an unknown name leaves the default.
 std::string layerColor(const std::string& name) {
     static constexpr std::pair<const char*, const char*> kColors[] = {
@@ -193,7 +197,8 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
     const YAML::Node parts = root["voice_parts"];
     if (parts && parts.IsSequence()) {
         for (const auto& part : parts) {
-            const int partPos = std::max(0, readOr<int>(part, "position", 0));
+            if (!part.IsMap()) continue;
+            const int partPos = tickInRange(readOr<int>(part, "position", 0));
             const int trackNo = readKey<int>(part, "track_no", "trackNo", 0);
             const size_t trackIndex = (trackNo >= 0 && static_cast<size_t>(trackNo) < project.tracks.size())
                                           ? static_cast<size_t>(trackNo)
@@ -203,23 +208,24 @@ bool loadUstxFile(const std::string& filePath, UstxImportResult& out, std::strin
             bool tuningSkipped = false;
             // OpenUtau's snap_first: the first pitch point starts at the previous note's pitch
             // when that note ends exactly where this one starts (within the same part).
-            int prevEnd = std::numeric_limits<int>::min();
+            int64_t prevEnd = std::numeric_limits<int64_t>::min();
             int prevTone = 0;
             if (static_cast<int>(notes.size()) > kMaxNotesPerPart) {
                 error = "A part has too many notes to import.";
                 return false;
             }
             for (const auto& n : notes) {
+                if (!n.IsMap()) continue; // a damaged entry: not a note
                 Note note;
                 note.id = nextNoteId++;
-                note.startTick = partPos + std::max(0, readOr<int>(n, "position", 0));
-                note.lengthTicks = std::max(1, readOr<int>(n, "duration", kTicksPerBeat));
+                note.startTick = tickInRange(int64_t(partPos) + std::max(0, readOr<int>(n, "position", 0)));
+                note.lengthTicks = std::clamp(readOr<int>(n, "duration", kTicksPerBeat), 1, kMaxUstTick);
                 note.noteNum = std::clamp(readOr<int>(n, "tone", 60), 0, 127);
                 note.lyric = singleLine(readOr<std::string>(n, "lyric", "a"));
                 if (note.lyric.empty()) note.lyric = "a";
                 readVibrato(n["vibrato"], note);
-                const int relPos = readOr<int>(n, "position", 0);
-                const int relEnd = relPos + readOr<int>(n, "duration", kTicksPerBeat);
+                const int64_t relPos = readOr<int>(n, "position", 0);
+                const int64_t relEnd = relPos + readOr<int>(n, "duration", kTicksPerBeat);
                 const std::optional<double> snap = (prevEnd == relPos)
                                                        ? std::optional<double>(double(prevTone - note.noteNum))
                                                        : std::optional<double>(0.0);

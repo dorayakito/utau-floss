@@ -122,6 +122,7 @@ void MainWindow::onLoadOtoIni() {
     m_otoFilePath = path.toStdString();
     m_voicebank.rootDir = std::filesystem::path(m_otoFilePath).parent_path().string();
     m_voicebank.entries = core::loadOtoIniFile(m_otoFilePath);
+    m_voicebank.otoFiles = {m_otoFilePath};
     m_vbCache.setVoicebank(m_voicebank);
     m_synth.clearCache();
     refreshOtoList();
@@ -502,6 +503,18 @@ void MainWindow::onOtoSaveRequested() {
     bool allSaved = true;
     if (!m_voicebank.rootDir.empty()) {
         std::map<fs::path, std::vector<core::OtoEntry>> grouped;
+        // Every oto.ini the aliases came from is written again, an emptied one too: else the aliases
+        // deleted from it would come back with the next load.
+        // Each goes back to the file it was read from, whatever the case of its name (OTO.INI).
+        std::map<fs::path, fs::path> fileOf;
+        for (const auto& file : m_voicebank.otoFiles) {
+            std::error_code ec;
+            const fs::path relDir = fs::relative(fs::path(file).parent_path(), m_voicebank.rootDir, ec);
+            if (ec) continue;
+            const fs::path key = relDir == "." ? fs::path() : relDir;
+            grouped[key];
+            fileOf[key] = file;
+        }
         for (const auto& e : m_voicebank.entries) {
             const fs::path rel(e.wavFile);
             const fs::path parent = rel.parent_path();
@@ -510,11 +523,14 @@ void MainWindow::onOtoSaveRequested() {
             grouped[parent].push_back(std::move(local));
         }
         for (const auto& [subDir, entries] : grouped) {
-            const fs::path target = subDir.empty()
-                ? (fs::path(m_voicebank.rootDir) / "oto.ini")
-                : (fs::path(m_voicebank.rootDir) / subDir / "oto.ini");
+            const auto known = fileOf.find(subDir);
+            const fs::path target = known != fileOf.end() ? known->second
+                : subDir.empty() ? (fs::path(m_voicebank.rootDir) / "oto.ini")
+                                 : (fs::path(m_voicebank.rootDir) / subDir / "oto.ini");
             if (!core::saveOtoIniFile(target.string(), entries)) {
                 allSaved = false;
+            } else if (known == fileOf.end()) {
+                m_voicebank.otoFiles.push_back(target.string()); // a new one: written again next time
             }
         }
     } else {

@@ -47,8 +47,16 @@ bool importDspx(const std::string& filePath, ProjectImport& out, std::string& er
 /// notes, and the lyric of a note is its first <lyric> text.
 bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string& error);
 
+/// How far from the start an imported note may end. A stray note far out would make every render hold
+/// the whole silence before it in memory (about 0.5 MB a second).
+inline constexpr double kMaxImportSeconds = 60.0 * 60.0;
+
+/// Leaves out the notes that end past kMaxImportSeconds, with a warning when there were any.
+void dropNotesPastLimit(Project& project, std::vector<std::string>& warnings);
+
 /// Opens a project of any format this build reads, chosen by its extension: .ust, .ustx, .mid,
 /// .midi, .vsq, .svp, .ufdata, .tlp, .ds, .dspx, .musicxml, .xml. Other extensions give an error that says which ones are supported.
+/// A damaged file gives an error (never an exception); notes past kMaxImportSeconds are left out with a warning.
 bool importProjectFile(const std::string& filePath, ProjectImport& out, std::string& error);
 
 /// The extensions importProjectFile reads, without the dot.

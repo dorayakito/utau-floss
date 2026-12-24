@@ -297,7 +297,7 @@ void MainWindow::openImportedPath(const QString& path) {
     core::ProjectImport imported;
     std::string error;
     if (!core::importProjectFile(path.toStdString(), imported, error)) {
-        QMessageBox::warning(this, T("Import Failed"), QString::fromStdString(error));
+        QMessageBox::warning(this, T("Import Failed"), TCore(error));
         return;
     }
 
@@ -311,7 +311,7 @@ void MainWindow::openImportedPath(const QString& path) {
 
     if (!imported.warnings.empty()) {
         QStringList lines;
-        for (const auto& w : imported.warnings) lines << T(w.c_str());
+        for (const auto& w : imported.warnings) lines << TCore(w);
         QMessageBox::information(this, T("Imported with notes"),
                                  T("Some features were not imported:\n\n- ") + lines.join("\n- "));
     }
@@ -416,7 +416,7 @@ void MainWindow::onSaveUstAs() {
     core::ExportReport report;
     std::string error;
     if (!core::exportProject(m_project, format->id, path.toStdString(), report, error)) {
-        QMessageBox::warning(this, T("Save Error"), T(error.c_str()));
+        QMessageBox::warning(this, T("Save Error"), TCore(error));
         return;
     }
     statusBar()->showMessage(T("Saved as %1: %2").arg(T(format->name.c_str()), path));
@@ -660,7 +660,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     updateRenderProgress();
 
     if (!error.empty()) {
-        QMessageBox::warning(this, T("WAV Export Error"), QString::fromStdString(error));
+        QMessageBox::warning(this, T("WAV Export Error"), TCore(error));
         return;
     }
     if (progress.cancel.load()) {

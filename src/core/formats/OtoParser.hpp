@@ -18,7 +18,12 @@ std::vector<OtoEntry> loadOtoIniFile(const std::string& filePath);
 /// Serializes OtoEntry records into UTF-8 oto.ini format.
 std::string serializeOtoIni(const std::vector<OtoEntry>& entries);
 
-/// Saves OtoEntry records to an oto.ini file on disk (UTF-8).
+/// `text` (UTF-8, \n line ends) as the bytes of an oto.ini that was `previous`: Shift-JIS, CRLF and a UTF-8
+/// BOM are kept. A new file (empty `previous`) is UTF-8 with \n.
+std::string otoBytesLike(const std::string& text, const std::string& previous);
+
+/// Saves OtoEntry records to an oto.ini file on disk, atomically, in the encoding and line ends the
+/// file already had (see otoBytesLike).
 bool saveOtoIniFile(const std::string& filePath, const std::vector<OtoEntry>& entries);
 
 } // namespace utau::core

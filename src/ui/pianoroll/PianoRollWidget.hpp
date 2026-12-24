@@ -337,8 +337,9 @@ private:
     /// PitchBend lane scale: cents from the middle to the edge of the drawn half lane.
     static constexpr double kPitchBendCentsPerHalfLane = 300.0;
     static constexpr int kMinLaneHeight = 56, kMaxLaneHeight = 300;
-    static constexpr int kMinNote = 24; // C1
-    static constexpr int kMaxNote = 96; // C7
+    // The whole MIDI range, as the file readers keep it: a note out of the grid could be neither seen nor edited.
+    static constexpr int kMinNote = 0;   // C-1
+    static constexpr int kMaxNote = 127; // G9
     // Level-of-detail thresholds by note width on screen (px):
     // < kLodMediumPx: Far (color, pitch, marks only)
     // kLodMediumPx .. < kLodNearPx: Medium (lyric; alias & wave in hover balloon)
@@ -382,6 +383,9 @@ private:
     /// touches the moving edge follows it, keeping its other edge; any other note stops it.
     /// Moves the same edge of every selected note (and the dragged one) by the drag.
     void resizeSelection(int deltaTicks, bool leftEdge);
+    /// `delta` semitones, reduced so that every note of `notes` that is selected (or is `alsoId`) stays in the grid:
+    /// the group moves as one and keeps its intervals.
+    int groupPitchDelta(const std::vector<core::Note>& notes, int delta, int alsoId) const;
     bool hitTestPitchPoint(const QPoint& pos, int& outNoteId, int& outPointIdx) const;
     int nextNoteId() const;
     void syncAutoMode2Connections();
@@ -620,7 +624,7 @@ private:
     int m_camGoalX = 0, m_camGoalY = 0;
     QTimer* m_camTimer = nullptr;
     QElapsedTimer m_camClock;
-    int m_scrollY = 20 * 24; ///< The E5 row at the top
+    int m_scrollY = (kMaxNote - 76) * 24; ///< The E5 row at the top
 
     QScrollBar* m_hScroll = nullptr;
     QScrollBar* m_vScroll = nullptr;

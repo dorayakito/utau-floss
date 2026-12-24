@@ -18,6 +18,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <set>
 
 using namespace utau;
 using namespace utau::audio;
@@ -89,6 +90,24 @@ core::Project project(std::vector<core::Track> tracks) {
     core::Project p;
     p.tracks = std::move(tracks);
     return p;
+}
+
+// Saving rewrites every oto.ini the aliases came from, so the bank remembers which files those were.
+void otoFilesListed() {
+    const fs::path dir = core::uniqueTempPath("oto-files-", "");
+    fs::create_directories(dir / "A3");
+    std::vector<float> wav(4410, 0.1f);
+    check(core::saveWavFile16((dir / "a.wav").string(), 44100, wav) && core::saveWavFile16((dir / "A3" / "b.wav").string(), 44100, wav), "samples");
+    std::ofstream(dir / "oto.ini") << "a.wav=a,0,0,0,0,0\n";
+    std::ofstream(dir / "A3" / "OTO.INI") << "b.wav=b,0,0,0,0,0\n";
+    VoicebankCache cache;
+    core::Voicebank vb;
+    check(cache.loadDirectory(dir.string(), vb) && vb.entries.size() == 2, "both oto files read");
+    std::set<std::string> names;
+    for (const auto& f : vb.otoFiles) names.insert(fs::path(f).lexically_relative(dir).generic_string());
+    check(names == std::set<std::string>{"oto.ini", "A3/OTO.INI"}, "each oto.ini is listed, its name as on disk");
+    std::error_code ec;
+    fs::remove_all(dir, ec);
 }
 
 void cacheAndQueue() {
@@ -647,6 +666,7 @@ void tainahDigitalSilence() {
 int main(int argc, char** argv) {
     if (argc == 14) return mockResampler(argv);
     tainahDigitalSilence();
+    otoFilesListed();
     cacheAndQueue();
     singerSearch();
     voiceColorsAndCharacterYaml();

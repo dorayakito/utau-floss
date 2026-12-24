@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/JsonLite.hpp"
 #include "core/formats/ProjectImport.hpp"
+#include "core/formats/UstxParser.hpp"
 #include "core/formats/XmlLite.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -257,7 +259,54 @@ void testXml() {
 
 } // namespace
 
+// A damaged .ustx (a note that is a bare text, not a block) gave an exception that took the app down.
+void testDamagedUstx() {
+    const std::string head = "name: x\nustx_version: \"0.6\"\nresolution: 480\nbpm: 120\ntracks:\n- {}\nvoice_parts:\n";
+    const auto path = writeFile("damaged.ustx", head + "- track_no: 0\n  position: 0\n  notes:\n  - just text\n"
+                                                       "  - {position: 480, duration: 480, tone: 60, lyric: a}\n- also text\n");
+    ProjectImport out;
+    std::string error;
+    bool ok = false;
+    try {
+        ok = importProjectFile(path, out, error);
+    } catch (...) {
+        check(false, "a damaged .ustx must not throw");
+        return;
+    }
+    check(ok && out.project.tracks.size() == 1 && out.project.tracks[0].notes.size() == 1 &&
+              out.project.tracks[0].notes[0].startTick == 480,
+          "the damaged entries are skipped, the good note is kept");
+
+    // Positions past the int range: kept where lengths can still be added to them.
+    const auto far = writeFile("far.ustx", head + "- track_no: 0\n  position: 2147483000\n  notes:\n"
+                                                  "  - {position: 2147483000, duration: 2147483647, tone: 60, lyric: a}\n");
+    UstxImportResult raw;
+    check(loadUstxFile(far, raw, error) && raw.project.tracks[0].notes.size() == 1, "a far note reads");
+    const Note& n = raw.project.tracks[0].notes[0];
+    check(n.startTick >= 0 && n.lengthTicks > 0 && int64_t(n.startTick) + n.lengthTicks <= int64_t(1) << 31,
+          "position and length stay in range");
+}
+
+// A stray note far out made every render hold the silence before it in memory.
+void testNotesPastAnHour() {
+    const std::string head = "name: x\nustx_version: \"0.6\"\nresolution: 480\nbpm: 120\ntracks:\n- {}\nvoice_parts:\n";
+    // 120 bpm: 960 ticks a second, so an hour is 3456000 ticks.
+    const auto path = writeFile("hour.ustx", head + "- track_no: 0\n  position: 0\n  notes:\n"
+                                                    "  - {position: 0, duration: 480, tone: 60, lyric: a}\n"
+                                                    "  - {position: 3455000, duration: 480, tone: 60, lyric: b}\n"
+                                                    "  - {position: 3456000, duration: 480, tone: 60, lyric: c}\n");
+    ProjectImport out;
+    std::string error;
+    check(importProjectFile(path, out, error), "the project reads");
+    const auto& notes = out.project.tracks[0].notes;
+    check(notes.size() == 2 && notes.back().lyric == "b", "the note past an hour is left out");
+    check(out.warnings.size() >= 1 && out.warnings.back() == "Notes more than an hour from the start were left out.",
+          "with a warning");
+}
+
 int main() {
+    testDamagedUstx();
+    testNotesPastAnHour();
     testMidi();
     testMidiDivision();
     testMidiRefusesSmpte();

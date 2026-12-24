@@ -10,8 +10,8 @@ namespace utau::core {
 
 namespace {
 
-bool tryIconvToUtf8(const std::string& raw, const char* fromCharset, std::string& out) {
-    iconv_t cd = iconv_open("UTF-8", fromCharset);
+bool tryIconv(const std::string& raw, const char* toCharset, const char* fromCharset, std::string& out) {
+    iconv_t cd = iconv_open(toCharset, fromCharset);
     if (cd == reinterpret_cast<iconv_t>(-1)) {
         return false;
     }
@@ -43,6 +43,10 @@ bool tryIconvToUtf8(const std::string& raw, const char* fromCharset, std::string
     result.resize(result.size() - outLeft);
     out = std::move(result);
     return true;
+}
+
+bool tryIconvToUtf8(const std::string& raw, const char* fromCharset, std::string& out) {
+    return tryIconv(raw, "UTF-8", fromCharset, out);
 }
 
 std::string stripUtf8Bom(std::string s) {
@@ -93,6 +97,20 @@ bool isValidUtf8(const std::string& input) {
         i += seqLen;
     }
     return true;
+}
+
+bool isShiftJisText(const std::string& raw) {
+    if (raw.empty() || isValidUtf8(raw)) return false;
+    if (raw.size() >= 2) {
+        const auto b0 = static_cast<unsigned char>(raw[0]), b1 = static_cast<unsigned char>(raw[1]);
+        if ((b0 == 0xFF && b1 == 0xFE) || (b0 == 0xFE && b1 == 0xFF)) return false; // UTF-16
+    }
+    std::string ignored;
+    return tryIconvToUtf8(raw, "CP932", ignored) || tryIconvToUtf8(raw, "SHIFT-JIS", ignored);
+}
+
+bool utf8ToShiftJis(const std::string& utf8, std::string& out) {
+    return tryIconv(utf8, "CP932", "UTF-8", out);
 }
 
 std::string toUtf8(const std::string& raw) {

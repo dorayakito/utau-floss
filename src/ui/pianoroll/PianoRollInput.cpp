@@ -1098,10 +1098,10 @@ void PianoRollWidget::keyPressEvent(QKeyEvent* event) {
         // Shift, Ctrl or Meta (Command) + Up/Down moves by one octave
         const bool octave = event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier | Qt::MetaModifier);
         const int step = octave ? 12 : 1;
-        const int dir = (event->key() == Qt::Key_Up) ? step : -step;
+        const int dir = groupPitchDelta(m_notes, (event->key() == Qt::Key_Up) ? step : -step, m_selectedNoteId);
         bool moved = false;
         for (auto& n : m_notes) {
-            if (m_selectedIds.count(n.id) > 0 || n.id == m_selectedNoteId) {
+            if (dir != 0 && (m_selectedIds.count(n.id) > 0 || n.id == m_selectedNoteId)) {
                 n.noteNum = std::clamp(n.noteNum + dir, kMinNote, kMaxNote);
                 moved = true;
             }
