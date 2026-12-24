@@ -182,6 +182,9 @@ private:
     void buildFileMenu();
     void buildEditMenu();
     void buildViewMenu();
+    void buildPlaybackMenu();
+    void buildNotesMenu();
+    void buildVoiceMenu();
     void buildToolsMenu();
     void buildHelpMenu();
     void setupToolBar();

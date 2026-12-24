@@ -41,25 +41,28 @@ void MainWindow::setupMenuBar() {
     buildFileMenu();
     buildEditMenu();
     buildViewMenu();
+    buildPlaybackMenu();
+    buildNotesMenu();
+    buildVoiceMenu();
     buildToolsMenu();
     buildFeaturesMenu();
     buildHelpMenu();
 }
 
 void MainWindow::buildFileMenu() {
+    // Projects first, then what comes in and goes out, so the files a song is made of sit together.
     auto* fileMenu = menuBar()->addMenu(T("&File"));
     fileMenu->addAction(T("&New Project"), QKeySequence::New, this, &MainWindow::onNewProject);
     fileMenu->addAction(T("&Open .ust..."), QKeySequence::Open, this, &MainWindow::onOpenUst);
-    fileMenu->addAction(T("&Import Project (UtaFormatix formats)..."), this, &MainWindow::onImportUstx);
-    fileMenu->addAction(T("Import &Instrumental..."), this, &MainWindow::onImportBacking);
     m_recentMenu = fileMenu->addMenu(T("&Recent Projects"));
     refreshRecentMenu();
+    fileMenu->addSeparator();
     fileMenu->addAction(T("&Save .ust"), QKeySequence::Save, this, &MainWindow::onSaveUst);
     fileMenu->addAction(T("Save .ust &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveUstAs);
-    fileMenu->addAction(T("&Export WAV..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::onExportWav);
     fileMenu->addSeparator();
-    fileMenu->addAction(T("Load &oto.ini..."), this, &MainWindow::onLoadOtoIni);
-    fileMenu->addAction(T("Load &Voicebank Folder..."), this, &MainWindow::onLoadVoicebankDir);
+    fileMenu->addAction(T("&Import Project (UtaFormatix formats)..."), this, &MainWindow::onImportUstx);
+    fileMenu->addAction(T("Import &Instrumental..."), this, &MainWindow::onImportBacking);
+    fileMenu->addAction(T("&Export WAV..."), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::onExportWav);
     fileMenu->addSeparator();
     fileMenu->addAction(T("E&xit"), QKeySequence::Quit, this, &QWidget::close);
 }
@@ -69,35 +72,23 @@ void MainWindow::buildEditMenu() {
     editMenu->addAction(T("&Undo"), QKeySequence::Undo, this, &MainWindow::onUndo);
     editMenu->addAction(T("&Redo"), QKeySequence::Redo, this, &MainWindow::onRedo);
     editMenu->addSeparator();
-    editMenu->addAction(T("Select &All"), QKeySequence::SelectAll, this, [this]() { m_pianoRoll->selectAll(); });
-    editMenu->addAction(T("&Copy"), QKeySequence::Copy, this, [this]() { m_pianoRoll->copySelected(); });
     editMenu->addAction(T("Cu&t"), QKeySequence::Cut, this, [this]() { m_pianoRoll->cutSelected(); });
+    editMenu->addAction(T("&Copy"), QKeySequence::Copy, this, [this]() { m_pianoRoll->copySelected(); });
     editMenu->addAction(T("&Paste"), QKeySequence::Paste, this, [this]() { m_pianoRoll->pasteClipboard(); });
     editMenu->addAction(T("&Duplicate"), QKeySequence(Qt::CTRL | Qt::Key_D), this, [this]() { m_pianoRoll->duplicateSelected(); });
-    editMenu->addSeparator();
     editMenu->addAction(T("&Delete Selected"), QKeySequence::Delete, this, [this]() { m_pianoRoll->deleteSelectedNote(); });
+    editMenu->addSeparator();
+    editMenu->addAction(T("Select &All"), QKeySequence::SelectAll, this, [this]() { m_pianoRoll->selectAll(); });
 }
 
 void MainWindow::buildViewMenu() {
+    // How the window looks: zoom, colors, and the panels around the piano roll.
     auto* viewMenu = menuBar()->addMenu(T("&View"));
     viewMenu->addAction(T("Zoom In"), QKeySequence::ZoomIn, this, [this]() {
         m_pianoRoll->setHorizontalZoom(m_pianoRoll->horizontalZoom() * 1.25);
     });
     viewMenu->addAction(T("Zoom Out"), QKeySequence::ZoomOut, this, [this]() {
         m_pianoRoll->setHorizontalZoom(m_pianoRoll->horizontalZoom() / 1.25);
-    });
-    viewMenu->addSeparator();
-    auto* mode2Act = viewMenu->addAction(T("Mode2"), this, [this]() { m_mode2Check->toggle(); });
-    mode2Act->setCheckable(true);
-    connect(viewMenu, &QMenu::aboutToShow, this, [this, mode2Act]() { mode2Act->setChecked(m_mode2Check->isChecked()); });
-    auto* lengthMenu = viewMenu->addMenu(T("Default Note Length"));
-    connect(lengthMenu, &QMenu::aboutToShow, this, [this, lengthMenu]() {
-        lengthMenu->clear();
-        for (int i = 0; i < m_lengthCombo->count(); ++i) {
-            auto* act = lengthMenu->addAction(m_lengthCombo->itemText(i), this, [this, i]() { m_lengthCombo->setCurrentIndex(i); });
-            act->setCheckable(true);
-            act->setChecked(i == m_lengthCombo->currentIndex());
-        }
     });
     viewMenu->addSeparator();
     auto* themeMenu = viewMenu->addMenu(T("Theme"));
@@ -117,6 +108,8 @@ void MainWindow::buildViewMenu() {
         for (const auto& theme : allColorThemes()) add(colorThemeTitle(theme), QString::fromStdString(theme.name));
     });
     themeMenu->addAction(T("Automatic (light/dark from system)")); // some platforms do not open an empty menu
+    addPortraitMenu(viewMenu);
+    viewMenu->addSeparator();
     auto* minimapAct = viewMenu->addAction(T("Minimap"));
     m_minimapAct = minimapAct;
     minimapAct->setCheckable(true);
@@ -126,19 +119,6 @@ void MainWindow::buildViewMenu() {
         m_settings.save();
         syncArrangement();
     });
-    addPortraitMenu(viewMenu);
-    auto* arrangementAct = viewMenu->addAction(T("Layers above the piano roll"));
-    arrangementAct->setCheckable(true);
-    arrangementAct->setChecked(m_settings.showArrangement);
-    connect(arrangementAct, &QAction::toggled, this, [this](bool on) {
-        m_settings.showArrangement = on;
-        m_settings.save();
-        syncArrangement();
-    });
-    viewMenu->addAction(T("Layer Effects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), this,
-                        [this]() { openEffects(m_project.activeTrackIndex); });
-    viewMenu->addAction(T("Previous Layer"), QKeySequence(Qt::ALT | Qt::Key_Up), this, [this]() { stepLayer(-1); });
-    viewMenu->addAction(T("Next Layer"), QKeySequence(Qt::ALT | Qt::Key_Down), this, [this]() { stepLayer(1); });
     auto* aliasAct = viewMenu->addAction(T("Aliases Under Notes"));
     aliasAct->setCheckable(true);
     aliasAct->setChecked(m_settings.showAliases);
@@ -147,7 +127,29 @@ void MainWindow::buildViewMenu() {
         m_settings.save();
         m_pianoRoll->setShowAliases(on);
     });
-    auto* followAct = viewMenu->addAction(T("Follow Playhead"));
+    auto* arrangementAct = viewMenu->addAction(T("Layers above the piano roll"));
+    arrangementAct->setCheckable(true);
+    arrangementAct->setChecked(m_settings.showArrangement);
+    connect(arrangementAct, &QAction::toggled, this, [this](bool on) {
+        m_settings.showArrangement = on;
+        m_settings.save();
+        syncArrangement();
+    });
+    viewMenu->addSeparator();
+    viewMenu->addAction(T("Layer Effects..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), this,
+                        [this]() { openEffects(m_project.activeTrackIndex); });
+    viewMenu->addAction(T("Previous Layer"), QKeySequence(Qt::ALT | Qt::Key_Up), this, [this]() { stepLayer(-1); });
+    viewMenu->addAction(T("Next Layer"), QKeySequence(Qt::ALT | Qt::Key_Down), this, [this]() { stepLayer(1); });
+}
+
+void MainWindow::buildPlaybackMenu() {
+    // Playing, and how the view keeps up with the playhead.
+    auto* playMenu = menuBar()->addMenu(T("&Playback"));
+    // Their keys (Space) are bound in the piano roll.
+    playMenu->addAction(T("Play / Pause"), this, &MainWindow::onPlayToggle);
+    playMenu->addAction(T("Stop"), this, &MainWindow::onStop);
+    playMenu->addSeparator();
+    auto* followAct = playMenu->addAction(T("Follow Playhead"));
     followAct->setCheckable(true);
     followAct->setChecked(m_settings.followPlayhead);
     followAct->setShortcut(QKeySequence(Qt::Key_F));
@@ -157,7 +159,7 @@ void MainWindow::buildViewMenu() {
         if (on && m_playing) m_pianoRoll->followPlayhead(true);
         statusBar()->showMessage(on ? T("Follow playhead: on") : T("Follow playhead: off"));
     });
-    auto* continuousAct = viewMenu->addAction(T("Continuous Scroll"));
+    auto* continuousAct = playMenu->addAction(T("Continuous Scroll"));
     continuousAct->setCheckable(true);
     continuousAct->setChecked(m_settings.followContinuous);
     continuousAct->setToolTip(T("Off: scroll a page at a time"));
@@ -167,7 +169,7 @@ void MainWindow::buildViewMenu() {
         m_pianoRoll->setFollowContinuous(on);
         if (m_playing && m_settings.followPlayhead) m_pianoRoll->followPlayhead(true);
     });
-    auto* verticalAct = viewMenu->addAction(T("Follow vertically"));
+    auto* verticalAct = playMenu->addAction(T("Follow vertically"));
     verticalAct->setCheckable(true);
     verticalAct->setChecked(m_settings.followVertical);
     verticalAct->setToolTip(T("Scroll up and down to keep the sounding note in view during playback"));
@@ -178,7 +180,7 @@ void MainWindow::buildViewMenu() {
         if (m_playing && m_settings.followPlayhead) m_pianoRoll->followPlayhead(true);
     });
     // How fast the camera glides after the playhead, in the order of the settings.
-    auto* smoothMenu = viewMenu->addMenu(T("Camera smoothness"));
+    auto* smoothMenu = playMenu->addMenu(T("Camera smoothness"));
     auto* smoothGroup = new QActionGroup(smoothMenu);
     smoothGroup->setExclusive(true);
     const QStringList names = {T("Instant"), T("Smooth"), T("Very smooth"), T("Slow")};
@@ -195,16 +197,23 @@ void MainWindow::buildViewMenu() {
     }
 }
 
-void MainWindow::buildToolsMenu() {
-    auto* toolsMenu = menuBar()->addMenu(T("&Tools"));
-    toolsMenu->addAction(T("&Settings..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::onOpenSettings);
-    toolsMenu->addSeparator();
-    // Commands that used to sit in the toolbar. Their keys are still bound in the piano roll.
-    toolsMenu->addAction(T("Play / Pause"), this, &MainWindow::onPlayToggle);
-    toolsMenu->addAction(T("Stop"), this, &MainWindow::onStop);
-    toolsMenu->addAction(T("Add Mode2 Nodes (G)"), this, &MainWindow::applyMode2PointsToSelected);
-    toolsMenu->addAction(T("Clear Pitch (Shift+G)"), this, &MainWindow::clearPitchOnSelected);
-    toolsMenu->addAction(T("Lyrics in Batch..."), this, [this]() {
+void MainWindow::buildNotesMenu() {
+    // What is done to the notes: how they are drawn, their lyrics, pitch, vibrato and envelopes.
+    auto* notesMenu = menuBar()->addMenu(T("&Notes"));
+    auto* mode2Act = notesMenu->addAction(T("Mode2"), this, [this]() { m_mode2Check->toggle(); });
+    mode2Act->setCheckable(true);
+    connect(notesMenu, &QMenu::aboutToShow, this, [this, mode2Act]() { mode2Act->setChecked(m_mode2Check->isChecked()); });
+    auto* lengthMenu = notesMenu->addMenu(T("Default Note Length"));
+    connect(lengthMenu, &QMenu::aboutToShow, this, [this, lengthMenu]() {
+        lengthMenu->clear();
+        for (int i = 0; i < m_lengthCombo->count(); ++i) {
+            auto* act = lengthMenu->addAction(m_lengthCombo->itemText(i), this, [this, i]() { m_lengthCombo->setCurrentIndex(i); });
+            act->setCheckable(true);
+            act->setChecked(i == m_lengthCombo->currentIndex());
+        }
+    });
+    notesMenu->addSeparator();
+    notesMenu->addAction(T("Lyrics in Batch..."), this, [this]() {
         bool ok = false;
         const QString text = QInputDialog::getText(this, T("Lyrics in Batch"),
             T("Lyrics of the selected notes, in order (quote lyrics with spaces):"),
@@ -213,14 +222,12 @@ void MainWindow::buildToolsMenu() {
         m_batchLyricEdit->setText(text);
         applyBatchLyrics();
     });
-    toolsMenu->addAction(T("Global Flags..."), this, [this]() {
-        bool ok = false;
-        const QString text = QInputDialog::getText(this, T("Global Flags"),
-            T("Flags applied to the whole project, e.g. g10B20:"), QLineEdit::Normal, m_globalFlagsEdit->text(), &ok);
-        if (ok) m_globalFlagsEdit->setText(text);
-    });
-    toolsMenu->addSeparator();
-    auto* envMenu = toolsMenu->addMenu(T("&Envelopes"));
+    notesMenu->addAction(T("Auto &Vibrato (Selected)"), this, &MainWindow::applyAutoVibratoToSelected);
+    // Their keys (G, Shift+G) are bound in the piano roll.
+    notesMenu->addAction(T("Add Mode2 Nodes (G)"), this, &MainWindow::applyMode2PointsToSelected);
+    notesMenu->addAction(T("Clear Pitch (Shift+G)"), this, &MainWindow::clearPitchOnSelected);
+    notesMenu->addSeparator();
+    auto* envMenu = notesMenu->addMenu(T("&Envelopes"));
     envMenu->addAction(T("Write Automatic Parameters (ACPT)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::Acpt); });
     envMenu->addAction(T("Crossfade with P2 and P3 (P2P3)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::P2P3); });
     envMenu->addAction(T("Crossfade with P1 and P4 (P1P4)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::P1P4); });
@@ -228,25 +235,46 @@ void MainWindow::buildToolsMenu() {
     fillCrossfadeMenu(envMenu->addMenu(T("Crossfade")));
     envMenu->addSeparator();
     envMenu->addAction(T("Reset Envelopes"), this, [this]() { applyEnvelopeTool(EnvelopeTool::Reset); });
-    toolsMenu->addAction(T("Auto &Vibrato (Selected)"), this, &MainWindow::applyAutoVibratoToSelected);
-    toolsMenu->addSeparator();
-    auto* phonemizerMenu = toolsMenu->addMenu(T("P&honemizer"));
+    notesMenu->addSeparator();
+    notesMenu->addAction(T("Global Flags..."), this, [this]() {
+        bool ok = false;
+        const QString text = QInputDialog::getText(this, T("Global Flags"),
+            T("Flags applied to the whole project, e.g. g10B20:"), QLineEdit::Normal, m_globalFlagsEdit->text(), &ok);
+        if (ok) m_globalFlagsEdit->setText(text);
+    });
+}
+
+void MainWindow::buildVoiceMenu() {
+    // The voicebank, and how lyrics become its aliases.
+    auto* voiceMenu = menuBar()->addMenu(T("Voi&ce"));
+    voiceMenu->addAction(T("Load &Voicebank Folder..."), this, &MainWindow::onLoadVoicebankDir);
+    voiceMenu->addAction(T("Load &oto.ini..."), this, &MainWindow::onLoadOtoIni);
+    voiceMenu->addSeparator();
+    auto* phonemizerMenu = voiceMenu->addMenu(T("P&honemizer"));
     connect(phonemizerMenu, &QMenu::aboutToShow, this, [this, phonemizerMenu]() { fillPhonemizerMenu(phonemizerMenu); });
     phonemizerMenu->addAction(T("Automatic (built-in)")); // some platforms do not open an empty menu
-    auto* autoVcvAct = toolsMenu->addAction(T("Auto &VCV (Romaji / Hiragana)"));
+    auto* autoVcvAct = voiceMenu->addAction(T("Auto &VCV (Romaji / Hiragana)"));
     autoVcvAct->setCheckable(true);
     autoVcvAct->setChecked(m_vbCache.autoVcv());
     connect(autoVcvAct, &QAction::toggled, this, [this](bool checked) { setAutoVcv(checked); });
-    toolsMenu->addAction(T("&Prefix Map..."), this, &MainWindow::openPrefixMapDialog);
+    voiceMenu->addAction(T("&Prefix Map..."), this, &MainWindow::openPrefixMapDialog);
+    connect(voiceMenu, &QMenu::aboutToShow, this, [this, autoVcvAct]() {
+        autoVcvAct->setEnabled(m_project.phonemizer.empty()); // a phonemizer decides by itself
+    });
+}
+
+void MainWindow::buildToolsMenu() {
+    auto* toolsMenu = menuBar()->addMenu(T("&Tools"));
+    m_pluginsMenu = toolsMenu->addMenu(T("&Plugins"));
+    refreshPluginsMenu();
     toolsMenu->addSeparator();
     auto* clearCacheAct = toolsMenu->addAction(T("Clear Cache"), this, &MainWindow::clearAllCaches);
-    connect(toolsMenu, &QMenu::aboutToShow, this, [this, clearCacheAct, autoVcvAct]() {
-        autoVcvAct->setEnabled(m_project.phonemizer.empty()); // a phonemizer decides by itself
+    connect(toolsMenu, &QMenu::aboutToShow, this, [this, clearCacheAct]() {
         const double mb = cacheUsageBytes() / (1024.0 * 1024.0);
         clearCacheAct->setText(T("Clear &Cache (%1 MB)").arg(mb, 0, 'f', mb < 10 ? 1 : 0));
     });
-    m_pluginsMenu = toolsMenu->addMenu(T("&Plugins"));
-    refreshPluginsMenu();
+    toolsMenu->addSeparator();
+    toolsMenu->addAction(T("&Settings..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::onOpenSettings);
 }
 
 void MainWindow::buildHelpMenu() {
