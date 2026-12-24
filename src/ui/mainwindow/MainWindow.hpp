@@ -265,6 +265,9 @@ private:
     void setupShortcuts();
     void applySettings();
     void loadDemoProject();
+    /// The part of startup that waits for the window's first paint: the last voicebank, the file given
+    /// on the command line, the audio device.
+    void finishStartup();
     void openUstPath(const QString& path);
     bool saveUstToPath(const QString& path);
     bool maybeSaveChanges();
@@ -272,6 +275,8 @@ private:
     void updateWindowTitle();
     void placeFileLabel();
     void applyColorTheme();
+    /// Shows a theme without saving it (a preview); applyColorTheme() brings back the saved one.
+    void showColorTheme(const core::ColorTheme& theme, bool automatic);
     void refreshRecentMenu();
     void syncInspectorFromNote(int noteId);
     void pushUndoSnapshot();
@@ -434,7 +439,11 @@ private:
                                   const std::function<void(QMenu*, const QString&)>& add);
     void phonemizerChanged(); ///< Shows, and plays, the notes with the new aliases
     void choosePhonemizer(const QString& name);
-    void editPhonemizer();
+    void editPhonemizer();     ///< In the Phonemizer Builder
+    void editPhonemizerText(); ///< In the system's text editor
+    /// Opens the builder on `text`. `name`: the phonemizer it edits ("" for a new one); `fixedPath`:
+    /// the file it is saved to whatever its name (the voicebank's phonemizer.txt).
+    void openPhonemizerBuilder(const QString& text, const QString& name, const QString& fixedPath);
     void newPhonemizer();
     void showPhonemizerGuide();
     void stopRenderThread();
@@ -580,6 +589,11 @@ private:
     QLabel* m_sideOtoState = nullptr;
     int m_sideBankEntry = -1;
     bool m_otoUnsaved = false;
+    bool m_startupFinished = false;
+    QString m_shownColorTheme; ///< Name of the theme on screen ("" = automatic), saved or previewed
+    QTimer* m_themePreviewTimer = nullptr;
+    QString m_themePreviewName; ///< Theme under the mouse in View > Theme
+    QString m_singersWarning; ///< Shown in the status bar once startup has finished
     audio::BackingLibrary m_backings; ///< The instrumentals decoded, being decoded, and missing
     bool m_updatingBackingRow = false;
     QTimer* m_backingUndoTimer = nullptr;

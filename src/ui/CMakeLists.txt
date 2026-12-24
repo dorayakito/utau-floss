@@ -16,6 +16,8 @@ add_executable(utau-rt
     dialogs/AutoPitchDialog.hpp
     dialogs/ColorThemeEditor.cpp
     dialogs/ColorThemeEditor.hpp
+    dialogs/PhonemizerBuilder.cpp
+    dialogs/PhonemizerBuilder.hpp
     dialogs/CommandPalette.cpp
     dialogs/CommandPalette.hpp
     dialogs/ExportDialog.cpp

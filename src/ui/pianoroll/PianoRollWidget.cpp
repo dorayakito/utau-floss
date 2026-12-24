@@ -212,6 +212,7 @@ void PianoRollWidget::setPlayheadTick(int tick) {
 void PianoRollWidget::setPlaybackActive(bool active) {
     if (m_playbackActive == active) return;
     m_playbackActive = active;
+    if (!active) finishCameraGlide();
     update();
 }
 
@@ -244,7 +245,10 @@ void PianoRollWidget::followPlayhead(bool force) {
     }
     m_lastFollowX = tickToX(m_playheadTick);
 
-    moveCameraTo(goalX, m_followVertical ? followGoalY(m_vScroll->value()) : m_vScroll->value());
+    // Continuous follow moves the goal a little every frame: the camera rides along with it, so the
+    // playhead stays put on screen instead of trailing behind by the glide time.
+    const bool riding = m_followContinuous && !force;
+    moveCameraTo(goalX, m_followVertical ? followGoalY(m_vScroll->value()) : m_vScroll->value(), riding);
 }
 
 int PianoRollWidget::followGoalY(int currentY) const {
@@ -274,43 +278,78 @@ void PianoRollWidget::setFollowSmoothing(int tauMs) {
     if (m_followTauMs == 0 && m_camTimer) m_camTimer->stop();
 }
 
-void PianoRollWidget::moveCameraTo(int x, int y) {
-    m_camGoalX = std::max(0, x);
-    m_camGoalY = std::max(0, y);
+void PianoRollWidget::moveCameraTo(int x, int y, bool riding) {
+    x = std::max(0, x);
+    y = std::max(0, y);
     if (m_followTauMs <= 0) {
         // Instant: set the scroll bars at once.
         if (m_camTimer) m_camTimer->stop();
-        m_hScroll->setValue(m_camGoalX);
-        m_vScroll->setValue(m_camGoalY);
+        m_camGoalX = x;
+        m_camGoalY = y;
+        m_hScroll->setValue(x);
+        m_vScroll->setValue(y);
         return;
     }
+    // The camera is the goal plus an offset that fades away. A jump of the goal (a seek, a page flip,
+    // the start) turns into offset, so the view glides there; when riding, the goal moves on with the
+    // playhead and the offset is left as it was.
+    // Idle: no glide on its way (the timer is off and, during playback, the last step left no offset).
+    const bool idle = (!m_camTimer || !m_camTimer->isActive()) && (!m_playbackActive || (m_camOffX == 0.0 && m_camOffY == 0.0));
+    if (idle) m_camClock.restart();
+    // Start from where the view really is: a scroll by hand or a held bar moved it.
+    if (idle || std::lround(m_camX) != m_hScroll->value()) m_camX = m_hScroll->value();
+    if (idle || std::lround(m_camY) != m_vScroll->value()) m_camY = m_vScroll->value();
+    // Riding, a small step of the goal is the playhead moving on, no jump: the offset is measured
+    // from where the goal was. A big step (a seek, a zoom) still glides.
+    const bool step = riding && std::abs(x - m_camGoalX) < std::max(1, viewportWidth() / 4);
+    m_camOffX = m_camX - (step ? m_camGoalX : x);
+    m_camOffY = m_camY - y;
+    m_camGoalX = x;
+    m_camGoalY = y;
     if (!m_camTimer) {
         m_camTimer = new QTimer(this);
-        m_camTimer->setInterval(16);
+        m_camTimer->setTimerType(Qt::PreciseTimer);
+        m_camTimer->setInterval(8);
         connect(m_camTimer, &QTimer::timeout, this, &PianoRollWidget::stepCamera);
     }
-    if (!m_camTimer->isActive()) {
-        m_camClock.restart();
-        m_camTimer->start();
+    if (m_playbackActive) {
+        // Step now, in the same frame as the playhead, so both move together; the timer only
+        // finishes a glide that is left when playback stops.
+        m_camTimer->stop();
+        stepCamera();
+        return;
     }
+    if (!m_camTimer->isActive()) m_camTimer->start();
 }
 
 void PianoRollWidget::stepCamera() {
-    // Ease toward the goal: each step closes a share of the distance that depends on the time since
-    // the last one, so the speed does not change with the frame rate.
-    const double dt = std::min(100.0, static_cast<double>(m_camClock.restart()));
-    const double alpha = 1.0 - std::exp(-dt / m_followTauMs);
-    const auto ease = [alpha](int current, int goal) {
-        const double diff = goal - current;
-        if (std::abs(diff) <= 1.0) return goal;
-        const double step = diff * alpha;
-        return current + static_cast<int>(std::lround(std::abs(step) < 1.0 ? (diff > 0 ? 1.0 : -1.0) : step));
-    };
-    const int nx = ease(m_hScroll->value(), m_camGoalX);
-    const int ny = ease(m_vScroll->value(), m_camGoalY);
-    m_hScroll->setValue(nx);
-    m_vScroll->setValue(ny);
-    if (nx == m_camGoalX && ny == m_camGoalY) m_camTimer->stop();
+    // The offset shrinks by a share that depends on the time since the last step, so the speed does
+    // not change with the frame rate. Positions are kept with fractions of a pixel: the scroll bars
+    // get them rounded, and the glide slows down evenly to its end.
+    // Nanoseconds: whole milliseconds would drop a fraction at every step and slow the glide down.
+    const double dt = std::min(100.0, static_cast<double>(m_camClock.nsecsElapsed()) * 1e-6);
+    m_camClock.restart();
+    const double keep = m_followTauMs > 0 ? std::exp(-dt / m_followTauMs) : 0.0;
+    const auto fade = [keep](double off) { return std::abs(off * keep) < 0.5 ? 0.0 : off * keep; };
+    m_camOffX = fade(m_camOffX);
+    m_camOffY = fade(m_camOffY);
+    m_camX = m_camGoalX + m_camOffX;
+    m_camY = m_camGoalY + m_camOffY;
+    if (m_camX > m_hScroll->maximum()) m_hScroll->setMaximum(static_cast<int>(std::ceil(m_camX)));
+    m_hScroll->setValue(static_cast<int>(std::lround(m_camX)));
+    m_vScroll->setValue(static_cast<int>(std::lround(m_camY)));
+    // A bar held at its end is where the view is.
+    if (std::lround(m_camX) != m_hScroll->value()) m_camX = m_hScroll->value();
+    if (std::lround(m_camY) != m_vScroll->value()) m_camY = m_vScroll->value();
+    if (m_camOffX == 0.0 && m_camOffY == 0.0) m_camTimer->stop();
+}
+
+void PianoRollWidget::finishCameraGlide() {
+    // Playback stopped halfway through a glide: the timer takes it to its end.
+    if (m_camTimer && !m_camTimer->isActive() && (m_camOffX != 0.0 || m_camOffY != 0.0)) {
+        m_camClock.restart();
+        m_camTimer->start();
+    }
 }
 
 int PianoRollWidget::contentEndTick() const {
@@ -336,6 +375,7 @@ PianoRollWidget::ViewRange PianoRollWidget::viewRange() const {
 
 void PianoRollWidget::stopCamera() {
     if (m_camTimer) m_camTimer->stop();
+    m_camOffX = m_camOffY = 0.0;
 }
 
 void PianoRollWidget::scrollViewTo(double startTick) {

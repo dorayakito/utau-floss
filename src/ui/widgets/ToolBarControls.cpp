@@ -162,12 +162,9 @@ QScrollArea* thinHorizontalScroll(QWidget* content, QWidget* parent) {
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFixedHeight(content->height());
-    // A thin bar, not the full one: it is the last resort on a narrow window.
-    scroll->setStyleSheet("QScrollArea { background: transparent; }"
-                          "QScrollBar:horizontal { height: 6px; background: transparent; margin: 0; }"
-                          "QScrollBar::handle:horizontal { background: rgba(128,128,128,110); border-radius: 3px; min-width: 40px; }"
-                          "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; height: 0; }"
-                          "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }");
+    // A thin bar, not the full one: it is the last resort on a narrow window. Its look is in the app's style
+    // sheet (AppStyle.cpp): a sheet of its own would restyle the whole toolbar for each widget put in it.
+    scroll->setObjectName(QStringLiteral("thinHorizontalScroll"));
     return scroll;
 }
 
@@ -178,12 +175,9 @@ QScrollArea* thinVerticalScroll(QWidget* content, QWidget* parent) {
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    // A thin bar: pages laid out for a fixed width would have their edge covered by a wide one.
-    scroll->setStyleSheet("QScrollArea { background: transparent; }"
-                          "QScrollBar:vertical { width: 6px; background: transparent; margin: 0; }"
-                          "QScrollBar::handle:vertical { background: rgba(128,128,128,110); border-radius: 3px; min-height: 40px; }"
-                          "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { width: 0; height: 0; }"
-                          "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }");
+    // A thin bar: pages laid out for a fixed width would have their edge covered by a wide one. Its look is
+    // in the app's style sheet (AppStyle.cpp), as for thinHorizontalScroll.
+    scroll->setObjectName(QStringLiteral("thinVerticalScroll"));
     scroll->viewport()->setAutoFillBackground(false);
     return scroll;
 }
@@ -339,7 +333,7 @@ void SidePanel::resizeEvent(QResizeEvent* event) {
 SideSplitter::SideSplitter(QWidget* editor, SidePanel* side, QWidget* parent) : QSplitter(Qt::Horizontal, parent) {
     setChildrenCollapsible(false);
     setHandleWidth(5);
-    setStyleSheet(QStringLiteral("QSplitter::handle { background: transparent; }"));
+    setObjectName(QStringLiteral("sideSplitter")); // its transparent handle is in the app's style sheet
     addWidget(editor);
     addWidget(side);
     setStretchFactor(0, 1);

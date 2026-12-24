@@ -9,13 +9,15 @@ In UTAU FLOSS it is a **text file**. There is nothing to program or compile: edi
 ## Start in 1 minute
 
 1. Load your voicebank.
-2. Open `Tools → Phonemizer → New Phonemizer...` and give it a name. A working template opens in your text editor.
-3. Replace the lists of vowels and consonants with the ones of your voicebank.
-4. Save. The chosen aliases appear **under each note** in the piano roll.
+2. Open `Tools → Phonemizer → New Phonemizer...`. The **Phonemizer Builder** opens, with the sounds of your voicebank already filled in.
+3. Give it a name, check the vowels and consonants (`2. Sounds`), and pick how the voicebank was recorded (`3. Method`).
+4. Try some lyrics in `5. Test` and press `OK`. The chosen aliases appear **under each note** in the piano roll.
+
+The builder writes the same text file this guide explains: the `Text` tab shows it, and `4. Rules` shows each formula with what it does in words. To edit the file in your own text editor instead, use `Edit This Phonemizer as Text`.
 
 If the song is playing, it goes on from the same point with the new version. If there is a mistake, the bar at the bottom shows the line number, and the last version that worked keeps singing. Rest the mouse on the warning to see every mistake.
 
-To start from one that already works, choose it in the menu and click `Edit This Phonemizer`. You edit a copy; delete the copy from the folder and the original comes back.
+To start from one that already works, choose it in the menu and click `Edit This Phonemizer` (or `... as Text`). You edit a copy; delete the copy from the folder and the original comes back.
 
 The menu groups the phonemizers by language. Those that come with the program:
 

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/tools/ColorTheme.hpp"
+
 #include <QDialog>
 #include <QString>
 #include <QStringList>
@@ -102,6 +104,8 @@ public:
 signals:
     /// Apply was pressed: settings() holds the choices and the user themes are saved; the dialog stays open.
     void applied();
+    /// A theme to show for now (hovered or chosen in the Colors tab); Cancel should restore the saved one.
+    void colorThemePreview(const utau::core::ColorTheme& theme, bool automatic);
 
 private:
     QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);

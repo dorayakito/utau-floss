@@ -224,6 +224,7 @@ QWidget* SettingsDialog::buildAppearanceTab(const AppSettings& current) {
 
     m_themeEditor = new ColorThemeEditor(current.colorTheme, page);
     root->addWidget(m_themeEditor, 1);
+    connect(m_themeEditor, &ColorThemeEditor::previewRequested, this, &SettingsDialog::colorThemePreview);
     return page;
 }
 

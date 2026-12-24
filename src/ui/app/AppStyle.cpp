@@ -1,6 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/app/AppStyle.hpp"
+
+#include <QFontDatabase>
 #include "core/tools/ColorTheme.hpp"
 
 #include <QApplication>
@@ -57,6 +59,16 @@ QPushButton:disabled { color: @offInk; border-color: @offBorder; }
 QPushButton:default { border-color: @accent; }
 QPushButton::menu-indicator { image: none; width: 0; }
 QPushButton#tool { padding: 0; }
+QScrollArea#thinHorizontalScroll, QScrollArea#thinVerticalScroll { background: transparent; }
+QScrollArea#thinHorizontalScroll QScrollBar:horizontal { height: 6px; background: transparent; margin: 0; }
+QScrollArea#thinHorizontalScroll QScrollBar::handle:horizontal { background: rgba(128,128,128,110); border-radius: 3px; min-width: 40px; }
+QScrollArea#thinHorizontalScroll QScrollBar::add-line:horizontal, QScrollArea#thinHorizontalScroll QScrollBar::sub-line:horizontal { width: 0; height: 0; }
+QScrollArea#thinHorizontalScroll QScrollBar::add-page:horizontal, QScrollArea#thinHorizontalScroll QScrollBar::sub-page:horizontal { background: transparent; }
+QScrollArea#thinVerticalScroll QScrollBar:vertical { width: 6px; background: transparent; margin: 0; }
+QScrollArea#thinVerticalScroll QScrollBar::handle:vertical { background: rgba(128,128,128,110); border-radius: 3px; min-height: 40px; }
+QScrollArea#thinVerticalScroll QScrollBar::add-line:vertical, QScrollArea#thinVerticalScroll QScrollBar::sub-line:vertical { width: 0; height: 0; }
+QScrollArea#thinVerticalScroll QScrollBar::add-page:vertical, QScrollArea#thinVerticalScroll QScrollBar::sub-page:vertical { background: transparent; }
+QSplitter#sideSplitter::handle { background: transparent; }
 QPushButton#toggle { padding: 0; }
 QPushButton#toggle:checked { background: @tint; color: @onTint; border-color: @accent; font-weight: 600; }
 QPushButton#primary { background: @accent; color: @onAccent; border-color: @accent; font-weight: 600; padding: 0; }
@@ -207,7 +219,15 @@ void applyAppStyle(QApplication& app) {
     app.setStyle(new PlainStyle);
 
     QFont font;
-    font.setFamilies({"Inter", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Segoe UI", font.family()});
+    // Only the families this system has: asking for a missing one makes Qt read every font alias
+    // first, some 60 ms at startup. The first one present is used, as before.
+    QStringList families;
+    for (const QString& family : {QStringLiteral("Inter"), QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"),
+                                  QStringLiteral("Hiragino Sans"), QStringLiteral("Segoe UI")}) {
+        if (QFontDatabase::hasFamily(family)) families << family;
+    }
+    families << font.family();
+    font.setFamilies(families);
     font.setPixelSize(12);
     app.setFont(font);
     for (const char* widget : {"QMenu", "QMenuBar", "QTabBar", "QStatusBar", "QLabel", "QPushButton", "QAbstractItemView", "QComboBox", "QLineEdit"}) {

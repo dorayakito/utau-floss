@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // MainWindow: phonemizer files (Tools > Phonemizer), reloaded whenever they are saved.
 #include "ui/mainwindow/MainWindow.hpp"
+#include "core/lyrics/PhonemizerDraft.hpp"
+#include "ui/dialogs/PhonemizerBuilder.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
 #include "core/system/AtomicFile.hpp"
@@ -428,6 +430,7 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     connect(starts, &QAction::toggled, this, [this](bool on) { setAutoStarts(on); });
     menu->addSeparator();
     menu->addAction(T("Edit This Phonemizer"), this, &MainWindow::editPhonemizer)->setEnabled(!phonemizerPath(current).isEmpty());
+    menu->addAction(T("Edit This Phonemizer as Text"), this, &MainWindow::editPhonemizerText)->setEnabled(!phonemizerPath(current).isEmpty());
     menu->addAction(T("New Phonemizer..."), this, &MainWindow::newPhonemizer);
     menu->addAction(T("Open Phonemizers Folder"), this, []() { QDesktopServices::openUrl(QUrl::fromLocalFile(userFolder())); });
     menu->addSeparator();
@@ -435,6 +438,19 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
 }
 
 void MainWindow::editPhonemizer() {
+    const QString name = QString::fromStdString(m_project.phonemizer);
+    const QString path = phonemizerPath(name);
+    if (path.isEmpty()) return;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, T("Phonemizer"), T("Could not read %1.").arg(path));
+        return;
+    }
+    // A built-in one is saved as a copy in the user's folder, which takes its place.
+    openPhonemizerBuilder(QString::fromUtf8(file.read(5 * 1024 * 1024)), name, name == kBankPhonemizer ? path : QString());
+}
+
+void MainWindow::editPhonemizerText() {
     const QString name = QString::fromStdString(m_project.phonemizer);
     QString path = phonemizerPath(name);
     if (path.isEmpty()) return;
@@ -453,25 +469,59 @@ void MainWindow::editPhonemizer() {
 }
 
 void MainWindow::newPhonemizer() {
-    bool ok = false;
-    const QString name = QInputDialog::getText(this, T("New Phonemizer"), T("Name:"), QLineEdit::Normal, {}, &ok).trimmed();
-    if (!ok || name.isEmpty()) return;
-    if (!safeName(name) || name == kBankPhonemizer) {
-        QMessageBox::warning(this, T("New Phonemizer"), T("The name cannot contain / \\ : or start with a dot."));
-        return;
-    }
-    if (!phonemizerPath(name).isEmpty()) {
-        QMessageBox::warning(this, T("New Phonemizer"), T("There is already a phonemizer called \"%1\".").arg(name));
-        return;
-    }
     QFile file(":/phonemizer-help/" + T("template.txt"));
-    const QString path = userFolder() + '/' + name + ".txt";
-    if (!file.open(QIODevice::ReadOnly) || !core::writeFileAtomically(path.toStdString(), file.readAll().toStdString())) {
-        QMessageBox::warning(this, T("New Phonemizer"), T("Could not write %1.").arg(path));
-        return;
+    if (!file.open(QIODevice::ReadOnly)) return;
+    core::PhonemizerDraft draft = core::readPhonemizerDraft(file.readAll().toStdString());
+    draft.name.clear(); // the builder asks for one
+    // With a voicebank loaded, its own sounds instead of the template's.
+    std::vector<std::string> aliases;
+    for (const auto& e : m_voicebank.entries) aliases.push_back(e.alias);
+    const core::SoundGuess guess = core::guessSounds(aliases);
+    if (!guess.vowels.empty() && !guess.consonants.empty()) {
+        draft.vowels = guess.vowels;
+        draft.consonants = guess.consonants;
     }
-    choosePhonemizer(name);
-    editPhonemizer();
+    openPhonemizerBuilder(QString::fromStdString(core::writePhonemizerDraft(draft)), {}, {});
+}
+
+void MainWindow::openPhonemizerBuilder(const QString& text, const QString& name, const QString& fixedPath) {
+    PhonemizerBuilder::Context ctx;
+    for (const auto& e : m_voicebank.entries) ctx.aliases.push_back(e.alias);
+    ctx.exists = [this](const std::string& alias) { return m_vbCache.findAlias(alias) != nullptr; };
+    // Its own dictionaries, so the project's phonemizer keeps watching the one it uses.
+    auto read = std::make_shared<std::map<QString, std::shared_ptr<const core::PhonemizerDictionary>>>();
+    ctx.dictionaries = [this, read](const std::string& dictionary) -> std::shared_ptr<const core::PhonemizerDictionary> {
+        const QString key = QString::fromStdString(dictionary);
+        auto& found = (*read)[key];
+        if (!found) {
+            QFile f(dictionaryPath(key));
+            if (!f.fileName().isEmpty() && f.open(QIODevice::ReadOnly))
+                found = std::make_shared<const core::PhonemizerDictionary>(f.read(64 * 1024 * 1024).toStdString());
+        }
+        return found;
+    };
+    ctx.describe = [](const core::PhonemizerError& e) { return describe(e); };
+    ctx.showGuide = [this]() { showPhonemizerGuide(); };
+    ctx.fixedName = !fixedPath.isEmpty();
+    auto saved = std::make_shared<QString>(name); // the name its file has now
+    ctx.save = [this, saved, fixedPath](const QString& chosenName, const QString& content) -> QString {
+        QString path = fixedPath;
+        if (path.isEmpty()) {
+            if (!safeName(chosenName) || chosenName == kBankPhonemizer) return T("The name cannot contain / \\ : or start with a dot.");
+            if (chosenName != *saved && !phonemizerPath(chosenName).isEmpty())
+                return T("There is already a phonemizer called \"%1\".").arg(chosenName);
+            path = userFolder() + '/' + chosenName + ".txt";
+        }
+        if (!core::writeFileAtomically(path.toStdString(), content.toStdString())) return T("Could not write %1.").arg(path);
+        const QString chosen = fixedPath.isEmpty() ? chosenName : kBankPhonemizer;
+        *saved = chosen;
+        if (QString::fromStdString(m_project.phonemizer) != chosen) choosePhonemizer(chosen);
+        else if (loadPhonemizer()) phonemizerChanged();
+        return {};
+    };
+    auto* builder = new PhonemizerBuilder(text, std::move(ctx), this);
+    builder->setAttribute(Qt::WA_DeleteOnClose);
+    builder->show(); // the song can still be played while it is open
 }
 
 void MainWindow::showPhonemizerGuide() {

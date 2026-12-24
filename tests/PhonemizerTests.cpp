@@ -4,6 +4,7 @@
 #include "audio/engine/SynthEngine.hpp"
 #include "core/lyrics/JapanesePhonemizer.hpp"
 #include "core/lyrics/Phonemizer.hpp"
+#include "core/lyrics/PhonemizerDraft.hpp"
 #include "core/formats/WavFile.hpp"
 
 #include <cmath>
@@ -469,12 +470,67 @@ void missingPitch() {
 
 } // namespace
 
+/// The builder reads a file into parts and writes it again: every shipped one must sing the same.
+void drafts() {
+    const fs::path dir = fs::path(UTAU_SOURCE_DIR) / "resources/phonemizers";
+    const Lyrics lyrics{"ka", "a", "sa", "R", "tra", "mar", "R", "i", "kat", "pa", "su", "n@U", "hello", "world", "ni", "hao", "かさ", "привет", "bonjour", "salam"};
+    std::set<std::string> none;
+    int count = 0;
+    for (const auto& folder : fs::directory_iterator(dir)) {
+        if (!folder.is_directory() || folder.path().filename() == "dictionaries") continue;
+        for (const auto& file : fs::directory_iterator(folder.path())) {
+            const std::string text = readFile(file.path());
+            const std::string again = core::writePhonemizerDraft(core::readPhonemizerDraft(text));
+            const auto a = load(text, file.path().filename().string());
+            const auto b = load(again, file.path().filename().string() + " written again");
+            check(a->name() == b->name(), "the name is kept: " + file.path().string());
+            check(core::Phonemizer::languageOf(again) == core::Phonemizer::languageOf(text), "the language is kept");
+            // Some aliases exist and some do not, so later formulas are tried too.
+            std::set<std::string> bank;
+            for (const std::string& l : lyrics) {
+                for (auto& s : a->read(l)) {
+                    const auto r = a->sing(nullptr, s, nullptr, [&](const std::string& x) { if (std::hash<std::string>{}(x) % 3) bank.insert(x); return true; });
+                    (void)r;
+                }
+            }
+            expect(sing(*b, lyrics, none), sing(*a, lyrics, none));
+            expect(sing(*b, lyrics, bank), sing(*a, lyrics, bank));
+            check(core::readPhonemizerDraft(again).note.size() == core::readPhonemizerDraft(text).note.size(), "the formulas are kept");
+            check(core::writePhonemizerDraft(core::readPhonemizerDraft(again)) == again, "a second time writes the same");
+            ++count;
+        }
+    }
+    check(count >= 10, "the shipped phonemizers are read as drafts");
+
+    const auto d = core::readPhonemizerDraft("nome = Meu\nidioma = pt-BR # comentário\n\n[vogais]\na e\n[consoantes]\nk s\n[letras]\nc = k\n[nota]\n# o começo\nfirst => - {cv}\n{cv}\n[fim]\nlast => {v} -\n");
+    check(d.name == "Meu" && d.language == "pt-BR" && d.portuguese, "heading of a draft");
+    check(d.vowels == std::vector<std::string>{"a", "e"} && d.consonants.size() == 2 && d.letters.size() == 1, "sounds of a draft");
+    check(d.note.size() == 2 && d.note[0].comment == "o começo" && d.note[0].line == "first => - {cv}" && d.end.size() == 1, "formulas of a draft");
+
+    const auto g = core::guessSounds({"- ka", "a ka", "a k", "ka", "sa", "a s", "i", "- i", "a -", "chi", "ch", "あ", "u R",
+                                      "ka2", "a k10", "s100", "i0", "y a", "12"});
+    check(g.vowels == std::vector<std::string>{"a", "i", "i0", "u"}, "guessed vowels");
+    check(g.consonants == std::vector<std::string>{"ch", "k", "s", "y"}, "guessed consonants");
+
+    for (const char* id : {"CV", "VCV", "CVVC", "CVC", "VCCV", "VCV+CVVC"}) {
+        core::PhonemizerDraft m;
+        m.name = id;
+        m.vowels = {"a", "e", "i", "o", "u"};
+        m.consonants = {"k", "s", "t", "r"};
+        for (const auto& f : core::phonemizerMethod(id).note) m.note.push_back({f, {}});
+        for (const auto& f : core::phonemizerMethod(id).end) m.end.push_back({f, {}});
+        const auto p = load(core::writePhonemizerDraft(m), id);
+        check(!sing(*p, {"ka", "sa", "tra"}, none).empty(), std::string("a method sings: ") + id);
+    }
+}
+
 int main() {
     check(core::kanaToRomaji("しゃ") == "sha" && core::kanaToRomaji("ツ") == "tsu" && core::kanaToRomaji("じゃ") == "ja" &&
           core::kanaToRomaji("ん") == "n" && core::kanaToRomaji("ka").empty(), "kana to romaji");
     formulas();
     mistakes();
     shipped();
+    drafts();
     schedule();
     missingPitch();
 }

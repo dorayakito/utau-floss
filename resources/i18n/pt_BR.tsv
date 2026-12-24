@@ -1729,3 +1729,144 @@ Not a DiffSinger script	Não é um script do DiffSinger
 The VSQ file has no notes	O arquivo VSQ não tem notas
 The MIDI file has no notes	O arquivo MIDI não tem notas
 Unknown format	Formato desconhecido
+One sample per syllable: ka, sa. The simplest; the notes are not joined.	Uma amostra por sílaba: ka, sa. O mais simples; as notas não se ligam.
+Each sample starts on the vowel before: a ka. Smooth; the most common in Japanese.	Cada amostra começa na vogal anterior: a ka. Suave; o mais comum em japonês.
+The syllable, plus a sample from the vowel into the next consonant: ka, a s, sa.	A sílaba, mais uma amostra da vogal para a próxima consoante: ka, a s, sa.
+Syllables, and a sample for the consonant at the end: ka + at.	Sílabas, e uma amostra para a consoante do fim: ka + at.
+A sample for each pair of sounds, for languages with consonant clusters (BRAPA, English VCCV).	Uma amostra para cada par de sons, para idiomas com encontros de consoantes (BRAPA, VCCV em inglês).
+VCV where the voicebank has it, CVVC where it does not.	VCV onde o voicebank tem, CVVC onde não tem.
+Phonemizer Builder	Criador de fonemizadores
+1. Basics	1. Básico
+2. Sounds	2. Sons
+3. Method	3. Método
+4. Rules	4. Regras
+5. Test	5. Teste
+Text	Texto
+A phonemizer decides which samples of the voicebank sing each note: you write "ka" and it picks "- ka", "a ka" or "a k" + "ka". Go through the tabs in order; the bar at the bottom says at once if something is missing.	Um fonemizador decide quais amostras do voicebank cantam cada nota: você escreve "ka" e ele escolhe "- ka", "a ka" ou "a k" + "ka". Siga as abas em ordem; a barra de baixo avisa na hora se faltar algo.
+For example: PT-BR CVVC of my voicebank	Por exemplo: PT-BR CVVC do meu voicebank
+None (taken from the name)	Nenhum (vem do nome)
+Author:	Autor:
+The menu groups the phonemizers by language.	O menu agrupa os fonemizadores por idioma.
+The steps	Os passos
+2. Sounds: the vowels and consonants of your voicebank. A button reads them from its aliases.	2. Sons: as vogais e consoantes do seu voicebank. Um botão lê isso dos aliases.
+3. Method: how the voicebank was recorded (CV, VCV, CVVC...). It fills in the rules.	3. Método: como o voicebank foi gravado (CV, VCV, CVVC...). Ele preenche as regras.
+4. Rules: the formulas, one by one, with what each one does in words. Optional.	4. Regras: as fórmulas, uma a uma, com o que cada uma faz em palavras. Opcional.
+5. Test: write some lyrics and see the aliases each note gets.	5. Teste: escreva uma letra e veja os aliases de cada nota.
+Text: the file this window writes, for those who prefer to edit it by hand.	Texto: o arquivo que esta janela escreve, para quem prefere editar à mão.
+Open the Full Guide	Abrir o guia completo
+Vowels and consonants are the sounds the formulas put together. Write them as the aliases of your oto.ini do: if the voicebank has "a ka", the vowel is a and the consonant is k.	Vogais e consoantes são os sons que as fórmulas juntam. Escreva do jeito que os aliases do seu oto.ini escrevem: se o voicebank tem "a ka", a vogal é a e a consoante é k.
+Read from the Voicebank	Ler do voicebank
+Load a voicebank first	Carregue um voicebank primeiro
+Suggests the sounds its aliases use	Sugere os sons que os aliases usam
+New sounds, separated by spaces	Sons novos, separados por espaço
+Add as Vowels	Adicionar como vogais
+Add as Consonants	Adicionar como consoantes
+Marked:	Marcados:
+Make Vowel	Tornar vogal
+Make Consonant	Tornar consoante
+Click the sounds to mark them, then choose what they are. A * among the consonants takes any other sound separated by spaces as a consonant.	Clique nos sons para marcá-los e depois escolha o que eles são. Um * entre as consoantes aceita qualquer outro som separado por espaço como consoante.
+Spellings (optional)	Escrita (opcional)
+When the lyrics are written in the usual way and not with the sounds' names: "ç = s", "qu = k". Several spellings may share one line: "á à â = a".	Quando a letra é escrita do jeito normal e não com os nomes dos sons: "ç = s", "qu = k". Várias escritas podem dividir uma linha: "á à â = a".
+Written	Escrita
+Sounds	Sons
+Add	Adicionar
+Any other sound separated by spaces	Qualquer outro som separado por espaço
+(none yet)	(nenhum ainda)
+No sounds were found in the aliases (only Latin letters are read).	Nenhum som foi encontrado nos aliases (só letras latinas são lidas).
+%1 vowels and %2 consonants in the aliases, %3 of them new. Check them: it is a guess.	%1 vogais e %2 consoantes nos aliases, %3 delas novas. Confira: é um palpite.
+The method is how the voicebank was recorded. Choose yours and press the button below: its formulas go to the Rules tab, where they can still be changed. A formula whose aliases are not in the voicebank is skipped, so a method also works with a voicebank that has fewer.	O método é como o voicebank foi gravado. Escolha o seu e aperte o botão abaixo: as fórmulas dele vão para a aba Regras, onde ainda podem ser mudadas. Uma fórmula cujos aliases não estão no voicebank é pulada, então um método também funciona com um voicebank que tem menos.
+Use This Method	Usar este método
+Replace the formulas of the Rules tab with the ones of %1?	Trocar as fórmulas da aba Regras pelas de %1?
+The formulas are tried from the top: the first one whose aliases all exist in the voicebank is sung. Note gives the samples up to the held vowel, the last one on the beat; End gives the ones after the vowel.	As fórmulas são testadas de cima para baixo: canta a primeira em que todos os aliases existem no voicebank. Nota dá as amostras até a vogal sustentada, a última no tempo da nota; Fim dá as que vêm depois da vogal.
+End	Fim
+The marked formula	A fórmula marcada
+Always (no condition)	Sempre (sem condição)
+A note for people, written above the formula	Um recado para pessoas, escrito acima da fórmula
+Only when:	Só quando:
+Sings:	Canta:
+Comment:	Comentário:
+Pieces:	Peças:
+Marks:	Marcas:
+then: one sample, then the next	depois: uma amostra, depois a outra
+or: the first one that exists	ou: a primeira que existir
+only if it exists, otherwise skipped	só se existir; se não, pula
+again for each consonant, until they run out	de novo para cada consoante, até acabarem
+silence, as in "- ka" or "a -"	silêncio, como em "- ka" ou "a -"
+the rest sample, as in "a R"	a amostra de pausa, como em "a R"
+hold: the note before goes on through this one	sustentar: a nota anterior continua por esta
+Conditions:	Condições:
+after a pause, or the first note	depois de uma pausa, ou a primeira nota
+before a pause, or the last note	antes de uma pausa, ou a última nota
+not after a pause	não depois de uma pausa
+not before a pause	não antes de uma pausa
+no consonant before the vowel	nenhuma consoante antes da vogal
+there is a sound after the vowel	há um som depois da vogal
+the same vowel as the note before	a mesma vogal da nota anterior
+the first consonant is one of these (write them after =)	a primeira consoante é uma destas (escreva depois do =)
+Example: note before	Exemplo: nota anterior
+this note	esta nota
+next note	próxima nota
+Empty: a pause	Vazio: uma pausa
+(no formulas: press Add, or choose a method)	(sem fórmulas: aperte Adicionar ou escolha um método)
+Only a comment: write a formula to make it sing.	Só um comentário: escreva uma fórmula para cantar.
+Example:	Exemplo:
+after a pause (the start of a phrase)	depois de uma pausa (começo de frase)
+before a pause (the end of a phrase)	antes de uma pausa (fim de frase)
+%1 is not %2	%1 não é %2
+or	ou
+%1 is %2	%1 é %2
+there is no %1	não há %1
+there is %1	há %1
+Tried always.	Testada sempre.
+Only when %1.	Só quando %1.
+and	e
+Holds: the note before goes on through this one, with no new sample.	Sustenta: a nota anterior continua por esta, sem amostra nova.
+again for each consonant	de novo para cada consoante
+only if it exists	só se existir
+or else	ou, se não existir,
+then	depois
+fix the formula to see one	corrija a fórmula para ver um
+write the lyric of this note	escreva a letra desta nota
+holds the note before	sustenta a nota anterior
+this formula does not apply here	esta fórmula não vale aqui
+Write some lyrics, separated by spaces, to see the aliases each note gets with the loaded voicebank. R is a pause.	Escreva uma letra, separada por espaços, para ver os aliases que cada nota recebe com o voicebank carregado. R é uma pausa.
+Test	Testar
+Before the beat	Antes do tempo
+On the beat	No tempo
+After the vowel	Depois da vogal
+Fix the file first: %1	Corrija o arquivo primeiro: %1
+Red: no formula fits, or the alias is not in the voicebank.	Vermelho: nenhuma fórmula serve, ou o alias não está no voicebank.
+No voicebank is loaded: every alias counts as existing.	Nenhum voicebank carregado: todo alias conta como existente.
+(not understood)	(não entendido)
++ (holds the note before)	+ (sustenta a nota anterior)
+no formula fits	nenhuma fórmula serve
+No note found its aliases. This voicebank writes them like this: %1. Make the sounds and the formulas write them the same way.	Nenhuma nota achou seus aliases. Este voicebank escreve assim: %1. Faça os sons e as fórmulas escreverem do mesmo jeito.
+The file the other tabs write. It may be edited here too: the other tabs take the changes when you go back to them.	O arquivo que as outras abas escrevem. Ele também pode ser editado aqui: as outras abas pegam as mudanças quando você volta para elas.
+The file has errors.	O arquivo tem erros.
+Give it a name in the Basics tab.	Dê um nome na aba Básico.
+Ready: %1 vowels, %2 consonants, %3 formulas in Note and %4 in End.	Pronto: %1 vogais, %2 consoantes, %3 fórmulas em Nota e %4 em Fim.
+Saved. The notes sing with it now.	Salvo. As notas já cantam com ele.
+Edit This Phonemizer as Text	Editar este fonemizador como texto
+Could not read %1.	Não foi possível ler %1.
+the consonants before the vowel	as consoantes antes da vogal
+the first consonant	a primeira consoante
+the second consonant	a segunda consoante
+the third consonant	a terceira consoante
+the last consonant before the vowel	a última consoante antes da vogal
+the consonants before the last one	as consoantes antes da última
+the first of the consonants before the last one	a primeira das consoantes antes da última
+the second of the consonants before the last one	a segunda das consoantes antes da última
+the vowel	a vogal
+consonants and vowel together	consoantes e vogal juntas
+everything after the vowel	tudo depois da vogal
+the first sound after the vowel	o primeiro som depois da vogal
+the second sound after the vowel	o segundo som depois da vogal
+the last sound after the vowel	o último som depois da vogal
+the vowel of the note before	a vogal da nota anterior
+the final consonant of the note before	a consoante final da nota anterior
+the last sound of the note before	o último som da nota anterior
+the first consonant of the next note	a primeira consoante da próxima nota
+the vowel of the next note	a vogal da próxima nota
+the first sound of the next note	o primeiro som da próxima nota
+the lyric as written	a letra como foi escrita
+the syllable in hiragana	a sílaba em hiragana

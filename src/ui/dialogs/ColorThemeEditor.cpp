@@ -24,7 +24,10 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QVBoxLayout>
+#include <QAbstractItemView>
+#include <QEvent>
 
 #include <algorithm>
 
@@ -172,6 +175,15 @@ ColorThemeEditor::ColorThemeEditor(const QString& activeTheme, QWidget* parent)
     root->addLayout(io);
 
     connect(m_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) { refreshSwatches(); });
+    // Preview: the theme under the mouse while the list is open; the chosen one again when it closes.
+    m_previewTimer = new QTimer(this);
+    m_previewTimer->setSingleShot(true);
+    m_previewTimer->setInterval(40);
+    connect(m_previewTimer, &QTimer::timeout, this, [this]() {
+        if (const core::ColorTheme* t = themeAt(m_previewIndex)) emit previewRequested(*t, m_previewIndex == 0);
+    });
+    connect(m_combo, QOverload<int>::of(&QComboBox::highlighted), this, &ColorThemeEditor::schedulePreview);
+    if (QWidget* popup = m_combo->view()->parentWidget()) popup->installEventFilter(this);
     connect(dupBtn, &QPushButton::clicked, this, &ColorThemeEditor::onDuplicate);
     connect(m_renameBtn, &QPushButton::clicked, this, &ColorThemeEditor::onRename);
     connect(m_deleteBtn, &QPushButton::clicked, this, &ColorThemeEditor::onDelete);
@@ -181,6 +193,20 @@ ColorThemeEditor::ColorThemeEditor(const QString& activeTheme, QWidget* parent)
     connect(applyIniBtn, &QPushButton::clicked, this, &ColorThemeEditor::onApplyToSettingIni);
 
     rebuildCombo(activeTheme);
+    m_previewTimer->stop(); // the saved theme is already shown
+}
+
+void ColorThemeEditor::schedulePreview(int index) {
+    if (index < 0 || !themeAt(index)) return; // a heading keeps what is shown
+    m_previewIndex = index;
+    m_previewTimer->start();
+}
+
+bool ColorThemeEditor::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::Hide && m_combo->view() && watched == m_combo->view()->parentWidget()) {
+        schedulePreview(m_combo->currentIndex()); // closed without a choice: back to the chosen theme
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 QString ColorThemeEditor::activeThemeName() const {
@@ -195,8 +221,9 @@ void ColorThemeEditor::commit() const {
     saveUserColorThemes(user);
 }
 
-core::ColorTheme* ColorThemeEditor::current() {
-    const int idx = m_combo->currentIndex();
+core::ColorTheme* ColorThemeEditor::current() { return themeAt(m_combo->currentIndex()); }
+
+core::ColorTheme* ColorThemeEditor::themeAt(int idx) {
     if (idx == 0) { // Automatic: show (and copy on edit) the theme it currently resolves to
         const std::string name = resolvedColorThemeName(QString()).toStdString();
         for (auto& t : m_themes) {
@@ -246,6 +273,7 @@ void ColorThemeEditor::rebuildCombo(const QString& select) {
 void ColorThemeEditor::refreshSwatches() {
     const core::ColorTheme* t = current();
     if (!t) return;
+    if (m_previewTimer) schedulePreview(m_combo->currentIndex()); // a new choice or an edited color is shown at once
     const bool builtin = core::isBuiltinColorTheme(t->name) || m_combo->currentIndex() == 0;
     m_renameBtn->setEnabled(!builtin);
     m_deleteBtn->setEnabled(!builtin);

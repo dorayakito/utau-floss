@@ -39,7 +39,10 @@
 #include <QSignalBlocker>
 #include <QMessageBox>
 #include <QStatusBar>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QTimer>
+#include <QWindow>
 
 #include <unordered_map>
 #include <unordered_set>
@@ -89,9 +92,19 @@ MainWindow::MainWindow(QWidget* parent)
     });
     setupShortcuts();
     applySettings();
-    const QString singersWarning = scanSingersFolder();
+    m_singersWarning = scanSingersFolder();
     loadDemoProject();
 
+    // The window shows first; the last voicebank, the file given to open and the audio device follow,
+    // once it has been painted (finishStartup).
+    installEventFilter(this);
+    QTimer::singleShot(1000, this, &MainWindow::finishStartup); // in case no paint comes (a hidden window)
+}
+
+void MainWindow::finishStartup() {
+    if (m_startupFinished) return;
+    m_startupFinished = true;
+    removeEventFilter(this);
     if (!m_settings.lastVoicebankDir.isEmpty() && QFileInfo::exists(m_settings.lastVoicebankDir)) {
         loadVoicebankDirectory(m_settings.lastVoicebankDir);
         const int idx = m_singerCombo->findData(m_settings.lastVoicebankDir);
@@ -102,15 +115,13 @@ MainWindow::MainWindow(QWidget* parent)
         }
     }
 
-    statusBar()->showMessage(!singersWarning.isEmpty() ? singersWarning
+    statusBar()->showMessage(!m_singersWarning.isEmpty() ? m_singersWarning
         : T("Ready. Engine: %1 | Press F1 for shortcuts.").arg(QString::fromStdString(m_synth.resamplerName())));
     // The audio system takes over a tenth of a second to open: do it now, not when play is pressed.
     QTimer::singleShot(600, this, [this]() { if (!m_playing) m_player.prepareDevice(audio::SynthEngine::kDefaultSampleRate, 2); });
-    QTimer::singleShot(0, m_pianoRoll, [this]() {
-        m_pianoRoll->setFocus(Qt::OtherFocusReason);
-        const QStringList args = QApplication::arguments();
-        if (args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());
-    });
+    m_pianoRoll->setFocus(Qt::OtherFocusReason);
+    const QStringList args = QApplication::arguments();
+    if (args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());
 }
 
 void MainWindow::setupRenderProgressBar() {
@@ -174,6 +185,10 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    // The first paint of the window: what startup left for later can run now.
+    if (watched == this && event->type() == QEvent::Paint && !m_startupFinished) {
+        QTimer::singleShot(0, this, &MainWindow::finishStartup);
+    }
     // Ctrl+A in a list that can select several rows selects its rows, not the notes: in a side panel
     // or in a tool window (those get the main window's shortcuts too). The voice bank page has its own
     // rule below.
@@ -252,10 +267,15 @@ void MainWindow::placeFileLabel() {
 }
 
 void MainWindow::applyColorTheme() {
-    const core::ColorTheme theme = findColorTheme(m_settings.colorTheme);
-    applyLook(*qApp, theme, m_settings.colorTheme.isEmpty());
+    showColorTheme(findColorTheme(m_settings.colorTheme), m_settings.colorTheme.isEmpty());
+    m_shownColorTheme = m_settings.colorTheme;
+}
+
+void MainWindow::showColorTheme(const core::ColorTheme& theme, bool automatic) {
+    applyLook(*qApp, theme, automatic);
     m_pianoRoll->setColorTheme(theme);
     refreshLayersList(); // the active row is tinted by hand
+    m_shownColorTheme = automatic ? QString() : QString::fromStdString(theme.name);
 }
 
 bool MainWindow::neuralResamplerReady() const {
@@ -690,7 +710,16 @@ void MainWindow::openSettingsAt(const QString& tab) {
     SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), neuralResamplerReady(), this);
     if (!tab.isEmpty()) dlg.showTab(tab);
     connect(&dlg, &SettingsDialog::applied, this, [this, &dlg]() { takeSettings(dlg.settings()); });
-    if (dlg.exec() != QDialog::Accepted) return;
+    bool previewed = false;
+    connect(&dlg, &SettingsDialog::colorThemePreview, this,
+            [this, &previewed](const core::ColorTheme& theme, bool automatic) {
+                previewed = true;
+                showColorTheme(theme, automatic);
+            });
+    if (dlg.exec() != QDialog::Accepted) {
+        if (previewed) applyColorTheme(); // a previewed theme (or edited colors) goes away
+        return;
+    }
     takeSettings(dlg.settings());
 }
 
@@ -743,6 +772,10 @@ void MainWindow::onPlayToggle() {
     m_playing = true;
     m_playKey->setIconKind(IconKey::Icon::Pause);
     m_pianoRoll->setPlaybackActive(true);
+    // One playhead step per frame of the screen (60 Hz, 120 Hz...), so the motion has no beat.
+    const QScreen* screen = windowHandle() ? windowHandle()->screen() : QGuiApplication::primaryScreen();
+    const double hz = screen ? screen->refreshRate() : 60.0;
+    m_playTimer->setInterval(std::clamp(static_cast<int>(1000.0 / std::max(30.0, hz)), 4, 16));
     m_playTimer->start();
     if (m_settings.followPlayhead) m_pianoRoll->followPlayhead(true);
     m_renderCancel.store(false, std::memory_order_release);

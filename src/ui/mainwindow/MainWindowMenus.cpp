@@ -9,6 +9,7 @@
 #include "ui/pianoroll/MinimapWidget.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 
+#include <QTimer>
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -92,16 +93,36 @@ void MainWindow::buildViewMenu() {
     });
     viewMenu->addSeparator();
     auto* themeMenu = viewMenu->addMenu(T("Theme"));
+    // Hovering a theme shows it for a moment; closing the menu without a choice brings the saved one back.
+    m_themePreviewTimer = new QTimer(this);
+    m_themePreviewTimer->setSingleShot(true);
+    m_themePreviewTimer->setInterval(40); // sweeping down the list does not restyle the window at every row
+    connect(m_themePreviewTimer, &QTimer::timeout, this, [this]() {
+        if (m_themePreviewName != m_shownColorTheme)
+            showColorTheme(findColorTheme(m_themePreviewName), m_themePreviewName.isEmpty());
+    });
+    connect(themeMenu, &QMenu::aboutToHide, this, [this]() {
+        m_themePreviewTimer->stop();
+        // Later, so a theme that was clicked is saved first and stays.
+        QTimer::singleShot(0, this, [this]() {
+            if (m_shownColorTheme != m_settings.colorTheme) applyColorTheme();
+        });
+    });
     connect(themeMenu, &QMenu::aboutToShow, this, [this, themeMenu]() {
         themeMenu->clear();
         const auto add = [&](const QString& title, const QString& name) {
             auto* act = themeMenu->addAction(QString(title).replace('&', "&&"), this, [this, name]() {
+                m_themePreviewTimer->stop();
                 m_settings.colorTheme = name;
                 m_settings.save();
-                applyColorTheme();
+                if (m_shownColorTheme != name) applyColorTheme();
             });
             act->setCheckable(true);
             act->setChecked(m_settings.colorTheme == name);
+            connect(act, &QAction::hovered, this, [this, name]() {
+                m_themePreviewName = name;
+                m_themePreviewTimer->start();
+            });
         };
         add(T("Automatic (light/dark from system)"), QString());
         const auto themes = allColorThemes();

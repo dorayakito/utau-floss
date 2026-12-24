@@ -13,6 +13,7 @@
 class QCheckBox;
 class QComboBox;
 class QPushButton;
+class QTimer;
 
 namespace utau::ui {
 
@@ -33,8 +34,18 @@ public:
     /// Writes the user themes (call when the settings dialog is accepted).
     void commit() const;
 
+signals:
+    /// The theme under the mouse in the list, or the chosen one once the list closes or a color changes:
+    /// shown at once as a preview. Nothing is saved; the settings dialog restores the saved theme on Cancel.
+    void previewRequested(const utau::core::ColorTheme& theme, bool automatic);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     core::ColorTheme* current();
+    core::ColorTheme* themeAt(int index); ///< nullptr for a heading
+    void schedulePreview(int index);
     void rebuildCombo(const QString& select);
     void refreshSwatches();
     void editColor(const std::string& key);
@@ -51,6 +62,8 @@ private:
 
     std::vector<core::ColorTheme> m_themes; ///< built-ins first, then user themes
     QComboBox* m_combo = nullptr;
+    QTimer* m_previewTimer = nullptr; ///< Waits a moment so sweeping the list does not restyle every row
+    int m_previewIndex = -1;
     QPushButton* m_renameBtn = nullptr;
     QPushButton* m_deleteBtn = nullptr;
     std::map<std::string, QPushButton*> m_swatches;

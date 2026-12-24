@@ -21,10 +21,24 @@ QLayoutItem* FlowLayout::takeAt(int index) {
     return index >= 0 && index < m_items.size() ? m_items.takeAt(index) : nullptr;
 }
 
+namespace {
+
+/// The size a widget is drawn at. A layout item may be smaller: some styles leave room around a
+/// button for its focus ring outside the item, which would make rows overlap.
+QSize realSize(const QLayoutItem* item) {
+    if (const QWidget* w = item->widget()) return w->sizeHint().expandedTo(w->minimumSize());
+    return item->sizeHint();
+}
+
+} // namespace
+
 QSize FlowLayout::minimumSize() const {
     // As narrow as its widest widget: everything else wraps.
     QSize size;
-    for (const QLayoutItem* item : m_items) size = size.expandedTo(item->minimumSize());
+    for (const QLayoutItem* item : m_items) {
+        // Never lower than its widgets: a squeezed row would cut them.
+        size = size.expandedTo(item->minimumSize()).expandedTo(QSize(0, realSize(item).height()));
+    }
     const QMargins m = contentsMargins();
     return size + QSize(m.left() + m.right(), m.top() + m.bottom());
 }
@@ -34,7 +48,7 @@ QSize FlowLayout::sizeHint() const {
     int width = 0, height = 0;
     for (const QLayoutItem* item : m_items) {
         if (item->isEmpty()) continue;
-        const QSize s = item->sizeHint();
+        const QSize s = realSize(item);
         width += s.width() + (width > 0 ? m_gap : 0);
         height = std::max(height, s.height());
     }
@@ -55,15 +69,17 @@ int FlowLayout::arrange(const QRect& rect, bool apply) const {
     const auto flush = [&]() {
         if (apply) {
             for (const auto& [item, at] : row) {
-                const QSize s = item->sizeHint();
-                item->setGeometry(QRect(QPoint(at.x(), at.y() + (rowHeight - s.height()) / 2), s));
+                const QSize s = realSize(item);
+                const QRect r(QPoint(at.x(), at.y() + (rowHeight - s.height()) / 2), s);
+                if (QWidget* w = item->widget()) w->setGeometry(r);
+                else item->setGeometry(r);
             }
         }
         row.clear();
     };
     for (QLayoutItem* item : m_items) {
         if (item->isEmpty()) continue;
-        const QSize s = item->sizeHint();
+        const QSize s = realSize(item);
         if (x > area.x() && x + s.width() > area.right() + 1) {
             flush();
             x = area.x();

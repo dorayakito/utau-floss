@@ -1335,3 +1335,144 @@ Not a DiffSinger script	DiffSinger のスクリプトではありません
 The VSQ file has no notes	VSQ ファイルにノートがありません
 The MIDI file has no notes	MIDI ファイルにノートがありません
 Unknown format	不明な形式
+One sample per syllable: ka, sa. The simplest; the notes are not joined.	1音節に1サンプル: ka, sa。いちばん簡単で、音はつながりません。
+Each sample starts on the vowel before: a ka. Smooth; the most common in Japanese.	各サンプルが前の母音から始まります: a ka。なめらかで、日本語で最も一般的です。
+The syllable, plus a sample from the vowel into the next consonant: ka, a s, sa.	音節に加えて、母音から次の子音へのサンプル: ka, a s, sa。
+Syllables, and a sample for the consonant at the end: ka + at.	音節と、末尾の子音のサンプル: ka + at。
+A sample for each pair of sounds, for languages with consonant clusters (BRAPA, English VCCV).	音のペアごとに1サンプル。子音が連続する言語向け (BRAPA、英語VCCV)。
+VCV where the voicebank has it, CVVC where it does not.	音源にあればVCV、なければCVVC。
+Phonemizer Builder	フォネマイザー作成
+1. Basics	1. 基本
+2. Sounds	2. 音
+3. Method	3. 方式
+4. Rules	4. ルール
+5. Test	5. テスト
+Text	テキスト
+A phonemizer decides which samples of the voicebank sing each note: you write "ka" and it picks "- ka", "a ka" or "a k" + "ka". Go through the tabs in order; the bar at the bottom says at once if something is missing.	フォネマイザーは各ノートを歌う音源のサンプルを決めます。"ka" と書くと "- ka"、"a ka"、"a k" + "ka" などを選びます。タブを順に進めてください。足りないものがあれば下のバーにすぐ表示されます。
+For example: PT-BR CVVC of my voicebank	例: 自分の音源用 JA CVVC
+None (taken from the name)	なし (名前から判断)
+Author:	作者:
+The menu groups the phonemizers by language.	メニューではフォネマイザーが言語ごとにまとめられます。
+The steps	手順
+2. Sounds: the vowels and consonants of your voicebank. A button reads them from its aliases.	2. 音: 音源の母音と子音。ボタンでエイリアスから読み取れます。
+3. Method: how the voicebank was recorded (CV, VCV, CVVC...). It fills in the rules.	3. 方式: 音源の収録方式 (CV、VCV、CVVC...)。ルールを自動で入れます。
+4. Rules: the formulas, one by one, with what each one does in words. Optional.	4. ルール: 式を1つずつ、それぞれの意味を言葉で表示します。任意です。
+5. Test: write some lyrics and see the aliases each note gets.	5. テスト: 歌詞を書いて、各ノートのエイリアスを確認します。
+Text: the file this window writes, for those who prefer to edit it by hand.	テキスト: このウィンドウが書き出すファイル。手で編集したい人向けです。
+Open the Full Guide	ガイド全文を開く
+Vowels and consonants are the sounds the formulas put together. Write them as the aliases of your oto.ini do: if the voicebank has "a ka", the vowel is a and the consonant is k.	母音と子音は、式が組み合わせる音です。oto.ini のエイリアスと同じ書き方にしてください。"a ka" があれば、母音は a、子音は k です。
+Read from the Voicebank	音源から読み取る
+Load a voicebank first	先に音源を読み込んでください
+Suggests the sounds its aliases use	エイリアスで使われている音を提案します
+New sounds, separated by spaces	新しい音 (スペース区切り)
+Add as Vowels	母音として追加
+Add as Consonants	子音として追加
+Marked:	選択中:
+Make Vowel	母音にする
+Make Consonant	子音にする
+Click the sounds to mark them, then choose what they are. A * among the consonants takes any other sound separated by spaces as a consonant.	音をクリックして選び、種類を選んでください。子音に * を入れると、スペースで区切られた他の音をすべて子音として扱います。
+Spellings (optional)	表記 (任意)
+When the lyrics are written in the usual way and not with the sounds' names: "ç = s", "qu = k". Several spellings may share one line: "á à â = a".	歌詞を音の名前ではなく普通の綴りで書くとき: "ç = s"、"qu = k"。1行に複数書けます: "á à â = a"。
+Written	表記
+Sounds	音
+Add	追加
+Any other sound separated by spaces	スペースで区切られた他のすべての音
+(none yet)	(まだありません)
+No sounds were found in the aliases (only Latin letters are read).	エイリアスから音が見つかりませんでした (ラテン文字のみ読み取ります)。
+%1 vowels and %2 consonants in the aliases, %3 of them new. Check them: it is a guess.	エイリアスに母音 %1、子音 %2 (うち新規 %3)。推測なので確認してください。
+The method is how the voicebank was recorded. Choose yours and press the button below: its formulas go to the Rules tab, where they can still be changed. A formula whose aliases are not in the voicebank is skipped, so a method also works with a voicebank that has fewer.	方式は音源の収録のしかたです。選んで下のボタンを押すと、その式がルールタブに入り、そこで変更できます。エイリアスが音源にない式は飛ばされるので、エイリアスが少ない音源でも使えます。
+Use This Method	この方式を使う
+Replace the formulas of the Rules tab with the ones of %1?	ルールタブの式を %1 のものに置き換えますか?
+The formulas are tried from the top: the first one whose aliases all exist in the voicebank is sung. Note gives the samples up to the held vowel, the last one on the beat; End gives the ones after the vowel.	式は上から試され、エイリアスがすべて音源にある最初の式が歌われます。ノートは伸ばす母音までのサンプル (最後が拍の位置)、終わりは母音の後のサンプルです。
+End	終わり
+The marked formula	選択中の式
+Always (no condition)	常に (条件なし)
+A note for people, written above the formula	人向けのメモ (式の上に書かれます)
+Only when:	条件:
+Sings:	歌う:
+Comment:	コメント:
+Pieces:	部品:
+Marks:	記号:
+then: one sample, then the next	次に: サンプルの後に次のサンプル
+or: the first one that exists	または: 最初に存在するもの
+only if it exists, otherwise skipped	存在するときだけ、なければ飛ばす
+again for each consonant, until they run out	子音がなくなるまで子音ごとに繰り返す
+silence, as in "- ka" or "a -"	無音。"- ka" や "a -" のように
+the rest sample, as in "a R"	休符のサンプル。"a R" のように
+hold: the note before goes on through this one	伸ばす: 前のノートがこのノートまで続く
+Conditions:	条件:
+after a pause, or the first note	休符の後、または最初のノート
+before a pause, or the last note	休符の前、または最後のノート
+not after a pause	休符の後ではない
+not before a pause	休符の前ではない
+no consonant before the vowel	母音の前に子音がない
+there is a sound after the vowel	母音の後に音がある
+the same vowel as the note before	前のノートと同じ母音
+the first consonant is one of these (write them after =)	最初の子音がこれらのどれか (= の後に書く)
+Example: note before	例: 前のノート
+this note	このノート
+next note	次のノート
+Empty: a pause	空欄: 休符
+(no formulas: press Add, or choose a method)	(式がありません: 追加を押すか方式を選んでください)
+Only a comment: write a formula to make it sing.	コメントのみです。歌わせるには式を書いてください。
+Example:	例:
+after a pause (the start of a phrase)	休符の後 (フレーズの始め)
+before a pause (the end of a phrase)	休符の前 (フレーズの終わり)
+%1 is not %2	%1 が %2 ではない
+or	または
+%1 is %2	%1 が %2
+there is no %1	%1 がない
+there is %1	%1 がある
+Tried always.	常に試されます。
+Only when %1.	%1 のときだけ。
+and	かつ
+Holds: the note before goes on through this one, with no new sample.	伸ばす: 新しいサンプルなしで前のノートがこのノートまで続きます。
+again for each consonant	子音ごとに繰り返し
+only if it exists	存在するときだけ
+or else	なければ
+then	次に
+fix the formula to see one	式を直すと表示されます
+write the lyric of this note	このノートの歌詞を書いてください
+holds the note before	前のノートを伸ばす
+this formula does not apply here	この式はここでは使われません
+Write some lyrics, separated by spaces, to see the aliases each note gets with the loaded voicebank. R is a pause.	スペース区切りで歌詞を書くと、読み込んだ音源で各ノートに付くエイリアスが見られます。R は休符です。
+Test	テスト
+Before the beat	拍の前
+On the beat	拍の位置
+After the vowel	母音の後
+Fix the file first: %1	先にファイルを直してください: %1
+Red: no formula fits, or the alias is not in the voicebank.	赤: 合う式がないか、エイリアスが音源にありません。
+No voicebank is loaded: every alias counts as existing.	音源が読み込まれていません。すべてのエイリアスが存在するものとして扱います。
+(not understood)	(解釈できません)
++ (holds the note before)	+ (前のノートを伸ばす)
+no formula fits	合う式がありません
+No note found its aliases. This voicebank writes them like this: %1. Make the sounds and the formulas write them the same way.	どのノートもエイリアスが見つかりませんでした。この音源の書き方: %1。音と式を同じ書き方にしてください。
+The file the other tabs write. It may be edited here too: the other tabs take the changes when you go back to them.	他のタブが書き出すファイルです。ここで編集することもでき、他のタブに戻ると変更が反映されます。
+The file has errors.	ファイルにエラーがあります。
+Give it a name in the Basics tab.	基本タブで名前を付けてください。
+Ready: %1 vowels, %2 consonants, %3 formulas in Note and %4 in End.	準備完了: 母音 %1、子音 %2、ノートの式 %3、終わりの式 %4。
+Saved. The notes sing with it now.	保存しました。ノートはこの設定で歌います。
+Edit This Phonemizer as Text	このフォネマイザーをテキストで編集
+Could not read %1.	%1 を読み込めませんでした。
+the consonants before the vowel	母音の前の子音
+the first consonant	最初の子音
+the second consonant	2番目の子音
+the third consonant	3番目の子音
+the last consonant before the vowel	母音の直前の子音
+the consonants before the last one	最後の子音より前の子音
+the first of the consonants before the last one	最後の子音より前の1番目の子音
+the second of the consonants before the last one	最後の子音より前の2番目の子音
+the vowel	母音
+consonants and vowel together	子音と母音をまとめたもの
+everything after the vowel	母音の後のすべて
+the first sound after the vowel	母音の後の最初の音
+the second sound after the vowel	母音の後の2番目の音
+the last sound after the vowel	母音の後の最後の音
+the vowel of the note before	前のノートの母音
+the final consonant of the note before	前のノートの末尾の子音
+the last sound of the note before	前のノートの最後の音
+the first consonant of the next note	次のノートの最初の子音
+the vowel of the next note	次のノートの母音
+the first sound of the next note	次のノートの最初の音
+the lyric as written	書かれたままの歌詞
+the syllable in hiragana	ひらがなの音節

@@ -44,6 +44,8 @@ add_library(utau_core STATIC
     lyrics/Phonemes.hpp
     lyrics/Phonemizer.cpp
     lyrics/Phonemizer.hpp
+    lyrics/PhonemizerDraft.cpp
+    lyrics/PhonemizerDraft.hpp
     lyrics/ReferenceNotes.cpp
     lyrics/ReferenceNotes.hpp
     model/LayerColors.hpp

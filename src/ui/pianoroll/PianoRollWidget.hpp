@@ -617,11 +617,15 @@ private:
     int m_scrollX = 0;
     int m_lastFollowX = -1; ///< Playhead x at the previous follow step
     int followGoalY(int currentY) const; ///< Vertical scroll that keeps the sounding note in view
-    void moveCameraTo(int x, int y); ///< Scrolls there at the follow speed
+    /// Scrolls there at the follow speed; `riding`: the goal moved with the playhead, not a jump.
+    void moveCameraTo(int x, int y, bool riding = false);
     void stepCamera();
+    void finishCameraGlide();
     void stopCamera(); ///< The view was put somewhere on purpose: forget where playback was taking it
     int m_followTauMs = 120;
     int m_camGoalX = 0, m_camGoalY = 0;
+    double m_camX = 0, m_camY = 0;       ///< Where the camera is, with fractions of a pixel
+    double m_camOffX = 0, m_camOffY = 0; ///< Camera minus goal; fades to 0
     QTimer* m_camTimer = nullptr;
     QElapsedTimer m_camClock;
     int m_scrollY = (kMaxNote - 76) * 24; ///< The E5 row at the top

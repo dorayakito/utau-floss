@@ -9,13 +9,15 @@ No UTAU FLOSS ele é um **arquivo de texto**. Não precisa programar nem compila
 ## Comece em 1 minuto
 
 1. Carregue o seu voicebank.
-2. Abra `Ferramentas → Fonemizador → Novo fonemizador...` e dê um nome. Um modelo pronto abre no seu editor de texto.
-3. Troque as listas de vogais e consoantes pelas do seu voicebank.
-4. Salve. Os aliases escolhidos aparecem **embaixo de cada nota** no piano roll.
+2. Abra `Ferramentas → Fonemizador → Novo fonemizador...`. Abre o **Criador de fonemizadores**, já com os sons do seu voicebank.
+3. Dê um nome, confira as vogais e consoantes (`2. Sons`) e escolha como o voicebank foi gravado (`3. Método`).
+4. Teste uma letra em `5. Teste` e aperte `OK`. Os aliases escolhidos aparecem **embaixo de cada nota** no piano roll.
+
+O criador escreve o mesmo arquivo de texto que este guia explica: a aba `Texto` mostra o arquivo, e `4. Regras` mostra cada fórmula com o que ela faz em palavras. Para editar o arquivo no seu editor de texto, use `Editar este fonemizador como texto`.
 
 Se a música estiver tocando, ela continua do mesmo ponto com a versão nova. Se houver um erro, a barra de baixo mostra o número da linha, e a última versão que funcionava continua cantando. Parando o mouse sobre o aviso, você vê todos os erros.
 
-Para partir de um que já funciona, escolha-o no menu e clique em `Editar este fonemizador`. Você edita uma cópia; apagando a cópia da pasta, o original volta.
+Para partir de um que já funciona, escolha-o no menu e clique em `Editar este fonemizador` (ou `... como texto`). Você edita uma cópia; apagando a cópia da pasta, o original volta.
 
 O menu agrupa os fonemizadores por idioma. Os que já vêm com o programa:
 
