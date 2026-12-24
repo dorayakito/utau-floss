@@ -99,7 +99,8 @@ QRectF ArrangementWidget::rowRect(int row) const { return QRectF(0, row * kRowPx
 
 QRectF ArrangementWidget::buttonRect(int row, Part part) const {
     const QRectF r = rowRect(row);
-    return QRectF(kHeaderPx - (part == Part::Mute ? 60.0 : 32.0), r.top() + 6.0, 24.0, kRowPx - 12.0);
+    const double right = part == Part::Fx ? 88.0 : part == Part::Mute ? 60.0 : 32.0;
+    return QRectF(kHeaderPx - right, r.top() + 6.0, 24.0, kRowPx - 12.0);
 }
 
 ArrangementWidget::Hit ArrangementWidget::hitTest(const QPointF& pos) const {
@@ -107,6 +108,7 @@ ArrangementWidget::Hit ArrangementWidget::hitTest(const QPointF& pos) const {
     const int row = static_cast<int>(pos.y() + m_scroll) / kRowPx;
     if (row < 0 || row >= static_cast<int>(m_layers.size())) return {};
     if (pos.x() >= kHeaderPx) return {row, Part::Notes};
+    if (buttonRect(row, Part::Fx).contains(pos)) return {row, Part::Fx};
     if (buttonRect(row, Part::Mute).contains(pos)) return {row, Part::Mute};
     if (buttonRect(row, Part::Solo).contains(pos)) return {row, Part::Solo};
     return {row, Part::Name};
@@ -160,7 +162,7 @@ void ArrangementWidget::drawRow(QPainter& p, int row, double e) const {
         p.drawPixmap(faceRect.toRect(), layer.face);
         textLeft = faceRect.right() + 6.0;
     }
-    const double textWidth = kHeaderPx - textLeft - 66.0;
+    const double textWidth = kHeaderPx - textLeft - 94.0;
     if (layer.singer.isEmpty()) {
         const QRectF nameRect(textLeft, r.top(), textWidth, kRowPx);
         p.drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
@@ -186,6 +188,7 @@ void ArrangementWidget::drawRow(QPainter& p, int row, double e) const {
         p.setFont(uiFont(11.5, true));
         p.drawText(b, Qt::AlignCenter, text);
     };
+    button(Part::Fx, QStringLiteral("FX"), layer.effects > 0, c.accent, c.onAccent);
     button(Part::Mute, T("M"), layer.muted, QColor(0xF2, 0xB2, 0x4B), QColor(0x33, 0x22, 0x00));
     button(Part::Solo, T("S"), layer.solo, c.accent, c.onAccent);
 
@@ -323,6 +326,7 @@ void ArrangementWidget::mousePressEvent(QMouseEvent* event) {
     event->accept();
     switch (hit.part) {
     case Part::None: return;
+    case Part::Fx: emit fxClicked(hit.row); return;
     case Part::Mute: emit muteClicked(hit.row); return;
     case Part::Solo: emit soloClicked(hit.row); return;
     case Part::Name:
@@ -474,6 +478,10 @@ bool ArrangementWidget::event(QEvent* event) {
         const auto* help = static_cast<QHelpEvent*>(event);
         const Hit hit = hitTest(help->pos());
         QString text;
+        if (hit.part == Part::Fx) {
+            const int fx = m_layers[static_cast<size_t>(hit.row)].effects;
+            text = fx > 0 ? T("Effects (%1)...").arg(fx) : T("Effects...");
+        }
         if (hit.part == Part::Mute) text = T("Toggle Mute");
         if (hit.part == Part::Solo) text = T("Toggle Solo");
         if (hit.part == Part::Name || hit.part == Part::Notes) {

@@ -30,6 +30,7 @@ public:
         QString voice; ///< Its own singer and phonemizer, for the tooltip; empty: the project's
         QString singer; ///< Name of the voicebank it sings with, under the layer's name
         QPixmap face;   ///< That voicebank's picture (null: none)
+        int effects = 0; ///< Effects switched on in the layer: the FX button is lit when there are any
     };
 
     explicit ArrangementWidget(PianoRollWidget* roll, QWidget* parent = nullptr);
@@ -45,6 +46,7 @@ signals:
     void layerPicked(int index);
     void muteClicked(int index);
     void soloClicked(int index);
+    void fxClicked(int index); ///< The FX button: the layer's effects window
     void renameRequested(int index);
     void menuRequested(int index, const QPoint& globalPos);
     /// The layer `from` was dragged by its name to the place of `to` (indices before the move).
@@ -66,7 +68,7 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    enum class Part { None, Name, Mute, Solo, Notes };
+    enum class Part { None, Name, Fx, Mute, Solo, Notes };
     struct Hit { int row = -1; Part part = Part::None; bool operator==(const Hit&) const = default; };
     struct Look2 {
         std::uint64_t content = 0;

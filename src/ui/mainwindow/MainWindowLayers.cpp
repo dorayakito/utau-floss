@@ -412,6 +412,20 @@ QWidget* MainWindow::makeLayerRow(int index) {
     auto* solo = toggle(T("S"), t.solo, T("Toggle Solo"), [](core::Track& tr) { tr.solo = !tr.solo; });
     auto* shown = toggle(QStringLiteral("👁"), t.visible, T("Toggle Ghost Visibility in Background"),
                          [](core::Track& tr) { tr.visible = !tr.visible; });
+    // FX: the layer's effects window; lit while some effect is switched on.
+    const int fxOn = static_cast<int>(std::count_if(t.effects.begin(), t.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; }));
+    auto* fx = new QPushButton(QStringLiteral("FX"), row);
+    fx->setObjectName("toggle");
+    fx->setCheckable(true);
+    fx->setChecked(fxOn > 0);
+    setCompactWidth(fx, 30);
+    fx->setFixedHeight(22);
+    fx->setFocusPolicy(Qt::NoFocus);
+    fx->setToolTip(fxOn > 0 ? T("Effects (%1)...").arg(fxOn) : T("Effects..."));
+    connect(fx, &QPushButton::clicked, this, [this, index, fx, fxOn]() {
+        fx->setChecked(fxOn > 0); // the button shows the effects, it does not switch them
+        QTimer::singleShot(0, this, [this, index]() { openEffects(index); });
+    });
 
     // Volume and pan, at hand.
     auto* volume = new QSlider(Qt::Horizontal, row);
@@ -452,6 +466,7 @@ QWidget* MainWindow::makeLayerRow(int index) {
     grid->addLayout(names, 0, 1);
     auto* toggles = new QHBoxLayout();
     toggles->setSpacing(2);
+    toggles->addWidget(fx);
     toggles->addWidget(mute);
     toggles->addWidget(solo);
     toggles->addWidget(shown);
@@ -593,6 +608,7 @@ void MainWindow::createArrangement(QWidget* parent) {
     connect(m_arrangement, &ArrangementWidget::layerPicked, this, &MainWindow::editLayer);
     connect(m_arrangement, &ArrangementWidget::muteClicked, this, [this](int i) { toggleLayer(i, &core::Track::muted); });
     connect(m_arrangement, &ArrangementWidget::soloClicked, this, [this](int i) { toggleLayer(i, &core::Track::solo); });
+    connect(m_arrangement, &ArrangementWidget::fxClicked, this, [this](int i) { openEffects(i); });
     connect(m_arrangement, &ArrangementWidget::renameRequested, this, &MainWindow::renameLayer);
     connect(m_arrangement, &ArrangementWidget::menuRequested, this, &MainWindow::showLayerMenu);
     connect(m_arrangement, &ArrangementWidget::layerMoved, this, &MainWindow::moveLayer);
@@ -626,6 +642,7 @@ void MainWindow::syncArrangement() {
             const auto& t = m_project.tracks[i];
             ArrangementWidget::Layer l{QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), {}, t.muted, t.solo, {}, {}, {}};
             QStringList voice;
+            l.effects = static_cast<int>(std::count_if(t.effects.begin(), t.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; }));
             if (const QString folder = layerSingerFolder(static_cast<int>(i)); !folder.isEmpty()) {
                 l.singer = singerName(folder);
                 l.face = singerIcon(folder).pixmap(QSize(24, 24), devicePixelRatioF());
