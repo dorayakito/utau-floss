@@ -51,6 +51,9 @@ bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string
 /// the whole silence before it in memory (about 0.5 MB a second).
 inline constexpr double kMaxImportSeconds = 60.0 * 60.0;
 
+/// Puts a NaN or infinite value of a note's pitch (a damaged file) back to its neutral value.
+void dropUnusableValues(Project& project);
+
 /// Leaves out the notes that end past kMaxImportSeconds, with a warning when there were any.
 void dropNotesPastLimit(Project& project, std::vector<std::string>& warnings);
 

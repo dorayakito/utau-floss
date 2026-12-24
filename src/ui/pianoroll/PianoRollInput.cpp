@@ -162,8 +162,17 @@ bool PianoRollWidget::sliceNoteAt(const QPoint& pos) {
     if (!n || n->lengthTicks < 2) return false;
     const int end = n->startTick + n->lengthTicks;
     int cut = snapTick(xToTick(pos.x()));
-    if (cut <= n->startTick || cut >= end) cut = xToTick(pos.x()); // the grid falls on an edge: where it was clicked
-    if (cut <= n->startTick || cut >= end) return true;            // on the very edge: nothing to cut, but the click was on the note
+    if (cut <= n->startTick || cut >= end) {
+        // The grid falls on an edge. When it has a line inside the note, the click was near the edge: no cut
+        // (else a sliver of a few ticks). When it has none (a short note), where it was clicked, each part
+        // keeping a quarter of the note at least.
+        const int snap = std::max(1, m_snapTicks);
+        const int firstLine = (n->startTick / snap + 1) * snap;
+        if (snap > 1 && firstLine < end) return true;
+        const int least = std::max(1, n->lengthTicks / 4);
+        cut = std::clamp(xToTick(pos.x()), n->startTick + least, end - least);
+    }
+    if (cut <= n->startTick || cut >= end) return true; // nothing to cut, but the click was on the note
     core::Note second = *n;
     second.id = nextNoteId();
     second.startTick = cut;

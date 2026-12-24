@@ -26,6 +26,19 @@ namespace utau::core {
 
 namespace {
 
+/// A tick from a file's number: rounded, NaN as 0, kept within kMaxUstTick either way, so that adding a
+/// length to it cannot overflow.
+int tickOf(double tick) {
+    if (!std::isfinite(tick)) return 0;
+    return static_cast<int>(std::clamp(std::round(tick), -double(kMaxUstTick), double(kMaxUstTick)));
+}
+
+/// A MIDI key from a file's number, in 0..127 (60 when it is no number).
+int keyOf(double key) {
+    if (!std::isfinite(key)) return 60;
+    return static_cast<int>(std::clamp(std::round(key), 0.0, 127.0));
+}
+
 constexpr double kSynthVBlicksPerTick = 705600000.0 / kTicksPerBeat; ///< Synthesizer V: 705600000 blicks per quarter note
 
 bool readFile(const std::string& path, std::string& out, std::string& error) {
@@ -361,7 +374,7 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
     std::vector<TempoChange> tempoChanges;
     for (const auto& [midiTick, micros] : midiTempos) {
         if (micros <= 0) continue;
-        tempoChanges.push_back({static_cast<int>(std::lround(midiTick * scale)), 60000000.0 / micros});
+        tempoChanges.push_back({tickOf(midiTick * scale), 60000000.0 / micros});
     }
     project.tempoChanges = normalizedTempoChanges(project.tempo, tempoChanges);
     project.name = std::filesystem::path(filePath).stem().string();
@@ -373,8 +386,8 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
         Track track;
         track.name = mt.name.empty() ? "Layer " + std::to_string(project.tracks.size() + 1) : toUtf8(mt.name);
         for (Note& n : notes) {
-            n.startTick = static_cast<int>(std::lround(n.startTick * scale));
-            n.lengthTicks = std::max(1, static_cast<int>(std::lround(n.lengthTicks * scale)));
+            n.startTick = tickOf(n.startTick * scale);
+            n.lengthTicks = std::max(1, tickOf(n.lengthTicks * scale));
         }
         track.notes = std::move(notes);
         sortAndNumber(track);
@@ -475,7 +488,7 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
     const double tempo = svpTempos.empty() ? 120.0 : svpTempos.front().second;
     std::vector<TempoChange> tempoChanges;
     for (size_t i = 1; i < svpTempos.size(); ++i) {
-        tempoChanges.push_back({static_cast<int>(std::lround(svpTempos[i].first)), svpTempos[i].second});
+        tempoChanges.push_back({tickOf(svpTempos[i].first), svpTempos[i].second});
     }
     const TempoMap timeline(tempo, tempoChanges);
 
@@ -515,14 +528,14 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
                 const double endSec = timeline.secondsAt(endTickExact);
                 Note n;
                 // Start and end are placed separately, so the notes meet exactly where they touch.
-                n.startTick = static_cast<int>(std::lround(onsetTick));
-                const int endTick = static_cast<int>(std::lround(endTickExact));
+                n.startTick = tickOf(onsetTick);
+                const int endTick = tickOf(endTickExact);
                 n.lengthTicks = std::max(1, endTick - n.startTick);
                 // SVP's pitch is the curve alone: no automatic portamento between the notes.
                 n.portamentoMs = 0.0;
                 n.pbStartMs = 0.0;
                 n.pitchBend = sampleSvpBend(curve, onsetSec, endSec);
-                n.noteNum = std::clamp(static_cast<int>(sn["pitch"].numberOr(60.0)), 0, 127);
+                n.noteNum = keyOf(sn["pitch"].numberOr(60.0));
                 n.lyric = sn["lyrics"].stringOr("");
                 if (n.lyric.empty()) n.lyric = "a";
                 if (!sn["phonemes"].stringOr("").empty()) ++phonemesGiven;
@@ -596,7 +609,7 @@ bool finishJsonImport(const std::string& filePath, const std::vector<std::pair<d
     std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const double tempo = sorted.empty() ? 120.0 : sorted.front().second;
     std::vector<TempoChange> changes;
-    for (size_t i = 1; i < sorted.size(); ++i) changes.push_back({static_cast<int>(std::lround(sorted[i].first)), sorted[i].second});
+    for (size_t i = 1; i < sorted.size(); ++i) changes.push_back({tickOf(sorted[i].first), sorted[i].second});
     const TempoMap timeline(tempo, changes);
     Project& project = out.project;
     project.tracks.clear();
@@ -634,9 +647,9 @@ bool finishJsonImport(const std::string& filePath, const std::vector<std::pair<d
 
 Note jsonNote(double startTick, double lengthTicks, double key, const std::string& lyric) {
     Note n;
-    n.startTick = static_cast<int>(std::lround(startTick));
-    n.lengthTicks = std::max(1, static_cast<int>(std::lround(startTick + lengthTicks)) - n.startTick);
-    n.noteNum = std::clamp(static_cast<int>(std::lround(key)), 0, 127);
+    n.startTick = tickOf(startTick);
+    n.lengthTicks = std::max(1, tickOf(startTick + lengthTicks) - n.startTick);
+    n.noteNum = keyOf(key);
     n.lyric = lyric.empty() ? "a" : lyric;
     return n;
 }
@@ -833,7 +846,7 @@ bool importDs(const std::string& filePath, ProjectImport& out, std::string& erro
         for (size_t i = 0; i < f0.size() && step > 0; ++i) {
             const double hz = std::strtod(f0[i].c_str(), nullptr);
             const double tick = (offset + static_cast<double>(i) * step) * kTicksPerSec;
-            if (hz > 0) {
+            if (hz > 0 && std::isfinite(hz)) {
                 run.emplace_back(tick, 69.0 + 12.0 * std::log2(hz / 440.0));
             } else if (!run.empty()) {
                 layer.runs.push_back(std::move(run));
@@ -917,9 +930,13 @@ int musicXmlPitch(const xml::Element& pitch) {
     static const std::map<std::string, int> kSteps = {{"C", 0}, {"D", 2}, {"E", 4}, {"F", 5}, {"G", 7}, {"A", 9}, {"B", 11}};
     auto it = kSteps.find(step);
     if (it == kSteps.end()) return -1;
-    const int alter = static_cast<int>(std::lround(std::atof(pitch.childText("alter", "0").c_str())));
-    const int octave = std::atoi(pitch.childText("octave", "4").c_str());
-    return (octave + 1) * 12 + it->second + alter;
+    // A number past the keyboard (or none at all) cannot overflow the sum: kept within the MIDI range.
+    const double alter = std::atof(pitch.childText("alter", "0").c_str());
+    const double octave = std::atof(pitch.childText("octave", "4").c_str());
+    if (!std::isfinite(alter) || !std::isfinite(octave)) return -1;
+    const double key = (std::clamp(std::trunc(octave), -2.0, 11.0) + 1) * 12 + it->second + std::clamp(std::round(alter), -12.0, 12.0);
+    if (key < 0.0 || key > 127.0) return -1;
+    return static_cast<int>(key);
 }
 
 } // namespace
@@ -974,7 +991,7 @@ bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string
                         if (!t.empty()) {
                             const double bpm = std::atof(t.c_str());
                             if (bpm > 0) {
-                                soundTempos.emplace_back(static_cast<int>(std::lround(static_cast<double>(cursor) * kTicksPerBeat / divisions)), bpm);
+                                soundTempos.emplace_back(tickOf(static_cast<double>(cursor) * kTicksPerBeat / divisions), bpm);
                                 if (partTempo < 0) partTempo = bpm;
                             }
                         }
@@ -993,8 +1010,8 @@ bool importMusicXml(const std::string& filePath, ProjectImport& out, std::string
                     if (!isRest && el->child("pitch")) {
                         const int pitch = musicXmlPitch(*el->child("pitch"));
                         if (pitch >= 0 && pitch <= 127) {
-                            const int startTick = static_cast<int>(std::lround(static_cast<double>(start) * kTicksPerBeat / divisions));
-                            const int lengthTicks = std::max(1, static_cast<int>(std::lround(static_cast<double>(dur) * kTicksPerBeat / divisions)));
+                            const int startTick = tickOf(static_cast<double>(start) * kTicksPerBeat / divisions);
+                            const int lengthTicks = std::max(1, tickOf(static_cast<double>(dur) * kTicksPerBeat / divisions));
                             // A tie that ends here continues the note of the same pitch that ends at this point.
                             bool tiedOn = false;
                             for (const xml::Element* tie : el->childrenNamed("tie")) {
@@ -1100,6 +1117,23 @@ bool importByExtension(const std::string& filePath, ProjectImport& out, std::str
 
 } // namespace
 
+void dropUnusableValues(Project& project) {
+    for (auto& track : project.tracks) {
+        for (auto& n : track.notes) {
+            for (double& cents : n.pitchBend) {
+                if (!std::isfinite(cents)) cents = 0.0;
+            }
+            for (auto& p : n.pitchPoints) {
+                if (!std::isfinite(p.widthMs)) p.widthMs = PitchControlPoint{}.widthMs;
+                if (!std::isfinite(p.pitchOffsetSemis)) p.pitchOffsetSemis = 0.0;
+            }
+            if (!std::isfinite(n.pbsTimeMs)) n.pbsTimeMs = Note{}.pbsTimeMs;
+            if (!std::isfinite(n.pbsPitchSemis)) n.pbsPitchSemis = 0.0;
+            if (!std::isfinite(n.portamentoMs)) n.portamentoMs = Note{}.portamentoMs;
+        }
+    }
+}
+
 void dropNotesPastLimit(Project& project, std::vector<std::string>& warnings) {
     const TempoMap tempo = tempoMapOf(project);
     size_t dropped = 0;
@@ -1123,6 +1157,7 @@ bool importProjectFile(const std::string& filePath, ProjectImport& out, std::str
         error = "The file is damaged or not in the format its name says.";
         return false;
     }
+    dropUnusableValues(out.project);
     dropNotesPastLimit(out.project, out.warnings);
     return true;
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/tools/BankCheck.hpp"
 #include "core/formats/OtoParser.hpp"
+#include "core/formats/PrefixMap.hpp"
 #include "core/system/TempFiles.hpp"
 
 #include <cstdio>
@@ -77,6 +78,10 @@ void otoKeepsItsEncoding() {
 
 int main() {
     otoKeepsItsEncoding();
+    // A tone range with an octave of many digits is no tone, never an overflow.
+    check(PrefixMap::noteNameToMidi("C99999999999") == -1 && PrefixMap::noteNameToMidi("C-2147483648") == -1 &&
+              PrefixMap::noteNameToMidi("C4") == 60 && PrefixMap::noteNameToMidi("G9") == 127,
+          "note names with absurd octaves");
     const auto everyFile = BankFiles{[](const std::string&) { return true; }, [](const std::string&) { return true; },
                                      [](const std::string&) { return 44100; }};
 

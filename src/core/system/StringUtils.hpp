@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cctype>
+#include <cmath>
 #include <charconv>
 #include <locale>
 #include <sstream>
@@ -48,7 +49,7 @@ inline bool parseDoublePrefix(std::string_view s, double& out) {
 inline double parseDoubleOr(const std::string& s, double fallback) {
     if (s.empty()) return fallback;
     double val = fallback;
-    return parseDoublePrefix(s, val) ? val : fallback;
+    return parseDoublePrefix(s, val) && std::isfinite(val) ? val : fallback; // "nan" or "inf" is no value
 }
 
 inline std::vector<std::string> splitCsv(const std::string& s, char delim) {

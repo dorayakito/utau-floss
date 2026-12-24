@@ -30,7 +30,8 @@ std::vector<int> buildPitchCurveCents(const std::vector<core::Note>& sortedNotes
     for (size_t i = 0; i < steps; ++i) {
         const double tSec = startSec + static_cast<double>(i) * 0.005;
         const double pitch = pitchLine.at(tSec);
-        curve[i] = static_cast<int>(std::round((pitch - noteNum) * 100.0));
+        // A NaN would be an undefined int; far bends are kept within ten octaves.
+        curve[i] = std::isfinite(pitch) ? static_cast<int>(std::round(std::clamp((pitch - noteNum) * 100.0, -12000.0, 12000.0))) : 0;
     }
     return curve;
 }

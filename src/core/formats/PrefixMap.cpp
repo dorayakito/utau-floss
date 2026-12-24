@@ -47,6 +47,7 @@ int PrefixMap::noteNameToMidi(const std::string& name) {
     if (idx >= name.size() || !std::isdigit(static_cast<unsigned char>(name[idx]))) return -1;
     while (idx < name.size() && std::isdigit(static_cast<unsigned char>(name[idx]))) {
         octave = octave * 10 + (name[idx] - '0');
+        if (octave > 10) return -1; // past the keyboard (and before the sum could overflow)
         ++idx;
     }
     if (neg) octave = -octave;

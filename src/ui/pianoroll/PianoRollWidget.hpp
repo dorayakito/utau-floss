@@ -645,6 +645,8 @@ private:
     int m_dragOrigStartTick = 0;
     int m_dragOrigLengthTicks = 0;
     int m_drawLimitTick = 0; ///< A note being drawn ends before here: the next note starts there
+    int m_drawAnchorTick = 0;    ///< Where the note being drawn was clicked (the grid line at or before it)
+    int m_drawLeftLimitTick = 0; ///< Drawn leftwards, it starts no sooner than here: the end of the note before
     int m_dragOrigNoteNum = 60;
     int m_lastAuditionedPitch = -1;
     int m_lastParamTick = -1;      ///< Last tick of the current lane stroke

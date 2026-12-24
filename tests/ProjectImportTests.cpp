@@ -287,6 +287,36 @@ void testDamagedUstx() {
           "position and length stay in range");
 }
 
+// Absurd numbers in a file (an octave of eleven digits, a NaN bend) are left out or made neutral, never
+// an overflow.
+void testAbsurdNumbers() {
+    const auto path = writeFile("absurd.musicxml", R"(<?xml version="1.0"?>
+<score-partwise version="3.1"><part-list><score-part id="P1"/></part-list>
+  <part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>
+    <note><pitch><step>C</step><octave>99999999999</octave></pitch><duration>1</duration></note>
+    <note><pitch><step>D</step><alter>-2147483648</alter><octave>4</octave></pitch><duration>1</duration></note>
+    <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration></note>
+  </measure></part></score-partwise>)");
+    ProjectImport out;
+    std::string error;
+    check(importMusicXml(path, out, error) && out.project.tracks.size() == 1, "musicxml with absurd numbers reads");
+    const auto& notes = out.project.tracks[0].notes;
+    check(notes.size() == 2 && notes[0].noteNum == 50 && notes[1].noteNum == 64,
+          "the note past the keyboard is left out, the alteration kept within an octave");
+
+    Project p;
+    Note n;
+    n.pitchBend = {10.0, std::nan(""), HUGE_VAL};
+    n.pbsTimeMs = std::nan("");
+    n.pitchPoints.push_back({std::nan(""), HUGE_VAL, PitchCurveType::S});
+    p.tracks.front().notes = {n};
+    dropUnusableValues(p);
+    const Note& m = p.tracks.front().notes.front();
+    check(m.pitchBend == std::vector<double>{10.0, 0.0, 0.0} && m.pbsTimeMs == Note{}.pbsTimeMs &&
+              m.pitchPoints[0].widthMs == PitchControlPoint{}.widthMs && m.pitchPoints[0].pitchOffsetSemis == 0.0,
+          "NaN and infinite pitch values made neutral");
+}
+
 // A stray note far out made every render hold the silence before it in memory.
 void testNotesPastAnHour() {
     const std::string head = "name: x\nustx_version: \"0.6\"\nresolution: 480\nbpm: 120\ntracks:\n- {}\nvoice_parts:\n";
@@ -307,6 +337,7 @@ void testNotesPastAnHour() {
 int main() {
     testDamagedUstx();
     testNotesPastAnHour();
+    testAbsurdNumbers();
     testMidi();
     testMidiDivision();
     testMidiRefusesSmpte();

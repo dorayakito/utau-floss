@@ -102,10 +102,20 @@ void vibratoSwitch() {
     check(near(n.vibratoDepthCents, 50.0), "vibrato on keeps the depth it had");
 }
 
+// A tempo from a damaged file: kept between 20 and 1000 bpm, NaN as 20.
+void tempoLimits() {
+    check(TempoMap::clampBpm(1e308) == 1000.0 && TempoMap::clampBpm(5.0) == 20.0 &&
+              TempoMap::clampBpm(std::nan("")) == 20.0 && TempoMap::clampBpm(140.0) == 140.0,
+          "tempo limits");
+    const TempoMap absurd(1e308);
+    check(near(absurd.secondsAt(1000 * 480), 60.0), "1000 beats at the top tempo take a minute");
+}
+
 } // namespace
 
 int main() {
     try {
+        tempoLimits();
         constantMap();
         twoTempos();
         normalization();

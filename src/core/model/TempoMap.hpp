@@ -30,7 +30,8 @@ public:
     double initialBpm() const { return m_segs.front().bpm; }
     bool constant() const { return m_segs.size() == 1; }
 
-    static double clampBpm(double bpm) { return bpm > 20.0 ? bpm : 20.0; }
+    /// 20..1000 bpm (NaN: 20). A tempo from a damaged file must not put every note at the same instant.
+    static double clampBpm(double bpm) { return bpm > 20.0 ? (bpm < 1000.0 ? bpm : 1000.0) : 20.0; }
 
 private:
     struct Segment {

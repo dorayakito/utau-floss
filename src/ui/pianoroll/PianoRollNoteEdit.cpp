@@ -143,6 +143,12 @@ void PianoRollWidget::beginDrawNote(const QPoint& pos) {
     const int limit = makeRoomAt(note.startTick, std::max(m_snapTicks, m_defaultLengthTicks));
     if (limit < 0 || limit <= note.startTick) return;
     m_drawLimitTick = limit;
+    m_drawAnchorTick = note.startTick;
+    m_drawLeftLimitTick = 0;
+    for (const auto& other : m_notes) {
+        const int end = other.startTick + other.lengthTicks;
+        if (other.startTick < note.startTick && end <= note.startTick) m_drawLeftLimitTick = std::max(m_drawLeftLimitTick, end);
+    }
     note.lengthTicks = std::min(std::max(m_snapTicks, m_defaultLengthTicks), limit - note.startTick);
     note.noteNum = yToNote(pos.y());
     note.lyric = "a";
@@ -167,8 +173,17 @@ void PianoRollWidget::dragNote(const QPoint& pos) {
         // A click that barely moves keeps the default length.
         if ((pos - m_dragStartPos).manhattanLength() < 4) return;
         const int endTick = snapTick(xToTick(pos.x()));
-        const int room = m_drawLimitTick - n->startTick;
-        n->lengthTicks = std::clamp(endTick - n->startTick, std::min(m_snapTicks, room), room);
+        const int anchor = m_drawAnchorTick;
+        const int room = m_drawLimitTick - anchor;
+        if (endTick >= anchor) {
+            n->startTick = anchor;
+            n->lengthTicks = std::clamp(endTick - anchor, std::min(m_snapTicks, room), room);
+        } else {
+            // Drawn leftwards: from the pointer to the end of the grid cell clicked, after the note before.
+            const int cellEnd = anchor + std::clamp(m_snapTicks, 1, room);
+            n->startTick = std::max({endTick, m_drawLeftLimitTick, 0});
+            n->lengthTicks = cellEnd - n->startTick;
+        }
         m_dragModified = true;
         update();
         return;
