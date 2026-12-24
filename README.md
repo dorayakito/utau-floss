@@ -190,7 +190,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | Folder | Contents |
 | --- | --- |
 | `src/core/model/` | The project in memory: notes, layers, tempo map, pitch curves, vibrato |
-| `src/core/formats/` | Files: `.ust` reading and writing, `.ustx` and other imports, the exports in `export/` (one file per family of formats), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, archives, text encoding, FFmpeg |
+| `src/core/formats/` | Files: `.ust` reading and writing, `.ustx`, the imports in `import/` and the exports in `export/` (one file per family of formats), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, archives, text encoding, FFmpeg |
 | `src/core/lyrics/` | Phonemizers, the vowels and consonants of each sample, lyric text and style |
 | `src/core/tools/` | AutoPitch, harmonies, voicebank check, color themes, the showcase's audio and text parts |
 | `src/core/system/` | Child processes, temporary and atomic files, the UTAU plugin protocol |

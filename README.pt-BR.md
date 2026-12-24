@@ -188,7 +188,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | Pasta | Conteúdo |
 | --- | --- |
 | `src/core/model/` | O projeto na memória: notas, camadas, mapa de andamento, curvas de pitch, vibrato |
-| `src/core/formats/` | Arquivos: leitura e escrita de `.ust`, importação de `.ustx` e outros formatos, as exportações em `export/` (um arquivo por família de formatos), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, arquivos compactados, codificação de texto, FFmpeg |
+| `src/core/formats/` | Arquivos: leitura e escrita de `.ust`, `.ustx`, as importações em `import/` e as exportações em `export/` (um arquivo por família de formatos), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, arquivos compactados, codificação de texto, FFmpeg |
 | `src/core/lyrics/` | Fonemizadores, as vogais e consoantes de cada sample, texto e estilo das letras |
 | `src/core/tools/` | AutoPitch, harmonias, verificação de voicebank, temas de cores, as partes de áudio e texto do showcase |
 | `src/core/system/` | Processos, arquivos temporários e atômicos, o protocolo de plugins do UTAU |

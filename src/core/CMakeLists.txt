@@ -30,6 +30,13 @@ add_library(utau_core STATIC
     formats/export/UstxExport.cpp
     formats/export/UtaFormatixExport.cpp
     formats/export/VocaloidExport.cpp
+    formats/import/DiffSingerImport.cpp
+    formats/import/ImportCommon.cpp
+    formats/import/ImportCommon.hpp
+    formats/import/MidiImport.cpp
+    formats/import/MusicXmlImport.cpp
+    formats/import/SynthVImport.cpp
+    formats/import/UtaFormatixImport.cpp
     formats/ProjectImport.cpp
     formats/ProjectImport.hpp
     formats/ReaperProject.cpp
