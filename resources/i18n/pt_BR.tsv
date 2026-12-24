@@ -1630,3 +1630,17 @@ This voicebank has no character.yaml subbanks and no prefix.map yet; saving crea
 Read from %1 of the voicebank.	Lido do %1 do voicebank.
 Each voice color and the prefix and suffix it adds to the aliases at each pitch.	Cada voice color e o prefixo e sufixo que ele acrescenta aos aliases em cada altura.
 Default (%1)	Padrão (%1)
+UTAU plugins	Plugins UTAU
+Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up in the Plugins menu.	Plugins clássicos do UTAU, da lista de plugins legados do OpenUtau. Eles aparecem no menu Plugins.
+Get it...	Obter...
+Open download page	Abrir página de download
+Open plugins folder	Abrir pasta de plugins
+%1 is shared on its author's page, not as a file UTAU FLOSS can check. Download it there, unzip it into the plugins folder, then choose Tools > Plugins > Reload Plugins.	%1 é distribuído na página do autor, não como um arquivo que o UTAU FLOSS possa verificar. Baixe-o lá, descompacte na pasta de plugins e escolha Ferramentas > Plugins > Recarregar plugins.
+Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.	Instalação manual: baixe na página do autor e descompacte na pasta de plugins. A maioria dos plugins UTAU são programas de Windows e precisam do Wine no macOS e no Linux.
+Opens the lyrics of the selected notes in a text editor, for find and replace.	Abre a letra das notas selecionadas num editor de texto, para localizar e substituir.
+Sets vibrato in bulk: several vibrato types, each applied to the notes that match conditions such as length or phrase end.	Aplica vibrato em lote: vários tipos de vibrato, cada um nas notas que atendem a condições como duração ou fim de frase.
+Batch tuning helper: converts notes to single-note or continuous (CV/VCV) lyrics, and sets portamento, vibrato and crossfades in bulk.	Ajuda na afinação em lote: converte as notas para letras de nota única ou contínuas (CV/VCV) e aplica portamento, vibrato e crossfade em lote.
+Keeps vibrato settings in a named list and applies the chosen one to the selected notes.	Guarda configurações de vibrato numa lista com nomes e aplica a escolhida às notas selecionadas.
+Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.	Organiza seus plugins UTAU em categorias suas e os abre de uma só janela, com uma tecla de atalho para cada um.
+Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.	Converte letras em inglês para VCCV English de acordo com o voicebank selecionado, com um dicionário editável.
+Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.	Transforma arquivos de rótulos no estilo NNSVS (.lab) em notas, com as alturas de um arquivo .frq quando houver.

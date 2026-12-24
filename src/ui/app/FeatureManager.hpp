@@ -30,6 +30,7 @@ struct FeatureInfo {
     QString library;       ///< For runtime libraries and programs: path inside the install folder
     QString detect;        ///< Program looked for on this computer ("ffmpeg", "wine"), used when not installed here
     QString setup;         ///< Command to install it by hand on this system, when there is no download here
+    QString page;          ///< Author's download page, for a plugin with no file that can be pinned and checked
     QStringList dependencies;
     // Download for this machine; empty url = not available here.
     QString url;
@@ -41,6 +42,8 @@ struct FeatureInfo {
 
     /// A resampler or wavtool, shown in the Resamplers and Wavtools window.
     bool isTool() const { return kind == "resampler" || kind == "wavtool"; }
+    /// Downloaded by the user from the author's page: nothing here can tell whether it is installed.
+    bool byHand() const { return url.isEmpty() && !page.isEmpty(); }
 };
 
 /// Installs optional features on demand so the base program stays small: downloads from the

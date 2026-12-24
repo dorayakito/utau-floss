@@ -4,7 +4,11 @@
 #include "ui/app/FeatureManager.hpp"
 #include "ui/app/Translator.hpp"
 
+#include <algorithm>
+
 #include <QClipboard>
+#include <QDesktopServices>
+#include <QDir>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGuiApplication>
@@ -16,6 +20,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -60,6 +65,28 @@ void showSetup(QWidget* parent, const FeatureInfo& f) {
     }
 }
 
+/// For a plugin whose author offers no file that can be pinned (a blog, a shared folder): opens the page and
+/// the plugins folder, so the user downloads and unzips it there. Nothing is fetched or run from here.
+void showByHand(QWidget* parent, const FeatureInfo& f) {
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/plugins";
+    QDir().mkpath(folder);
+    QMessageBox box(QMessageBox::Information, T("Install %1").arg(f.name),
+                    T("%1 is shared on its author's page, not as a file UTAU FLOSS can check. Download it there, "
+                      "unzip it into the plugins folder, then choose Tools > Plugins > Reload Plugins.")
+                        .arg(f.name.toHtmlEscaped()) +
+                        QStringLiteral("<br><br>") +
+                        T("A plugin is a program that runs on your computer with your permissions when you "
+                          "use it. Install only plugins you trust."),
+                    QMessageBox::NoButton, parent);
+    box.setTextFormat(Qt::RichText);
+    QPushButton* page = box.addButton(T("Open download page"), QMessageBox::ActionRole);
+    QPushButton* open = box.addButton(T("Open plugins folder"), QMessageBox::ActionRole);
+    box.addButton(QMessageBox::Close);
+    box.exec();
+    if (box.clickedButton() == page) QDesktopServices::openUrl(QUrl(f.page));
+    else if (box.clickedButton() == open) QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+}
+
 } // namespace
 
 FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDialog(parent), m_manager(manager) {
@@ -85,8 +112,20 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
     auto* list = new QVBoxLayout(host);
     list->setSpacing(8);
 
+    bool pluginsHeading = false;
     for (const FeatureInfo& f : manager->features()) {
         if (f.isTool()) continue; // in the Resamplers and Wavtools window
+        if (f.kind == "utau-plugin" && !pluginsHeading) {
+            pluginsHeading = true;
+            auto* heading = new QLabel(QStringLiteral("<b>%1</b>").arg(T("UTAU plugins")), host);
+            auto* note = new QLabel(T("Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up "
+                                      "in the Plugins menu."), host);
+            note->setObjectName("dim");
+            note->setWordWrap(true);
+            list->addSpacing(6);
+            list->addWidget(heading);
+            list->addWidget(note);
+        }
         auto* card = new QFrame(host);
         card->setFrameShape(QFrame::StyledPanel);
         auto* lay = new QVBoxLayout(card);
@@ -105,7 +144,7 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
         lay->addWidget(desc);
 
         QStringList meta;
-        meta << kindText(f.kind) << f.author.toHtmlEscaped() << T("License: %1").arg(f.license.toHtmlEscaped());
+        meta << kindText(f.kind) << f.author.toHtmlEscaped() << T("License: %1").arg(T(f.license.toUtf8().constData()).toHtmlEscaped());
         if (f.size > 0) meta << sizeText(f.size);
         if (!f.homepage.isEmpty()) {
             meta << QString("<a href=\"%1\">%2</a>").arg(f.homepage.toHtmlEscaped(), QUrl(f.homepage).host());
@@ -114,7 +153,8 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
         info->setOpenExternalLinks(true);
         info->setWordWrap(true);
         QFont small = info->font();
-        small.setPointSizeF(small.pointSizeF() * 0.9);
+        if (small.pointSizeF() > 0) small.setPointSizeF(small.pointSizeF() * 0.9);
+        else if (small.pixelSize() > 0) small.setPixelSize(std::max(9, qRound(small.pixelSize() * 0.9))); // set in pixels by the style
         info->setFont(small);
         lay->addWidget(info);
         if (!f.requirement.isEmpty()) {
@@ -184,7 +224,7 @@ void FeaturesDialog::refresh() {
         const bool available = m_manager->isAvailable(f->id);
         const bool working = busy && m_manager->busyId() == f->id;
         const bool managed = m_manager->isManaged(f->id);
-        const bool setupOnly = f->url.isEmpty(); // this computer installs it itself
+        const bool setupOnly = f->url.isEmpty(); // this computer installs it itself, or the user from a page
         if (!working) row.bar->hide();
         if (working) {
             // status text comes from stateChanged
@@ -196,7 +236,7 @@ void FeaturesDialog::refresh() {
         } else {
             row.status->setText(builtin ? T("Off") : QString());
         }
-        const QString installText = setupOnly ? T("How to install") : T("Install");
+        const QString installText = f->byHand() ? T("Get it...") : setupOnly ? T("How to install") : T("Install");
         row.action->setText(working ? T("Cancel") : builtin ? (installed ? T("Turn off") : T("Turn on")) : installText);
         row.action->setVisible(working || builtin || (!installed && available));
         row.action->setEnabled(working || !busy);
@@ -205,7 +245,7 @@ void FeaturesDialog::refresh() {
         row.remove->setEnabled(!busy);
         if (builtin) {
             switchedOn += installed ? 1 : 0;
-        } else {
+        } else if (!f->byHand()) { // a plugin installed by hand cannot be seen from here
             ++downloadable;
             installedCount += installed ? 1 : 0;
             onDisk += managed ? m_manager->diskUsage(f->id) : 0;
@@ -226,6 +266,10 @@ void FeaturesDialog::onAction(const QString& id) {
     }
     if (f->kind == "builtin") {
         m_manager->setEnabled(id, !m_manager->isInstalled(id));
+        return;
+    }
+    if (f->byHand()) {
+        showByHand(this, *f);
         return;
     }
     if (f->url.isEmpty()) { // nothing to download here: show how to install it

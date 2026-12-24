@@ -369,6 +369,96 @@
           "strip": 1
         }
       }
+    },
+    {
+      "id": "unotepad",
+      "kind": "utau-plugin",
+      "name": "UNotePad",
+      "version": "0.0.2",
+      "description": "Opens the lyrics of the selected notes in a text editor, for find and replace.",
+      "author": "oxygen-dioxide",
+      "license": "MIT",
+      "homepage": "https://github.com/oxygen-dioxide/UNotePad",
+      "requirement": "Windows program: needs Wine",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/oxygen-dioxide/UNotePad/releases/download/0.0.2/UNotePad-x64-0.0.2.zip",
+          "sha256": "dbf61eb182975188b725da3ab5491836dd2c3cc26274b49d72d76650efbe1090",
+          "size": 32010993
+        }
+      }
+    },
+    {
+      "id": "autovibrato",
+      "kind": "utau-plugin",
+      "name": "AutoVibrato",
+      "version": "v121",
+      "description": "Sets vibrato in bulk: several vibrato types, each applied to the notes that match conditions such as length or phrase end.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+    },
+    {
+      "id": "omakase2020",
+      "kind": "utau-plugin",
+      "name": "おま☆かせ2020 (omakase2020)",
+      "version": "v131",
+      "description": "Batch tuning helper: converts notes to single-note or continuous (CV/VCV) lyrics, and sets portamento, vibrato and crossfades in bulk.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+    },
+    {
+      "id": "vibratostocker",
+      "kind": "utau-plugin",
+      "name": "VibratoStocker",
+      "version": "v101",
+      "description": "Keeps vibrato settings in a named list and applies the chosen one to the selected notes.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+    },
+    {
+      "id": "plugin-launcher",
+      "kind": "utau-plugin",
+      "name": "UTAU Plugin Launcher",
+      "version": "v111",
+      "description": "Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+    },
+    {
+      "id": "lyric-parser",
+      "kind": "utau-plugin",
+      "name": "Lyric Parser",
+      "version": "2.1",
+      "description": "Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.",
+      "author": "Snowphones",
+      "license": "Not stated by the author",
+      "homepage": "https://snowphones.weebly.com/lyric-parser-20.html",
+      "page": "https://snowphones.weebly.com/lyric-parser-20.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
+    },
+    {
+      "id": "lab2ust",
+      "kind": "utau-plugin",
+      "name": "lab2ust",
+      "version": "",
+      "description": "Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.",
+      "author": "UtaUtaUtau",
+      "license": "MIT",
+      "homepage": "https://github.com/UtaUtaUtau/nnsvslabeling#lab2ust",
+      "page": "https://github.com/UtaUtaUtau/nnsvslabeling/tree/main/lab2ust",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux."
     }
   ]
 }

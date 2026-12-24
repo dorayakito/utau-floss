@@ -1236,3 +1236,17 @@ Read from %1 of the voicebank.	音源の%1から読み込みました。
 Each voice color and the prefix and suffix it adds to the aliases at each pitch.	各ボイスカラーと、音高ごとにエイリアスへ付けるプレフィックスとサフィックス。
 Default	デフォルト
 Default (%1)	デフォルト(%1)
+UTAU plugins	UTAUプラグイン
+Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up in the Plugins menu.	OpenUtauのレガシープラグイン一覧にある従来のUTAUプラグインです。プラグインメニューに表示されます。
+Get it...	入手...
+Open download page	ダウンロードページを開く
+Open plugins folder	プラグインフォルダを開く
+%1 is shared on its author's page, not as a file UTAU FLOSS can check. Download it there, unzip it into the plugins folder, then choose Tools > Plugins > Reload Plugins.	%1は作者のページで配布されていて、UTAU FLOSSが検証できるファイルではありません。そこからダウンロードしてプラグインフォルダに展開し、ツール > プラグイン > プラグインを再読み込みを選んでください。
+Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.	手動でインストール：作者のページからダウンロードし、プラグインフォルダに展開します。UTAUプラグインの多くはWindows用で、macOSとLinuxではWineが必要です。
+Opens the lyrics of the selected notes in a text editor, for find and replace.	選択したノートの歌詞をテキストエディタで開き、検索と置換ができます。
+Sets vibrato in bulk: several vibrato types, each applied to the notes that match conditions such as length or phrase end.	ビブラートを一括設定します。複数のビブラートを、長さやフレーズ末などの条件に合うノートにそれぞれ適用します。
+Batch tuning helper: converts notes to single-note or continuous (CV/VCV) lyrics, and sets portamento, vibrato and crossfades in bulk.	一括調声の補助：ノートを単独音・連続音（CV/VCV）に変換し、ポルタメント、ビブラート、クロスフェードを一括設定します。
+Keeps vibrato settings in a named list and applies the chosen one to the selected notes.	ビブラート設定を名前付きで保存し、選んだものを選択ノートに適用します。
+Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.	UTAUプラグインを自分のカテゴリに分類し、ひとつのウィンドウから起動します。プラグインごとにショートカットキーを設定できます。
+Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.	英語の歌詞を選択した音源に合わせてVCCV Englishに変換します。辞書は編集できます。
+Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.	NNSVS形式のラベルファイル（.lab）をノートに変換します。.frqファイルがあれば音高も反映します。

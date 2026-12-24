@@ -128,6 +128,7 @@ void FeatureManager::loadCatalog(const QString& file) {
         info.license = o.value("license").toString();
         info.homepage = o.value("homepage").toString();
         info.requirement = o.value("requirement").toString();
+        info.page = o.value("page").toString();
         info.library = o.value("library").toString();
         info.detect = o.value("detect").toString();
         info.included = o.value("included").toBool();
@@ -198,7 +199,7 @@ bool FeatureManager::isAvailable(const QString& id) const {
     const FeatureInfo* f = find(id);
     if (!f) return false;
     if (f->kind == "builtin") return true;
-    if (f->url.isEmpty() && f->setup.isEmpty()) return false; // nothing to download or to run here
+    if (f->url.isEmpty() && f->setup.isEmpty() && f->page.isEmpty()) return false; // nothing to download or to run here
     for (const QString& dep : f->dependencies) {
         if (!isAvailable(dep)) return false;
     }
