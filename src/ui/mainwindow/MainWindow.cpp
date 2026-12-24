@@ -368,6 +368,7 @@ void MainWindow::applySettings() {
     lt_cache_set_disk_limit(static_cast<uint64_t>(m_settings.diskCacheMb) * 1024 * 1024);
     m_player.setOutputDevice(m_settings.audioDevice.toStdString());
     m_player.setStreamPrimeSec(m_settings.streamPrimeSec);
+    applyMidiKeyboard();
 
     if (!m_autosaveTimer) {
         m_autosaveTimer = new QTimer(this);

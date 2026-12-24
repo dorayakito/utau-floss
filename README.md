@@ -79,6 +79,8 @@ As you type, the app suggests aliases from the `oto.ini`, in kana or romaji. `V`
 
 The inspector has knobs and number boxes for every value of a note, and shows the preutterance, overlap and STP in use.
 
+A MIDI keyboard (`Settings -> Audio`) sings each key with the voicebank of the layer while it is held. With `Edit -> Step Input from MIDI Keyboard`, each key also writes a note of the chosen length at the playhead, over what starts there, and the playhead moves on.
+
 To get around:
 
 - `Ctrl` + wheel, or a pinch, zooms horizontally;
@@ -166,7 +168,7 @@ The preview plays the song with the effects, and what you see is exactly what th
 
 ### Appearance and settings
 
-The interface is in English, Brazilian Portuguese and Japanese. Piano roll color themes are compatible with UTAU Colours and the classic `setting.ini`.
+The interface is in English and Brazilian Portuguese. Buttons that show only a sign or a letter, the knobs and the piano roll have names for screen readers (VoiceOver, Narrator, Orca). Piano roll color themes are compatible with UTAU Colours and the classic `setting.ini`.
 
 The settings also cover the F0 method, the maximum PSOLA stretch (longer notes go to Tainah), a minimum crossfade, the audio device and pre-buffer, the default tempo and flags, playing notes on click, the undo history size and the autosave interval. Without a minimum crossfade, the overlap in the `oto.ini` is used.
 
@@ -188,7 +190,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | Folder | Contents |
 | --- | --- |
 | `src/core/model/` | The project in memory: notes, layers, tempo map, pitch curves, vibrato |
-| `src/core/formats/` | Files: `.ust` reading and writing, `.ustx` and other imports, `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, archives, text encoding, FFmpeg |
+| `src/core/formats/` | Files: `.ust` reading and writing, `.ustx` and other imports, the exports in `export/` (one file per family of formats), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, archives, text encoding, FFmpeg |
 | `src/core/lyrics/` | Phonemizers, the vowels and consonants of each sample, lyric text and style |
 | `src/core/tools/` | AutoPitch, harmonies, voicebank check, color themes, the showcase's audio and text parts |
 | `src/core/system/` | Child processes, temporary and atomic files, the UTAU plugin protocol |
@@ -239,6 +241,7 @@ The license above covers only the code of UTAU FLOSS. It does not cover the voic
 - **r8brain-free-src** by Aleksey Vaneev (MIT), sample rate conversion: <https://github.com/avaneev/r8brain-free-src>
 - **VST3 SDK** by Steinberg Media Technologies (MIT; the interfaces and hosting classes only), loading VST3 effects on the layers: <https://github.com/steinbergmedia/vst3sdk>
 - **wavtool-yawu** by StarBrilliant / m13253 (`Copyright (C) 2015 StarBrilliant`, LGPL-3.0, see `third_party/wavtool-yawu/COPYING`): <https://github.com/m13253/wavtool-yawu>
+- **RtMidi** by Gary P. Scavone (MIT), the MIDI keyboard: <https://github.com/thestk/rtmidi>
 - **miniaudio** by David Reid / mackron (MIT-0 / Unlicense): <https://github.com/mackron/miniaudio>
 - **yaml-cpp** by Jesse Beder (MIT), fetched at build time for `.ustx` import: <https://github.com/jbeder/yaml-cpp>
 - **UtauV** / **OpenUtau** (MIT, Copyright (c) 2014 StAkira, see `third_party/utauv/LICENSE`): the harmony generator and the AutoPitch pipeline are ported from it: <https://github.com/emeraldsingers/UtauV>

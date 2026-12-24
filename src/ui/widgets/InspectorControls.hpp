@@ -36,6 +36,8 @@ QWidget* makeKnob(const QString& name, SpinT* spin, int defaultValue, QWidget* p
     knob->setDefaultValue(defaultValue);
     knob->followEnabled(spin);
     knob->setToolTip(T("Drag up or down (Shift: finer). Double-click: default"));
+    knob->setAccessibleName(name);
+    spin->setAccessibleName(name);
     spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     spin->setAlignment(Qt::AlignCenter);
     spin->setMinimumWidth(54);

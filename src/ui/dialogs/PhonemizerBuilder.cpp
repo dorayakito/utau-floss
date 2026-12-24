@@ -160,6 +160,7 @@ PhonemizerBuilder::PhonemizerBuilder(const QString& text, Context context, QWidg
     resize(940, 760);
     auto* root = new QVBoxLayout(this);
     m_tabs = new QTabWidget(this);
+    m_tabs->setObjectName("tabs");
     // A tab taller than the window scrolls instead of squeezing its buttons.
     const auto scrolled = [this](QWidget* page) {
         auto* area = new QScrollArea(this);
@@ -179,12 +180,15 @@ PhonemizerBuilder::PhonemizerBuilder(const QString& text, Context context, QWidg
 
     auto* bottom = new QHBoxLayout();
     m_status = new QLabel(this);
+    m_status->setObjectName("status");
     m_status->setWordWrap(true);
     m_status->setTextFormat(Qt::PlainText);
     bottom->addWidget(m_status, 1);
     m_okBtn = new QPushButton(T("OK"), this);
+    m_okBtn->setObjectName("ok");
     auto* cancel = new QPushButton(T("Cancel"), this);
     m_applyBtn = new QPushButton(T("Apply"), this);
+    m_applyBtn->setObjectName("apply");
     m_okBtn->setDefault(true);
     bottom->addWidget(m_okBtn);
     bottom->addWidget(cancel);
@@ -232,6 +236,7 @@ QWidget* PhonemizerBuilder::buildBasicsTab() {
     auto* form = new QFormLayout();
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_name = new QLineEdit(page);
+    m_name->setObjectName("name");
     m_name->setPlaceholderText(T("For example: PT-BR CVVC of my voicebank"));
     m_name->setReadOnly(m_ctx.fixedName);
     form->addRow(T("Name:"), m_name);
@@ -291,6 +296,7 @@ QWidget* PhonemizerBuilder::buildSoundsTab() {
                              "your oto.ini do: if the voicebank has \"a ka\", the vowel is a and the consonant is k."), page));
     auto* readRow = new QHBoxLayout();
     auto* readBtn = new QPushButton(T("Read from the Voicebank"), page);
+    readBtn->setObjectName("readVoicebank");
     readBtn->setEnabled(!m_ctx.aliases.empty());
     readBtn->setToolTip(m_ctx.aliases.empty() ? T("Load a voicebank first") : T("Suggests the sounds its aliases use"));
     readRow->addWidget(readBtn);
@@ -516,6 +522,7 @@ QWidget* PhonemizerBuilder::buildMethodTab() {
     layout->addLayout(grid);
     auto* row = new QHBoxLayout();
     m_useMethod = new QPushButton(T("Use This Method"), page);
+    m_useMethod->setObjectName("useMethod");
     m_useMethod->setEnabled(false);
     row->addWidget(m_useMethod);
     row->addStretch(1);
@@ -589,6 +596,7 @@ QWidget* PhonemizerBuilder::buildRulesTab() {
 
     auto* middle = new QHBoxLayout();
     m_ruleList = new QListWidget(page);
+    m_ruleList->setObjectName("ruleList");
     m_ruleList->setMinimumHeight(100);
     m_ruleList->setMaximumHeight(180); // the formula under it stays in view
     middle->addWidget(m_ruleList, 1);
@@ -611,6 +619,7 @@ QWidget* PhonemizerBuilder::buildRulesTab() {
     m_ruleCondition = new QLineEdit(editor);
     m_ruleCondition->setPlaceholderText(T("Always (no condition)"));
     m_ruleFormula = new QLineEdit(editor);
+    m_ruleFormula->setObjectName("ruleFormula");
     m_ruleComment = new QLineEdit(editor);
     m_ruleComment->setPlaceholderText(T("A note for people, written above the formula"));
     form->addRow(T("Only when:"), m_ruleCondition);
@@ -661,6 +670,7 @@ QWidget* PhonemizerBuilder::buildRulesTab() {
                {"c1 = ", T("the first consonant is one of these (write them after =)")}},
               true);
     m_ruleWords = new QLabel(editor);
+    m_ruleWords->setObjectName("ruleWords");
     m_ruleWords->setWordWrap(true);
     m_ruleWords->setTextFormat(Qt::RichText);
     ed->addWidget(m_ruleWords);
@@ -910,6 +920,7 @@ QWidget* PhonemizerBuilder::buildTestTab() {
                              "voicebank. R is a pause."), page));
     auto* row = new QHBoxLayout();
     m_testLyrics = new QLineEdit("ka sa ta R a i u", page);
+    m_testLyrics->setObjectName("testLyrics");
     auto* run = new QPushButton(T("Test"), page);
     row->addWidget(m_testLyrics, 1);
     row->addWidget(run);
@@ -917,6 +928,7 @@ QWidget* PhonemizerBuilder::buildTestTab() {
     m_testNote = note(QString(), page);
     layout->addWidget(m_testNote);
     m_testTable = new QTableWidget(0, 5, page);
+    m_testTable->setObjectName("testTable");
     m_testTable->setHorizontalHeaderLabels({T("Lyric"), T("Sounds"), T("Before the beat"), T("On the beat"), T("After the vowel")});
     m_testTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_testTable->verticalHeader()->hide();
@@ -1017,6 +1029,7 @@ QWidget* PhonemizerBuilder::buildTextTab() {
     layout->addWidget(note(T("The file the other tabs write. It may be edited here too: the other tabs take the changes "
                              "when you go back to them."), page));
     m_text = new QPlainTextEdit(page);
+    m_text->setObjectName("text");
     m_text->setLineWrapMode(QPlainTextEdit::NoWrap);
     QFont mono = m_text->font();
     mono.setFamily("Menlo");

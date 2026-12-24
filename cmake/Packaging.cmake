@@ -36,7 +36,7 @@ install(FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/classic/LICENSE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engines/classic/NOTICE.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/classic)
-foreach(lib libpyin libgvps onnxruntime r8brain utauv)
+foreach(lib libpyin libgvps onnxruntime r8brain rtmidi utauv)
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/${lib}/LICENSE
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/utau-rt/${lib})
 endforeach()

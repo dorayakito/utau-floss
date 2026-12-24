@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/fx/Vst3Host.hpp"
+#include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/app/Translator.hpp"
@@ -42,6 +43,7 @@ int main(int argc, char* argv[]) {
     utau::ui::applyAppStyle(app);
     // The language is read before any window exists, so every label is created translated.
     utau::ui::installTranslator(app, QSettings("utau-rt", "utau-rt").value("ui/language").toString());
+    utau::ui::installAccessibleNames(app);
 
     utau::ui::MainWindow window;
     // Start maximized: the toolbar and the side panel need the room.

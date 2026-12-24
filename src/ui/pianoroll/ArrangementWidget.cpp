@@ -34,6 +34,7 @@ QColor mixed(const QColor& a, const QColor& b, double amount) {
 } // namespace
 
 ArrangementWidget::ArrangementWidget(PianoRollWidget* roll, QWidget* parent) : QWidget(parent), m_roll(roll) {
+    setAccessibleName(T("Layers over time"));
     setMouseTracking(true);
     setAttribute(Qt::WA_OpaquePaintEvent);
     setFocusPolicy(Qt::NoFocus);

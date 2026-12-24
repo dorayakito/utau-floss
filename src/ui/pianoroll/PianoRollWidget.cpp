@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/pianoroll/PianoRollWidget.hpp"
+#include "ui/app/Translator.hpp"
 
 #include <QTimer>
 
@@ -18,6 +19,7 @@ namespace utau::ui {
 
 PianoRollWidget::PianoRollWidget(QWidget* parent)
     : QOpenGLWidget(parent) {
+    setAccessibleName(T("Piano roll"));
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setMinimumSize(400, 240); // it scrolls; a larger minimum would make the window grow

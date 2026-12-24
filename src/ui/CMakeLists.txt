@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # utau-rt, the program: the Qt interface on top of utau_core, utau_audio and utau_vst3.
 
-add_executable(utau-rt
+set(UTAU_RT_SOURCES
     ../main.cpp
     ${PROJECT_SOURCE_DIR}/resources/i18n.qrc
     ${PROJECT_SOURCE_DIR}/resources/features.qrc
     ${PROJECT_SOURCE_DIR}/resources/phonemizers.qrc
+    app/AccessibleNames.cpp
+    app/AccessibleNames.hpp
     app/AppStyle.cpp
     app/AppStyle.hpp
     app/FeatureManager.cpp
     app/FeatureManager.hpp
+    app/MidiKeyboard.cpp
+    app/MidiKeyboard.hpp
     app/Translator.cpp
     app/Translator.hpp
     dialogs/AutoPitchDialog.cpp
@@ -56,6 +60,7 @@ add_executable(utau-rt
     mainwindow/MainWindowLayerVoice.cpp
     mainwindow/MainWindowLayers.cpp
     mainwindow/MainWindowMenus.cpp
+    mainwindow/MainWindowMidi.cpp
     mainwindow/MainWindowNoteMenu.cpp
     mainwindow/MainWindowPhonemizer.cpp
     mainwindow/MainWindowPlugins.cpp
@@ -116,17 +121,41 @@ add_executable(utau-rt
     ../update/Version.hpp
 )
 
-if(WIN32)
-    # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.
-    target_sources(utau-rt PRIVATE ${PROJECT_SOURCE_DIR}/data/utau-rt.manifest)
-    # The .exe icon and version block (product name and version, read by Explorer, SmartScreen
-    # and code signing): configured with this build's version.
-    configure_file(${PROJECT_SOURCE_DIR}/data/utau-rt.rc.in ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc @ONLY)
-    target_sources(utau-rt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc)
-    set_target_properties(utau-rt PROPERTIES WIN32_EXECUTABLE ON)
+# A MIDI keyboard (RtMidi, third_party/rtmidi): CoreMIDI on macOS, Windows MM, ALSA on Linux. Without
+# the ALSA headers (libasound2-dev), and on Android, the program is built without it.
+set(UTAU_MIDI_API "")
+if(APPLE AND NOT IOS)
+    set(UTAU_MIDI_API __MACOSX_CORE__)
+elseif(WIN32)
+    set(UTAU_MIDI_API __WINDOWS_MM__)
+elseif(UNIX AND NOT ANDROID)
+    find_package(ALSA QUIET)
+    if(ALSA_FOUND)
+        set(UTAU_MIDI_API __LINUX_ALSA__)
+    else()
+        message(STATUS "ALSA not found: building without MIDI keyboard input")
+    endif()
+endif()
+if(UTAU_MIDI_API)
+    add_library(rtmidi STATIC ${PROJECT_SOURCE_DIR}/third_party/rtmidi/RtMidi.cpp)
+    target_compile_definitions(rtmidi PUBLIC ${UTAU_MIDI_API})
+    target_include_directories(rtmidi SYSTEM PUBLIC ${PROJECT_SOURCE_DIR}/third_party/rtmidi)
+    target_compile_options(rtmidi PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>)
+    if(APPLE)
+        target_link_libraries(rtmidi PUBLIC "-framework CoreMIDI" "-framework CoreAudio" "-framework CoreFoundation")
+    elseif(WIN32)
+        target_link_libraries(rtmidi PUBLIC winmm)
+    else()
+        target_link_libraries(rtmidi PUBLIC ALSA::ALSA Threads::Threads)
+    endif()
 endif()
 
-target_link_libraries(utau-rt PRIVATE
+# Everything but main(), as one object library: the program is made of it, and the window tests
+# (tests/UiTests.cpp) use the same objects instead of building the interface twice.
+set(UTAU_UI_SOURCES ${UTAU_RT_SOURCES})
+list(REMOVE_ITEM UTAU_UI_SOURCES ../main.cpp)
+add_library(utau_ui OBJECT ${UTAU_UI_SOURCES})
+target_link_libraries(utau_ui PUBLIC
     utau_core
     utau_audio
     utau_vst3
@@ -138,7 +167,29 @@ target_link_libraries(utau-rt PRIVATE
     Qt6::Widgets
 )
 # The full version (with any pre-release tag) is what the updater compares with GitHub's releases.
-target_compile_definitions(utau-rt PRIVATE UTAU_VERSION="${UTAU_VERSION_STRING}")
+target_compile_definitions(utau_ui PUBLIC UTAU_VERSION="${UTAU_VERSION_STRING}")
+if(TARGET rtmidi)
+    target_link_libraries(utau_ui PRIVATE rtmidi)
+    target_compile_definitions(utau_ui PRIVATE UTAU_HAS_MIDI=1)
+endif()
+target_compile_options(utau_ui PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
+    $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
+)
+
+add_executable(utau-rt ../main.cpp)
+
+if(WIN32)
+    # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.
+    target_sources(utau-rt PRIVATE ${PROJECT_SOURCE_DIR}/data/utau-rt.manifest)
+    # The .exe icon and version block (product name and version, read by Explorer, SmartScreen
+    # and code signing): configured with this build's version.
+    configure_file(${PROJECT_SOURCE_DIR}/data/utau-rt.rc.in ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc @ONLY)
+    target_sources(utau-rt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/utau-rt.rc)
+    set_target_properties(utau-rt PROPERTIES WIN32_EXECUTABLE ON)
+endif()
+
+target_link_libraries(utau-rt PRIVATE utau_ui)
 
 
 target_compile_options(utau-rt PRIVATE

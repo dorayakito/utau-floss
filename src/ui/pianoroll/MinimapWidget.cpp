@@ -28,6 +28,7 @@ constexpr double kVerticalSlop = 6.0; ///< Sideways drags do not change the pitc
 
 MinimapWidget::MinimapWidget(PianoRollWidget* roll, QWidget* parent)
     : QWidget(parent), m_roll(roll) {
+    setAccessibleName(T("Overview of the song"));
     setMapHeight(34);
     setMouseTracking(true);
     setAttribute(Qt::WA_OpaquePaintEvent);

@@ -15,7 +15,6 @@ constexpr LanguageInfo kLanguages[] = {
     {"", "System"},
     {"en", "English"},
     {"pt_BR", "Português (Brasil)"},
-    {"ja", "日本語"},
 };
 
 /// Looks strings up by their English text, ignoring the context. Escapes in the table:
@@ -79,9 +78,8 @@ QString TCore(const std::string& message) {
 void installTranslator(QCoreApplication& app, const QString& code) {
     QString lang = code;
     if (lang.isEmpty()) {
-        const QString sys = QLocale::system().name(); // e.g. pt_BR, ja_JP, en_US
+        const QString sys = QLocale::system().name(); // e.g. pt_BR, en_US
         if (sys.startsWith("pt")) lang = "pt_BR";
-        else if (sys.startsWith("ja")) lang = "ja";
         else lang = "en";
     }
     if (lang == "en") return;

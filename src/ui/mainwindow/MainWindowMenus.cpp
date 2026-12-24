@@ -80,6 +80,19 @@ void MainWindow::buildEditMenu() {
     editMenu->addAction(T("&Delete Selected"), QKeySequence::Delete, this, [this]() { m_pianoRoll->deleteSelectedNote(); });
     editMenu->addSeparator();
     editMenu->addAction(T("Select &All"), QKeySequence::SelectAll, this, [this]() { m_pianoRoll->selectAll(); });
+    editMenu->addSeparator();
+    m_stepInputAct = editMenu->addAction(T("Step Input from MIDI Keyboard"));
+    m_stepInputAct->setCheckable(true);
+    m_stepInputAct->setToolTip(T("Each key of the MIDI keyboard writes a note at the playhead"));
+    connect(m_stepInputAct, &QAction::toggled, this, [this](bool on) {
+        if (!on) {
+            statusBar()->showMessage(T("Step input off."));
+        } else if (m_settings.midiKeyboard.isEmpty()) {
+            statusBar()->showMessage(T("Step input on. Choose the keyboard in Settings > Audio."));
+        } else {
+            statusBar()->showMessage(T("Step input on: each key writes a note at the playhead."));
+        }
+    });
 }
 
 void MainWindow::buildViewMenu() {

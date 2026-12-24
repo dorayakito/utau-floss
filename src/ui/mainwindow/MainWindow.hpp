@@ -90,6 +90,7 @@ class FeatureManager;
 class OtoEditorWidget;
 class ArrangementWidget;
 class MinimapWidget;
+class MidiKeyboard;
 class IconKey;
 class JunctionBalloon;
 class JunctionPanel;
@@ -332,6 +333,12 @@ private:
     /// Plays the note through the voicebank, up to `maxMs` long.
     void auditionNote(const core::Note& note, double maxMs, bool held = false);
     void releaseHeldAudition();
+    // MIDI keyboard (MainWindowMidi.cpp): its keys sing; with Step Input they also write notes.
+    void applyMidiKeyboard();
+    void onMidiKeyPressed(int key, int velocity);
+    void onMidiKeyReleased(int key);
+    /// Writes a note of the default length at the playhead, over what starts there, and moves on.
+    void stepInputNote(int key);
     static constexpr double kHeldAuditionMs = 4000.0; ///< Longest a held note sounds
     static constexpr int kShortAuditionMs = 240;      ///< A quick click sounds this long
     /// The side panel's Bank page (MainWindowVoicebank.cpp): the bank, its aliases, and the one picked.
@@ -689,6 +696,9 @@ private:
     bool m_holdingAudition = false; ///< A note or key preview sounds until the mouse button is let go
     int m_auditionGeneration = 0;
     QElapsedTimer m_auditionClock;
+    MidiKeyboard* m_midi = nullptr;
+    QAction* m_stepInputAct = nullptr; ///< Edit > Step Input from MIDI Keyboard
+    int m_midiHeldKey = -1;            ///< The key whose preview sounds until it is let go
     std::thread m_workThread;
     std::atomic<bool> m_workCancel{false};
     std::uint64_t m_workId = 0;

@@ -71,6 +71,8 @@ FxKnob::FxKnob(const audio::fx::ParamInfo& info, QColor accent, QWidget* parent)
     setFocusPolicy(Qt::WheelFocus);
     setCursor(Qt::SizeVerCursor);
     setToolTip(T(info.name.c_str()) + "\n" + T("Drag up or down (Shift: finer); double-click: default"));
+    setAccessibleName(T(info.name.c_str()));
+    setAccessibleDescription(formatValue(m_value, m_info));
     setAttribute(Qt::WA_Hover);
 }
 
@@ -90,6 +92,7 @@ void FxKnob::setValue(double v, bool notify) {
     v = std::clamp(v, m_info.min, m_info.max);
     if (v == m_value) return;
     m_value = v;
+    setAccessibleDescription(formatValue(v, m_info));
     update();
     if (notify) emit valueChanged(v);
 }
@@ -222,6 +225,7 @@ FxChoice::FxChoice(const audio::fx::ParamInfo& info, QColor accent, QWidget* par
     m_compact = info.choices.size() > 4;
     setCursor(Qt::PointingHandCursor);
     setToolTip(T(info.name.c_str()));
+    setAccessibleName(T(info.name.c_str()));
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
@@ -330,6 +334,7 @@ void FxChoice::wheelEvent(QWheelEvent* e) {
 // ---- EQ graph -------------------------------------------------------------------------------------
 
 EqGraph::EqGraph(QColor accent, QWidget* parent) : QWidget(parent), m_accent(accent) {
+    setAccessibleName(T("Equalizer curve"));
     setMouseTracking(true);
     setCursor(Qt::CrossCursor);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -583,6 +588,7 @@ void EqGraph::leaveEvent(QEvent*) {
 
 FxMeter::FxMeter(Kind kind, QString label, QColor accent, QWidget* parent)
     : QWidget(parent), m_kind(kind), m_label(std::move(label)), m_accent(accent) {
+    setAccessibleName(m_label);
     setSizePolicy(kind == Kind::Cents ? QSizePolicy::Preferred : QSizePolicy::Fixed, QSizePolicy::Expanding);
     setMinimumWidth(kind == Kind::Cents ? 110 : 22);
     setMinimumHeight(kind == Kind::Cents ? 44 : 90);

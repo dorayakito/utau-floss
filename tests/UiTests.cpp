@@ -1,0 +1,426 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Window tests, without a screen (QT_QPA_PLATFORM=offscreen): the phonemizer builder, the theme
+// preview, the playhead camera, the flow layout and the screen reader names. They use only what the
+// widgets show (object names, signals, public calls), so they keep working when the code inside changes.
+#include "core/lyrics/PhonemizerDraft.hpp"
+#include "ui/app/AccessibleNames.hpp"
+#include "ui/app/AppStyle.hpp"
+#include "ui/app/MidiKeyboard.hpp"
+#include "ui/dialogs/ColorThemeEditor.hpp"
+#include "ui/dialogs/PhonemizerBuilder.hpp"
+#include "ui/pianoroll/PianoRollWidget.hpp"
+#include "ui/widgets/FlowLayout.hpp"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QComboBox>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QProxyStyle>
+#include <QPushButton>
+#include <QSlider>
+#include <QStandardPaths>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QThread>
+#include <QTimer>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <memory>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#if UTAU_HAS_MIDI
+#include <RtMidi.h>
+#endif
+
+using namespace utau;
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const std::string& what) {
+    if (ok) return;
+    std::cerr << "UI test failed: " << what << '\n';
+    ++failures;
+}
+
+void wait(int ms) {
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < ms) {
+        QApplication::processEvents(QEventLoop::AllEvents, 5);
+        QThread::msleep(1);
+    }
+}
+
+bool waitFor(const std::function<bool()>& done, int ms = 2000) {
+    QElapsedTimer t;
+    t.start();
+    while (!done()) {
+        if (t.elapsed() > ms) return false;
+        QApplication::processEvents(QEventLoop::AllEvents, 5);
+        QThread::msleep(1);
+    }
+    return true;
+}
+
+/// Answers the next message box with Yes as soon as it opens.
+void answerNextQuestion() {
+    auto* timer = new QTimer(qApp);
+    QObject::connect(timer, &QTimer::timeout, timer, [timer]() {
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (auto* box = qobject_cast<QMessageBox*>(w); box && box->isVisible()) {
+                if (QAbstractButton* yes = box->button(QMessageBox::Yes)) yes->click();
+                else box->accept();
+                timer->deleteLater();
+                return;
+            }
+        }
+    });
+    timer->start(10);
+}
+
+template <typename W>
+W* child(QWidget* parent, const char* name) {
+    W* w = parent->findChild<W*>(QString::fromLatin1(name));
+    check(w != nullptr, std::string("widget not found: ") + name);
+    return w;
+}
+
+// ---- Phonemizer builder ------------------------------------------------------------------------
+
+std::string cvFile(const std::string& name) {
+    core::PhonemizerDraft d;
+    d.name = name;
+    d.vowels = {"a", "i", "u"};
+    d.consonants = {"k", "s"};
+    const auto method = core::phonemizerMethod("CV");
+    for (const auto& f : method.note) d.note.push_back({f, {}});
+    for (const auto& f : method.end) d.end.push_back({f, {}});
+    return core::writePhonemizerDraft(d);
+}
+
+void phonemizerBuilder() {
+    QString savedName, savedText;
+    ui::PhonemizerBuilder::Context ctx;
+    ctx.aliases = {"- ka", "a ka", "a k", "ka", "sa", "a sa", "a s", "i", "- i", "a -", "chi", "ch", "u R", "ka2"};
+    ctx.exists = [&ctx](const std::string& a) { return std::find(ctx.aliases.begin(), ctx.aliases.end(), a) != ctx.aliases.end(); };
+    ctx.save = [&](const QString& name, const QString& text) {
+        savedName = name;
+        savedText = text;
+        return QString();
+    };
+
+    ui::PhonemizerBuilder builder(QString::fromStdString(cvFile("")), ctx);
+    builder.resize(900, 700);
+    builder.show();
+    auto* ok = child<QPushButton>(&builder, "ok");
+    auto* status = child<QLabel>(&builder, "status");
+    auto* name = child<QLineEdit>(&builder, "name");
+    auto* tabs = child<QTabWidget>(&builder, "tabs");
+    if (!ok || !status || !name || !tabs) return;
+
+    // No name: not ready to save.
+    wait(250);
+    check(!ok->isEnabled(), "builder: OK is enabled without a name");
+    name->setText("Test CV");
+    check(waitFor([ok]() { return ok->isEnabled(); }), "builder: OK stays off once the file is named; status: " +
+                                                             status->text().toStdString());
+
+    // Read from the voicebank: the sounds its aliases use become chips.
+    const int chipsBefore = static_cast<int>(builder.findChildren<QPushButton*>("chip").size());
+    if (auto* read = child<QPushButton>(&builder, "readVoicebank")) read->click();
+    wait(50);
+    const int chipsAfter = static_cast<int>(builder.findChildren<QPushButton*>("chip").size());
+    check(chipsAfter == chipsBefore + 1, "builder: reading the voicebank adds ch (chips " + std::to_string(chipsBefore) +
+                                             " -> " + std::to_string(chipsAfter) + ")");
+
+    // A ready-made method replaces the formulas, after asking.
+    QAbstractButton* vcv = nullptr;
+    for (auto* b : builder.findChildren<QAbstractButton*>()) {
+        if (b->property("method").toString() == "VCV") vcv = b;
+    }
+    check(vcv != nullptr, "builder: no VCV method card");
+    if (vcv) {
+        vcv->click();
+        answerNextQuestion();
+        if (auto* use = child<QPushButton>(&builder, "useMethod")) use->click();
+        wait(50);
+    }
+    auto* text = child<QPlainTextEdit>(&builder, "text");
+    if (!text) return;
+    tabs->setCurrentIndex(tabs->count() - 1);
+    check(text->toPlainText().contains("{pv} {cv}"), "builder: the VCV formulas are not in the file");
+
+    // The test tab sings the lyrics with the bank: one row per note.
+    auto* lyrics = child<QLineEdit>(&builder, "testLyrics");
+    auto* table = child<QTableWidget>(&builder, "testTable");
+    if (lyrics && table) {
+        lyrics->setText("ka sa i");
+        tabs->setCurrentIndex(tabs->count() - 2);
+        check(table->rowCount() == 3, "builder: the test has " + std::to_string(table->rowCount()) + " rows for 3 notes");
+        // Columns: lyric, sounds, before the beat, on the beat, after the vowel.
+        const QTableWidgetItem* onBeat = table->item(1, 3);
+        check(onBeat && onBeat->text() == "a sa",
+              "builder: the second note does not sing \"a sa\" (" + (onBeat ? onBeat->text().toStdString() : std::string("none")) + ")");
+        // "a i" is not in the bank: the next formula of the method, plain "i", sings instead.
+        const QTableWidgetItem* fallback = table->item(2, 3);
+        check(fallback && fallback->text() == "i",
+              "builder: a missing alias does not fall back to \"i\" (" + (fallback ? fallback->text().toStdString() : std::string("none")) + ")");
+    }
+
+    // Text written by hand: a broken formula turns OK off, fixing it back on.
+    tabs->setCurrentIndex(tabs->count() - 1);
+    const QString good = text->toPlainText();
+    text->setPlainText(good + "\n[note]\n{cv\n");
+    check(waitFor([ok]() { return !ok->isEnabled(); }), "builder: a broken formula keeps OK on");
+    text->setPlainText(good);
+    check(waitFor([ok]() { return ok->isEnabled(); }), "builder: fixing the text does not turn OK back on");
+
+    ok->click();
+    check(savedName == "Test CV", "builder: saved as \"" + savedName.toStdString() + "\"");
+    check(savedText.contains("{pv} {cv}"), "builder: the saved file has not the VCV formulas");
+}
+
+// ---- Theme preview -------------------------------------------------------------------------------
+
+void themePreview() {
+    ui::ColorThemeEditor editor{QString()};
+    editor.show();
+    auto* combo = editor.findChild<QComboBox*>();
+    check(combo != nullptr, "theme: no list");
+    if (!combo) return;
+    QStringList previews;
+    QObject::connect(&editor, &ui::ColorThemeEditor::previewRequested, &editor,
+                     [&previews](const core::ColorTheme& theme, bool) { previews << QString::fromStdString(theme.name); });
+    wait(100);
+    previews.clear();
+
+    // Hovering items in a quick sweep previews only where the mouse stops.
+    int a = -1, b = -1;
+    for (int i = 0; i < combo->count(); ++i) {
+        if (!(combo->model()->flags(combo->model()->index(i, 0)) & Qt::ItemIsSelectable)) continue; // a heading
+        if (i == combo->currentIndex()) continue;
+        if (a < 0) a = i;
+        else if (b < 0) b = i;
+    }
+    check(a >= 0 && b >= 0, "theme: fewer than three themes");
+    if (a < 0 || b < 0) return;
+    emit combo->highlighted(a);
+    emit combo->highlighted(b);
+    check(waitFor([&previews]() { return !previews.isEmpty(); }, 500), "theme: hovering shows no preview");
+    wait(100);
+    check(previews.size() == 1, "theme: a sweep over two themes previewed " + std::to_string(previews.size()) + " times");
+    const QString hovered = combo->itemData(b).toString().isEmpty() ? combo->itemText(b) : combo->itemData(b).toString();
+    check(!previews.isEmpty() && (previews.last() == hovered || combo->itemText(b).contains(previews.last())),
+          "theme: previewed \"" + (previews.isEmpty() ? std::string() : previews.last().toStdString()) + "\", hovered \"" +
+              combo->itemText(b).toStdString() + "\"");
+}
+
+// ---- Playhead camera -----------------------------------------------------------------------------
+
+void playheadCamera() {
+    // Not shown: there is no OpenGL without a screen, and the camera needs only the size.
+    ui::PianoRollWidget roll;
+    roll.resize(1200, 500);
+    roll.setFollowContinuous(true);
+    roll.setFollowSmoothing(320);
+    roll.setPlaybackActive(true);
+
+    // Riding along: once past a third of the view, the playhead keeps its place on screen.
+    double minLead = 1e9, maxLead = -1e9;
+    int tick = 0;
+    for (int frame = 0; frame < 240; ++frame) {
+        tick += 20;
+        roll.setPlayheadTick(tick);
+        roll.followPlayhead();
+        const auto view = roll.viewRange();
+        const double lead = (tick - view.startTick) / std::max(1.0, view.endTick - view.startTick);
+        if (frame >= 180) {
+            minLead = std::min(minLead, lead);
+            maxLead = std::max(maxLead, lead);
+        }
+        wait(4);
+    }
+    const auto view = roll.viewRange();
+    const double ticksPerPx = (view.endTick - view.startTick) / std::max(1, roll.width());
+    const double shakePx = (maxLead - minLead) * (view.endTick - view.startTick) / std::max(1e-9, ticksPerPx);
+    check(shakePx <= 1.5, "camera: the playhead moves " + std::to_string(shakePx) + " px on screen while the view follows");
+    check(minLead > 0.0 && maxLead < 1.0, "camera: the playhead left the view");
+
+    // A jump glides there instead of cutting, and arrives.
+    roll.setPlayheadTick(tick + 40000);
+    roll.followPlayhead(true);
+    const double right = roll.viewRange().startTick;
+    check(tick + 40000 > roll.viewRange().endTick || right < tick + 40000 - 1,
+          "camera: a jump is not a glide");
+    check(waitFor([&roll, tick]() {
+              roll.followPlayhead();
+              const auto v = roll.viewRange();
+              return tick + 40000 >= v.startTick && tick + 40000 <= v.endTick;
+          }, 4000),
+          "camera: after a jump the playhead never comes into view");
+    roll.setPlaybackActive(false);
+}
+
+// ---- Flow layout ---------------------------------------------------------------------------------
+
+/// As the macOS style does: a button's layout item is smaller than the button, which is drawn with
+/// room around it for the focus ring. A layout that trusts the item stacks such buttons over each other.
+class FocusRingStyle final : public QProxyStyle {
+public:
+    QRect subElementRect(SubElement element, const QStyleOption* option, const QWidget* widget) const override {
+        if (element == SE_PushButtonLayoutItem) return option->rect.adjusted(4, 6, -4, -6);
+        return QProxyStyle::subElementRect(element, option, widget);
+    }
+};
+
+void flowLayout() {
+    FocusRingStyle style;
+    QWidget host;
+    auto* flow = new ui::FlowLayout(&host);
+    QList<QPushButton*> buttons;
+    for (int i = 0; i < 24; ++i) {
+        auto* b = new QPushButton(QString("Button %1").arg(i * 37), &host);
+        b->setStyle(&style);
+        flow->addWidget(b);
+        buttons << b;
+    }
+    host.resize(320, flow->heightForWidth(320));
+    host.show();
+    wait(50);
+    for (int i = 0; i < buttons.size(); ++i) {
+        const QRect gi = buttons[i]->geometry();
+        check(gi.right() < host.width() + 1, "flow: a button runs past the right edge");
+        check(gi.bottom() < host.height() + 1, "flow: a button is cut off at the bottom");
+        check(gi.height() >= buttons[i]->sizeHint().height() && gi.width() >= buttons[i]->sizeHint().width(),
+              "flow: button " + std::to_string(i) + " is smaller than it is drawn (" + std::to_string(gi.height()) + " px high)");
+        for (int j = i + 1; j < buttons.size(); ++j) {
+            check(!gi.intersects(buttons[j]->geometry()),
+                  "flow: buttons " + std::to_string(i) + " and " + std::to_string(j) + " overlap");
+        }
+    }
+}
+
+// ---- Screen reader names -------------------------------------------------------------------------
+
+void accessibleNames() {
+    QWidget host;
+    auto* mute = new QPushButton("M", &host);
+    mute->setToolTip("Toggle Mute");
+    auto* fx = new QPushButton("FX", &host);
+    fx->setToolTip("Effects (2)...");
+    auto* refresh = new QPushButton(QString::fromUtf8("\u21bb"), &host);
+    refresh->setToolTip("<b>Reload</b> the list");
+    auto* plain = new QPushButton("Export Audio", &host);
+    plain->setToolTip("Writes a WAV file");
+    auto* named = new QPushButton("S", &host);
+    named->setAccessibleName("Solo");
+    named->setToolTip("Toggle Solo");
+    auto* slider = new QSlider(Qt::Horizontal, &host);
+    slider->setToolTip("Volume of the layer\nDrag to change");
+    host.show();
+    wait(20);
+
+    check(mute->accessibleName() == "Toggle Mute", "names: M is \"" + mute->accessibleName().toStdString() + "\"");
+    check(fx->accessibleName() == "Effects (2)", "names: FX is \"" + fx->accessibleName().toStdString() + "\"");
+    check(refresh->accessibleName() == "Reload the list", "names: the reload sign is \"" + refresh->accessibleName().toStdString() + "\"");
+    check(plain->accessibleName().isEmpty(), "names: a button with words got a name of its own");
+    check(named->accessibleName() == "Solo", "names: a name given in the code was replaced");
+    check(slider->accessibleName() == "Volume of the layer", "names: the slider is \"" + slider->accessibleName().toStdString() + "\"");
+
+    mute->setToolTip("Unmute");
+    wait(10);
+    check(mute->accessibleName() == "Unmute", "names: the name does not follow a new tooltip");
+}
+
+// ---- MIDI keyboard -------------------------------------------------------------------------------
+
+void midiKeyboard() {
+#if UTAU_HAS_MIDI
+    // A virtual port stands for the keyboard (CoreMIDI and ALSA have them; Windows MM has not).
+    std::unique_ptr<RtMidiOut> keys;
+    try {
+        keys = std::make_unique<RtMidiOut>();
+        keys->openVirtualPort("UTAU FLOSS test keys");
+    } catch (const RtMidiError&) {
+        std::cout << "MIDI: no virtual port here, skipped\n";
+        return;
+    }
+    QString portName;
+    check(waitFor([&portName]() {
+              for (const QString& k : ui::MidiKeyboard::keyboards()) {
+                  if (k.contains("UTAU FLOSS test keys")) portName = k;
+              }
+              return !portName.isEmpty();
+          }, 2000),
+          "MIDI: the virtual keyboard is not listed");
+    if (portName.isEmpty()) return;
+
+    ui::MidiKeyboard keyboard;
+    std::vector<std::pair<int, int>> events; // (key, velocity); 0 = released
+    QObject::connect(&keyboard, &ui::MidiKeyboard::keyPressed, &keyboard, [&events](int k, int v) { events.push_back({k, v}); });
+    QObject::connect(&keyboard, &ui::MidiKeyboard::keyReleased, &keyboard, [&events](int k) { events.push_back({k, 0}); });
+    keyboard.use(portName);
+    check(keyboard.isOpen(), "MIDI: the keyboard does not open");
+    wait(100);
+    const auto send = [&keys](std::vector<unsigned char> m) { keys->sendMessage(&m); };
+    send({0x90, 60, 100}); // C4 down
+    send({0xF8});          // clock: ignored
+    send({0x90, 60, 0});   // C4 up, as a note-on with velocity 0
+    send({0x91, 64, 80});  // E4 down on channel 2
+    send({0x81, 64, 0});   // E4 up
+    send({0xB0, 64, 127}); // sustain pedal: ignored
+    check(waitFor([&events]() { return events.size() >= 4; }, 2000), "MIDI: " + std::to_string(events.size()) + " of 4 keys arrived");
+    wait(100);
+    const std::vector<std::pair<int, int>> expected{{60, 100}, {60, 0}, {64, 80}, {64, 0}};
+    check(events == expected, "MIDI: the keys arrived wrong (" + std::to_string(events.size()) + " events)");
+
+    keyboard.use(QString());
+    check(!keyboard.isOpen(), "MIDI: the keyboard stays open after choosing none");
+#else
+    check(!ui::MidiKeyboard::supported() && ui::MidiKeyboard::keyboards().isEmpty(), "MIDI: a build without MIDI lists keyboards");
+#endif
+}
+
+} // namespace
+
+/// The offscreen platform warns about what it cannot do (window size hints); that is not a failure.
+void quietOffscreen(QtMsgType type, const QMessageLogContext&, const QString& message) {
+    if (message.contains("propagateSizeHints") || message.contains("font family") || message.contains("QOpenGLWidget")) return;
+    if (type != QtDebugMsg) std::cerr << message.toStdString() << '\n';
+}
+
+int main(int argc, char** argv) {
+    qInstallMessageHandler(quietOffscreen);
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
+    // Nothing the windows write reaches the user's own settings and themes.
+    QStandardPaths::setTestModeEnabled(true);
+    QCoreApplication::setOrganizationName("utau-rt-tests");
+    QCoreApplication::setApplicationName("utau-rt-ui-tests");
+    QApplication app(argc, argv);
+    ui::applyAppStyle(app); // the program's own style: its buttons are not the size Qt's are
+    ui::installAccessibleNames(app);
+
+    accessibleNames();
+    flowLayout();
+    themePreview();
+    phonemizerBuilder();
+    playheadCamera();
+    midiKeyboard();
+
+    if (failures > 0) {
+        std::cerr << failures << " UI test(s) failed\n";
+        return 1;
+    }
+    std::cout << "UI tests passed\n";
+    return 0;
+}

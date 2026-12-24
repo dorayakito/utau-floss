@@ -20,6 +20,16 @@ add_library(utau_core STATIC
     formats/PrefixMap.hpp
     formats/ProjectExport.cpp
     formats/ProjectExport.hpp
+    formats/export/CevioExport.cpp
+    formats/export/DiffSingerExport.cpp
+    formats/export/ExportCommon.cpp
+    formats/export/ExportCommon.hpp
+    formats/export/LyricFilesExport.cpp
+    formats/export/ScoreExport.cpp
+    formats/export/SynthVExport.cpp
+    formats/export/UstxExport.cpp
+    formats/export/UtaFormatixExport.cpp
+    formats/export/VocaloidExport.cpp
     formats/ProjectImport.cpp
     formats/ProjectImport.hpp
     formats/ReaperProject.cpp

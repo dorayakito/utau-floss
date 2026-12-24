@@ -47,6 +47,7 @@ struct AppSettings {
     // Audio
     QString audioDevice;          ///< Output device name; empty = system default
     double streamPrimeSec = 1.5;  ///< Rendered audio required before playback starts
+    QString midiKeyboard;         ///< The MIDI keyboard listened to, by name; empty = none
 
     // Editor
     double defaultTempo = 120.0;
@@ -70,7 +71,7 @@ struct AppSettings {
 
     // Colors
     QString colorTheme = "UTAU-RT"; ///< Piano roll theme name (see ColorThemeEditor)
-    QString language;               ///< "" = system, "en", "pt_BR", "ja" (applied at startup)
+    QString language;               ///< "" = system, "en", "pt_BR" (applied at startup)
     int uiScalePercent = 0;         ///< Size of the interface: 0 = the system's, else 50..300 (applied at startup)
     int antialiasing = 4;           ///< Samples of the piano roll's multisampling: 0, 2, 4 or 8 (applied at startup)
 
@@ -139,6 +140,7 @@ private:
     // Audio
     QComboBox* m_deviceCombo = nullptr;
     QDoubleSpinBox* m_primeSpin = nullptr;
+    QComboBox* m_midiCombo = nullptr;
 
     // Editor
     QDoubleSpinBox* m_defaultTempoSpin = nullptr;

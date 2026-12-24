@@ -1870,3 +1870,16 @@ the vowel of the next note	a vogal da próxima nota
 the first sound of the next note	o primeiro som da próxima nota
 the lyric as written	a letra como foi escrita
 the syllable in hiragana	a sílaba em hiragana
+Equalizer curve	Curva do equalizador
+Layers over time	Camadas ao longo do tempo
+Overview of the song	Visão geral da música
+Step Input from MIDI Keyboard	Entrada por passo do teclado MIDI
+Each key of the MIDI keyboard writes a note at the playhead	Cada tecla do teclado MIDI escreve uma nota na playhead
+Step input off.	Entrada por passo desligada.
+Step input on. Choose the keyboard in Settings > Audio.	Entrada por passo ligada. Escolha o teclado em Configurações > Áudio.
+Step input on: each key writes a note at the playhead.	Entrada por passo ligada: cada tecla escreve uma nota na playhead.
+MIDI Keyboard	Teclado MIDI
+Look for keyboards again	Procurar teclados de novo
+None	Nenhum
+The keys you press sing with the voicebank of the layer. With Edit > Step Input from MIDI Keyboard on, each key also writes a note at the playhead.	As teclas que você aperta cantam com o voicebank da camada. Com Editar > Entrada por passo do teclado MIDI ligada, cada tecla também escreve uma nota na playhead.
+This build of the program was made without MIDI support.	Esta versão do programa foi feita sem suporte a MIDI.

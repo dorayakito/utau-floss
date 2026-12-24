@@ -116,6 +116,7 @@ void MainWindow::showLayerMenu(int idx, const QPoint& globalPos) {
         knob->setDefaultValue(defaultValue);
         knob->setToolTip(T("Drag up or down (Shift: finer). Double-click: default"));
         auto* label = new QLabel(format(knob->value()), mixWidget);
+        knob->setAccessibleName(label->text());
         label->setAlignment(Qt::AlignCenter);
         // Room for the longest text, so that nothing moves while turning.
         int textWidth = 0;
@@ -124,10 +125,11 @@ void MainWindow::showLayerMenu(int idx, const QPoint& globalPos) {
         column->addWidget(knob, 0, Qt::AlignHCenter);
         column->addWidget(label);
         mixLayout->addLayout(column);
-        connect(knob, &KnobWidget::valueChanged, this, [this, idx, label, format, apply](int v) {
+        connect(knob, &KnobWidget::valueChanged, this, [this, idx, knob, label, format, apply](int v) {
             if (static_cast<size_t>(idx) >= m_project.tracks.size()) return;
             apply(m_project.tracks[static_cast<size_t>(idx)], v);
             label->setText(format(v));
+            knob->setAccessibleName(label->text());
             setDirty(true);
         });
     };

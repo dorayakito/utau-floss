@@ -4,6 +4,7 @@
 #include "ui/dialogs/UpdatesPanel.hpp"
 #include "core/system/Gpus.hpp"
 #include "core/system/UtauPlugin.hpp"
+#include "ui/app/MidiKeyboard.hpp"
 #include "ui/app/Translator.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 
@@ -59,6 +60,7 @@ AppSettings AppSettings::load() {
     s.diskCacheMb = qs.value("cache/diskMb", 1000).toInt();
     s.audioDevice = qs.value("audio/device").toString();
     s.streamPrimeSec = qs.value("audio/streamPrimeSec", 1.5).toDouble();
+    s.midiKeyboard = qs.value("midi/keyboard").toString();
     s.defaultTempo = qs.value("general/defaultTempo", 120.0).toDouble();
     s.defaultFlags = qs.value("general/defaultFlags").toString();
     s.auditionOnClick = qs.value("general/auditionOnClick", true).toBool();
@@ -119,6 +121,7 @@ void AppSettings::save() const {
     qs.setValue("cache/diskMb", diskCacheMb);
     qs.setValue("audio/device", audioDevice);
     qs.setValue("audio/streamPrimeSec", streamPrimeSec);
+    qs.setValue("midi/keyboard", midiKeyboard);
     qs.setValue("general/defaultTempo", defaultTempo);
     qs.setValue("general/defaultFlags", defaultFlags);
     qs.setValue("general/auditionOnClick", auditionOnClick);
@@ -487,7 +490,7 @@ QWidget* SettingsDialog::buildAudioTab(const AppSettings& current) {
     }
     // Keep a saved device that is currently unplugged selectable, so opening Settings never drops it.
     if (!current.audioDevice.isEmpty() && m_deviceCombo->findData(current.audioDevice) < 0) {
-        m_deviceCombo->addItem(current.audioDevice + T(" (not found)"), current.audioDevice);
+        m_deviceCombo->addItem(current.audioDevice + QLatin1Char(' ') + T("(not found)"), current.audioDevice);
     }
     m_deviceCombo->setCurrentIndex(std::max(0, m_deviceCombo->findData(current.audioDevice)));
 
@@ -502,6 +505,40 @@ QWidget* SettingsDialog::buildAudioTab(const AppSettings& current) {
     outForm->addRow(T("Device:"), m_deviceCombo);
     outForm->addRow(T("Pre-buffer:"), m_primeSpin);
     root->addWidget(outGroup);
+
+    // A MIDI keyboard: its keys sound with the voicebank; with Step Input they also write notes.
+    auto* midiGroup = new QGroupBox(T("MIDI Keyboard"), page);
+    auto* midiLayout = new QVBoxLayout(midiGroup);
+    auto* midiRow = new QHBoxLayout();
+    m_midiCombo = new QComboBox(midiGroup);
+    auto* midiRefresh = new QPushButton(QStringLiteral("\u21bb"), midiGroup);
+    midiRefresh->setToolTip(T("Look for keyboards again"));
+    const auto fillMidi = [this](const QString& keep) {
+        m_midiCombo->clear();
+        m_midiCombo->addItem(T("None"), QString());
+        for (const QString& name : MidiKeyboard::keyboards()) m_midiCombo->addItem(name, name);
+        // A keyboard that is unplugged now stays chosen: it is used again once it is plugged in.
+        if (!keep.isEmpty() && m_midiCombo->findData(keep) < 0) m_midiCombo->addItem(keep + QLatin1Char(' ') + T("(not found)"), keep);
+        m_midiCombo->setCurrentIndex(std::max(0, m_midiCombo->findData(keep)));
+    };
+    fillMidi(current.midiKeyboard);
+    connect(midiRefresh, &QPushButton::clicked, this, [this, fillMidi]() { fillMidi(m_midiCombo->currentData().toString()); });
+    midiRow->addWidget(m_midiCombo, 1);
+    midiRow->addWidget(midiRefresh);
+    midiLayout->addLayout(midiRow);
+    auto* midiNote = new QLabel(MidiKeyboard::supported()
+                                    ? T("The keys you press sing with the voicebank of the layer. With Edit > Step Input "
+                                        "from MIDI Keyboard on, each key also writes a note at the playhead.")
+                                    : T("This build of the program was made without MIDI support."),
+                                midiGroup);
+    midiNote->setObjectName("dim");
+    midiNote->setWordWrap(true);
+    midiLayout->addWidget(midiNote);
+    if (!MidiKeyboard::supported()) {
+        m_midiCombo->setEnabled(false);
+        midiRefresh->setEnabled(false);
+    }
+    root->addWidget(midiGroup);
     root->addStretch(1);
     return page;
 }
@@ -625,6 +662,7 @@ AppSettings SettingsDialog::settings() const {
     out.diskCacheMb = m_diskCacheSpin->value();
     out.audioDevice = m_deviceCombo->currentData().toString();
     out.streamPrimeSec = m_primeSpin->value();
+    out.midiKeyboard = m_midiCombo->currentData().toString();
     out.defaultTempo = m_defaultTempoSpin->value();
     out.defaultFlags = m_defaultFlagsEdit->text().trimmed();
     out.auditionOnClick = m_auditionCheck->isChecked();

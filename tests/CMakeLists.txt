@@ -24,6 +24,18 @@ foreach(suite ${UTAU_TEST_SUITES_PRESENT})
     target_compile_definitions(utau_${suite}_tests PRIVATE UTAU_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 endforeach()
 
+# The windows, without a screen: links the interface objects of the program (utau_ui).
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/UiTests.cpp AND TARGET utau_ui)
+    add_executable(utau_Ui_tests UiTests.cpp)
+    target_link_libraries(utau_Ui_tests PRIVATE utau_ui)
+    if(TARGET rtmidi)
+        target_link_libraries(utau_Ui_tests PRIVATE rtmidi)
+        target_compile_definitions(utau_Ui_tests PRIVATE UTAU_HAS_MIDI=1)
+    endif()
+    add_test(NAME UiTests COMMAND utau_Ui_tests)
+    set_tests_properties(UiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # Optional development suites that depend on local voicebanks.
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/CoreTests.cpp)
     find_package(Qt6 REQUIRED COMPONENTS Test)

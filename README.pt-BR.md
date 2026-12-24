@@ -77,6 +77,8 @@ Ao digitar, aparecem sugestões de aliases do `oto.ini`, em kana ou romaji. `V` 
 
 O inspetor tem knobs e caixas numéricas para todos os valores da nota e mostra o preutterance, o overlap e o STP em uso.
 
+Um teclado MIDI (`Configurações -> Áudio`) canta cada tecla com o voicebank da camada enquanto ela está apertada. Com `Editar -> Entrada por passo do teclado MIDI`, cada tecla também escreve uma nota da duração escolhida na playhead, por cima do que começa ali, e a playhead anda.
+
 Para navegar:
 
 - `Ctrl` + roda do mouse, ou pinça, dá zoom horizontal;
@@ -164,7 +166,7 @@ A prévia toca a música com os efeitos, e o que você vê é exatamente o que v
 
 ### Aparência e configurações
 
-A interface está em inglês, português do Brasil e japonês. Os temas de cores do piano roll são compatíveis com o UTAU Colours e com o `setting.ini` clássico.
+A interface está em inglês e português do Brasil. Os botões que mostram só um sinal ou uma letra, os knobs e o piano roll têm nomes para leitores de tela (VoiceOver, Narrador, Orca). Os temas de cores do piano roll são compatíveis com o UTAU Colours e com o `setting.ini` clássico.
 
 Nas configurações também dá para escolher o método de F0, o esticamento máximo do PSOLA (notas mais longas passam para o Tainah), um crossfade mínimo, o dispositivo e o pré-buffer de áudio, o tempo e as flags padrão, a audição ao clicar, o tamanho do histórico de desfazer e o intervalo do salvamento automático. Sem crossfade mínimo, vale o overlap do `oto.ini`.
 
@@ -186,7 +188,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | Pasta | Conteúdo |
 | --- | --- |
 | `src/core/model/` | O projeto na memória: notas, camadas, mapa de andamento, curvas de pitch, vibrato |
-| `src/core/formats/` | Arquivos: leitura e escrita de `.ust`, importação de `.ustx` e outros formatos, `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, arquivos compactados, codificação de texto, FFmpeg |
+| `src/core/formats/` | Arquivos: leitura e escrita de `.ust`, importação de `.ustx` e outros formatos, as exportações em `export/` (um arquivo por família de formatos), `oto.ini`, `prefix.map`, `.frq`, WAV, MP3, arquivos compactados, codificação de texto, FFmpeg |
 | `src/core/lyrics/` | Fonemizadores, as vogais e consoantes de cada sample, texto e estilo das letras |
 | `src/core/tools/` | AutoPitch, harmonias, verificação de voicebank, temas de cores, as partes de áudio e texto do showcase |
 | `src/core/system/` | Processos, arquivos temporários e atômicos, o protocolo de plugins do UTAU |
@@ -234,6 +236,7 @@ A licença acima cobre só o código do UTAU FLOSS. Ela não cobre os voicebanks
 - **world4utau**, de Ameya (GPL-3.0, veja `src/engines/classic/LICENSE`), integrado nativamente: <https://github.com/studiopomar/w4u-rt>
 - **macres**, de titinko, derivado do tn_fnds (GPL-3.0), integrado nativamente: <https://github.com/studiopomar/macres-rt>
 - **libpyin** e **libgvps**, de Kanru Hua (BSD de 3 cláusulas), estimativa de F0 no macres: <https://github.com/Sleepwalking>
+- **RtMidi**, de Gary P. Scavone (MIT), o teclado MIDI: <https://github.com/thestk/rtmidi>
 - **r8brain-free-src**, de Aleksey Vaneev (MIT), conversão de taxa de amostragem: <https://github.com/avaneev/r8brain-free-src>
 - **VST3 SDK**, da Steinberg Media Technologies (MIT; só as interfaces e as classes de host), carregamento de efeitos VST3 nas layers: <https://github.com/steinbergmedia/vst3sdk>
 - **wavtool-yawu**, de StarBrilliant / m13253 (`Copyright (C) 2015 StarBrilliant`, LGPL-3.0, veja `third_party/wavtool-yawu/COPYING`): <https://github.com/m13253/wavtool-yawu>
