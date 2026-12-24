@@ -101,4 +101,7 @@ if(UTAU_BUILD_BENCH)
     target_link_libraries(utau_engine_bench PRIVATE utau_audio Qt6::Core)
 endif()
 
-include(cmake/Packaging.cmake)
+# The desktop packages (CPack): an Android build makes its APK with Qt instead.
+if(NOT ANDROID)
+    include(cmake/Packaging.cmake)
+endif()
