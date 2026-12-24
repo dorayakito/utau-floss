@@ -1002,3 +1002,9 @@ Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll
 Saving the video needs FFmpeg (also in this list)	動画の保存には FFmpeg が必要です(この一覧にあります)
 Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.	WAV と MP3 に加えて FLAC・OGG (Vorbis)・M4A (AAC) の書き出しと、ショーケースの動画保存ができるようになります。
 Used only when you export FLAC, OGG or M4A, or save a Showcase video	FLAC・OGG・M4A の書き出しとショーケースの動画保存のときだけ使います
+Rendering...	レンダリング中...
+Ready	完了
+%1 of %2 notes	%1 / %2 ノート
+about %1 s left	あと約 %1 秒
+about %1 min left	あと約 %1 分
+less than a second	1 秒未満

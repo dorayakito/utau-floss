@@ -1414,3 +1414,9 @@ Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll
 Saving the video needs FFmpeg (also in this list)	Para salvar o vídeo é preciso o FFmpeg (também nesta lista)
 Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3, e o Showcase salvar seus vídeos.
 Used only when you export FLAC, OGG or M4A, or save a Showcase video	Usado só quando você exporta FLAC, OGG ou M4A, ou salva um vídeo do Showcase
+Rendering...	Renderizando...
+Ready	Pronto
+%1 of %2 notes	%1 de %2 notas
+about %1 s left	faltam uns %1 s
+about %1 min left	faltam uns %1 min
+less than a second	menos de um segundo
