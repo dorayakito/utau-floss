@@ -23,7 +23,7 @@ add_library(tainah_engine STATIC
 target_include_directories(tainah_engine PUBLIC ${PROJECT_SOURCE_DIR}/src/engines/tainah)
 # Linked statically: on Windows the header must not ask for a DLL import.
 target_compile_definitions(tainah_engine PUBLIC MOTOR_TAINAH_STATIC PRIVATE MOTOR_TAINAH_BUILD)
-target_link_libraries(tainah_engine PRIVATE world_core Threads::Threads)
+target_link_libraries(tainah_engine PRIVATE world_core Threads::Threads ZLIB::ZLIB)
 set_target_properties(tainah_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(tainah_engine PRIVATE $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<NOT:$<CONFIG:Debug>>>:-O3>)
 
