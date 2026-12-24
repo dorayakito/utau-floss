@@ -97,6 +97,8 @@ add_executable(utau-rt
     widgets/KnobWidget.cpp
     widgets/KnobWidget.hpp
     widgets/MetalToolBar.hpp
+    widgets/FlowLayout.cpp
+    widgets/FlowLayout.hpp
     widgets/OtoEditorWidget.cpp
     widgets/OtoEditorWidget.hpp
     widgets/OtoSheet.cpp

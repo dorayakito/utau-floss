@@ -19,6 +19,7 @@
 #include "ui/pianoroll/SidePreviews.hpp"
 
 #include <QComboBox>
+#include <QSplitter>
 #include <QPushButton>
 #include <QFileDialog>
 #include <QMap>
@@ -644,16 +645,29 @@ QWidget* MainWindow::buildBankPage() {
         }
     }
     m_bankTable->setColumnWidth(0, 120);
-    m_bankTable->setMinimumWidth(420);
+    m_bankTable->setMinimumWidth(240);
     connect(m_bankTable->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
             [this](const QModelIndex& current, const QModelIndex&) {
                 openOtoEntry(m_bankModel->entryAt(current.row()));
             });
     left->addWidget(m_bankTable, 1);
-    body->addLayout(left, 3);
+    // The sheet and the editor share a splitter: drag it, and in a narrow window the editor goes below.
+    auto* split = new QSplitter(Qt::Horizontal, page);
+    split->setChildrenCollapsible(false);
+    auto* leftBox = new QWidget(split);
+    leftBox->setLayout(left);
+    left->setContentsMargins(0, 0, 0, 0);
+    auto* rightBox = new QWidget(split);
+    body->addWidget(split, 1);
+    split->setStretchFactor(0, 3);
+    split->setStretchFactor(1, 2);
+    m_bankSplit = split;
+    page->installEventFilter(this);
+    m_bankPageWidget = page;
 
     // Right: the entry being edited, and what the check found.
-    auto* right = new QVBoxLayout();
+    auto* right = new QVBoxLayout(rightBox);
+    right->setContentsMargins(0, 0, 0, 0);
     right->addWidget(m_otoEditor, 1);
     m_bankIssues = new QListWidget(page);
     m_bankIssues->setMaximumHeight(170);
@@ -662,7 +676,6 @@ QWidget* MainWindow::buildBankPage() {
         openOtoEntry(item->data(Qt::UserRole).toInt());
     });
     right->addWidget(m_bankIssues);
-    body->addLayout(right, 2);
     applyBankFilter();
     return page;
 }

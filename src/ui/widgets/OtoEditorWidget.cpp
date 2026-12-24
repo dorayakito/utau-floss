@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/widgets/OtoEditorWidget.hpp"
 #include "ui/app/Translator.hpp"
+#include "ui/widgets/FlowLayout.hpp"
 
 #include "audio/analysis/FrqAnalysis.hpp"
 
+#include <QBoxLayout>
 #include <QComboBox>
+#include <QResizeEvent>
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QEnterEvent>
@@ -34,7 +37,7 @@ class OtoWaveformWidget : public QWidget {
 
 public:
     explicit OtoWaveformWidget(QWidget* parent = nullptr) : QWidget(parent) {
-        setMinimumHeight(220);
+        setMinimumHeight(140);
         setMouseTracking(true);
         setFocusPolicy(Qt::StrongFocus);
     }
@@ -562,8 +565,6 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     mainLayout->addWidget(m_waveform, 1);
 
     // The .frq table: shown over the waveform, drawn with the pencil, fixed, saved.
-    auto* frqRow = new QHBoxLayout();
-    frqRow->setSpacing(4);
     m_frqShowBtn = new QPushButton(T("Show FRQ"), this);
     m_frqShowBtn->setCheckable(true);
     m_frqShowBtn->setChecked(true);
@@ -621,22 +622,22 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
 
     m_frqState = new QLabel(this);
     m_frqState->setObjectName("dim");
+    m_frqState->setWordWrap(true);
+    // One bar for the table and its analysis: it wraps to more rows when the window is narrow.
+    auto* frqBar = new QWidget(this);
+    auto* frqFlow = new FlowLayout(frqBar, 4);
+    auto* analysisLabel = new QLabel(T("Pitch analysis:"), frqBar);
     for (QWidget* w : {static_cast<QWidget*>(m_frqShowBtn), static_cast<QWidget*>(m_frqEditBtn), static_cast<QWidget*>(m_frqFixBtn),
-                       static_cast<QWidget*>(m_frqUndoBtn), static_cast<QWidget*>(m_frqSaveBtn)}) {
-        frqRow->addWidget(w);
+                       static_cast<QWidget*>(m_frqUndoBtn), static_cast<QWidget*>(m_frqSaveBtn), static_cast<QWidget*>(analysisLabel),
+                       static_cast<QWidget*>(m_frqMethod), static_cast<QWidget*>(m_frqGenBtn), static_cast<QWidget*>(m_frqAllBtn)}) {
+        frqFlow->addWidget(w);
     }
-    frqRow->addWidget(m_frqState, 1);
-    mainLayout->addLayout(frqRow);
-    auto* genRow = new QHBoxLayout();
-    genRow->setSpacing(4);
-    genRow->addWidget(new QLabel(T("Pitch analysis:"), this));
-    genRow->addWidget(m_frqMethod);
-    genRow->addWidget(m_frqGenBtn);
-    genRow->addWidget(m_frqAllBtn);
-    genRow->addStretch(1);
-    mainLayout->addLayout(genRow);
+    mainLayout->addWidget(frqBar);
+    mainLayout->addWidget(m_frqState);
 
-    auto* bottomRow = new QHBoxLayout();
+    // The fields and the buttons side by side, or one above the other in a narrow window (resizeEvent).
+    auto* bottomRow = new QBoxLayout(QBoxLayout::LeftToRight);
+    m_bottomRow = bottomRow;
     auto* form = new QFormLayout();
 
     m_aliasEdit = new QLineEdit(this);
@@ -663,6 +664,8 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     form->addRow(T("Preutterance (R - red):"), m_preutterSpin);
     form->addRow(T("Cutoff (T - blue right):"), m_cutoffSpin);
 
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     bottomRow->addLayout(form, 1);
 
     auto* btnCol = new QVBoxLayout();
@@ -726,6 +729,15 @@ void OtoEditorWidget::setEntry(const core::OtoEntry& entry, std::shared_ptr<cons
     syncControls();
     m_waveform->setData(m_entry, m_wav);
     syncFrqButtons();
+}
+
+void OtoEditorWidget::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    // Below this width the fields and the play buttons no longer fit side by side.
+    // Side by side the row itself asks for about 600 px, so the parent's width decides too.
+    const int room = parentWidget() ? std::min(width(), parentWidget()->width()) : width();
+    const auto direction = room < 600 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    if (m_bottomRow && m_bottomRow->direction() != direction) m_bottomRow->setDirection(direction);
 }
 
 void OtoEditorWidget::syncFrqButtons() {

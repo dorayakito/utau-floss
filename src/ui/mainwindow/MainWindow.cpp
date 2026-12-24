@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/mainwindow/MainWindow.hpp"
+#include <QSplitter>
 #include <QTableView>
 #include <QAbstractSpinBox>
 #include <QLineEdit>
@@ -209,6 +210,11 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (watched == m_vbIconLabel && event->type() == QEvent::MouseButtonPress) {
         showVoicebankProfile();
         return true;
+    }
+    if (watched == m_bankPageWidget && event->type() == QEvent::Resize && m_bankSplit) {
+        // The sheet beside the editor needs room for both; below that, one above the other.
+        const auto o = m_bankPageWidget->width() < 820 ? Qt::Vertical : Qt::Horizontal;
+        if (m_bankSplit->orientation() != o) m_bankSplit->setOrientation(o);
     }
     if (watched == menuBar() && event->type() == QEvent::Resize) placeFileLabel();
     if (m_toolScroll && watched == m_toolScroll->viewport() && event->type() == QEvent::Resize) updateToolBarLayout();

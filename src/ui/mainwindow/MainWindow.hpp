@@ -22,6 +22,7 @@
 #include "ui/widgets/StartPage.hpp"
 
 class QDialog;
+class QSplitter;
 class QStackedWidget;
 class QTableView;
 class QLineEdit;
@@ -619,6 +620,8 @@ private:
     QPushButton* m_pageRollBtn = nullptr;
     BankTableModel* m_bankModel = nullptr;
     QTableView* m_bankTable = nullptr;
+    QSplitter* m_bankSplit = nullptr;   ///< Alias sheet | oto editor; vertical in a narrow window
+    QWidget* m_bankPageWidget = nullptr;
     QLineEdit* m_bankSearch = nullptr;
     QPushButton* m_bankFilterBtns[3] = {nullptr, nullptr, nullptr};
     int m_bankFilter = 0;       ///< 0 all, 1 with problems, 2 used in the song

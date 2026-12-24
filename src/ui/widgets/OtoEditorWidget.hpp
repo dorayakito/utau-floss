@@ -10,6 +10,7 @@
 #include <QWidget>
 #include <memory>
 
+class QBoxLayout;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
@@ -48,6 +49,9 @@ signals:
     /// Generate FRQ was pressed (the main window decides: this WAV, or those of the selected aliases).
     void generateFrqClicked(int method);
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private slots:
     void onSpinEdited();
 
@@ -81,6 +85,7 @@ private:
     QPushButton* m_frqGenBtn = nullptr;
     QPushButton* m_frqAllBtn = nullptr;
     bool m_frqBusy = false;
+    QBoxLayout* m_bottomRow = nullptr;
 
     bool m_updating = false;
 };
