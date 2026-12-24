@@ -60,6 +60,18 @@ void MainWindow::setupCentralUi() {
     connect(m_otoEditor, &OtoEditorWidget::auditionRequested, this, &MainWindow::onOtoAuditionRequested);
     connect(m_otoEditor, &OtoEditorWidget::saveRequested, this, &MainWindow::onOtoSaveRequested);
     connect(m_otoEditor, &OtoEditorWidget::frqEdited, this, &MainWindow::onOtoFrqEdited);
+    connect(m_otoEditor, &OtoEditorWidget::generateAllFrqRequested, this, [this](int method) { generateAllFrq(method); });
+    // Generate FRQ: the open WAV, or the WAVs of every alias selected in the sheet.
+    connect(m_otoEditor, &OtoEditorWidget::generateFrqClicked, this, [this](int method) {
+        const QList<int> entries = selectedBankEntries();
+        std::set<std::string> wavs;
+        for (int e : entries) {
+            if (e >= 0 && e < static_cast<int>(m_voicebank.entries.size())) wavs.insert(m_voicebank.entries[static_cast<size_t>(e)].wavFile);
+        }
+        if (wavs.size() > 1) generateAllFrq(method, std::vector<std::string>(wavs.begin(), wavs.end()));
+        else m_otoEditor->generateFrq();
+    });
+    qApp->installEventFilter(this); // keys on the voice bank page go to it (see eventFilter)
 
     auto* rollPage = new QWidget(m_tabs);
     // Opaque: otherwise each frame also paints the frame of the tabs behind the piano roll, which is

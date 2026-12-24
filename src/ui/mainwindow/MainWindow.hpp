@@ -161,6 +161,9 @@ private slots:
     void onOtoEntryEdited(const core::OtoEntry& updated);
     void onOtoAuditionRequested(const core::OtoEntry& entry, int playMode = 2, int noteNum = 60);
     void onOtoFrqEdited(const core::OtoEntry& entry, const core::FrqData& frq, bool save);
+    /// Writes a .frq next to every WAV of the bank, made with `method` (an audio::FrqMethod), in the background.
+    /// `only`: these WAVs (relative paths); empty: every WAV of the bank.
+    void generateAllFrq(int method, const std::vector<std::string>& only = {});
     QList<int> selectedBankEntries() const; ///< Entries of the rows selected in the alias sheet
     void onBankCellEdited(int entry);
     void renameCurrentBankEntry();

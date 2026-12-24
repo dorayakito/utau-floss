@@ -37,6 +37,14 @@
 #include <QGridLayout>
 #include "core/tools/BankCheck.hpp"
 #include "audio/engine/VoicebankCache.hpp"
+#include "audio/analysis/FrqAnalysis.hpp"
+#include <QMessageBox>
+#include <QPointer>
+#include <QProgressDialog>
+#include <QTimer>
+#include <atomic>
+#include <mutex>
+#include <thread>
 #include "ui/widgets/StartPage.hpp"
 #include <QCoreApplication>
 #include <QDir>
@@ -232,6 +240,109 @@ void MainWindow::onOtoFrqEdited(const core::OtoEntry& entry, const core::FrqData
     const std::string path = core::frqPathForWav(m_vbCache.resolveWavPath(entry.wavFile));
     if (core::saveFrqFile(path, frq)) statusBar()->showMessage(T("Saved %1").arg(QString::fromStdString(path)));
     else QMessageBox::warning(this, T("Save Error"), T("Could not write %1.").arg(QString::fromStdString(path)));
+}
+
+void MainWindow::generateAllFrq(int method, const std::vector<std::string>& only) {
+    if (m_voicebank.entries.empty()) return;
+    std::vector<std::string> wavs = only;
+    if (wavs.empty()) {
+        std::set<std::string> seen;
+        for (const auto& e : m_voicebank.entries) {
+            if (!e.wavFile.empty() && seen.insert(e.wavFile).second) wavs.push_back(e.wavFile);
+        }
+    }
+    int existing = 0;
+    for (const auto& w : wavs) existing += std::filesystem::exists(core::frqPathForWav(m_vbCache.resolveWavPath(w))) ? 1 : 0;
+    const auto chosen = static_cast<audio::FrqMethod>(method);
+    const QString name = chosen == audio::FrqMethod::Pyin      ? QStringLiteral("pYIN")
+                         : chosen == audio::FrqMethod::Harvest ? QStringLiteral("Harvest")
+                         : chosen == audio::FrqMethod::Dio     ? QStringLiteral("DIO + StoneMask")
+                                                               : T("Autocorrelation");
+    bool replace = true;
+    if (existing > 0) {
+        QMessageBox box(QMessageBox::Question, T("Generate FRQ"),
+                        T("%1 of the %2 WAVs already have a .frq file. Replace them with the %3 analysis?")
+                            .arg(existing).arg(wavs.size()).arg(name),
+                        QMessageBox::NoButton, this);
+        auto* all = box.addButton(T("Replace All"), QMessageBox::AcceptRole);
+        auto* missing = box.addButton(T("Only the Missing Ones"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.exec();
+        if (box.clickedButton() == missing) replace = false;
+        else if (box.clickedButton() != all) return;
+        if (!replace && existing == static_cast<int>(wavs.size())) return;
+    }
+
+    struct Job {
+        std::vector<std::string> rel, full;
+        std::atomic<size_t> next{0};
+        std::atomic<int> done{0}, failed{0}, running{0};
+        std::atomic<bool> cancel{false};
+        std::mutex mutex;
+        std::vector<std::pair<std::string, std::shared_ptr<core::FrqData>>> made;
+    };
+    auto job = std::make_shared<Job>();
+    for (const auto& w : wavs) {
+        const std::string full = m_vbCache.resolveWavPath(w);
+        if (!replace && std::filesystem::exists(core::frqPathForWav(full))) continue;
+        job->rel.push_back(w);
+        job->full.push_back(full);
+    }
+    const int total = static_cast<int>(job->rel.size());
+    if (total == 0) return;
+    const std::string bankRoot = m_vbCache.rootDir();
+
+    QPointer<QProgressDialog> progress = new QProgressDialog(T("Analysing the pitch with %1...").arg(name), T("Cancel"), 0, total, this);
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(0);
+    progress->setAttribute(Qt::WA_DeleteOnClose);
+    connect(progress, &QProgressDialog::canceled, this, [job]() { job->cancel = true; });
+
+    const int workers = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, 8);
+    job->running = workers;
+    for (int t = 0; t < workers; ++t) {
+        std::thread([job, chosen]() {
+            for (size_t i; !job->cancel && (i = job->next++) < job->rel.size();) {
+                core::WavData wav;
+                if (!core::loadWavFile(job->full[i], wav) || wav.samples.empty()) {
+                    ++job->failed;
+                } else {
+                    auto frq = std::make_shared<core::FrqData>(audio::analyzeFrq(wav, chosen));
+                    if (core::saveFrqFile(core::frqPathForWav(job->full[i]), *frq)) {
+                        std::lock_guard<std::mutex> lock(job->mutex);
+                        job->made.emplace_back(job->rel[i], std::move(frq));
+                    } else {
+                        ++job->failed;
+                    }
+                }
+                ++job->done;
+            }
+            --job->running;
+        }).detach();
+    }
+    // The workers only count; a timer shows the count and, at the end, hands the tables to the renders.
+    auto* poll = new QTimer(this);
+    connect(poll, &QTimer::timeout, this, [this, poll, progress, job, total, name, bankRoot]() {
+        if (progress) progress->setValue(std::min(job->done.load(), total - 1));
+        if (job->running > 0) return;
+        poll->stop();
+        poll->deleteLater();
+        if (progress) progress->close();
+        // The files are written either way; the tables go to the renders only if the bank is still open.
+        if (m_vbCache.rootDir() == bankRoot) {
+            stopAudioWork();
+            std::lock_guard<std::mutex> lock(job->mutex);
+            for (auto& [rel, frq] : job->made) m_vbCache.setFrq(rel, frq);
+            m_synth.clearCache();
+            if (m_otoEditorEntry >= 0) openOtoEntry(m_otoEditorEntry);
+        }
+        const int written = static_cast<int>(job->made.size());
+        QString msg = T("%1: %2 .frq file(s) written").arg(name).arg(written);
+        if (job->failed > 0) msg += T(", %1 failed").arg(job->failed.load());
+        if (job->cancel) msg += T(" (cancelled)");
+        statusBar()->showMessage(msg);
+    });
+    poll->start(100);
 }
 
 void MainWindow::applyOtoChange() {
@@ -618,10 +729,7 @@ void MainWindow::validateBank() {
         return QFileInfo::exists(QString::fromStdString(m_vbCache.resolveWavPath(wav)));
     };
     files.frqExists = [this](const std::string& wav) {
-        std::string frq = wav;
-        const auto dot = frq.rfind('.');
-        frq = (dot == std::string::npos ? frq : frq.substr(0, dot)) + ".frq";
-        return QFileInfo::exists(QString::fromStdString(m_vbCache.resolveWavPath(frq)));
+        return QFileInfo::exists(QString::fromStdString(core::frqPathForWav(m_vbCache.resolveWavPath(wav))));
     };
     files.sampleRate = [this](const std::string& wav) {
         return core::wavSampleRateFromHeader(m_vbCache.resolveWavPath(wav));
@@ -721,10 +829,7 @@ void MainWindow::validateStartBank(const QString& dir) {
         return QFileInfo::exists(QString::fromStdString(bankDir + "/" + wav));
     };
     files.frqExists = [&bankDir](const std::string& wav) {
-        std::string frq = wav;
-        const auto dot = frq.rfind('.');
-        frq = (dot == std::string::npos ? frq : frq.substr(0, dot)) + ".frq";
-        return QFileInfo::exists(QString::fromStdString(bankDir + "/" + frq));
+        return QFileInfo::exists(QString::fromStdString(core::frqPathForWav(bankDir + "/" + wav)));
     };
     files.sampleRate = [&bankDir](const std::string& wav) {
         return core::wavSampleRateFromHeader(bankDir + "/" + wav);

@@ -1573,6 +1573,25 @@ By the note's pitch	Pela altura da nota
 (No prefix map: Voice > Voice Color Map)	(Sem prefix map: Voz > Mapa de voice color)
 Voice Color Map...	Mapa de voice color...
 by pitch	pela altura
+Probabilistic YIN: steady, few octave errors	YIN probabilístico: estável, poucos erros de oitava
+WORLD Harvest: the most robust, the slowest	Harvest do WORLD: o mais robusto, o mais lento
+WORLD DIO refined by StoneMask: fast	DIO do WORLD refinado pelo StoneMask: rápido
+Autocorrelation	Autocorrelação
+The quick built-in method, used when a render finds no .frq	O método interno rápido, usado quando a renderização não encontra .frq
+How the pitch of the .frq is estimated	Como o pitch do .frq é estimado
+Generate FRQ	Gerar FRQ
+All WAVs...	Todos os WAVs...
+Writes a .frq file for every WAV of the voicebank with the chosen method	Grava um .frq para cada WAV do voicebank com o método escolhido
+Pitch analysis:	Análise de pitch:
+Estimating the pitch with %1...	Estimando o pitch com %1...
+%1: %2 of %3 frames voiced, average %4 Hz (not saved yet)	%1: %2 de %3 quadros com voz, média %4 Hz (ainda não salvo)
+%1 of the %2 WAVs already have a .frq file. Replace them with the %3 analysis?	%1 dos %2 WAVs já têm arquivo .frq. Substituir pela análise %3?
+Replace All	Substituir todos
+Only the Missing Ones	Só os que faltam
+Analysing the pitch with %1...	Analisando o pitch com %1...
+%1: %2 .frq file(s) written	%1: %2 arquivo(s) .frq gravado(s)
+, %1 failed	, %1 com falha
+ (cancelled)	 (cancelado)
 No voicebank	Sem voicebank
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
 Read from %1 of the voicebank.	Lido do %1 do voicebank.

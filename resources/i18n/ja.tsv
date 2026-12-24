@@ -1178,6 +1178,25 @@ By the note's pitch	ノートの音高で
 (No prefix map: Voice > Voice Color Map)	（プレフィックスマップなし：音源 > ボイスカラーマップ）
 Voice Color Map...	ボイスカラーマップ...
 by pitch	音高で
+Probabilistic YIN: steady, few octave errors	確率的YIN:安定していて、オクターブ誤りが少ない
+WORLD Harvest: the most robust, the slowest	WORLD Harvest:最も頑健だが最も遅い
+WORLD DIO refined by StoneMask: fast	WORLD DIO + StoneMask補正:高速
+Autocorrelation	自己相関
+The quick built-in method, used when a render finds no .frq	内蔵の高速な方法。レンダリング時に.frqがないときにも使われます
+How the pitch of the .frq is estimated	.frqのピッチの推定方法
+Generate FRQ	FRQを生成
+All WAVs...	すべてのWAV...
+Writes a .frq file for every WAV of the voicebank with the chosen method	選んだ方法で音源のすべてのWAVに.frqを書き込みます
+Pitch analysis:	ピッチ解析:
+Estimating the pitch with %1...	%1でピッチを推定中...
+%1: %2 of %3 frames voiced, average %4 Hz (not saved yet)	%1:%3フレーム中%2が有声、平均%4 Hz(未保存)
+%1 of the %2 WAVs already have a .frq file. Replace them with the %3 analysis?	%2個のWAVのうち%1個にはすでに.frqがあります。%3の解析で置き換えますか?
+Replace All	すべて置き換え
+Only the Missing Ones	ないものだけ
+Analysing the pitch with %1...	%1でピッチを解析中...
+%1: %2 .frq file(s) written	%1:.frqを%2個書き込みました
+, %1 failed	、%1個失敗
+ (cancelled)	(キャンセル)
 No voicebank	音源なし
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	この音源にはまだcharacter.yamlのサブバンクもprefix.mapもありません。保存すると作成されます。
 Read from %1 of the voicebank.	音源の%1から読み込みました。

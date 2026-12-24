@@ -2,6 +2,8 @@
 # utau_audio: scheduling, rendering, resamplers, playback, effects. No Qt here.
 
 add_library(utau_audio STATIC
+    analysis/FrqAnalysis.cpp
+    analysis/FrqAnalysis.hpp
     analysis/JunctionAnalysis.cpp
     analysis/JunctionAnalysis.hpp
     analysis/VocalTranscriber.cpp
@@ -61,6 +63,9 @@ target_link_libraries(utau_audio PUBLIC
     utau_core
     tainah_engine
     classic_engines
+PRIVATE
+    world_core
+    pyin
 )
 if(NOT WIN32)
     target_link_libraries(utau_audio PUBLIC dl pthread m)

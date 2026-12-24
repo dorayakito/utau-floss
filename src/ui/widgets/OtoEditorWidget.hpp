@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "audio/analysis/FrqAnalysis.hpp"
 #include "core/formats/FrqFile.hpp"
 #include "core/model/Models.hpp"
 #include "core/formats/WavFile.hpp"
@@ -34,6 +35,7 @@ public:
     const core::OtoEntry& entry() const { return m_entry; }
 
     void audition(); ///< Plays the slice being edited
+    void generateFrq(); ///< The open WAV's table made again with the chosen method
 
 signals:
     void entryChanged(const core::OtoEntry& updated);
@@ -41,6 +43,10 @@ signals:
     void saveRequested();
     /// The .frq table was edited (drawn, fixed); `save` asks for it to be written next to the WAV.
     void frqEdited(const core::OtoEntry& entry, const core::FrqData& frq, bool save);
+    /// Asks for a .frq file for every WAV of the bank, made with `method` (an audio::FrqMethod).
+    void generateAllFrqRequested(int method);
+    /// Generate FRQ was pressed (the main window decides: this WAV, or those of the selected aliases).
+    void generateFrqClicked(int method);
 
 private slots:
     void onSpinEdited();
@@ -48,6 +54,7 @@ private slots:
 private:
     void syncControls();
     void syncFrqButtons();
+    audio::FrqMethod frqMethod() const;
 
     core::OtoEntry m_entry;
     std::shared_ptr<const core::WavData> m_wav;
@@ -70,6 +77,10 @@ private:
     QPushButton* m_frqUndoBtn = nullptr;
     QPushButton* m_frqSaveBtn = nullptr;
     QLabel* m_frqState = nullptr;
+    QComboBox* m_frqMethod = nullptr;
+    QPushButton* m_frqGenBtn = nullptr;
+    QPushButton* m_frqAllBtn = nullptr;
+    bool m_frqBusy = false;
 
     bool m_updating = false;
 };

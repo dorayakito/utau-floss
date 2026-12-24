@@ -3,7 +3,10 @@
 #include "ui/widgets/OtoEditorWidget.hpp"
 #include "ui/app/Translator.hpp"
 
+#include "audio/analysis/FrqAnalysis.hpp"
+
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QEnterEvent>
 #include <QFormLayout>
@@ -13,12 +16,15 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
+#include <QSettings>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 #include <vector>
 
 namespace utau::ui {
@@ -78,6 +84,24 @@ public:
         m_frq.f0 = std::move(m_frqHistory.back());
         m_frqHistory.pop_back();
         m_frqDirty = true;
+        update();
+        emit frqChanged();
+    }
+    /// A table made anew (by an F0 estimator): it can be undone like a stroke while the frames line up.
+    void replaceFrq(const core::FrqData& frq) {
+        if (m_hasFrq && m_frq.f0.size() == frq.f0.size() && m_frq.samplesPerFrq == frq.samplesPerFrq) {
+            m_frqHistory.push_back(m_frq.f0);
+            if (m_frqHistory.size() > 50) m_frqHistory.erase(m_frqHistory.begin());
+            m_frq.f0 = frq.f0;
+            m_frq.amp = frq.amp;
+            m_frq.averageF0 = frq.averageF0;
+        } else {
+            m_frqHistory.clear();
+            m_frq = frq;
+        }
+        m_hasFrq = !m_frq.f0.empty();
+        m_frqDirty = true;
+        fitFrqRange();
         update();
         emit frqChanged();
     }
@@ -570,6 +594,31 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
         m_waveform->markFrqSaved();
         syncFrqButtons();
     });
+    // A new table from one of the F0 estimators, for this recording or for the whole bank.
+    m_frqMethod = new QComboBox(this);
+    m_frqMethod->addItem(QStringLiteral("pYIN"), static_cast<int>(audio::FrqMethod::Pyin));
+    m_frqMethod->setItemData(0, T("Probabilistic YIN: steady, few octave errors"), Qt::ToolTipRole);
+    m_frqMethod->addItem(QStringLiteral("Harvest"), static_cast<int>(audio::FrqMethod::Harvest));
+    m_frqMethod->setItemData(1, T("WORLD Harvest: the most robust, the slowest"), Qt::ToolTipRole);
+    m_frqMethod->addItem(QStringLiteral("DIO + StoneMask"), static_cast<int>(audio::FrqMethod::Dio));
+    m_frqMethod->setItemData(2, T("WORLD DIO refined by StoneMask: fast"), Qt::ToolTipRole);
+    m_frqMethod->addItem(T("Autocorrelation"), static_cast<int>(audio::FrqMethod::Autocorrelation));
+    m_frqMethod->setItemData(3, T("The quick built-in method, used when a render finds no .frq"), Qt::ToolTipRole);
+    {
+        const auto saved = audio::frqMethodFromId(QSettings().value("oto/frqMethod", "pyin").toString().toUtf8().constData());
+        m_frqMethod->setCurrentIndex(std::max(0, m_frqMethod->findData(static_cast<int>(saved))));
+    }
+    m_frqMethod->setToolTip(T("How the pitch of the .frq is estimated"));
+    connect(m_frqMethod, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
+        QSettings().setValue("oto/frqMethod", QString::fromLatin1(audio::frqMethodId(frqMethod())));
+    });
+    m_frqGenBtn = new QPushButton(T("Generate FRQ"), this);
+    m_frqGenBtn->setToolTip(T("Estimates the pitch again with the chosen method: of this WAV (Save FRQ writes it), or, with several aliases selected, of their WAVs (written at once)"));
+    connect(m_frqGenBtn, &QPushButton::clicked, this, [this]() { emit generateFrqClicked(static_cast<int>(frqMethod())); });
+    m_frqAllBtn = new QPushButton(T("All WAVs..."), this);
+    m_frqAllBtn->setToolTip(T("Writes a .frq file for every WAV of the voicebank with the chosen method"));
+    connect(m_frqAllBtn, &QPushButton::clicked, this, [this]() { emit generateAllFrqRequested(static_cast<int>(frqMethod())); });
+
     m_frqState = new QLabel(this);
     m_frqState->setObjectName("dim");
     for (QWidget* w : {static_cast<QWidget*>(m_frqShowBtn), static_cast<QWidget*>(m_frqEditBtn), static_cast<QWidget*>(m_frqFixBtn),
@@ -578,6 +627,14 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     }
     frqRow->addWidget(m_frqState, 1);
     mainLayout->addLayout(frqRow);
+    auto* genRow = new QHBoxLayout();
+    genRow->setSpacing(4);
+    genRow->addWidget(new QLabel(T("Pitch analysis:"), this));
+    genRow->addWidget(m_frqMethod);
+    genRow->addWidget(m_frqGenBtn);
+    genRow->addWidget(m_frqAllBtn);
+    genRow->addStretch(1);
+    mainLayout->addLayout(genRow);
 
     auto* bottomRow = new QHBoxLayout();
     auto* form = new QFormLayout();
@@ -678,7 +735,39 @@ void OtoEditorWidget::syncFrqButtons() {
     m_frqUndoBtn->setEnabled(m_waveform->canUndoFrq());
     m_frqSaveBtn->setEnabled(has);
     m_frqSaveBtn->setText(m_waveform->frqDirty() ? T("Save FRQ *") : T("Save FRQ"));
+    m_frqGenBtn->setEnabled(m_wav != nullptr && !m_wav->samples.empty() && !m_frqBusy);
     if (!has && m_frqEditBtn->isChecked()) m_frqEditBtn->setChecked(false);
+}
+
+audio::FrqMethod OtoEditorWidget::frqMethod() const {
+    return static_cast<audio::FrqMethod>(m_frqMethod->currentData().toInt());
+}
+
+void OtoEditorWidget::generateFrq() {
+    if (!m_wav || m_wav->samples.empty() || m_frqBusy) return;
+    m_frqBusy = true;
+    m_frqGenBtn->setEnabled(false);
+    m_frqState->setText(T("Estimating the pitch with %1...").arg(m_frqMethod->currentText()));
+    // Off the UI thread: Harvest takes seconds on a long recording.
+    const auto wav = m_wav;
+    const auto method = frqMethod();
+    const int spf = m_waveform->hasFrq() ? m_waveform->frq().samplesPerFrq : 256;
+    const QString name = m_frqMethod->currentText();
+    QPointer<OtoEditorWidget> self(this);
+    std::thread([self, wav, method, spf, name]() {
+        auto frq = audio::analyzeFrq(*wav, method, spf);
+        QMetaObject::invokeMethod(qApp, [self, wav, frq = std::move(frq), name]() {
+            if (!self) return;
+            self->m_frqBusy = false;
+            self->m_frqGenBtn->setEnabled(self->m_wav != nullptr);
+            if (self->m_wav != wav) return; // another recording was opened meanwhile
+            self->m_waveform->replaceFrq(frq);
+            int voiced = 0;
+            for (double f : frq.f0) voiced += f > 0.0 ? 1 : 0;
+            self->m_frqState->setText(T("%1: %2 of %3 frames voiced, average %4 Hz (not saved yet)")
+                                          .arg(name).arg(voiced).arg(frq.f0.size()).arg(frq.averageF0, 0, 'f', 1));
+        });
+    }).detach();
 }
 
 void OtoEditorWidget::syncControls() {

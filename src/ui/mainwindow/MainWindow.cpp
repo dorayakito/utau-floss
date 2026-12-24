@@ -1,6 +1,10 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/mainwindow/MainWindow.hpp"
+#include <QTableView>
+#include <QAbstractSpinBox>
+#include <QLineEdit>
+#include <QKeyEvent>
 #include "ui/fx/EffectsWindow.hpp"
 #include "ui/fx/Vst3Catalog.hpp"
 #include "audio/resamplers/NeuralResampler.hpp"
@@ -168,6 +172,40 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    // On the voice bank page the keys belong to what has the focus there (the alias sheet, the
+    // oto editor), not to the piano roll's menu shortcuts. Ctrl+S and the like stay global.
+    if (event->type() == QEvent::ShortcutOverride && m_tabs && m_tabs->currentIndex() == m_bankPageIndex) {
+        QWidget* focus = QApplication::focusWidget();
+        QWidget* page = m_tabs->widget(m_bankPageIndex);
+        if (focus && page && (focus == page || page->isAncestorOf(focus))) {
+            auto* key = static_cast<QKeyEvent*>(event);
+            const auto mods = key->modifiers() & ~Qt::KeypadModifier;
+            const bool typing = qobject_cast<QLineEdit*>(focus) || qobject_cast<QAbstractSpinBox*>(focus) || focus->inherits("QTextEdit");
+            if (key->matches(QKeySequence::SelectAll) && !typing && m_bankTable) {
+                m_bankTable->selectAll(); // every alias, wherever the focus is on the page
+                event->accept();
+                return true;
+            }
+            // The sheet's own keys: delete and duplicate the selected aliases.
+            const bool onSheet = m_bankTable && !typing && (focus == m_bankTable || m_bankTable->isAncestorOf(focus));
+            if (onSheet && (key->matches(QKeySequence::Delete) || (key->key() == Qt::Key_Backspace && mods == Qt::NoModifier))) {
+                event->accept();
+                QTimer::singleShot(0, this, [this]() { deleteBankEntries(selectedBankEntries()); });
+                return true;
+            }
+            if (onSheet && key->key() == Qt::Key_D && mods == Qt::ControlModifier) {
+                event->accept();
+                QTimer::singleShot(0, this, [this]() { duplicateBankEntries(selectedBankEntries()); });
+                return true;
+            }
+            if (key->matches(QKeySequence::SelectAll) || key->matches(QKeySequence::Copy) || key->matches(QKeySequence::Cut) ||
+                key->matches(QKeySequence::Paste) || key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo) ||
+                key->matches(QKeySequence::Delete) || mods == Qt::NoModifier || mods == Qt::ShiftModifier) {
+                event->accept(); // delivered as a key press to the focused widget
+                return true;
+            }
+        }
+    }
     if (watched == m_vbIconLabel && event->type() == QEvent::MouseButtonPress) {
         showVoicebankProfile();
         return true;
