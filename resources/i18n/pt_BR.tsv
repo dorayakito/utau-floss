@@ -1689,3 +1689,4 @@ Volume, pan and the tempo are not kept: the script is in seconds.	Volume, pan e 
 The pitch line is not written: DiffScope makes its own from the notes.	A linha de pitch não é gravada: o DiffScope faz a dele a partir das notas.
 No singer is chosen: pick one in DiffScope.	Nenhum cantor é escolhido: escolha um no DiffScope.
 Phonemes are not imported; the lyrics are used.	Os fonemas não são importados; as letras são usadas.
+OK	OK

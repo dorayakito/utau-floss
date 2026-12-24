@@ -12,7 +12,6 @@
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -179,10 +178,12 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, boo
     tabs->addTab(new UpdatesPanel(this), T("Updates"));
     root->addWidget(tabs);
 
-    // Apply sits with Cancel and OK on every system (macOS would move it to the far left).
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    // OK, Cancel, Apply, in this order on every system (a QDialogButtonBox would reorder them per platform).
+    auto* ok = new QPushButton(T("OK"), this);
+    auto* cancel = new QPushButton(T("Cancel"), this);
     auto* apply = new QPushButton(T("Apply"), this);
-    connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
+    ok->setDefault(true);
+    connect(ok, &QPushButton::clicked, this, [this]() {
         m_themeEditor->commit(); // user themes are saved only on OK or Apply
         accept();
     });
@@ -191,11 +192,12 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, boo
         m_themeEditor->commit();
         emit applied();
     });
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     auto* buttonRow = new QHBoxLayout();
     buttonRow->addStretch(1);
+    buttonRow->addWidget(ok);
+    buttonRow->addWidget(cancel);
     buttonRow->addWidget(apply);
-    buttonRow->addWidget(buttons);
     root->addLayout(buttonRow);
 }
 
