@@ -8,13 +8,49 @@
 
 <table align="center">
   <tr>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_windows-installer-x64.png" width="190" alt="Instalador Windows x64" /></a></td>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_mac-dmg-arm64.png" width="190" alt="Mac Apple Silicon" /></a></td>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.xz x64" /></a></td>
+    <td><b>Windows</b></td>
+    <td>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows_x64_.exe-0078D4?style=for-the-badge" alt="Windows x64 .exe" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td><b>macOS</b></td>
+    <td>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-arm64.dmg"><img src="https://img.shields.io/badge/Apple_Silicon_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Apple Silicon .dmg" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-x86_64.dmg"><img src="https://img.shields.io/badge/Intel_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Intel .dmg" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td><b>Linux x86_64</b></td>
+    <td>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/AppImage_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.deb"><img src="https://img.shields.io/badge/deb_x64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.rpm"><img src="https://img.shields.io/badge/rpm_x64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.pkg.tar.zst"><img src="https://img.shields.io/badge/Arch_x64-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Arch x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-x86_64.flatpak"><img src="https://img.shields.io/badge/Flatpak_x64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak x64" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td><b>Linux aarch64</b></td>
+    <td>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.AppImage"><img src="https://img.shields.io/badge/AppImage_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.deb"><img src="https://img.shields.io/badge/deb_ARM64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.rpm"><img src="https://img.shields.io/badge/rpm_ARM64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-aarch64.flatpak"><img src="https://img.shields.io/badge/Flatpak_ARM64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak ARM64" /></a>
+    </td>
+  </tr>
+  <tr>
+    <td><b>Android (experimental)</b></td>
+    <td>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-arm64-v8a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-armeabi-v7a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM_32--bit-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM 32-bit" /></a>
+    </td>
   </tr>
 </table>
 
-<p align="center"><sub>Windows, Linux e Macs Intel: v0.1.1-rc.2 · Macs Apple Silicon: v0.1.1-rc.1 · <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a></sub></p>
+<p align="center"><sub>Versão v0.1.1-rc.3 · <a href="https://github.com/dorayakito/utau-floss/releases">Todas as versões</a></sub></p>
 
 <p align="center">
   <a href="https://github.com/dorayakito/utau-floss/stargazers"><img src="https://img.shields.io/github/stars/dorayakito/utau-floss?style=flat-square&label=estrelas" alt="Estrelas no GitHub"></a>
@@ -23,7 +59,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/languages.svg?v=2026-12-22" alt="Linhas de código por linguagem: C++ 48.899 (98,4%), CMake 672 (1,4%), Shell 98 (0,2%)" width="640">
+  <img src="docs/languages.svg?v=2026-12-24" alt="Linhas de código por linguagem: C++ 58.062 (98,1%), CMake 858 (1,5%), Shell 195 (0,3%), outras 42 (0,1%)" width="640">
 </p>
 
 UTAU FLOSS é um sintetizador de voz cantada, livre e de código aberto (FLOSS, *Free/Libre and Open Source Software*), para Windows, macOS e Linux. Ele segue a interface e o fluxo de trabalho do [UTAU clássico](https://utau2008.xrea.jp/), abre voicebanks e arquivos `.ust`, e é escrito em C++20 e Qt 6.
@@ -43,6 +79,7 @@ Versões prontas para uso estão na página de [Releases](https://github.com/dor
 | Fedora | Fedora 42 ou mais novo, x86_64 e aarch64 | `.rpm` |
 | Arch Linux | Versão atual, x86_64 | `.pkg.tar.zst` |
 | Flatpak | Qualquer distribuição com Flatpak (runtime KDE 6.10), x86_64 e aarch64 | `.flatpak` |
+| Android (experimental) | ARM de 64 ou 32 bits | `.apk` |
 
 Os pacotes `.deb`, `.rpm` e do Arch usam o Qt da própria distribuição, que o gerenciador de pacotes instala junto. O AppImage, o `.tar.xz` e o Flatpak não precisam de mais nada instalado.
 
@@ -72,6 +109,8 @@ Os testes rodam com `ctest --test-dir build`. No código e no nome do executáve
 ### Notas e letra
 
 O piano roll usa OpenGL, e a seleção múltipla permite editar várias notas de uma vez. `Enter` edita a letra da nota selecionada, e `Tab` e `Shift+Tab` passam para a próxima e a anterior. O campo `Letra` mostra a letra de toda a seleção.
+
+Arraste a borda de uma nota para mudar a duração. Notas encostadas movem juntas a borda em comum, como um ímã. Segure `Shift` enquanto arrasta para soltá-las: só a nota arrastada muda, e a vizinha fica onde está.
 
 Ao digitar, aparecem sugestões de aliases do `oto.ini`, em kana ou romaji. `V` lista todos os aliases relacionados à nota. Os que cantam cada nota, inclusive as transições VC, aparecem embaixo dela, com o arquivo da amostra na dica e no inspetor (`Exibir -> Aliases sob as notas`).
 
