@@ -7,6 +7,7 @@
 #include "core/tools/Showcase.hpp"
 
 #include <QColor>
+#include <QHash>
 #include <QImage>
 #include <QRectF>
 #include <QSize>
@@ -18,6 +19,14 @@
 class QPainter;
 
 namespace utau::ui {
+
+/// A lyric changed in the showcase only (the project keeps its own): what the note shows, and its line.
+struct ShowcaseLyricEdit {
+    QString text; ///< Empty: the note lengthens the syllable before it, as a held note does
+    core::ShowcaseSyllable::Break lineBreak = core::ShowcaseSyllable::Break::Auto;
+    bool operator==(const ShowcaseLyricEdit&) const = default;
+};
+using ShowcaseLyricEdits = QHash<QString, ShowcaseLyricEdit>; ///< By ShowcaseSource::noteId
 
 /// The choices of the showcase window. Kept between sessions (QSettings, "showcase/").
 struct ShowcaseStyle {
@@ -76,6 +85,7 @@ struct ShowcaseStyle {
     QString subtitle;
     double rangeStart = 0.0; ///< Seconds of the song the video starts at
     double rangeEnd = 0.0;   ///< Where it ends; not after rangeStart: the end of the song
+    ShowcaseLyricEdits lyricEdits; ///< Kept per project by the window (saveLyricEdits)
 
     /// The colors of the background gradient: the custom ones, or worked out from `accent`.
     QColor gradientTop(const QColor& accent) const;
@@ -120,8 +130,16 @@ struct ShowcaseSource {
     int sampleRate = 44100;
     double duration = 0.0; ///< Seconds of audio
     QString projectName;
+    QString projectPath; ///< Empty for a project not saved yet
     int mainLayer = 0; ///< The layer with the most notes
+
+    /// Names a note by its layer, time and key, so an edit stays on it when other notes change.
+    static QString noteId(const Note& n);
 };
+
+/// The lyric edits of a project, as saved by saveLyricEdits; none for a project with no path.
+ShowcaseLyricEdits loadLyricEdits(const QString& projectPath);
+void saveLyricEdits(const QString& projectPath, const ShowcaseLyricEdits& edits);
 
 class ShowcaseScene {
 public:
@@ -130,6 +148,8 @@ public:
     /// Takes new choices; pictures are loaded again only when their paths change.
     void setStyle(const ShowcaseStyle& style);
     const ShowcaseStyle& style() const { return m_style; }
+    /// The layer whose notes give the lyrics.
+    int lyricLayer() const;
 
     /// Draws the frame at second `t` of the song, filling `size` (any size: everything scales).
     void paint(QPainter& p, const QSizeF& size, double t);
@@ -142,7 +162,6 @@ private:
     Layout layoutFor(const QSizeF& size) const;
     QColor accent() const;
     QColor noteColor(int layer) const; ///< Of the notes of `layer` in the piano roll
-    int lyricLayer() const;
     void rebuildPhrases();
 
     void paintBackground(QPainter& p, const QSizeF& size, double level);

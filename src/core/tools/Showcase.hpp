@@ -17,9 +17,11 @@ namespace utau::core {
 std::string showcaseLyric(const std::string& alias);
 
 struct ShowcaseSyllable {
+    enum class Break { Auto, NewLine, SameLine };
     double start = 0.0; ///< Seconds
     double end = 0.0;
     std::string text;
+    Break lineBreak = Break::Auto; ///< Auto: by the pause and the length of the line
 };
 
 /// A line of the lyrics: the syllables sung together, with no long pause between them.
@@ -31,7 +33,8 @@ struct ShowcasePhrase {
 };
 
 /// Groups syllables (sorted by start) into lines: a new line after a pause of `gapSec` or more, or once
-/// the line has `maxChars` characters (UTF-8 characters, not bytes).
+/// the line has `maxChars` characters (UTF-8 characters, not bytes). A syllable's lineBreak, when not
+/// Auto, decides instead.
 std::vector<ShowcasePhrase> groupShowcasePhrases(const std::vector<ShowcaseSyllable>& syllables, double gapSec,
                                                  int maxChars);
 

@@ -42,6 +42,17 @@ void phrases() {
     std::vector<ShowcaseSyllable> many;
     for (int i = 0; i < 10; ++i) many.push_back({i * 0.2, i * 0.2 + 0.2, "あ"});
     check(groupShowcasePhrases(many, 0.6, 4).size() == 3, "a long line is broken");
+
+    // Lines chosen by hand: a break where there is no pause, none where there is one.
+    using Break = ShowcaseSyllable::Break;
+    std::vector<ShowcaseSyllable> edited = latin;
+    edited[1].lineBreak = Break::NewLine;
+    edited[2].lineBreak = Break::SameLine;
+    const auto e = groupShowcasePhrases(edited, 0.6, 30);
+    check(e.size() == 2 && showcasePhraseText(e[0]) == "hel" && showcasePhraseText(e[1]) == "lo world",
+          "line breaks chosen by hand");
+    many[4].lineBreak = Break::SameLine;
+    check(groupShowcasePhrases(many, 0.6, 4)[0].syllables.size() == 5, "staying on the line passes the character limit");
 }
 
 void spectrum() {

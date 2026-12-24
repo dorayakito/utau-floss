@@ -61,8 +61,10 @@ std::vector<ShowcasePhrase> groupShowcasePhrases(const std::vector<ShowcaseSylla
     int chars = 0;
     for (const auto& s : syllables) {
         const int len = utf8Length(s.text) + (spaced ? 1 : 0);
-        const bool newLine = phrases.empty() || s.start - phrases.back().end >= gapSec ||
-                             (chars + len > maxChars && !phrases.back().syllables.empty());
+        using Break = ShowcaseSyllable::Break;
+        const bool automatic = s.start - (phrases.empty() ? 0.0 : phrases.back().end) >= gapSec ||
+                               (!phrases.empty() && chars + len > maxChars && !phrases.back().syllables.empty());
+        const bool newLine = phrases.empty() || s.lineBreak == Break::NewLine || (s.lineBreak == Break::Auto && automatic);
         if (newLine) {
             phrases.push_back({});
             phrases.back().start = s.start;

@@ -1141,6 +1141,18 @@ Petals	花びら
 Floating:	浮かぶもの:
 How many:	量:
 Dark corners:	四隅を暗く:
+Edit Lyrics...	歌詞を編集...
+Fix what the video shows, note by note, without changing the project	プロジェクトを変えずに、動画に出る歌詞をノートごとに直します
+Edit Lyrics - Showcase	歌詞を編集 - ショーケース
+The project is not saved yet: the changes last while this window is open.	プロジェクトがまだ保存されていません。変更はこのウィンドウを開いている間だけ有効です。
+Shown	表示
+Line	行
+(held)	（伸ばし）
+Automatic	自動
+Starts a line	行を始める
+Same line	同じ行
+Restore All	すべて元に戻す
+Show the lyrics of the notes again	ノートの歌詞に戻します
 no layer has any	どのレイヤーにもありません
 as heard (%1 with effects)	聞こえるとおり（エフェクトあり %1）
 off: the dry voices	オフ：エフェクトなしの声

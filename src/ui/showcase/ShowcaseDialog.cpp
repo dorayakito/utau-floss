@@ -35,6 +35,8 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
+#include <QHeaderView>
+#include <QTableWidget>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
@@ -138,6 +140,7 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
     }
     style.rangeStart = 0.0;
     style.rangeEnd = m_src->duration;
+    style.lyricEdits = loadLyricEdits(m_src->projectPath);
     m_scene.setStyle(style);
     m_backgroundPath = style.backgroundPath;
     m_portraitPath = style.portraitPath;
@@ -388,6 +391,10 @@ QWidget* ShowcaseDialog::buildControls() {
     m_lyricEffect->addItem(T("Each syllable lights up"), static_cast<int>(ShowcaseStyle::LyricEffect::Fade));
     m_lyricEffect->addItem(T("Each syllable jumps"), static_cast<int>(ShowcaseStyle::LyricEffect::Bounce));
     lf->addRow(T("Animation:"), m_lyricEffect);
+    auto* editLyricsBtn = new QPushButton(T("Edit Lyrics..."), lyrics);
+    editLyricsBtn->setToolTip(T("Fix what the video shows, note by note, without changing the project"));
+    connect(editLyricsBtn, &QPushButton::clicked, this, &ShowcaseDialog::editLyrics);
+    lf->addRow(QString(), editLyricsBtn);
     col->addWidget(lyrics);
 
     auto* viz = new QGroupBox(T("Audio Visualizer"), page);
@@ -551,6 +558,115 @@ void ShowcaseDialog::showLook(const ShowcaseStyle& s) {
     m_particles->setChecked(s.particles);
     m_glow->setChecked(s.glow);
     m_visualizer->setCurrentIndex(std::max(0, m_visualizer->findData(static_cast<int>(s.visualizer))));
+}
+
+void ShowcaseDialog::editLyrics() {
+    stopPlay();
+    using Break = core::ShowcaseSyllable::Break;
+    const int layer = m_scene.lyricLayer();
+    std::vector<const ShowcaseSource::Note*> notes;
+    for (const auto& n : m_src->notes) {
+        if (n.layer == layer) notes.push_back(&n);
+    }
+    ShowcaseLyricEdits edits = m_scene.style().lyricEdits;
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(T("Edit Lyrics - Showcase"));
+    dlg.resize(560, 620);
+    auto* col = new QVBoxLayout(&dlg);
+    auto* hint = new QLabel(T("Only the video changes: the notes keep their lyrics. Leave a note empty to join it to the "
+                              "syllable before it (\"ka\" + \"ze\" → \"kaze\" + empty)."), &dlg);
+    hint->setWordWrap(true);
+    col->addWidget(hint);
+    if (m_src->projectPath.isEmpty()) {
+        auto* unsaved = new QLabel(T("The project is not saved yet: the changes last while this window is open."), &dlg);
+        unsaved->setObjectName("dim");
+        unsaved->setWordWrap(true);
+        col->addWidget(unsaved);
+    }
+    auto* table = new QTableWidget(static_cast<int>(notes.size()), 4, &dlg);
+    table->setHorizontalHeaderLabels({T("Time"), T("Note"), T("Shown"), T("Line")});
+    table->verticalHeader()->setVisible(false);
+    table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed |
+                           QAbstractItemView::AnyKeyPressed | QAbstractItemView::SelectedClicked);
+    col->addWidget(table, 1);
+
+    const auto push = [this, &edits]() {
+        ShowcaseStyle s = m_scene.style();
+        s.lyricEdits = edits;
+        m_scene.setStyle(s);
+        saveLyricEdits(m_src->projectPath, edits);
+        m_preview->update();
+    };
+    bool filling = false;
+    const auto apply = [&](int row) {
+        if (filling || row < 0 || row >= static_cast<int>(notes.size())) return;
+        const auto* n = notes[static_cast<size_t>(row)];
+        const QString text = table->item(row, 2)->text();
+        const auto brk = static_cast<Break>(static_cast<QComboBox*>(table->cellWidget(row, 3))->currentIndex());
+        const QString id = ShowcaseSource::noteId(*n);
+        if (text == n->lyric && brk == Break::Auto) edits.remove(id);
+        else edits.insert(id, {text, brk});
+        QFont f = table->item(row, 2)->font();
+        f.setBold(edits.contains(id));
+        table->item(row, 2)->setFont(f);
+        push();
+    };
+    const auto fill = [&]() {
+        filling = true;
+        for (int row = 0; row < static_cast<int>(notes.size()); ++row) {
+            const auto* n = notes[static_cast<size_t>(row)];
+            const auto edit = edits.constFind(ShowcaseSource::noteId(*n));
+            const bool edited = edit != edits.constEnd();
+            const double sec = n->start;
+            auto* time = new QTableWidgetItem(QStringLiteral("%1:%2").arg(static_cast<int>(sec) / 60)
+                                                  .arg(std::fmod(sec, 60.0), 4, 'f', 1, QLatin1Char('0')));
+            auto* original = new QTableWidgetItem(n->lyric.isEmpty() ? T("(held)") : n->lyric);
+            for (QTableWidgetItem* item : {time, original}) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+            original->setForeground(palette().color(QPalette::PlaceholderText));
+            auto* shown = new QTableWidgetItem(edited ? edit->text : n->lyric);
+            QFont f = shown->font();
+            f.setBold(edited);
+            shown->setFont(f);
+            table->setItem(row, 0, time);
+            table->setItem(row, 1, original);
+            table->setItem(row, 2, shown);
+            auto* line = new QComboBox(table);
+            line->addItems({T("Automatic"), T("Starts a line"), T("Same line")});
+            line->setCurrentIndex(edited ? static_cast<int>(edit->lineBreak) : 0);
+            connect(line, &QComboBox::currentIndexChanged, &dlg, [&, row]() { apply(row); });
+            table->setCellWidget(row, 3, line);
+        }
+        table->resizeColumnToContents(0);
+        table->resizeColumnToContents(1);
+        table->resizeColumnToContents(3);
+        filling = false;
+    };
+    fill();
+    connect(table, &QTableWidget::itemChanged, &dlg, [&](QTableWidgetItem* item) {
+        if (item->column() == 2) apply(item->row());
+    });
+    connect(table, &QTableWidget::currentCellChanged, &dlg, [&](int row) {
+        // The preview goes to the note, its line on screen.
+        if (row >= 0 && row < static_cast<int>(notes.size())) seek(notes[static_cast<size_t>(row)]->start + 0.02);
+    });
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+    auto* restore = buttons->addButton(T("Restore All"), QDialogButtonBox::ResetRole);
+    restore->setToolTip(T("Show the lyrics of the notes again"));
+    connect(restore, &QPushButton::clicked, &dlg, [&]() {
+        edits.clear();
+        push();
+        fill();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    col->addWidget(buttons);
+    // Beside the preview, so that both are seen.
+    dlg.move(mapToGlobal(QPoint(width() - dlg.width() - 24, 40)));
+    dlg.exec();
 }
 
 void ShowcaseDialog::chooseColor(QColor& color, const QString& title) {

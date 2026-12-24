@@ -37,6 +37,7 @@ void MainWindow::onShowcase() {
 
     auto source = std::make_shared<ShowcaseSource>();
     source->projectName = m_currentUstPath.isEmpty() ? T("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
+    source->projectPath = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).absoluteFilePath();
     int lastEnd = 0;
     std::vector<int> sung(m_project.tracks.size(), 0);
     for (size_t i = 0; i < m_project.tracks.size(); ++i) {

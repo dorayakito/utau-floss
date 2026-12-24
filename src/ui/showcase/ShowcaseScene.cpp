@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
+#include <QCryptographicHash>
 #include <QSettings>
 #include <QTransform>
 
@@ -307,7 +308,8 @@ void ShowcaseScene::setStyle(const ShowcaseStyle& style) {
     const bool first = m_backgroundBlur < 0 && m_background.isNull() && m_portrait.isNull();
     const bool backgroundChanged = first || style.backgroundPath != m_style.backgroundPath;
     const bool portraitChanged = first || style.portraitPath != m_style.portraitPath;
-    const bool phrasesChanged = first || style.aspect != m_style.aspect || style.lyricLayer != m_style.lyricLayer;
+    const bool phrasesChanged = first || style.aspect != m_style.aspect || style.lyricLayer != m_style.lyricLayer ||
+                                style.lyricEdits != m_style.lyricEdits;
     m_style = style;
     if (backgroundChanged) {
         m_background = style.backgroundPath.isEmpty() ? QImage() : QImage(style.backgroundPath);
@@ -334,17 +336,57 @@ void ShowcaseScene::rebuildPhrases() {
     const int layer = lyricLayer();
     for (const auto& n : m_src->notes) {
         if (n.layer != layer) continue;
-        if (n.lyric.isEmpty()) {
-            // A held note ("+", "-") lengthens the syllable before it.
-            if (!syllables.empty() && n.start - syllables.back().end < 0.05) syllables.back().end = n.end;
+        const auto edit = m_style.lyricEdits.constFind(ShowcaseSource::noteId(n));
+        const bool edited = edit != m_style.lyricEdits.constEnd();
+        const QString text = edited ? edit->text.trimmed() : n.lyric;
+        if (text.isEmpty()) {
+            // A held note ("+", "-"), or one emptied by hand, lengthens the syllable before it.
+            if (!syllables.empty() && n.start - syllables.back().end < (edited ? 0.6 : 0.05)) syllables.back().end = n.end;
             continue;
         }
-        syllables.push_back({n.start, n.end, n.lyric.toStdString()});
+        syllables.push_back({n.start, n.end, text.toStdString(), edited ? edit->lineBreak : core::ShowcaseSyllable::Break::Auto});
     }
     const int maxChars = m_style.aspect == ShowcaseStyle::Aspect::Horizontal ? 30
                          : m_style.aspect == ShowcaseStyle::Aspect::Square  ? 20
                                                                             : 16;
     m_phrases = core::groupShowcasePhrases(syllables, 0.6, maxChars);
+}
+
+QString ShowcaseSource::noteId(const Note& n) {
+    return QStringLiteral("%1:%2:%3").arg(n.layer).arg(std::llround(n.start * 1000.0)).arg(n.key);
+}
+
+namespace {
+QString editsKey(const QString& projectPath) {
+    return QStringLiteral("showcaseLyrics/") +
+           QString::fromLatin1(QCryptographicHash::hash(projectPath.toUtf8(), QCryptographicHash::Sha1).toHex());
+}
+} // namespace
+
+ShowcaseLyricEdits loadLyricEdits(const QString& projectPath) {
+    ShowcaseLyricEdits edits;
+    if (projectPath.isEmpty()) return edits;
+    const QVariantMap map = QSettings().value(editsKey(projectPath)).toMap();
+    for (auto it = map.cbegin(); it != map.cend(); ++it) {
+        const QStringList v = it.value().toStringList(); // line break, text
+        if (v.size() != 2) continue;
+        edits.insert(it.key(), {v[1], static_cast<core::ShowcaseSyllable::Break>(std::clamp(v[0].toInt(), 0, 2))});
+    }
+    return edits;
+}
+
+void saveLyricEdits(const QString& projectPath, const ShowcaseLyricEdits& edits) {
+    if (projectPath.isEmpty()) return;
+    QSettings qs;
+    if (edits.isEmpty()) {
+        qs.remove(editsKey(projectPath));
+        return;
+    }
+    QVariantMap map;
+    for (auto it = edits.cbegin(); it != edits.cend(); ++it) {
+        map.insert(it.key(), QStringList{QString::number(static_cast<int>(it->lineBreak)), it->text});
+    }
+    qs.setValue(editsKey(projectPath), map);
 }
 
 QColor ShowcaseScene::accent() const {

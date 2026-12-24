@@ -60,6 +60,7 @@ private:
     void readStyle();      ///< From the controls into the scene, and kept for next time
     void showLook(const ShowcaseStyle& s); ///< Puts the choices a theme makes into the controls
     void chooseColor(QColor& color, const QString& title);
+    void editLyrics(); ///< The lyrics as the video shows them, note by note
     void seek(double seconds);
     void togglePlay();
     void stopPlay();
