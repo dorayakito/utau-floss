@@ -511,6 +511,12 @@ private:
     int m_installedResampler = -1; ///< The resampler mode the synth has now
     void updateToolBarLayout(); ///< Fits the toolbar to its width: compact search, then Search/Export to row 2
     void installResampler(int mode);
+    /// neural-resampler and its two models are installed.
+    bool neuralResamplerReady() const;
+    void openResamplersDialog();
+    bool m_neuralInUse = false; ///< The synth sings with neural-resampler
+    /// Drops removed resamplers and wavtools (Features) from the lists and the choice.
+    void syncInstalledTools();
     void refreshResamplerCombo(); ///< The toolbar list: built-in ones, hifisampler when installed, and the external ones ///< Makes the synth use this resampler mode
     QDoubleSpinBox* m_preutterSpin = nullptr;
     QDoubleSpinBox* m_overlapSpin = nullptr;

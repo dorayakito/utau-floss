@@ -110,6 +110,8 @@ private:
 class ExternalResampler final : public IResampler {
 public:
     explicit ExternalResampler(std::string executablePath);
+    /// `leadingArgs` go before the 13 classic ones, e.g. {"--config", "file.yaml"}.
+    ExternalResampler(std::string executablePath, std::vector<std::string> leadingArgs);
 
     std::string name() const override;
     const std::string& executablePath() const { return m_executablePath; }
@@ -117,6 +119,7 @@ public:
 
 private:
     std::string m_executablePath;
+    std::vector<std::string> m_leadingArgs;
 };
 
 } // namespace utau::audio

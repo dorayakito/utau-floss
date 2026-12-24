@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>features/catalog.json</file>
+        <file>features/resamplers.json</file>
     </qresource>
 </RCC>

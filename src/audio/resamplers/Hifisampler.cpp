@@ -1,12 +1,15 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/resamplers/Hifisampler.hpp"
+#include "audio/resamplers/SampleLinks.hpp"
+#include "core/system/Gpus.hpp"
 #include "core/system/Process.hpp"
 #include "core/system/TempFiles.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <mutex>
@@ -22,54 +25,47 @@ namespace {
 
 constexpr int kMaxRequests = 4; ///< Notes sent to the server at the same time
 
-/// Settings of the server, written once so that the user can change them. On a Mac the models run
-/// faster on the processor than through CoreML, start in a quarter of the time and use less memory.
-void writeServerConfig(const fs::path& folder) {
-#ifdef __APPLE__
+/// Settings of the server: the user's melos-server.yaml (made from the default one the first time),
+/// with the devices set to the choice. On the processor all three models run there; on the video card
+/// "auto" lets the server fall back to the processor when the card cannot take them.
+void writeServerConfig(const fs::path& folder, const HifisamplerResampler::Device& device) {
     const fs::path target = folder / "melos-server.yaml";
     std::error_code ec;
-    if (fs::exists(target, ec)) return;
-    std::ifstream in(folder / "melos-server.default.yaml", std::ios::binary);
+    std::ifstream in(fs::exists(target, ec) ? target : folder / "melos-server.default.yaml", std::ios::binary);
     if (!in) return;
     std::stringstream buffer;
     buffer << in.rdbuf();
-    std::string text = buffer.str();
-    const std::string from = "device: \"auto\"", to = "device: \"cpu\""; // also hnsep_device and neural_device
-    for (size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size()) text.replace(at, from.size(), to);
-    std::ofstream(target, std::ios::binary) << text;
-#else
-    (void)folder;
-#endif
+    const std::string text = buffer.str();
+    const std::string value = device.gpu ? "\"auto\"" : "\"cpu\"";
+    std::string changed;
+    std::istringstream lines(text);
+    for (std::string line; std::getline(lines, line);) {
+        const size_t key = line.find_first_not_of(" \t");
+        for (const char* name : {"device:", "hnsep_device:", "neural_device:"}) {
+            if (key == std::string::npos || line.compare(key, std::strlen(name), name) != 0) continue;
+            const size_t open = line.find('"', key), close = open == std::string::npos ? open : line.find('"', open + 1);
+            if (close != std::string::npos) line.replace(open, close - open + 1, value);
+        }
+        changed += line;
+        if (!lines.eof()) changed += '\n';
+    }
+    if (changed != text || !fs::exists(target, ec)) std::ofstream(target, std::ios::binary) << changed;
 }
 
-/// Removes the analyses used longest ago until the rest fits in `limit`.
-void trimCache(const fs::path& dir, std::uint64_t limit) {
-    struct Entry { fs::path path; fs::file_time_type used; std::uint64_t bytes; };
-    std::vector<Entry> entries;
-    std::uint64_t total = 0;
-    std::error_code ec;
-    for (const auto& sample : fs::directory_iterator(dir, ec)) {
-        std::error_code fec;
-        Entry e{sample.path(), fs::last_write_time(sample.path(), fec), 0};
-        for (const auto& file : fs::directory_iterator(sample.path(), fec)) {
-            std::error_code sec;
-            if (!file.is_symlink(sec)) e.bytes += file.file_size(sec);
-        }
-        total += e.bytes;
-        entries.push_back(std::move(e));
-    }
-    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.used < b.used; });
-    for (const Entry& e : entries) {
-        if (total <= limit) break;
-        fs::remove_all(e.path, ec);
-        total -= e.bytes;
-    }
+/// Tells the server which card to use, through variables it inherits.
+void chooseCard(const HifisamplerResampler::Device& device) {
+    const std::string index = device.gpu && device.index >= 0 ? std::to_string(device.index) : std::string();
+    core::setEnvironment("MELOS_DML_DEVICE_ID", index);
+#if !defined(_WIN32) && !defined(__APPLE__)
+    core::setEnvironment("CUDA_DEVICE_ORDER", index.empty() ? std::string() : "PCI_BUS_ID");
+    core::setEnvironment("CUDA_VISIBLE_DEVICES", index);
+#endif
 }
 
 } // namespace
 
 struct HifisamplerResampler::Impl {
-    explicit Impl(const fs::path& dir) : folder(dir), client((dir / "melos").string()) {}
+    Impl(const fs::path& dir, Device chosen) : folder(dir), device(chosen), client((dir / "melos").string()) {}
 
     /// The melos-server executable, with the extension Windows needs.
     fs::path serverProgram() const {
@@ -85,62 +81,37 @@ struct HifisamplerResampler::Impl {
         if (server.running()) return;
         const std::string program = serverProgram().string();
         const std::string parent = std::to_string(core::currentProcessId());
+        chooseCard(device);
         server.start({program, "--managed", "--idle-timeout", "600", "--port", "8574",
                       "--parent-pid", parent}, {}, true);
     }
 
     void stopServer() { server.terminate(); }
 
-    /// Link to `wav` in a folder of its own, which changes if the recording does. Empty on failure.
-    std::string linkTo(const fs::path& wav) {
-        std::error_code ec;
-        const fs::path source = fs::absolute(wav, ec);
-        const auto size = fs::file_size(source, ec);
-        if (ec) return {};
-        const long long modified = std::chrono::duration_cast<std::chrono::milliseconds>(
-            fs::last_write_time(source, ec).time_since_epoch()).count();
-        const size_t id = std::hash<std::string>{}(source.string() + '\n' + std::to_string(size) + '\n' + std::to_string(modified));
-        char name[2 * sizeof id + 1];
-        std::snprintf(name, sizeof name, "%0*zx", static_cast<int>(2 * sizeof id), id);
-        const fs::path dir = cacheDir() / name;
-        const fs::path link = dir / source.filename();
-        std::lock_guard lock(mutex);
-        if (!fs::exists(link, ec)) {
-            fs::create_directories(dir, ec);
-            fs::remove(link, ec);
-#if defined(_WIN32)
-            // Creating symlinks needs a special privilege on Windows, so the cache holds a copy.
-            fs::copy_file(source, link, fs::copy_options::overwrite_existing, ec);
-#else
-            fs::create_symlink(source, link, ec);
-#endif
-            if (ec) return {};
-        }
-        fs::last_write_time(dir, fs::file_time_type::clock::now(), ec); // used now: the last to be trimmed
-        return link.string();
-    }
-
     const fs::path folder;
+    const Device device;
     const ExternalResampler client;
     std::mutex mutex;
     std::counting_semaphore<kMaxRequests> slots{kMaxRequests};
     core::ChildProcess server;
 };
 
-HifisamplerResampler::HifisamplerResampler(const fs::path& folder, std::uint64_t cacheLimitBytes)
-    : m_impl(std::make_unique<Impl>(folder)) {
-    writeServerConfig(folder);
-    trimCache(cacheDir(), cacheLimitBytes);
+HifisamplerResampler::HifisamplerResampler(const fs::path& folder, std::uint64_t cacheLimitBytes, Device device)
+    : m_impl(std::make_unique<Impl>(folder, device)) {
+    writeServerConfig(folder, device);
+    trimSampleCache(cacheDir(), cacheLimitBytes);
 }
 
 HifisamplerResampler::~HifisamplerResampler() { m_impl->stopServer(); }
+
+const HifisamplerResampler::Device& HifisamplerResampler::device() const { return m_impl->device; }
 
 fs::path HifisamplerResampler::cacheDir() { return core::userCacheDir() / "hifisampler"; }
 
 std::vector<float> HifisamplerResampler::resample(const ResampleRequest& req) const {
     if (req.wavPath.empty()) return {};
     ResampleRequest linked = req;
-    linked.wavPath = m_impl->linkTo(req.wavPath);
+    linked.wavPath = linkSample(req.wavPath, cacheDir());
     if (linked.wavPath.empty()) return {};
     m_impl->ensureServer();
     m_impl->slots.acquire();

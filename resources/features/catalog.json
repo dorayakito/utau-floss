@@ -189,6 +189,78 @@
       }
     },
     {
+      "id": "neural-resampler",
+      "kind": "package",
+      "name": "neural-resampler",
+      "version": "0.1.6",
+      "description": "A second neural resampler, about twice as fast as hifisampler on the processor, with the same kind of voice model. It has none of hifisampler's style flags (Ht, Ho, Hr, HG). Once installed, choose it in Settings > Rendering.",
+      "author": "Henley04",
+      "license": "Code MIT; voice model for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/Henley04/neural-resampler",
+      "requires": [
+        "pc-nsf-hifigan",
+        "fcpe"
+      ],
+      "library": "resampler",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-macos-aarch64.tar.gz",
+          "sha256": "5aac4daea140b5af7e40ddee953c17d2d938ae32aef9509b80a6701f0a6db3f8",
+          "size": 8179048,
+          "strip": 1
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-windows-x86_64.zip",
+          "sha256": "022cc43bcd461e8eb39afebe78c0040ecbaa7cd42024d7fe3cfd7ec6d116f259",
+          "size": 8763184,
+          "strip": 1,
+          "library": "resampler.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-linux-x86_64.tar.gz",
+          "sha256": "52e3c00b1965da3e8ccdeaf95aa2141a45dcc1c33aaf5a795b9dd30474f03abf",
+          "size": 10154404,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "pc-nsf-hifigan",
+      "kind": "package",
+      "name": "PC-NSF-HiFiGAN (voice model)",
+      "version": "2026.01",
+      "description": "The voice model neural-resampler sings with. Installed together with it.",
+      "author": "OpenVPI",
+      "license": "For non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/vocoders",
+      "downloads": {
+        "any": {
+          "url": "https://raw.githubusercontent.com/open-ai-tuning/HachiTune/96681a5c2bd7ba7511ace0e3b2b71ac81edfc5d7/models/pc_nsf_hifigan.onnx",
+          "sha256": "d1d0edcbd45a9fbbbb5387d8a2913f4d5a0fc21755692c5d511951fdb910c00b",
+          "size": 56589449,
+          "file": "pc_nsf_hifigan.onnx"
+        }
+      }
+    },
+    {
+      "id": "fcpe",
+      "kind": "package",
+      "name": "FCPE (pitch of a voice)",
+      "version": "2026.01",
+      "description": "Reads the pitch of each recording for neural-resampler. Installed together with it.",
+      "author": "CNChTu",
+      "license": "MIT",
+      "homepage": "https://github.com/CNChTu/FCPE",
+      "downloads": {
+        "any": {
+          "url": "https://raw.githubusercontent.com/open-ai-tuning/HachiTune/f7183c8d30095f846bc8652e7e721c39bb4a1cf4/models/fcpe.onnx",
+          "sha256": "013b507acd406de122b61ee497300ac6be082511101bc2136b886e48d9737e5d",
+          "size": 43340548,
+          "file": "fcpe.onnx"
+        }
+      }
+    },
+    {
       "id": "ffmpeg",
       "kind": "package",
       "name": "FFmpeg",

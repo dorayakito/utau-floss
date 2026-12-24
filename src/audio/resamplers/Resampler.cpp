@@ -424,6 +424,9 @@ std::vector<float> BuiltinResampler::resample(const ResampleRequest& req) const 
 ExternalResampler::ExternalResampler(std::string executablePath)
     : m_executablePath(std::move(executablePath)) {}
 
+ExternalResampler::ExternalResampler(std::string executablePath, std::vector<std::string> leadingArgs)
+    : m_executablePath(std::move(executablePath)), m_leadingArgs(std::move(leadingArgs)) {}
+
 std::string ExternalResampler::name() const {
     return std::filesystem::path(m_executablePath).filename().string();
 }
@@ -479,7 +482,8 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
         velocity = static_cast<int>(std::lround(100.0 * (1.0 - std::log2(fixed.outMs() / fixed.sourceMs))));
         velocity = std::clamp(velocity, 0, 200);
     }
-    const std::vector<std::string> args = {
+    std::vector<std::string> args = m_leadingArgs;
+    args.insert(args.end(), {
         req.wavPath,
         tempOut.string(),
         pitchStr,
@@ -493,7 +497,7 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
         std::to_string(req.modulation),
         tempoStr,
         pbStr
-    };
+    });
 
     std::vector<float> result;
     core::WavData outWav;

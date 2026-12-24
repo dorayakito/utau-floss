@@ -24,6 +24,8 @@ add_executable(utau-rt
     dialogs/ExportProgressDialog.hpp
     dialogs/FeaturesDialog.cpp
     dialogs/FeaturesDialog.hpp
+    dialogs/ResamplersDialog.cpp
+    dialogs/ResamplersDialog.hpp
     dialogs/HarmonyDialog.cpp
     dialogs/HarmonyDialog.hpp
     dialogs/SettingsDialog.cpp

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/dialogs/SettingsDialog.hpp"
 #include "ui/dialogs/UpdatesPanel.hpp"
+#include "core/system/Gpus.hpp"
 #include "core/system/UtauPlugin.hpp"
 #include "ui/app/Translator.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
@@ -43,6 +44,8 @@ AppSettings AppSettings::load() {
         s.externalResamplers.prepend(s.externalResamplerPath); // chosen before the list existed
     }
     s.renderThreads = std::clamp(qs.value("engine/renderThreads", 0).toInt(), 0, 32);
+    s.useGpu = qs.value("engine/useGpu", s.useGpu).toBool();
+    s.gpuIndex = qs.value("engine/gpuIndex", -1).toInt();
     s.wavtoolMode = qs.value("engine/wavtoolMode", 0).toInt();
     s.externalWavtoolPath = qs.value("engine/externalWavtoolPath").toString();
     s.f0Method = qs.value("engine/f0Method", 2).toInt();
@@ -102,6 +105,8 @@ void AppSettings::save() const {
     qs.setValue("engine/externalResamplerPath", externalResamplerPath);
     qs.setValue("engine/externalResamplerList", externalResamplers);
     qs.setValue("engine/renderThreads", renderThreads);
+    qs.setValue("engine/useGpu", useGpu);
+    qs.setValue("engine/gpuIndex", gpuIndex);
     qs.setValue("engine/wavtoolMode", wavtoolMode);
     qs.setValue("engine/externalWavtoolPath", externalWavtoolPath);
     qs.setValue("engine/f0Method", f0Method);
@@ -153,8 +158,8 @@ void AppSettings::addRecentProject(const QString& path) {
     }
 }
 
-SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent)
-    : QDialog(parent), m_base(current) {
+SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, bool neuralResampler, QWidget* parent)
+    : QDialog(parent), m_base(current), m_neural(neuralResampler) {
     setWindowTitle(T("Settings - UTAU FLOSS"));
     setMinimumWidth(560);
 
@@ -226,6 +231,7 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     m_resampCombo->addItem(T("macres"), 4);
     m_resampCombo->addItem(T("TD-PSOLA"), 1);
     if (hifisampler) m_resampCombo->addItem(T("hifisampler"), 5);
+    if (m_neural) m_resampCombo->addItem(T("neural-resampler"), 6);
     m_resampCombo->addItem(T("External"), 2);
     m_resampCombo->setCurrentIndex(std::max(0, m_resampCombo->findData(current.resamplerMode)));
 
@@ -382,6 +388,36 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
                                             : T("Your processor has %1 cores.").arg(cores), perfGroup);
     coresNote->setObjectName("dim");
     perfForm->addRow(QString(), coresNote);
+
+    // The video card, for hifisampler: the only engine that gains from it.
+    const std::vector<core::Gpu> gpus = core::listGpus();
+    m_gpuCheck = new QCheckBox(T("Use my video card to speed up UTAU FLOSS"), perfGroup);
+    m_gpuCheck->setChecked(current.useGpu && !gpus.empty());
+    m_gpuCheck->setEnabled(!gpus.empty());
+    perfForm->addRow(m_gpuCheck);
+    m_gpuCombo = new QComboBox(perfGroup);
+    if (gpus.size() > 1) m_gpuCombo->addItem(T("Automatic (the system chooses)"), -1);
+    for (const core::Gpu& gpu : gpus) m_gpuCombo->addItem(QString::fromStdString(gpu.name), gpu.index);
+    if (gpus.empty()) m_gpuCombo->addItem(T("None found"), -1);
+    m_gpuCombo->setCurrentIndex(std::max(0, m_gpuCombo->findData(current.gpuIndex)));
+    m_gpuCombo->setEnabled(m_gpuCheck->isChecked() && gpus.size() > 1);
+    connect(m_gpuCheck, &QCheckBox::toggled, m_gpuCombo, [this, many = gpus.size() > 1](bool on) {
+        m_gpuCombo->setEnabled(on && many);
+    });
+    perfForm->addRow(T("Video card:"), m_gpuCombo);
+#if defined(__APPLE__)
+    QString gpuText = T("Speeds up hifisampler. The other resamplers use the processor, which is faster for them. On a Mac the processor is usually faster for hifisampler too, so this is off at first.");
+#elif defined(_WIN32)
+    QString gpuText = T("Speeds up hifisampler. The other resamplers use the processor, which is faster for them.");
+#else
+    QString gpuText = gpus.empty() ? T("No NVIDIA card was found: on Linux hifisampler only speeds up on NVIDIA cards.")
+                                   : T("Speeds up hifisampler. The other resamplers use the processor, which is faster for them.");
+#endif
+    if (!hifisampler) gpuText += QStringLiteral(" ") + T("Install hifisampler in Features to use it.");
+    auto* gpuNote = new QLabel(gpuText, perfGroup);
+    gpuNote->setObjectName("dim");
+    gpuNote->setWordWrap(true);
+    perfForm->addRow(QString(), gpuNote);
     root->addWidget(perfGroup);
 
     // Comparar A/B plays the song again with this resampler and these flags (B).
@@ -393,6 +429,7 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
     m_abResamplerCombo->addItem(T("macres"), 4);
     m_abResamplerCombo->addItem(T("TD-PSOLA"), 1);
     if (hifisampler || current.abResamplerMode == 5) m_abResamplerCombo->addItem(T("hifisampler"), 5);
+    if (m_neural || current.abResamplerMode == 6) m_abResamplerCombo->addItem(T("neural-resampler"), 6);
     m_abResamplerCombo->setCurrentIndex(std::max(0, m_abResamplerCombo->findData(current.abResamplerMode)));
     m_abFlagsEdit = new QLineEdit(current.abFlags, abGroup);
     m_abFlagsEdit->setPlaceholderText(QStringLiteral("g-8 B20 P86"));
@@ -583,6 +620,10 @@ AppSettings SettingsDialog::settings() const {
     out.uiScalePercent = m_scaleCombo->currentData().toInt();
     out.antialiasing = m_aaCombo->currentData().toInt();
     out.renderThreads = m_threadsCombo->currentData().toInt();
+    if (m_gpuCheck->isEnabled()) { // with no card found, the saved choice stays for when there is one
+        out.useGpu = m_gpuCheck->isChecked();
+        out.gpuIndex = m_gpuCombo->currentData().toInt();
+    }
     out.abResamplerMode = m_abResamplerCombo->currentData().toInt();
     out.abFlags = m_abFlagsEdit->text().trimmed();
     out.singersDir = m_singersDirEdit->text().trimmed();

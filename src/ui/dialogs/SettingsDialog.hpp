@@ -21,10 +21,16 @@ class ColorThemeEditor;
 
 struct AppSettings {
     // Engine
-    int resamplerMode = 0; // 0 = Tainah, 1 = Builtin TD-PSOLA, 2 = External, 3 = world4utau, 4 = macres, 5 = hifisampler (Features)
+    int resamplerMode = 0; // 0 = Tainah, 1 = Builtin TD-PSOLA, 2 = External, 3 = world4utau, 4 = macres, 5 = hifisampler, 6 = neural-resampler (both from Features)
     QString externalResamplerPath;       ///< The external resampler in use (when the mode is External)
     QStringList externalResamplers;      ///< External resamplers offered in the toolbar's list
     int renderThreads = 0;               ///< Notes rendered at once; 0 = as many as the processor has cores
+#ifdef __APPLE__
+    bool useGpu = false;                 ///< hifisampler on the video card; on a Mac the processor is faster
+#else
+    bool useGpu = true;                  ///< hifisampler on the video card
+#endif
+    int gpuIndex = -1;                   ///< Which card (core::Gpu::index); -1 = automatic
     int wavtoolMode = 0;   // 0 = Smooth, 1 = External, 2 = Classic
     QString externalWavtoolPath;
     int f0Method = 2;      // 2 = DIO (fast), 1 = Harvest (accurate)
@@ -86,7 +92,8 @@ class SettingsDialog : public QDialog {
 
 public:
     /// `hifisampler`: it is installed, so it is offered as a resampler.
-    explicit SettingsDialog(const AppSettings& current, bool hifisampler, QWidget* parent = nullptr);
+    /// `hifisampler` and `neuralResampler`: whether those resamplers are installed (Features).
+    SettingsDialog(const AppSettings& current, bool hifisampler, bool neuralResampler, QWidget* parent = nullptr);
     AppSettings settings() const;
     /// Opens on the tab with this (untranslated) name: "Paths", "Audio"...
     void showTab(const QString& name);
@@ -145,6 +152,9 @@ private:
     QComboBox* m_scaleCombo = nullptr;
     QComboBox* m_aaCombo = nullptr;
     QComboBox* m_threadsCombo = nullptr;
+    bool m_neural = false; ///< neural-resampler is installed
+    QCheckBox* m_gpuCheck = nullptr;
+    QComboBox* m_gpuCombo = nullptr;
     QComboBox* m_abResamplerCombo = nullptr;
     QLineEdit* m_abFlagsEdit = nullptr;
 };

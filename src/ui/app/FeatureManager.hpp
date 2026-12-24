@@ -18,7 +18,8 @@ namespace utau::ui {
 /// One entry of the Features catalog (resources/features/catalog.json).
 struct FeatureInfo {
     QString id;
-    QString kind;          ///< "builtin" (ships with the program, switched on here), "package", "utau-plugin"
+    QString kind;          ///< "builtin" (ships with the program, switched on here), "package", "utau-plugin",
+                           ///< "resampler", "wavtool" (these two in a window of their own)
     QString name;
     QString version;
     QString description;
@@ -35,6 +36,11 @@ struct FeatureInfo {
     QString sha256;
     qint64 size = 0;
     int strip = 0;
+    QString file;          ///< When set, the download is one file kept under this name, not an archive
+    bool included = false; ///< A resampler UTAU FLOSS already has: listed, with nothing to download
+
+    /// A resampler or wavtool, shown in the Resamplers and Wavtools window.
+    bool isTool() const { return kind == "resampler" || kind == "wavtool"; }
 };
 
 /// Installs optional features on demand so the base program stays small: downloads from the
@@ -73,6 +79,7 @@ signals:
 
 private:
     void loadCatalog();
+    void loadCatalog(const QString& file);
     void startNext();
     void onDownloadFinished();
     void unpack(const FeatureInfo& f, const QString& archive);

@@ -113,6 +113,7 @@ QString compareResamplerName(int mode) {
     case 3: return QStringLiteral("world4utau");
     case 4: return QStringLiteral("macres");
     case 5: return QStringLiteral("hifisampler");
+    case 6: return QStringLiteral("neural-resampler");
     default: return QString::number(mode);
     }
 }

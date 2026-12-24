@@ -35,6 +35,10 @@ add_library(utau_audio STATIC
     resamplers/ClassicResamplers.cpp
     resamplers/Hifisampler.cpp
     resamplers/Hifisampler.hpp
+    resamplers/NeuralResampler.cpp
+    resamplers/NeuralResampler.hpp
+    resamplers/SampleLinks.cpp
+    resamplers/SampleLinks.hpp
     resamplers/RateConverter.cpp
     resamplers/RateConverter.hpp
     resamplers/Resampler.cpp

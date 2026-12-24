@@ -4,6 +4,7 @@
 #include "ui/dialogs/AutoPitchDialog.hpp"
 #include "ui/app/FeatureManager.hpp"
 #include "ui/dialogs/FeaturesDialog.hpp"
+#include "ui/dialogs/ResamplersDialog.hpp"
 #include "ui/dialogs/HarmonyDialog.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
@@ -14,12 +15,15 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QThread>
 #include <QTimer>
@@ -48,8 +52,71 @@ void MainWindow::buildFeaturesMenu() {
     connect(m_features, &FeatureManager::changed, this, &MainWindow::refreshPluginsMenu); // plugins land in plugins/
     connect(m_features, &FeatureManager::changed, this, [this]() { // hifisampler, the chosen resampler, came or went
         if (m_settings.resamplerMode == 5 && m_features->isInstalled("hifisampler") != (m_hifisampler != nullptr)) applySettings();
+        if (m_settings.resamplerMode == 6 && neuralResamplerReady() != m_neuralInUse) applySettings(); // it or a model came or went
+        syncInstalledTools();
+    });
+    connect(m_features, &FeatureManager::finished, this, [this](const QString& id, bool ok, const QString&) {
+        // An installed resampler joins the list at once; it is chosen with Use.
+        const FeatureInfo* f = m_features->find(id);
+        if (!ok || !f || f->kind != "resampler") return;
+        const QString path = m_features->executablePath(id);
+        if (!path.isEmpty() && !m_settings.externalResamplers.contains(path)) {
+            m_settings.externalResamplers << path;
+            m_settings.save();
+            refreshResamplerCombo();
+        }
     });
     refreshFeaturesMenu();
+}
+
+void MainWindow::openResamplersDialog() {
+    ResamplersDialog dlg(m_features, this);
+    connect(&dlg, &ResamplersDialog::useRequested, this, [this](const QString& id) {
+        const FeatureInfo* f = m_features->find(id);
+        const QString path = m_features->executablePath(id);
+        if (!f || path.isEmpty()) return;
+        if (f->kind == "wavtool") {
+            m_settings.wavtoolMode = 1;
+            m_settings.externalWavtoolPath = path;
+            statusBar()->showMessage(T("Wavtool: %1").arg(f->name), 4000);
+        } else {
+            if (!m_settings.externalResamplers.contains(path)) m_settings.externalResamplers << path;
+            m_settings.resamplerMode = 2;
+            m_settings.externalResamplerPath = path;
+            statusBar()->showMessage(T("Resampler: %1").arg(f->name), 4000);
+        }
+        m_settings.save();
+        applySettings();
+        refreshResamplerCombo();
+    });
+    dlg.exec();
+}
+
+void MainWindow::syncInstalledTools() {
+    // Resamplers and wavtools that were removed leave the lists, and the choice falls back to the built-in ones.
+    const QString root = QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/features") + "/";
+    const auto gone = [&](const QString& path) { return QDir::cleanPath(path).startsWith(root) && !QFileInfo::exists(path); };
+    bool changed = false;
+    for (qsizetype i = m_settings.externalResamplers.size() - 1; i >= 0; --i) {
+        if (gone(m_settings.externalResamplers[i])) {
+            m_settings.externalResamplers.removeAt(i);
+            changed = true;
+        }
+    }
+    if (m_settings.resamplerMode == 2 && gone(m_settings.externalResamplerPath)) {
+        m_settings.resamplerMode = 0;
+        m_settings.externalResamplerPath.clear();
+        changed = true;
+    }
+    if (m_settings.wavtoolMode == 1 && gone(m_settings.externalWavtoolPath)) {
+        m_settings.wavtoolMode = 0;
+        m_settings.externalWavtoolPath.clear();
+        changed = true;
+    }
+    if (!changed) return;
+    m_settings.save();
+    applySettings();
+    refreshResamplerCombo();
 }
 
 void MainWindow::refreshFeaturesMenu() {
@@ -57,8 +124,10 @@ void MainWindow::refreshFeaturesMenu() {
     m_featuresMenu->clear();
     m_featuresMenu->addAction(T("Manage Features..."), this, [this]() {
         FeaturesDialog dlg(m_features, this);
+        connect(&dlg, &FeaturesDialog::resamplersRequested, this, &MainWindow::openResamplersDialog);
         dlg.exec();
     });
+    m_featuresMenu->addAction(T("Resamplers and Wavtools..."), this, &MainWindow::openResamplersDialog);
     m_featuresMenu->addSeparator();
     bool any = false;
     if (m_features->isInstalled("harmony")) {

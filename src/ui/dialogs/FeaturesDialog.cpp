@@ -70,6 +70,10 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
                                "before installing."), this);
     intro->setWordWrap(true);
     root->addWidget(intro);
+    auto* resamplers = new QPushButton(T("Resamplers and Wavtools..."), this);
+    resamplers->setToolTip(T("Download other resamplers and wavtools, from the list of the OpenUtau wiki"));
+    connect(resamplers, &QPushButton::clicked, this, &FeaturesDialog::resamplersRequested);
+    root->addWidget(resamplers, 0, Qt::AlignLeft);
 
     auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
@@ -79,6 +83,7 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
     list->setSpacing(8);
 
     for (const FeatureInfo& f : manager->features()) {
+        if (f.isTool()) continue; // in the Resamplers and Wavtools window
         auto* card = new QFrame(host);
         card->setFrameShape(QFrame::StyledPanel);
         auto* lay = new QVBoxLayout(card);

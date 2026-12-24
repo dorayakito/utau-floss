@@ -16,13 +16,21 @@ namespace utau::audio {
 /// minutes without notes.
 class HifisamplerResampler final : public IResampler {
 public:
+    /// Where the models run.
+    struct Device {
+        bool gpu = false; ///< The video card: DirectML on Windows, CUDA on Linux, CoreML on Apple systems
+        int index = -1;   ///< Which card (core::Gpu::index); -1 = the server's choice
+        bool operator==(const Device&) const = default;
+    };
+
     /// `folder` is where the package was unpacked; its caches are trimmed to `cacheLimitBytes`.
-    HifisamplerResampler(const std::filesystem::path& folder, std::uint64_t cacheLimitBytes);
+    HifisamplerResampler(const std::filesystem::path& folder, std::uint64_t cacheLimitBytes, Device device);
     ~HifisamplerResampler() override;
 
     std::string name() const override { return "hifisampler (Melos)"; }
     std::vector<float> resample(const ResampleRequest& req) const override;
     bool supportsParallel() const override { return true; }
+    const Device& device() const;
 
     /// Analyses of the samples. Melos writes them next to the .wav it is given, so it is given links
     /// in this folder and the voicebank stays clean.

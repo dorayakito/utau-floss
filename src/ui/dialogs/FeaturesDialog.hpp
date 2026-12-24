@@ -19,6 +19,9 @@ class FeaturesDialog : public QDialog {
 public:
     FeaturesDialog(FeatureManager* manager, QWidget* parent = nullptr);
 
+signals:
+    void resamplersRequested(); ///< The Resamplers and Wavtools window should open
+
 private:
     struct Row {
         QLabel* status = nullptr;

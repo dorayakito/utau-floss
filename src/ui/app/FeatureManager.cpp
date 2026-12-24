@@ -104,7 +104,12 @@ FeatureManager::~FeatureManager() {
 }
 
 void FeatureManager::loadCatalog() {
-    QFile f(":/features/catalog.json");
+    // The features, then the resamplers and wavtools of their own window.
+    for (const char* file : {":/features/catalog.json", ":/features/resamplers.json"}) loadCatalog(file);
+}
+
+void FeatureManager::loadCatalog(const QString& file) {
+    QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) return;
     const QJsonArray list = QJsonDocument::fromJson(f.readAll()).object().value("features").toArray();
     for (const QJsonValue& v : list) {
@@ -124,6 +129,7 @@ void FeatureManager::loadCatalog() {
         info.requirement = o.value("requirement").toString();
         info.library = o.value("library").toString();
         info.detect = o.value("detect").toString();
+        info.included = o.value("included").toBool();
         info.setup = o.value("setup").toObject().value(platformOs()).toString();
         for (const QJsonValue& r : o.value("requires").toArray()) info.dependencies << r.toString();
         const QJsonObject downloads = o.value("downloads").toObject();
@@ -133,6 +139,7 @@ void FeatureManager::loadCatalog() {
         info.sha256 = d.value("sha256").toString().toLower();
         info.size = static_cast<qint64>(d.value("size").toDouble());
         info.strip = d.value("strip").toInt();
+        info.file = QFileInfo(d.value("file").toString()).fileName(); // a bare name: nothing outside the folder
         if (d.contains("library")) info.library = d.value("library").toString(); // named differently per system
         // Only https sources with a pinned hash are ever downloaded.
         if (!info.url.startsWith("https://") || info.sha256.size() != 64) info.url.clear();
@@ -316,7 +323,11 @@ void FeatureManager::unpack(const FeatureInfo& f, const QString& archive) {
     auto error = std::make_shared<std::string>();
     auto ok = std::make_shared<bool>(false);
     QThread* worker = QThread::create([archive, staging, info, error, ok]() {
-        if (archive.endsWith(".tar.xz")) {
+        if (!info.file.isEmpty()) {
+            // a single file, such as a model: kept as it came
+            *ok = QFile::copy(archive, staging + "/" + info.file);
+            if (!*ok) *error = "the download could not be copied.";
+        } else if (archive.endsWith(".tar.xz")) {
             // the built-in reader has no xz: the system tar does it (macOS and Linux both have one)
             const int code = core::runProcess({"tar", "-xJf", archive.toStdString(), "-C", staging.toStdString(),
                                                "--strip-components=" + std::to_string(info.strip)});
@@ -324,6 +335,14 @@ void FeatureManager::unpack(const FeatureInfo& f, const QString& archive) {
             if (!*ok) *error = "tar could not unpack the download.";
         } else {
             *ok = core::extractArchive(archive.toStdString(), staging.toStdString(), *error, info.strip);
+        }
+        // a program downloaded as a bare file has no permission to run yet
+        if (*ok && !info.library.isEmpty()) {
+            QFile program(staging + "/" + info.library);
+            if (program.exists()) {
+                program.setPermissions(program.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeGroup |
+                                       QFileDevice::ExeOther);
+            }
         }
         // a toolkit is a Python program: uv installs it into its own environment, from the unpacked folder
         if (*ok && info.kind == "toolkit") {

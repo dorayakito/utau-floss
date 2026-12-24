@@ -1017,3 +1017,77 @@ Each core renders one note at a time. More cores render faster; fewer leave the 
 Processor cores for rendering:	レンダリングに使うプロセッサーのコア:
 Your processor has 1 core.	お使いのプロセッサーは 1 コアです。
 Your processor has %1 cores.	お使いのプロセッサーは %1 コアです。
+Use my video card to speed up UTAU FLOSS	ビデオカードで UTAU FLOSS を高速化する
+Automatic (the system chooses)	自動(システムが選択)
+None found	見つかりません
+Video card:	ビデオカード:
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them. On a Mac the processor is usually faster for hifisampler too, so this is off at first.	hifisampler を高速化します。ほかのリサンプラーはプロセッサーのほうが速いので、プロセッサーを使います。Mac では hifisampler もプロセッサーのほうが速いことが多いため、最初はオフになっています。
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them.	hifisampler を高速化します。ほかのリサンプラーはプロセッサーのほうが速いので、プロセッサーを使います。
+No NVIDIA card was found: on Linux hifisampler only speeds up on NVIDIA cards.	NVIDIA のカードが見つかりません。Linux では hifisampler は NVIDIA のカードでのみ高速化できます。
+Install hifisampler in Features to use it.	使うには「機能」から hifisampler をインストールしてください。
+A second neural resampler, about twice as fast as hifisampler on the processor, with the same kind of voice model. It has none of hifisampler's style flags (Ht, Ho, Hr, HG). Once installed, choose it in Settings > Rendering.	2 つ目のニューラルリサンプラーです。同じ種類の音声モデルを使い、プロセッサーでは hifisampler の約 2 倍の速さです。hifisampler のスタイルフラグ(Ht・Ho・Hr・HG)はありません。インストール後、設定 > レンダリングで選んでください。
+The voice model neural-resampler sings with. Installed together with it.	neural-resampler が歌うための音声モデルです。一緒にインストールされます。
+Reads the pitch of each recording for neural-resampler. Installed together with it.	neural-resampler のために各録音の音程を読み取ります。一緒にインストールされます。
+"Py Resampler by World for UTAU", written in Python.	「Py Resampler by World for UTAU」。Python 製です。
+A Mac and Linux port of world4utau. Must be built from source.	world4utau の Mac・Linux 移植版です。ソースからビルドが必要です。
+A Rust rewrite inspired by straycat. No release yet.	straycat に着想を得た Rust 版です。まだリリースはありません。
+A Rust rewrite of straycat, a WORLD-based resampler with a clean, natural sound and its own flags.	straycat の Rust 版です。WORLD ベースで、クリアで自然な音と独自のフラグを持ちます。
+A classic resampler from Zteer's page.	Zteer 氏のページにある定番のリサンプラーです。
+A classic resampler with growl and tension flags.	グロウルとテンションのフラグを持つ定番のリサンプラーです。
+A classic resampler.	定番のリサンプラーです。
+A famous resampler that is also a wavtool. Put moreconfig.txt next to it.	ワブツールとしても使える有名なリサンプラーです。moreconfig.txt を同じフォルダに置いてください。
+A modern fork of world4utau (w4u), with frq files made when they are missing.	world4utau(w4u)の新しい派生版です。足りない frq ファイルを作ります。
+A new resampler in the spirit of Moresampler, still in development. Native on every system.	Moresampler の流れをくむ開発中の新しいリサンプラーです。どの OS でもネイティブに動きます。
+A popular classic WORLD-based resampler, with many flags.	フラグの多い、人気の WORLD ベースの定番リサンプラーです。
+A resampler based on a source-filter model of speech.	音声のソース・フィルタモデルに基づくリサンプラーです。
+A resampler built on its own vocoder (LLSM). In development: few flags so far.	独自のボコーダー(LLSM)を使うリサンプラーです。開発中で、フラグはまだ少なめです。
+A resampler is a program that runs on your computer with your permissions. This one comes from the list of the OpenUtau wiki and is checked against the file listed there when it was added.	リサンプラーはあなたの権限でパソコン上で動くプログラムです。これは OpenUtau wiki の一覧から来たもので、追加したときに記録したファイルと照合されます。
+A resampler with its own TD-PSOLA: keeps the recording's texture.	独自の TD-PSOLA を使うリサンプラーです。録音の質感を保ちます。
+A wavtool made for VCV voicebanks.	VCV 音源向けのワブツールです。
+Ameya's 64-bit wavtool, which joins the notes the resampler made.	リサンプラーが作ったノートをつなぐ、飴屋氏の 64 ビット版ワブツールです。
+Ameya's classic fresamp, version 1.1.	飴屋氏の定番 fresamp、バージョン 1.1 です。
+Ameya's classic fresamp, version 1.4.	飴屋氏の定番 fresamp、バージョン 1.4 です。
+Ameya's model4 resampler.	飴屋氏のリサンプラー model4 です。
+Ameya's newer phase vocoder resampler. The 64-bit version is used.	飴屋氏の新しい位相ボコーダー型リサンプラーです。64 ビット版を使います。
+Ameya's phase vocoder resampler.	飴屋氏の位相ボコーダー型リサンプラーです。
+Ameya's resampler in 32-bit and 64-bit versions.	32 ビット版と 64 ビット版がある飴屋氏のリサンプラーです。
+Ameya's resampler with formant control. The 64-bit version is used.	フォルマントを調整できる飴屋氏のリサンプラーです。64 ビット版を使います。
+An edit of EFB-GT.	EFB-GT の改変版です。
+An edit of tn_fnds.	tn_fnds の改変版です。
+An experimental fork of w4u. SpaceWorld replaced it for most uses.	w4u の実験的な派生版です。たいていの用途では SpaceWorld に置き換わりました。
+An update of w4u. May fail when frq files are missing.	w4u の更新版です。frq ファイルが足りないと失敗することがあります。
+Built into UTAU FLOSS	UTAU FLOSS に内蔵
+Built into UTAU FLOSS: choose it in Settings > Rendering.	UTAU FLOSS に内蔵されています。設定 > レンダリングで選んでください。
+Download by hand	手動でダウンロード
+Download other resamplers and wavtools, from the list of the OpenUtau wiki	OpenUtau wiki の一覧から、ほかのリサンプラーやワブツールをダウンロードします
+Freeware	フリーウェア
+Freeware (see the readme)	フリーウェア(readme を参照)
+Like hifisampler, made for "jinriki" voicebanks cut from songs. Runs a separate Python server.	hifisampler と同様で、歌から切り出した「人力」音源向けです。別に Python サーバーを動かします。
+Moresampler also works as a wavtool, without moreconfig.txt.	Moresampler は moreconfig.txt なしでワブツールとしても使えます。
+Not stated by the author	作者の記載なし
+Open page	ページを開く
+Resamplers	リサンプラー
+Resamplers and Wavtools	リサンプラーとワブツール
+Resamplers and Wavtools...	リサンプラーとワブツール...
+Resamplers from the list of the OpenUtau wiki. Those with a download that can be checked install here and join the resampler list; the others open their author's page, to download by hand and add in Settings > Rendering.	OpenUtau wiki の一覧にあるリサンプラーです。照合できるダウンロードがあるものはここでインストールされ、リサンプラーの一覧に加わります。そのほかは作者のページを開くので、手動でダウンロードして設定 > レンダリングで追加してください。
+Rocaloid UTAU Compatible Engine (2014).	Rocaloid UTAU Compatible Engine(2014 年)です。
+Runs the original straycat as a server. Needs Python.	元の straycat をサーバーとして動かします。Python が必要です。
+Search by name, author or description	名前・作者・説明で検索
+The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).	UTAU の作者による元祖 WORLD ベースのリサンプラーです。FFTW ライブラリが必要です。UTAU FLOSS には独自の world4utau があります(設定 > レンダリング)。
+The resampler that comes with UTAU, in its installer.	UTAU に付属するリサンプラーで、UTAU のインストーラーに入っています。
+UTAU Debug Engine: shows what the editor asks of the resampler.	UTAU Debug Engine。エディターがリサンプラーに何を渡すかを表示します。
+Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.	ESPER 歌声合成フレームワークを使います。プログラムと同じフォルダに esper-config.ini が必要で、音源の 1.5〜2 倍の大きさの分析ファイルを作ります。
+WORLD with a neural vocoder, for natural joins. A 440 MB download.	WORLD とニューラルボコーダーを組み合わせ、自然なつながりを目指します。ダウンロードは 440 MB です。
+Wavtool: %1	ワブツール: %1
+Wavtools	ワブツール
+Windows program: on macOS and Linux it runs through Wine (in Features).	Windows 用プログラムです。macOS と Linux では Wine(「機能」にあります)で動きます。
+fresamp14 using several cores: renders faster than fresamp14.	複数のコアを使う fresamp14 で、fresamp14 より速くレンダリングします。
+by %1	作者: %1
+Resampler: %1	リサンプラー: %1
+Found on this computer	このパソコンで見つかりました
+Program you install yourself	自分でインストールするプログラム
+Open in Terminal	ターミナルで開く
+UTAU FLOSS cannot download %1 for this computer. Install it yourself, then reopen this window:	UTAU FLOSS はこのパソコン用の %1 をダウンロードできません。自分でインストールしてから、このウィンドウを開き直してください:
+Copy command	コマンドをコピー
+How to install	インストール方法
+Toolkit (installed with uv)	ツールキット(uv でインストール)

@@ -3,6 +3,7 @@
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/fx/EffectsWindow.hpp"
 #include "ui/fx/Vst3Catalog.hpp"
+#include "audio/resamplers/NeuralResampler.hpp"
 #include "ui/app/FeatureManager.hpp"
 #include "ui/app/Translator.hpp"
 #include "core/model/Vibrato.hpp"
@@ -191,16 +192,33 @@ void MainWindow::applyColorTheme() {
     refreshLayersList(); // the active row is tinted by hand
 }
 
+bool MainWindow::neuralResamplerReady() const {
+    return m_features && m_features->isInstalled("neural-resampler") && m_features->isInstalled("pc-nsf-hifigan") &&
+           m_features->isInstalled("fcpe");
+}
+
 void MainWindow::installResampler(int mode) {
     m_installedResampler = mode;
     // Kept while it is the choice: its server takes seconds to load the models.
-    if (mode != 5 || !m_features->isInstalled("hifisampler")) m_hifisampler.reset();
-    else if (!m_hifisampler) {
-        m_hifisampler = std::make_shared<audio::HifisamplerResampler>(
-            m_features->installDir("hifisampler").toStdString(), static_cast<std::uint64_t>(m_settings.diskCacheMb) * 1024 * 1024);
+    // Started again when the video card choice changes: the server reads it when it starts.
+    const audio::HifisamplerResampler::Device device{m_settings.useGpu, m_settings.gpuIndex};
+    if (mode != 5 || !m_features->isInstalled("hifisampler") || (m_hifisampler && !(m_hifisampler->device() == device))) {
+        m_hifisampler.reset();
     }
+    if (mode == 5 && m_features->isInstalled("hifisampler") && !m_hifisampler) {
+        m_hifisampler = std::make_shared<audio::HifisamplerResampler>(
+            m_features->installDir("hifisampler").toStdString(), static_cast<std::uint64_t>(m_settings.diskCacheMb) * 1024 * 1024,
+            device);
+    }
+    m_neuralInUse = mode == 6 && neuralResamplerReady();
     if (m_hifisampler) {
         m_synth.setResampler(m_hifisampler);
+    } else if (m_neuralInUse) {
+        m_synth.setResampler(std::make_shared<audio::NeuralResampler>(
+            m_features->installDir("neural-resampler").toStdString(),
+            (m_features->installDir("pc-nsf-hifigan") + "/pc_nsf_hifigan.onnx").toStdString(),
+            (m_features->installDir("fcpe") + "/fcpe.onnx").toStdString(),
+            static_cast<std::uint64_t>(m_settings.diskCacheMb) * 1024 * 1024));
     } else if (mode == 2 && !m_settings.externalResamplerPath.isEmpty()) {
         m_synth.setResampler(std::make_shared<audio::ExternalResampler>(m_settings.externalResamplerPath.toStdString()));
     } else if (mode == 1) {
@@ -226,6 +244,7 @@ void MainWindow::refreshResamplerCombo() {
     if (m_settings.resamplerMode == 5 || (m_features && m_features->isInstalled("hifisampler"))) {
         m_resamplerCombo->addItem(T("hifisampler"), 5);
     }
+    if (m_settings.resamplerMode == 6 || neuralResamplerReady()) m_resamplerCombo->addItem(T("neural-resampler"), 6);
     int current = -1;
     for (const QString& path : m_settings.externalResamplers) {
         m_resamplerCombo->addItem(T("External: %1").arg(QFileInfo(path).fileName()), 2);
@@ -584,7 +603,7 @@ void MainWindow::syncBatchLyrics() {
 void MainWindow::onOpenSettings() { openSettingsAt({}); }
 
 void MainWindow::openSettingsAt(const QString& tab) {
-    SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), this);
+    SettingsDialog dlg(m_settings, m_features->isInstalled("hifisampler"), neuralResamplerReady(), this);
     if (!tab.isEmpty()) dlg.showTab(tab);
     connect(&dlg, &SettingsDialog::applied, this, [this, &dlg]() { takeSettings(dlg.settings()); });
     if (dlg.exec() != QDialog::Accepted) return;

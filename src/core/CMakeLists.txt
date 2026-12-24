@@ -55,6 +55,8 @@ add_library(utau_core STATIC
     model/Vibrato.hpp
     system/AtomicFile.cpp
     system/AtomicFile.hpp
+    system/Gpus.cpp
+    system/Gpus.hpp
     system/Process.cpp
     system/Process.hpp
     system/StringUtils.hpp
@@ -82,6 +84,13 @@ target_include_directories(utau_core PUBLIC
 # ONNX Runtime: headers only. The library is downloaded by the AutoPitch feature and dlopen'ed.
 target_include_directories(utau_core PRIVATE ${PROJECT_SOURCE_DIR}/third_party/onnxruntime/include)
 target_link_libraries(utau_core PUBLIC yaml-cpp::yaml-cpp ZLIB::ZLIB Iconv::Iconv ${CMAKE_DL_LIBS})
+# The list of video cards: Metal on Apple systems, DXGI on Windows.
+if(APPLE)
+    target_sources(utau_core PRIVATE system/GpusApple.mm)
+    target_link_libraries(utau_core PUBLIC "-framework Metal" "-framework Foundation")
+elseif(WIN32)
+    target_link_libraries(utau_core PUBLIC dxgi)
+endif()
 if(LAME_LIBRARY AND LAME_INCLUDE_DIR)
     target_compile_definitions(utau_core PRIVATE UTAU_HAS_LAME=1)
     target_include_directories(utau_core PRIVATE ${LAME_INCLUDE_DIR})

@@ -1427,3 +1427,64 @@ Each core renders one note at a time. More cores render faster; fewer leave the 
 Processor cores for rendering:	Núcleos do processador para renderizar:
 Your processor has 1 core.	Seu processador tem 1 núcleo.
 Your processor has %1 cores.	Seu processador tem %1 núcleos.
+Use my video card to speed up UTAU FLOSS	Usar minha placa de vídeo para acelerar o UTAU FLOSS
+Automatic (the system chooses)	Automática (o sistema escolhe)
+None found	Nenhuma encontrada
+Video card:	Placa de vídeo:
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them. On a Mac the processor is usually faster for hifisampler too, so this is off at first.	Acelera o hifisampler. Os outros resamplers usam o processador, que é mais rápido para eles. No Mac, o processador costuma ser mais rápido também para o hifisampler, por isso começa desligado.
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them.	Acelera o hifisampler. Os outros resamplers usam o processador, que é mais rápido para eles.
+No NVIDIA card was found: on Linux hifisampler only speeds up on NVIDIA cards.	Nenhuma placa NVIDIA foi encontrada: no Linux, o hifisampler só acelera com placas NVIDIA.
+Install hifisampler in Features to use it.	Instale o hifisampler em Recursos para usar.
+A second neural resampler, about twice as fast as hifisampler on the processor, with the same kind of voice model. It has none of hifisampler's style flags (Ht, Ho, Hr, HG). Once installed, choose it in Settings > Rendering.	Um segundo resampler neural, cerca de duas vezes mais rápido que o hifisampler no processador, com o mesmo tipo de modelo de voz. Não tem as flags de estilo do hifisampler (Ht, Ho, Hr, HG). Depois de instalado, escolha-o em Configurações > Renderização.
+The voice model neural-resampler sings with. Installed together with it.	O modelo de voz com que o neural-resampler canta. Instalado junto com ele.
+Reads the pitch of each recording for neural-resampler. Installed together with it.	Lê a altura de cada gravação para o neural-resampler. Instalado junto com ele.
+"Py Resampler by World for UTAU", written in Python.	"Py Resampler by World for UTAU", escrito em Python.
+A Mac and Linux port of world4utau. Must be built from source.	Uma versão do world4utau para Mac e Linux. Precisa ser compilada a partir do código.
+A Rust rewrite inspired by straycat. No release yet.	Uma reescrita em Rust inspirada no straycat. Ainda sem versão pronta.
+A Rust rewrite of straycat, a WORLD-based resampler with a clean, natural sound and its own flags.	O straycat reescrito em Rust: um resampler baseado no WORLD, de som limpo e natural, com flags próprias.
+A classic resampler from Zteer's page.	Um resampler clássico da página do Zteer.
+A classic resampler with growl and tension flags.	Um resampler clássico com flags de growl e tensão.
+A classic resampler.	Um resampler clássico.
+A famous resampler that is also a wavtool. Put moreconfig.txt next to it.	Um resampler famoso que também é wavtool. Ponha o moreconfig.txt ao lado dele.
+A modern fork of world4utau (w4u), with frq files made when they are missing.	Uma versão moderna do world4utau (w4u), que cria os arquivos frq que faltam.
+A new resampler in the spirit of Moresampler, still in development. Native on every system.	Um resampler novo no espírito do Moresampler, ainda em desenvolvimento. Nativo em todos os sistemas.
+A popular classic WORLD-based resampler, with many flags.	Um resampler clássico e popular baseado no WORLD, com muitas flags.
+A resampler based on a source-filter model of speech.	Um resampler baseado num modelo fonte-filtro da fala.
+A resampler built on its own vocoder (LLSM). In development: few flags so far.	Um resampler com vocoder próprio (LLSM). Em desenvolvimento: poucas flags por enquanto.
+A resampler is a program that runs on your computer with your permissions. This one comes from the list of the OpenUtau wiki and is checked against the file listed there when it was added.	Um resampler é um programa que roda no seu computador com as suas permissões. Este vem da lista da wiki do OpenUtau e é conferido com o arquivo registrado quando foi incluído.
+A resampler with its own TD-PSOLA: keeps the recording's texture.	Um resampler com TD-PSOLA próprio: mantém a textura da gravação.
+A wavtool made for VCV voicebanks.	Um wavtool feito para bancos VCV.
+Ameya's 64-bit wavtool, which joins the notes the resampler made.	O wavtool de 64 bits do Ameya, que junta as notas que o resampler fez.
+Ameya's classic fresamp, version 1.1.	O fresamp clássico do Ameya, versão 1.1.
+Ameya's classic fresamp, version 1.4.	O fresamp clássico do Ameya, versão 1.4.
+Ameya's model4 resampler.	O resampler model4 do Ameya.
+Ameya's newer phase vocoder resampler. The 64-bit version is used.	O resampler mais novo de vocoder de fase do Ameya. Usa a versão de 64 bits.
+Ameya's phase vocoder resampler.	O resampler de vocoder de fase do Ameya.
+Ameya's resampler in 32-bit and 64-bit versions.	Resampler do Ameya em versões de 32 e 64 bits.
+Ameya's resampler with formant control. The 64-bit version is used.	Resampler do Ameya com controle de formantes. Usa a versão de 64 bits.
+An edit of EFB-GT.	Uma variação do EFB-GT.
+An edit of tn_fnds.	Uma variação do tn_fnds.
+An experimental fork of w4u. SpaceWorld replaced it for most uses.	Uma versão experimental do w4u. O SpaceWorld o substituiu na maioria dos usos.
+An update of w4u. May fail when frq files are missing.	Uma atualização do w4u. Pode falhar quando faltam arquivos frq.
+Built into UTAU FLOSS	Já vem no UTAU FLOSS
+Built into UTAU FLOSS: choose it in Settings > Rendering.	Já vem no UTAU FLOSS: escolha em Configurações > Renderização.
+Download by hand	Baixar à mão
+Download other resamplers and wavtools, from the list of the OpenUtau wiki	Baixe outros resamplers e wavtools, da lista da wiki do OpenUtau
+Freeware	Gratuito
+Freeware (see the readme)	Gratuito (veja o leia-me)
+Like hifisampler, made for "jinriki" voicebanks cut from songs. Runs a separate Python server.	Como o hifisampler, feito para bancos "jinriki", recortados de músicas. Roda um servidor Python à parte.
+Moresampler also works as a wavtool, without moreconfig.txt.	O Moresampler também funciona como wavtool, sem o moreconfig.txt.
+Not stated by the author	Não informada pelo autor
+Open page	Abrir página
+Resamplers and Wavtools	Resamplers e Wavtools
+Resamplers and Wavtools...	Resamplers e Wavtools...
+Resamplers from the list of the OpenUtau wiki. Those with a download that can be checked install here and join the resampler list; the others open their author's page, to download by hand and add in Settings > Rendering.	Resamplers da lista da wiki do OpenUtau. Os que têm um download que dá para conferir são instalados aqui e entram na lista de resamplers; os outros abrem a página do autor, para baixar à mão e adicionar em Configurações > Renderização.
+Runs the original straycat as a server. Needs Python.	Roda o straycat original como servidor. Precisa de Python.
+Search by name, author or description	Buscar por nome, autor ou descrição
+The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).	O resampler original baseado no WORLD, do autor do UTAU. Precisa das bibliotecas FFTW. O UTAU FLOSS já tem seu próprio world4utau (Configurações > Renderização).
+The resampler that comes with UTAU, in its installer.	O resampler que vem com o UTAU, no instalador dele.
+UTAU Debug Engine: shows what the editor asks of the resampler.	UTAU Debug Engine: mostra o que o editor pede ao resampler.
+Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.	Usa o framework de síntese vocal ESPER. Precisa do esper-config.ini ao lado do programa e grava análises de 1,5 a 2 vezes o tamanho do banco.
+WORLD with a neural vocoder, for natural joins. A 440 MB download.	WORLD com um vocoder neural, para junções naturais. Um download de 440 MB.
+Windows program: on macOS and Linux it runs through Wine (in Features).	Programa de Windows: no macOS e no Linux roda pelo Wine (em Recursos).
+fresamp14 using several cores: renders faster than fresamp14.	O fresamp14 usando vários núcleos: renderiza mais rápido que o fresamp14.
