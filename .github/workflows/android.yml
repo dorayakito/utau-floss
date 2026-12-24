@@ -4,6 +4,7 @@ name: Android
 on:
   push:
     branches: [android]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -44,8 +45,9 @@ jobs:
       - name: Build the APK
         run: |
           chmod +x "$HOME/Qt/$QT_EXACT/${{ matrix.qt_arch }}/bin/qt-cmake"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
           "$HOME/Qt/$QT_EXACT/${{ matrix.qt_arch }}/bin/qt-cmake" -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DUTAU_VERSION_STRING="$version" \
             -DQT_HOST_PATH="$HOME/Qt/$QT_EXACT/gcc_64" \
             -DANDROID_SDK_ROOT="$ANDROID_HOME" \
             -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION" \
