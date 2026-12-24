@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the self-contained Linux downloads: an AppImage and a tar.gz with the same content.
+# Builds the self-contained Linux downloads: an AppImage and a tar.xz with the same content.
 # Qt and its plugins are copied in, so nothing has to be installed on the user's system.
 #
 # Usage: make-bundles.sh <version> <arch: x86_64|aarch64> <build dir> <Qt prefix> <output dir>
@@ -43,17 +43,39 @@ export OUTPUT="$WORK/utau-floss-$VERSION-linux-$ARCH.AppImage"
 
 (
     cd "$WORK"
+    # First the libraries and Qt plugins only; the AppImage is written after the pruning below.
     linuxdeploy --appdir "$APPDIR" \
         --executable "$APPDIR/usr/bin/utau-rt" \
         --desktop-file "$APPDIR/utau-rt.desktop" \
         --icon-file "$APPDIR/utau-rt.svg" \
-        --plugin qt \
-        --output appimage
+        --plugin qt
+)
+
+# Image formats the program never opens (the voicebank pictures are PNG, JPEG, GIF or BMP), and
+# the libraries only they brought in.
+for plugin in qtiff qwebp qwbmp qtga qpdf qjp2 qicns; do
+    rm -f "$APPDIR"/usr/plugins/imageformats/lib${plugin}.so
+done
+for lib in libtiff libwebp libwebpdemux libwebpmux libsharpyuv libjbig libLerc libdeflate libQt6Pdf libjasper; do
+    rm -f "$APPDIR"/usr/lib/${lib}.so*
+done
+# Every program and library inside must still find what it links to.
+missing=$(find "$APPDIR/usr" -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec sh -c 'file -b "$1" | grep -q ELF && echo "$1"' _ {} \; |
+    while read -r f; do LD_LIBRARY_PATH="$APPDIR/usr/lib" ldd "$f" 2>/dev/null | grep 'not found' | sed "s|^|$f: |"; done || true)
+if [ -n "$missing" ]; then
+    echo "Libraries missing after pruning:" >&2
+    echo "$missing" >&2
+    exit 1
+fi
+
+(
+    cd "$WORK"
+    linuxdeploy --appdir "$APPDIR" --output appimage
 )
 test -s "$OUTPUT"
 mv "$OUTPUT" "$OUT/"
 
-# The same tree as a tar.gz: extract it and run ./utau-floss/AppRun.
-tar -C "$WORK" -czf "$OUT/utau-floss-$VERSION-linux-$ARCH.tar.gz" utau-floss
+# The same tree as a tar.xz (smaller than gzip): extract it and run ./utau-floss/AppRun.
+XZ_OPT="-9 -T0" tar -C "$WORK" -cJf "$OUT/utau-floss-$VERSION-linux-$ARCH.tar.xz" utau-floss
 
 ls -l "$OUT"

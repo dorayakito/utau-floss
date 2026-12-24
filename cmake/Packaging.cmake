@@ -79,6 +79,21 @@ if(WIN32 OR APPLE)
         ${utau_deploy_tool_options}
     )
     install(SCRIPT ${utau_deploy_script})
+    if(APPLE)
+        # After Qt is copied in: one processor per file, unused plugins and frameworks out, signed
+        # again (packaging/macos/slim-bundle.sh). A universal build keeps both processors.
+        list(LENGTH CMAKE_OSX_ARCHITECTURES utau_arch_count)
+        if(utau_arch_count EQUAL 1)
+            set(utau_bundle_arch ${CMAKE_OSX_ARCHITECTURES})
+        elseif(utau_arch_count EQUAL 0)
+            set(utau_bundle_arch ${CMAKE_HOST_SYSTEM_PROCESSOR})
+        else()
+            set(utau_bundle_arch universal)
+        endif()
+        install(CODE "execute_process(COMMAND \"${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/slim-bundle.sh\"
+                          \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/utau-rt.app\" \"${utau_bundle_arch}\"
+                          COMMAND_ERROR_IS_FATAL ANY)")
+    endif()
 endif()
 if(WIN32)
     # zlib and iconv are DLLs from vcpkg; the installer must carry them.
@@ -137,7 +152,8 @@ VIAddVersionKey /LANG=1033 LegalCopyright 'UTAU FLOSS contributors, GPL-3.0-or-l
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     set(CPACK_DMG_VOLUME_NAME "UTAU FLOSS")
-    set(CPACK_DMG_FORMAT "UDZO")
+    # LZMA (macOS 10.15+; the app needs 14): a smaller download than zlib, same contents.
+    set(CPACK_DMG_FORMAT "ULMO")
 else()
     set(CPACK_GENERATOR "DEB;RPM;TGZ")
     set(CPACK_PACKAGE_CONTACT "UTAU FLOSS <https://github.com/dorayakito/utau-floss>")

@@ -239,6 +239,8 @@ jobs:
           APP="stage/utau-rt.app"
           # Copies the Qt frameworks into the bundle and sets their paths; without it the app does not start.
           "$QT_ROOT_DIR/bin/macdeployqt" "$APP" -always-overwrite
+          # Qt from aqt holds both processors in every file: keep this one, drop unused plugins, sign again.
+          packaging/macos/slim-bundle.sh "$APP" "${{ matrix.arch }}"
           # The program must be the right processor, and must not point at this machine's paths.
           lipo -archs "$APP/Contents/MacOS/utau-rt" | grep -qw "${{ matrix.arch }}"
           if otool -L "$APP/Contents/MacOS/utau-rt" "$APP"/Contents/Frameworks/*.framework/Versions/A/* 2>/dev/null \
@@ -268,10 +270,10 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
-  # Linux bundles (AppImage and tar.gz): Qt inside, nothing to install. x86_64 and aarch64.
+  # Linux bundles (AppImage and tar.xz): Qt inside, nothing to install. x86_64 and aarch64.
   # ---------------------------------------------------------------------------
   linux-bundles:
-    name: Linux ${{ matrix.arch }} AppImage and tar.gz
+    name: Linux ${{ matrix.arch }} AppImage and tar.xz
     strategy:
       fail-fast: false
       matrix:
@@ -322,16 +324,16 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-      - name: Build the AppImage and the tar.gz
+      - name: Build the AppImage and the tar.xz
         run: |
           packaging/linux/make-bundles.sh "${{ steps.version.outputs.version }}" "${{ matrix.arch }}" \
             build "$HOME/Qt/${{ env.QT_EXACT }}/${{ matrix.qt_dir }}" dist
 
-      # Extracts the tar.gz and opens it: the AppRun inside must start the program.
-      - name: Start the program from the tar.gz
+      # Extracts the tar.xz and opens it: the AppRun inside must start the program.
+      - name: Start the program from the tar.xz
         run: |
           mkdir -p "$RUNNER_TEMP/tarcheck"
-          tar -xzf "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/tarcheck"
+          tar -xJf "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.tar.xz" -C "$RUNNER_TEMP/tarcheck"
           packaging/smoke-test.sh 15 "$RUNNER_TEMP/tarcheck/utau-floss/AppRun"
 
       - uses: actions/upload-artifact@v4
@@ -595,7 +597,7 @@ jobs:
             - **Windows 64 bits**: `utau-floss-*-windows-x64-setup.exe` (instalador)
             - **macOS Apple Silicon**: `utau-floss-*-macos-arm64.dmg`. **macOS Intel**: `utau-floss-*-macos-x86_64.dmg`. Arraste o app para Aplicativos.
             - **Linux 64 bits e ARM64**: `utau-floss-*-linux-x86_64.AppImage` ou `utau-floss-*-linux-aarch64.AppImage`. Torne o arquivo executável e abra.
-            - **Linux, pacote tar.gz**: `utau-floss-*-linux-*.tar.gz`. Extraia e rode `utau-floss/AppRun`.
+            - **Linux, pacote tar.xz**: `utau-floss-*-linux-*.tar.xz`. Extraia e rode `utau-floss/AppRun`.
             - **Ubuntu e Debian**: `utau-floss-*-linux-*.deb` (`sudo apt install ./arquivo.deb`)
             - **Fedora**: `utau-floss-*-linux-*.rpm` (`sudo dnf install ./arquivo.rpm`)
             - **Arch Linux**: `utau-floss-*-linux-x86_64.pkg.tar.zst` (`sudo pacman -U arquivo.pkg.tar.zst`)

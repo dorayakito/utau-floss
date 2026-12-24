@@ -12,7 +12,7 @@
   <tr>
     <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_windows-installer-x64.png" width="190" alt="Windows installer x64" /></a></td>
     <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_mac-dmg-arm64.png" width="190" alt="Mac Apple Silicon" /></a></td>
-    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.gz x64" /></a></td>
+    <td><a href="https://github.com/dorayakito/utau-floss/releases/latest"><img src="https://raw.githubusercontent.com/ungive/discord-music-presence/master/assets/download_linux-tar-gz-x64.png" width="190" alt="Linux tar.xz x64" /></a></td>
   </tr>
 </table>
 
@@ -40,13 +40,13 @@ Ready-to-run builds are on the [Releases](https://github.com/dorayakito/utau-flo
 | --- | --- | --- |
 | Windows | Windows 10 (version 1809 or later) and Windows 11, 64-bit (x64) | Installer (`.exe`) |
 | macOS | macOS 14 Sonoma or later, Apple Silicon (arm64) and Intel (x86_64) | Disk image (`.dmg`) |
-| Linux, any distribution | glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40 or newer), x86_64 and aarch64 | `.AppImage` or `.tar.gz`, with Qt inside |
+| Linux, any distribution | glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40 or newer), x86_64 and aarch64 | `.AppImage` or `.tar.xz`, with Qt inside |
 | Ubuntu and Debian | Ubuntu 24.04 or later, Debian 13, x86_64 and aarch64 | `.deb` |
 | Fedora | Fedora 42 or later, x86_64 and aarch64 | `.rpm` |
 | Arch Linux | Current release, x86_64 | `.pkg.tar.zst` |
 | Flatpak | Any distribution with Flatpak (KDE runtime 6.10), x86_64 and aarch64 | `.flatpak` |
 
-The `.deb`, `.rpm` and Arch packages use the distribution's own Qt, so the package manager installs it. The AppImage, the `.tar.gz` and the Flatpak need nothing else installed.
+The `.deb`, `.rpm` and Arch packages use the distribution's own Qt, so the package manager installs it. The AppImage, the `.tar.xz` and the Flatpak need nothing else installed.
 
 To build it yourself you need Git, CMake 3.21 or newer, a C++20 compiler, Qt 6 (with the Network, OpenGL and Widgets modules), zlib and iconv. CMake downloads yaml-cpp the first time, so you need an internet connection.
 
