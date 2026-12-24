@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The .frq estimators: each one finds a known pitch, keeps silence unvoiced, and the table survives a save.
+#define _USE_MATH_DEFINES // M_PI on MSVC
+
 #include "audio/analysis/FrqAnalysis.hpp"
 #include "core/system/TempFiles.hpp"
 

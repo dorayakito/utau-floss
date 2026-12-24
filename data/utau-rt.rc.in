@@ -2,7 +2,7 @@
 // The icon shows in the taskbar, Alt+Tab, the desktop shortcut and Explorer.
 // The version block names the program and its version in Explorer > Properties > Details; Windows
 // SmartScreen and code signing (SignPath) read the product name and version from it.
-1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/data/utau-rt.ico"
+1 ICON "@PROJECT_SOURCE_DIR@/data/utau-rt.ico"
 
 1 VERSIONINFO
 FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
