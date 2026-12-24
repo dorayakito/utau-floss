@@ -13,7 +13,36 @@
 #include <cstdint>
 #include <utility>
 
+#include <QPainter>
+#include <QPainterPath>
+#include <QPixmapCache>
+
 namespace utau::ui {
+
+QPixmap bankPicture(const QString& path, int size, double devicePixelRatio) {
+    if (path.isEmpty()) return {};
+    const int px = static_cast<int>(size * devicePixelRatio);
+    const QString key = QStringLiteral("bank:%1:%2").arg(path).arg(px);
+    QPixmap out;
+    if (QPixmapCache::find(key, &out)) return out;
+    QPixmap source;
+    if (!source.load(path)) return {};
+    const QPixmap scaled = source.scaled(px, px, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    out = QPixmap(px, px);
+    out.fill(Qt::transparent);
+    {
+        QPainter p(&out);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(0, 0, px, px), px * 0.16, px * 0.16);
+        p.setClipPath(clip);
+        p.drawPixmap(-(scaled.width() - px) / 2, -(scaled.height() - px) / 2, scaled);
+    }
+    out.setDevicePixelRatio(devicePixelRatio);
+    QPixmapCache::insert(key, out);
+    return out;
+}
+
 
 namespace {
 

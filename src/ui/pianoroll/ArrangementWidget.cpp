@@ -153,9 +153,29 @@ void ArrangementWidget::drawRow(QPainter& p, int row, double e) const {
     const QColor ink = active ? c.onTint : c.ink;
     p.setFont(uiFont(12.5, active));
     p.setPen(heard ? ink : mixed(ink, head, 0.6));
-    const QRectF nameRect(14.0, r.top(), kHeaderPx - 14.0 - 66.0, kRowPx);
-    p.drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
-               p.fontMetrics().elidedText(layer.name, Qt::ElideRight, static_cast<int>(nameRect.width())));
+    // The singer's face, then the layer's name with the singer's name under it.
+    double textLeft = 14.0;
+    if (!layer.face.isNull()) {
+        const QRectF faceRect(12.0, r.top() + (kRowPx - 24.0) / 2.0, 24.0, 24.0);
+        p.drawPixmap(faceRect.toRect(), layer.face);
+        textLeft = faceRect.right() + 6.0;
+    }
+    const double textWidth = kHeaderPx - textLeft - 66.0;
+    if (layer.singer.isEmpty()) {
+        const QRectF nameRect(textLeft, r.top(), textWidth, kRowPx);
+        p.drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
+                   p.fontMetrics().elidedText(layer.name, Qt::ElideRight, static_cast<int>(nameRect.width())));
+    } else {
+        p.setFont(uiFont(11.5, active));
+        const QRectF nameRect(textLeft, r.top() + 1.0, textWidth, kRowPx / 2.0);
+        p.drawText(nameRect, Qt::AlignBottom | Qt::AlignLeft,
+                   p.fontMetrics().elidedText(layer.name, Qt::ElideRight, static_cast<int>(nameRect.width())));
+        p.setFont(uiFont(9.5, false));
+        p.setPen(mixed(heard ? ink : mixed(ink, head, 0.6), head, 0.35));
+        const QRectF singerRect(textLeft, r.top() + kRowPx / 2.0, textWidth, kRowPx / 2.0 - 1.0);
+        p.drawText(singerRect, Qt::AlignTop | Qt::AlignLeft,
+                   p.fontMetrics().elidedText(layer.singer, Qt::ElideRight, static_cast<int>(singerRect.width())));
+    }
     const auto button = [&](Part part, const QString& text, bool on, const QColor& onFill, const QColor& onInk) {
         const QRectF b = buttonRect(row, part).adjusted(0.5, 0.5, -0.5, -0.5);
         const bool hot = m_hover == Hit{row, part};

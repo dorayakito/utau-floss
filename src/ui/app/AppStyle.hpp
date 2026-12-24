@@ -6,6 +6,8 @@
 
 #include <QColor>
 #include <QFont>
+#include <QPixmap>
+#include <QString>
 
 class QApplication;
 
@@ -33,6 +35,10 @@ void applyLook(QApplication& app, const core::ColorTheme& theme, bool automatic)
 
 /// Whether the system (not the theme) is in dark mode.
 bool systemIsDark();
+
+/// A voicebank's picture as a rounded square of `size` logical pixels, cropped to fill it; null when
+/// the file cannot be read. Kept in QPixmapCache.
+QPixmap bankPicture(const QString& path, int size, double devicePixelRatio);
 
 /// Interface font. `pixels` may be fractional; `strong` is semibold.
 QFont uiFont(double pixels, bool strong = false);

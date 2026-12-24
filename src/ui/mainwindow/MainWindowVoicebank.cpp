@@ -701,7 +701,9 @@ void MainWindow::refreshStartBanks() {
         for (const std::string& dir : audio::findUtauSingers(root.toStdString())) {
             StartPage::BankCard card;
             card.dir = QString::fromStdString(dir);
-            card.name = QFileInfo(card.dir).fileName();
+            const audio::BankFace face = audio::readBankFace(dir);
+            card.name = face.name.empty() ? QFileInfo(card.dir).fileName() : QString::fromStdString(face.name);
+            card.imagePath = QString::fromStdString(face.imagePath.empty() ? face.portraitPath : face.imagePath);
             card.aliases = static_cast<int>(readBankEntries(dir).size());
             card.validated = m_bankChecks.contains(card.dir);
             card.problems = m_bankChecks.value(card.dir, 0);

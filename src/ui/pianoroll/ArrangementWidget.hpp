@@ -28,6 +28,8 @@ public:
         std::vector<Span> notes; ///< Rests left out. Empty for the active layer: the piano roll has it
         bool muted = false, solo = false;
         QString voice; ///< Its own singer and phonemizer, for the tooltip; empty: the project's
+        QString singer; ///< Name of the voicebank it sings with, under the layer's name
+        QPixmap face;   ///< That voicebank's picture (null: none)
     };
 
     explicit ArrangementWidget(PianoRollWidget* roll, QWidget* parent = nullptr);

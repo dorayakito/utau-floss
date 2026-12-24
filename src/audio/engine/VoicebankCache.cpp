@@ -223,6 +223,32 @@ bool collectSingers(const std::filesystem::path& dir, int depth, std::vector<std
 
 } // namespace
 
+BankFace readBankFace(const std::string& dirPath) {
+    namespace fs = std::filesystem;
+    core::Voicebank vb;
+    vb.name = fs::path(dirPath).filename().string();
+    const fs::path charTxt = findFileCaseInsensitive(dirPath, "character.txt");
+    if (!charTxt.empty()) loadCharacterTxt(charTxt, vb);
+    const fs::path charYaml = findFileCaseInsensitive(dirPath, "character.yaml");
+    if (!charYaml.empty()) {
+        core::CharacterYamlData yaml;
+        if (core::loadCharacterYamlFile(charYaml.string(), yaml)) {
+            if (charTxt.empty() && !yaml.name.empty()) vb.name = yaml.name;
+            if (vb.imagePath.empty()) vb.imagePath = yaml.imagePath;
+            vb.portraitPath = yaml.portraitPath;
+        }
+    }
+    const auto absolute = [&](const std::string& relative) {
+        if (relative.empty()) return std::string();
+        std::string r = relative;
+        std::replace(r.begin(), r.end(), '\\', '/'); // written on Windows
+        const fs::path path = fs::path(dirPath) / r;
+        std::error_code ec;
+        return fs::is_regular_file(path, ec) ? path.string() : std::string();
+    };
+    return {vb.name, absolute(vb.imagePath), absolute(vb.portraitPath)};
+}
+
 std::vector<std::string> findUtauSingers(const std::string& rootDir) {
     std::vector<std::string> out;
     if (!rootDir.empty()) collectSingers(rootDir, 0, out);

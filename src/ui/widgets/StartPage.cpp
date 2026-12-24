@@ -168,11 +168,18 @@ void StartPage::setBanks(const QList<BankCard>& banks, const QString& root) {
         card->setFrameShape(QFrame::StyledPanel);
         auto* row = new QHBoxLayout(card);
         row->setContentsMargins(10, 8, 10, 8);
-        auto* letter = new QLabel(bank.name.left(1).toUpper(), card);
-        letter->setFont(uiFont(15, true));
-        letter->setAlignment(Qt::AlignCenter);
-        letter->setFixedWidth(28);
-        row->addWidget(letter);
+        // The bank's picture, square and rounded; its first letter when it has none.
+        auto* face = new QLabel(card);
+        face->setFixedSize(48, 48);
+        face->setAlignment(Qt::AlignCenter);
+        const QPixmap picture = bankPicture(bank.imagePath, 48, devicePixelRatioF());
+        if (picture.isNull()) {
+            face->setText(bank.name.left(1).toUpper());
+            face->setFont(uiFont(18, true));
+        } else {
+            face->setPixmap(picture);
+        }
+        row->addWidget(face);
 
         auto* text = new QVBoxLayout();
         text->setSpacing(1);
@@ -186,7 +193,10 @@ void StartPage::setBanks(const QList<BankCard>& banks, const QString& root) {
         } else {
             status = T("%1 problems").arg(bank.problems);
         }
-        text->addWidget(dim(count + QStringLiteral("  ·  ") + status, card));
+        // The folder too when the bank calls itself otherwise: two banks may share a name.
+        const QString folder = QFileInfo(bank.dir).fileName();
+        const QString where = folder.compare(bank.name, Qt::CaseInsensitive) == 0 ? QString() : folder + QStringLiteral("  ·  ");
+        text->addWidget(dim(where + count + QStringLiteral("  ·  ") + status, card));
         row->addLayout(text, 1);
 
         auto* openBtn = new QPushButton(T("Open"), card);

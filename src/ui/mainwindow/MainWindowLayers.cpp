@@ -366,6 +366,28 @@ QWidget* MainWindow::makeLayerRow(int index) {
     auto* detail = new QLabel(active ? T("%1 notes · editing").arg(sung) : T("%1 notes").arg(sung), row);
     detail->setObjectName("dim");
     detail->setAttribute(Qt::WA_TransparentForMouseEvents);
+    // Who sings it: the face and the name of the voicebank.
+    auto* singer = new QHBoxLayout();
+    singer->setSpacing(4);
+    {
+        const QString folder = layerSingerFolder(index);
+        auto* face = new QLabel(row);
+        face->setAttribute(Qt::WA_TransparentForMouseEvents);
+        const QPixmap picture = folder.isEmpty() ? QPixmap() : singerIcon(folder).pixmap(QSize(16, 16), devicePixelRatioF());
+        if (!picture.isNull()) {
+            face->setPixmap(picture);
+            face->setFixedSize(16, 16);
+            singer->addWidget(face);
+        } else {
+            face->deleteLater();
+        }
+        const QString who = folder.isEmpty() ? T("No voicebank") : singerName(folder);
+        auto* singerLabel = new QLabel(who, row);
+        singerLabel->setObjectName("dim");
+        singerLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+        singerLabel->setToolTip(folder);
+        singer->addWidget(singerLabel, 1);
+    }
 
     // Mute, solo, shown behind the active layer.
     const auto toggle = [&](const QString& text, bool on, const QString& tip, std::function<void(core::Track&)> flip) {
@@ -426,6 +448,7 @@ QWidget* MainWindow::makeLayerRow(int index) {
     names->setSpacing(0);
     names->addWidget(name);
     names->addWidget(detail);
+    names->addLayout(singer);
     grid->addLayout(names, 0, 1);
     auto* toggles = new QHBoxLayout();
     toggles->setSpacing(2);
@@ -601,9 +624,13 @@ void MainWindow::syncArrangement() {
         layers.reserve(m_project.tracks.size());
         for (size_t i = 0; i < m_project.tracks.size(); ++i) {
             const auto& t = m_project.tracks[i];
-            ArrangementWidget::Layer l{QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), {}, t.muted, t.solo, {}};
+            ArrangementWidget::Layer l{QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), {}, t.muted, t.solo, {}, {}, {}};
             QStringList voice;
-            if (!t.voiceDir.empty()) voice << T("Singer: %1").arg(QString::fromStdString(std::filesystem::path(t.voiceDir).filename().string()));
+            if (const QString folder = layerSingerFolder(static_cast<int>(i)); !folder.isEmpty()) {
+                l.singer = singerName(folder);
+                l.face = singerIcon(folder).pixmap(QSize(24, 24), devicePixelRatioF());
+                voice << T("Singer: %1").arg(l.singer);
+            }
             if (!t.phonemizer.empty()) voice << T("Phonemizer: %1").arg(phonemizerLabel(t.phonemizer));
             l.voice = voice.join(QStringLiteral(" · "));
             if (static_cast<int>(i) != m_project.activeTrackIndex) {

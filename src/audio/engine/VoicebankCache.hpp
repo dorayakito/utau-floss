@@ -21,6 +21,15 @@ namespace utau::audio {
 /// True if the folder, or one inside it, has an oto.ini. DiffSinger and other banks do not.
 bool isUtauVoicebank(const std::string& dirPath);
 
+/// How a voicebank presents itself: its name and picture, read from character.txt and
+/// character.yaml without loading the bank. Paths are absolute; empty when it has none.
+struct BankFace {
+    std::string name;
+    std::string imagePath;    ///< The icon (character.txt image=)
+    std::string portraitPath; ///< The standing picture (character.yaml portrait)
+};
+BankFace readBankFace(const std::string& dirPath);
+
 /// UTAU voicebanks below `rootDir`, sorted by path. Folders that only group singers are searched
 /// too; banks of other engines are left out.
 std::vector<std::string> findUtauSingers(const std::string& rootDir);

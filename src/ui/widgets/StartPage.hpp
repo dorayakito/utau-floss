@@ -25,6 +25,7 @@ public:
     struct BankCard {
         QString dir;
         QString name;
+        QString imagePath; ///< Its picture (character.txt / character.yaml); empty: its first letter
         int aliases = 0;
         bool validated = false;
         int problems = 0;

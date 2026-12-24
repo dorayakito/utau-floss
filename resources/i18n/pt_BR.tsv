@@ -1573,6 +1573,7 @@ By the note's pitch	Pela altura da nota
 (No prefix map: Voice > Voice Color Map)	(Sem prefix map: Voz > Mapa de voice color)
 Voice Color Map...	Mapa de voice color...
 by pitch	pela altura
+No voicebank	Sem voicebank
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
 Read from %1 of the voicebank.	Lido do %1 do voicebank.
 Each voice color and the prefix and suffix it adds to the aliases at each pitch.	Cada voice color e o prefixo e sufixo que ele acrescenta aos aliases em cada altura.

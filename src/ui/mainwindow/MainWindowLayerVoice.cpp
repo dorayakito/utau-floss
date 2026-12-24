@@ -5,11 +5,15 @@
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
+#include "ui/app/AppStyle.hpp"
 
 #include "audio/engine/VoicebankCache.hpp"
 #include "core/lyrics/LyricStyle.hpp"
 
 #include <QActionGroup>
+#include <QHash>
+#include <QIcon>
+#include <QProxyStyle>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPixmapCache>
@@ -109,13 +113,59 @@ void MainWindow::setLayerPhonemizer(int idx, const QString& name) {
     pushUndoSnapshot();
 }
 
+namespace {
+/// Menus whose icons are the voicebanks' pictures, large enough to tell the singers apart.
+class SingerMenuStyle : public QProxyStyle {
+public:
+    using QProxyStyle::QProxyStyle;
+    int pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const override {
+        if (metric == PM_SmallIconSize) return 32;
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+};
+} // namespace
+
+QIcon MainWindow::singerIcon(const QString& dir) {
+    // The face of each folder is read once: the menu opens often, and the files rarely change.
+    static QHash<QString, QString> pictures;
+    auto it = pictures.find(dir);
+    if (it == pictures.end()) {
+        const audio::BankFace face = audio::readBankFace(dir.toStdString());
+        it = pictures.insert(dir, QString::fromStdString(face.imagePath.empty() ? face.portraitPath : face.imagePath));
+    }
+    const QPixmap picture = bankPicture(it.value(), 32, devicePixelRatioF());
+    return picture.isNull() ? QIcon() : QIcon(picture);
+}
+
+QString MainWindow::singerName(const QString& dir) {
+    static QHash<QString, QString> names;
+    auto it = names.find(dir);
+    if (it == names.end()) {
+        const audio::BankFace face = audio::readBankFace(dir.toStdString());
+        QString name = QString::fromStdString(face.name).trimmed();
+        if (name.isEmpty()) name = QFileInfo(dir).fileName();
+        it = names.insert(dir, name);
+    }
+    return it.value();
+}
+
+QString MainWindow::layerSingerFolder(int index) const {
+    const auto& t = m_project.tracks[static_cast<size_t>(index)];
+    return QString::fromStdString(t.voiceDir.empty() ? m_vbCache.rootDir() : t.voiceDir);
+}
+
 void MainWindow::addSingerMenu(QMenu* parent, int idx) {
     const auto& track = m_project.tracks[static_cast<size_t>(idx)];
     QMenu* menu = parent->addMenu(T("Singer"));
+    auto* style = new SingerMenuStyle();
+    style->setParent(menu);
+    menu->setStyle(style);
     auto* group = new QActionGroup(menu);
     const QString project = m_vbCache.rootDir().empty() ? T("none loaded") : QString::fromStdString(m_voicebank.name);
     const auto add = [&](const QString& text, const QString& dir, bool checked) {
         auto* act = menu->addAction(QString(text).replace('&', "&&"), this, [this, idx, dir]() { setLayerSinger(idx, dir); });
+        const QString folder = dir.isEmpty() ? QString::fromStdString(m_vbCache.rootDir()) : dir;
+        if (!folder.isEmpty()) act->setIcon(singerIcon(folder));
         act->setCheckable(true);
         act->setChecked(checked);
         group->addAction(act);
