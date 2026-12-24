@@ -157,16 +157,6 @@ public:
     /// Gives every Mode2 point of the selected notes the curve shape.
     void setCurveOnSelected(core::PitchCurveType curve);
 
-    /// A Mode2 point: its time from the note start, its height in cents and its curve.
-    struct PitchPointInfo {
-        int count = 0;
-        double timeMs = 0.0;
-        double cents = 0.0;
-        core::PitchCurveType curve = core::PitchCurveType::S;
-    };
-    bool pitchPointInfo(int noteId, int idx, PitchPointInfo& out) const;
-    /// Moves a point to a time and height, keeping the later points where they are. False when the point is gone.
-    bool setPitchPointValues(int noteId, int idx, double timeMs, double cents, core::PitchCurveType curve);
     void showNotesFromTop(); ///< Scrolls so that the highest note is near the top, the layers behind included
 
     void setCrossfades(std::vector<Crossfade> crossfades);
@@ -290,7 +280,6 @@ signals:
     void junctionClicked(int noteId);
     /// Right click on notes: the ids the menu acts on (the selection), where the menu goes, and the click.
     void noteMenuRequested(const QList<int>& noteIds, const QPoint& globalPos, const QPoint& pos);
-    void pitchPointSelected(int noteId, int idx);
     void laneClosed(const QString& tag);
     void laneFavoriteClicked(const QString& tag);
     void laneResized();
@@ -381,8 +370,9 @@ private:
     int makeRoomAt(int tick, int wantedLength);
     /// Resizes the dragged note by `deltaTicks` from its start (`leftEdge`) or its end. A note that
     /// touches the moving edge follows it, keeping its other edge; any other note stops it.
-    /// Moves the same edge of every selected note (and the dragged one) by the drag.
-    void resizeSelection(int deltaTicks, bool leftEdge);
+    /// Moves the same edge of every selected note (and the dragged one) by the drag. `detached` (Shift
+    /// held): only the dragged note changes, so it comes off the notes it touches.
+    void resizeSelection(int deltaTicks, bool leftEdge, bool detached);
     /// `delta` semitones, reduced so that every note of `notes` that is selected (or is `alsoId`) stays in the grid:
     /// the group moves as one and keeps its intervals.
     int groupPitchDelta(const std::vector<core::Note>& notes, int delta, int alsoId) const;
@@ -436,7 +426,7 @@ private:
     void dragRubberBand(const QPoint& pos);
     void dragParamLane(const QPoint& pos);
     void dragFreePitch(const QPoint& pos);
-    void dragNote(const QPoint& pos);
+    void dragNote(const QPoint& pos, Qt::KeyboardModifiers modifiers);
 
     void drawRuler(QPainter& p, const QRect& area);
     void drawBacking(QPainter& p, const QRect& band, const BackingBand& backing, float scale);

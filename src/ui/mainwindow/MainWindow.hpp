@@ -96,7 +96,6 @@ class JunctionBalloon;
 class JunctionPanel;
 class MetalToolBar;
 class SidePanel;
-class PitchPointPanel;
 class VibratoPreview;
 class OtoPreview;
 
@@ -668,8 +667,6 @@ private:
     void showWaveform(std::vector<float> peaks, const std::vector<audio::NoteTiming>& timings, bool partial);
     std::shared_ptr<const audio::JunctionFix> m_fix; ///< For the selected junction
     JunctionPanel* m_junctionPanel = nullptr;
-    PitchPointPanel* m_pointPanel = nullptr;
-    int m_pointPage = -1;
     JunctionBalloon* m_balloon = nullptr;
     int m_junctionPage = 0, m_bankPage = 0; ///< In the side panel
     int m_selectedJunction = -1; ///< Id of its second note

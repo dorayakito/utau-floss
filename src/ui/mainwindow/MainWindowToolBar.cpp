@@ -357,7 +357,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
 
     // Command search (Ctrl+K): a panel with the commands, the junctions and the settings.
     auto* search = new SearchField(headerWidget);
-    search->setPlaceholderText(T("Search command"));
+    search->setPlaceholderText(T("Search"));
     search->setFixedHeight(26);
     search->setMinimumWidth(130);
     search->setMaximumWidth(236);
@@ -550,7 +550,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     m_batchLyricEdit->setMinimumWidth(140);
     m_batchLyricEdit->setMaximumWidth(300);
     m_batchLyricEdit->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    m_batchLyricEdit->setPlaceholderText(T("Lyrics of the selected notes"));
+    m_batchLyricEdit->setPlaceholderText(T("Selected notes"));
     m_batchLyricEdit->show();
 
     m_durationBtn = barButton(QString(), 96, "tool", headerWidget);

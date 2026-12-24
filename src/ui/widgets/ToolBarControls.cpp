@@ -192,20 +192,13 @@ SidePanel::SidePanel(QWidget* parent) : QWidget(parent) {
 
 int SidePanel::addPage(QWidget* page, const QString& title) {
     m_tabs.push_back({title});
+    updateTabRows();
     // A page taller than the window scrolls: its height must not decide the window's.
     return m_pages->addWidget(thinVerticalScroll(page, m_pages));
 }
 
 void SidePanel::setCurrent(int index) {
     m_pages->setCurrentIndex(index);
-    // Bring the tab of the page into view when the bar is scrolled past it.
-    if (index >= 0 && index < static_cast<int>(m_tabs.size())) {
-        const QRectF r = layoutTabs()[static_cast<size_t>(index)];
-        const double viewW = width() - 2 * kArrowWidth;
-        if (r.left() - m_scroll < kArrowWidth) m_scroll = r.left() - kArrowWidth;
-        else if (r.right() - m_scroll > kArrowWidth + viewW) m_scroll = r.right() - kArrowWidth - viewW;
-        m_scroll = std::clamp(m_scroll, 0.0, maxScroll());
-    }
     update();
 }
 
@@ -213,111 +206,106 @@ int SidePanel::current() const { return m_pages->currentIndex(); }
 
 void SidePanel::setBadge(int index, int count) {
     m_tabs[static_cast<size_t>(index)].badge = count;
+    updateTabRows(); // a badge takes room in its tab
     update();
 }
+
+namespace {
+QString badgeText(int count) { return count > 99 ? QStringLiteral("99+") : QString::number(count); }
+double badgeWidth(int count) {
+    return std::max(18.0, QFontMetricsF(uiFont(11, true)).horizontalAdvance(badgeText(count)) + 9.0);
+}
+constexpr double kBadgeGap = 4.0;
+} // namespace
 
 std::vector<QRectF> SidePanel::tabRects() const {
-    std::vector<QRectF> out = layoutTabs();
-    for (QRectF& r : out) r.translate(-m_scroll, 0);
-    return out;
-}
-
-double SidePanel::maxScroll() const {
-    const auto rects = layoutTabs();
-    if (rects.empty()) return 0.0;
-    const double end = rects.back().right() + 8.0;
-    return std::max(0.0, end - (width() - 2 * kArrowWidth));
-}
-
-void SidePanel::scrollTabs(double by) {
-    m_scroll = std::clamp(m_scroll + by, 0.0, maxScroll());
-    update();
-}
-
-void SidePanel::wheelEvent(QWheelEvent* event) {
-    const QPoint d = event->angleDelta();
-    scrollTabs(-(d.y() != 0 ? d.y() : d.x()) / 2.0);
-    event->accept();
-}
-
-std::vector<QRectF> SidePanel::layoutTabs() const {
-    const QFontMetricsF regular(uiFont(12)), strong(uiFont(12, true));
-    constexpr double kBadge = 24.0;
-    double texts = kBadge;
-    std::vector<double> widths;
+    const QFontMetricsF strong(uiFont(12, true));
+    constexpr double kMargin = 6.0, kMinPad = 6.0;
+    const double room = width() - 2 * kMargin;
+    std::vector<double> widths; // what each tab holds: title and badge
+    double total = 0.0;
     for (const Tab& tab : m_tabs) {
-        widths.push_back(strong.horizontalAdvance(tab.title));
-        texts += widths.back();
+        double w = strong.horizontalAdvance(tab.title);
+        if (tab.badge > 0) w += kBadgeGap + badgeWidth(tab.badge);
+        widths.push_back(w);
+        total += w + 2 * kMinPad;
     }
-    const double pad = std::max(4.0, (width() - 12.0 - texts) / (2.0 * static_cast<double>(m_tabs.size())));
+    // As many rows as the tabs need, with about the same number of tabs in each.
+    const size_t count = widths.size();
+    size_t rows = std::max<size_t>(1, static_cast<size_t>(std::ceil(total / std::max(1.0, room))));
+    for (; rows < count; ++rows) {
+        const size_t perRow = (count + rows - 1) / rows;
+        bool fits = true;
+        for (size_t first = 0; first < count; first += perRow) {
+            double w = 0.0;
+            for (size_t i = first; i < std::min(count, first + perRow); ++i) w += widths[i] + 2 * kMinPad;
+            fits = fits && w <= room;
+        }
+        if (fits) break;
+    }
+    const size_t perRow = count ? (count + rows - 1) / std::max<size_t>(1, rows) : 1;
     std::vector<QRectF> out;
-    double x = 8.0;
-    for (size_t i = 0; i < widths.size(); ++i) {
-        const double w = widths[i] + 2 * pad + (i + 1 == widths.size() ? kBadge : 0.0);
-        out.emplace_back(x, 0, w, kTabHeight);
-        x += w;
+    for (size_t first = 0, row = 0; first < count; first += perRow, ++row) {
+        const size_t last = std::min(count, first + perRow);
+        double used = 0.0;
+        for (size_t i = first; i < last; ++i) used += widths[i];
+        const double pad = std::max(0.0, (room - used) / (2.0 * static_cast<double>(last - first)));
+        double x = kMargin;
+        for (size_t i = first; i < last; ++i) {
+            out.emplace_back(x, static_cast<double>(row) * kTabHeight, widths[i] + 2 * pad, kTabHeight);
+            x += widths[i] + 2 * pad;
+        }
     }
     return out;
+}
+
+int SidePanel::barHeight() const {
+    const auto rects = tabRects();
+    return rects.empty() ? kTabHeight : static_cast<int>(rects.back().bottom());
+}
+
+void SidePanel::updateTabRows() {
+    const int h = barHeight();
+    if (layout()->contentsMargins().top() != h) layout()->setContentsMargins(1, h, 0, 0);
 }
 
 void SidePanel::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QColor page = look().window;
+    const int bar = barHeight();
     p.fillRect(rect(), page);
-    p.fillRect(0, 0, width(), kTabHeight, look().panel);
+    p.fillRect(0, 0, width(), bar, look().panel);
     const auto rects = tabRects();
-    // Tabs show between the arrows; an arrow appears where there is more to scroll to.
-    p.save();
-    const double clipLeft = m_scroll > 0.5 ? kArrowWidth : 0.0;
-    const double clipRight = m_scroll < maxScroll() - 0.5 ? width() - kArrowWidth : width();
-    p.setClipRect(QRectF(clipLeft, 0, clipRight - clipLeft, kTabHeight));
     for (size_t i = 0; i < m_tabs.size(); ++i) {
         const QRectF& r = rects[i];
         const bool active = static_cast<int>(i) == current();
         if (active) {
             p.setPen(look().border);
             p.setBrush(page);
-            p.drawRect(QRectF(r.left() + 0.5, 2.5, r.width() - 1, kTabHeight + 4));
-            p.fillRect(QRectF(r.left(), 1, r.width(), 3), look().accent);
+            p.drawRect(QRectF(r.left() + 0.5, r.top() + 2.5, r.width() - 1, r.height() - 3));
+            p.fillRect(QRectF(r.left(), r.top() + 1, r.width(), 3), look().accent);
         }
         p.setFont(uiFont(12, active));
         p.setPen(look().ink);
-        const double badgeRoom = i + 1 == m_tabs.size() ? 24.0 : 0.0;
+        const int count = m_tabs[i].badge;
+        const double bw = count > 0 ? badgeWidth(count) : 0.0;
         const double w = p.fontMetrics().horizontalAdvance(m_tabs[i].title);
-        const double x = r.left() + (r.width() - badgeRoom - w) / 2.0;
-        p.drawText(QPointF(x, 23), m_tabs[i].title);
-        if (m_tabs[i].badge <= 0) continue;
+        const double x = r.left() + (r.width() - w - (count > 0 ? kBadgeGap + bw : 0.0)) / 2.0;
+        p.drawText(QPointF(x, r.top() + 23), m_tabs[i].title);
+        if (count <= 0) continue;
         p.setFont(uiFont(11, true));
-        const QString count = m_tabs[i].badge > 99 ? QStringLiteral("99+") : QString::number(m_tabs[i].badge);
-        const double bw = std::max(18.0, p.fontMetrics().horizontalAdvance(count) + 9.0);
-        const QRectF badge(std::min(x + w + 6, r.right() - bw - 3), 11, bw, 16);
+        const QRectF badge(x + w + kBadgeGap, r.top() + 11, bw, 16);
         p.setPen(Qt::NoPen);
         p.setBrush(markColors(look().dark).review);
         p.drawRoundedRect(badge, 8, 8);
         p.setPen(markColors(look().dark).sign);
-        p.drawText(badge, Qt::AlignCenter, count);
-    }
-    p.restore();
-    p.setPen(QPen(look().ink, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    const double midY = kTabHeight / 2.0;
-    if (m_scroll > 0.5) {
-        p.fillRect(QRectF(0, 0, kArrowWidth, kTabHeight), look().panel);
-        p.drawPolyline(QPolygonF({QPointF(10, midY - 4), QPointF(6, midY), QPointF(10, midY + 4)}));
-    }
-    if (m_scroll < maxScroll() - 0.5) {
-        const double x = width() - kArrowWidth;
-        p.fillRect(QRectF(x, 0, kArrowWidth, kTabHeight), look().panel);
-        p.drawPolyline(QPolygonF({QPointF(x + 6, midY - 4), QPointF(x + 10, midY), QPointF(x + 6, midY + 4)}));
+        p.drawText(badge, Qt::AlignCenter, badgeText(count));
     }
     p.fillRect(QRect(0, 0, 1, height()), look().edge);
-    p.fillRect(QRect(1, kTabHeight, width(), height()), page); // the open side of the current tab
 }
 
 void SidePanel::mousePressEvent(QMouseEvent* event) {
-    if (event->position().y() >= kTabHeight) return;
-    if (event->position().x() < kArrowWidth) { scrollTabs(-80.0); return; }
-    if (event->position().x() > width() - kArrowWidth) { scrollTabs(80.0); return; }
     const auto rects = tabRects();
     for (size_t i = 0; i < rects.size(); ++i) {
         if (rects[i].contains(event->position())) setCurrent(static_cast<int>(i));
@@ -326,7 +314,7 @@ void SidePanel::mousePressEvent(QMouseEvent* event) {
 
 void SidePanel::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
-    m_scroll = std::clamp(m_scroll, 0.0, maxScroll()); // wider: the tabs may all fit now
+    updateTabRows(); // wider: fewer rows may do
     update();
 }
 

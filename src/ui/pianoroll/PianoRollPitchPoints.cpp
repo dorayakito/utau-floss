@@ -9,55 +9,6 @@
 
 namespace utau::ui {
 
-namespace {
-
-/// Time of point `idx` from the note start: the start point plus the widths up to it.
-double pointTimeMs(const core::Note& note, int idx) {
-    double t = note.pbsTimeMs;
-    for (int i = 0; i <= idx; ++i) t += note.pitchPoints[static_cast<size_t>(i)].widthMs;
-    return t;
-}
-
-} // namespace
-
-bool PianoRollWidget::pitchPointInfo(int noteId, int idx, PitchPointInfo& out) const {
-    for (const auto& n : m_notes) {
-        if (n.id != noteId) continue;
-        if (idx < 0 || idx >= static_cast<int>(n.pitchPoints.size())) return false;
-        const auto& pt = n.pitchPoints[static_cast<size_t>(idx)];
-        out.count = static_cast<int>(n.pitchPoints.size());
-        out.timeMs = pointTimeMs(n, idx);
-        out.cents = pt.pitchOffsetSemis * 100.0;
-        out.curve = pt.curveType;
-        return true;
-    }
-    return false;
-}
-
-bool PianoRollWidget::setPitchPointValues(int noteId, int idx, double timeMs, double cents, core::PitchCurveType curve) {
-    for (auto& n : m_notes) {
-        if (n.id != noteId) continue;
-        if (idx < 0 || idx >= static_cast<int>(n.pitchPoints.size())) return false;
-        auto& pts = n.pitchPoints;
-        // The width of a point is the time from the one before it: move this width, and take the
-        // difference from the next one so that the later points stay where they are.
-        const double before = pointTimeMs(n, idx) - pts[static_cast<size_t>(idx)].widthMs;
-        const double oldWidth = pts[static_cast<size_t>(idx)].widthMs;
-        const double newWidth = std::max(1.0, timeMs - before);
-        pts[static_cast<size_t>(idx)].widthMs = newWidth;
-        if (static_cast<size_t>(idx) + 1 < pts.size()) {
-            auto& next = pts[static_cast<size_t>(idx) + 1];
-            next.widthMs = std::max(1.0, next.widthMs + oldWidth - newWidth);
-        }
-        pts[static_cast<size_t>(idx)].pitchOffsetSemis = cents / 100.0;
-        pts[static_cast<size_t>(idx)].curveType = curve;
-        emit notesChanged();
-        update();
-        return true;
-    }
-    return false;
-}
-
 void PianoRollWidget::setCurveOnSelected(core::PitchCurveType curve) {
     bool changed = false;
     for (auto& n : m_notes) {

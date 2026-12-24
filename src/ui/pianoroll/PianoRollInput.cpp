@@ -298,7 +298,6 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
         m_selectedNoteId = ptNoteId;
         m_selectedIds = {ptNoteId};
         emit noteSelected(ptNoteId);
-        emit pitchPointSelected(ptNoteId, ptIdx);
         update();
         return;
     }
@@ -307,7 +306,8 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
     const int hitId = hitTestNote(pos, &edge);
     if (hitId >= 0) {
         if (event->modifiers() & Qt::ShiftModifier) {
-            if (m_selectedIds.erase(hitId)) {
+            // On an edge Shift starts a detached resize, so there it never takes the note out.
+            if (edge == NoteEdge::None && m_selectedIds.erase(hitId)) {
                 m_selectedNoteId = m_selectedIds.empty() ? -1 : *m_selectedIds.begin();
                 emit noteSelected(m_selectedNoteId);
                 update();
@@ -484,7 +484,7 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
         return;
     }
 
-    dragNote(pos);
+    dragNote(pos, event->modifiers());
 }
 
 void PianoRollWidget::endStaleDrag() {

@@ -342,6 +342,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>"
             "• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>"
             "• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>"
+            "• <b>Shift + drag a note edge</b>: Resize only that note, detached from its neighbors<br>"
             "• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>"
             "• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>"
             "• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>"

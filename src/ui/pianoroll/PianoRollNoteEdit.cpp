@@ -1,5 +1,5 @@
 // Note placement in the piano roll: a track sings one note at a time, so new and resized notes keep out
-// of the others, and notes that touch move their shared edge together.
+// of the others, and notes that touch move their shared edge together, unless Shift pulls them apart.
 #include "ui/pianoroll/PianoRollWidget.hpp"
 
 #include <algorithm>
@@ -47,13 +47,22 @@ int PianoRollWidget::groupPitchDelta(const std::vector<core::Note>& notes, int d
     return std::clamp(delta, kMinNote - low, kMaxNote - high);
 }
 
-void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge) {
+void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge, bool detached) {
+    // From the notes as they were: Shift may be pressed or released in the middle of the drag.
+    for (const auto& o : m_dragOrigNotes) {
+        if (auto* n = findNoteById(o.id)) {
+            n->startTick = o.startTick;
+            n->lengthTicks = o.lengthTicks;
+        }
+    }
     // The edge of the dragged note goes to the grid; every selected note's same edge moves as much.
     // Measured from where the drag began, so going back restores the notes and their neighbours.
     const int origEdge = leftEdge ? m_dragOrigStartTick : m_dragOrigStartTick + m_dragOrigLengthTicks;
     const int d = snapTick(origEdge + deltaTicks) - origEdge;
     const int grow = leftEdge ? -d : d; // what each selected note gains in length
-    const auto selected = [this](int id) { return id == m_dragNoteId || m_selectedIds.count(id) > 0; };
+    const auto selected = [this, detached](int id) {
+        return id == m_dragNoteId || (!detached && m_selectedIds.count(id) > 0);
+    };
     // A note may get as short as the snap; one already shorter keeps its length as the least.
     const auto minLength = [this](const core::Note& n) { return std::max(1, std::min(m_snapTicks, n.lengthTicks)); };
     const auto endOf = [](const core::Note& n) { return n.startTick + n.lengthTicks; };
@@ -79,7 +88,7 @@ void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge) {
         int room = INT_MAX / 4;
         if (!leftEdge && j + 1 < order.size()) {
             const core::Note* next = order[j + 1];
-            if (next->startTick == endOf(*order[j])) {
+            if (!detached && next->startTick == endOf(*order[j])) {
                 neighbour = next;
                 room = next->lengthTicks - minLength(*next);
             } else {
@@ -89,7 +98,7 @@ void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge) {
             room = order[i]->startTick; // not before the start of the song
             if (i > 0) {
                 const core::Note* prev = order[i - 1];
-                if (endOf(*prev) == order[i]->startTick) {
+                if (!detached && endOf(*prev) == order[i]->startTick) {
                     neighbour = prev;
                     room = prev->lengthTicks - minLength(*prev);
                 } else {
@@ -164,7 +173,7 @@ void PianoRollWidget::beginDrawNote(const QPoint& pos) {
     update();
 }
 
-void PianoRollWidget::dragNote(const QPoint& pos) {
+void PianoRollWidget::dragNote(const QPoint& pos, Qt::KeyboardModifiers modifiers) {
     auto* n = findNoteById(m_dragNoteId);
     if (!n) return;
 
@@ -225,7 +234,7 @@ void PianoRollWidget::dragNote(const QPoint& pos) {
             emit noteAuditionRequested(*n);
         }
     } else if (m_dragMode == DragMode::ResizeRight || m_dragMode == DragMode::ResizeLeft) {
-        resizeSelection(deltaTicks, m_dragMode == DragMode::ResizeLeft);
+        resizeSelection(deltaTicks, m_dragMode == DragMode::ResizeLeft, modifiers.testFlag(Qt::ShiftModifier));
     }
 
     m_dragModified = true;

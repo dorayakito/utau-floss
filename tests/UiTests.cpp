@@ -272,6 +272,73 @@ void playheadCamera() {
     roll.setPlaybackActive(false);
 }
 
+// ---- Resizing notes ------------------------------------------------------------------------------
+
+void detachedResize() {
+    ui::PianoRollWidget roll;
+    roll.resize(1200, 500);
+    std::vector<core::Note> notes(2);
+    for (int i = 0; i < 2; ++i) {
+        notes[i].id = i + 1;
+        notes[i].startTick = 480 + 960 * i;
+        notes[i].lengthTicks = 960;
+        notes[i].noteNum = 60;
+        notes[i].lyric = "a";
+    }
+
+    const auto mouse = [&roll](QEvent::Type type, QPoint at, Qt::KeyboardModifiers mods) {
+        const bool move = type == QEvent::MouseMove;
+        QMouseEvent e(type, QPointF(at), QPointF(at), move ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, mods);
+        QApplication::sendEvent(&roll, &e);
+    };
+    // Where the pointer turns into the resize arrows: the edges of the notes, from left to right.
+    const auto edges = [&roll]() {
+        for (int y = 0; y < roll.height(); y += 4) {
+            std::vector<int> xs;
+            for (int x = 0; x < roll.width(); ++x) {
+                QMouseEvent hover(QEvent::MouseMove, QPointF(x, y), QPointF(x, y), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                QApplication::sendEvent(&roll, &hover);
+                if (roll.cursor().shape() == Qt::SizeHorCursor) xs.push_back(x);
+            }
+            if (!xs.empty()) return std::make_pair(xs, y);
+        }
+        return std::make_pair(std::vector<int>{}, 0);
+    };
+
+    roll.setNotes(notes);
+    const auto [xs, y] = edges();
+    check(!xs.empty(), "resize: no note edge under the pointer");
+    if (xs.empty()) return;
+    // The runs of x: left edge of the first note, the joint, right edge of the second.
+    std::vector<std::pair<int, int>> runs;
+    for (int x : xs) {
+        if (runs.empty() || x > runs.back().second + 1) runs.push_back({x, x});
+        else runs.back().second = x;
+    }
+    check(runs.size() == 3, "resize: expected two outer edges and the joint");
+    if (runs.size() != 3) return;
+    // Left of the joint is the end of the first note.
+    const QPoint joint(runs[1].first + 1, y), back(joint.x() - 100, y), far(joint.x() + 100, y);
+    const auto end = [&roll](int i) { return roll.notes()[i].startTick + roll.notes()[i].lengthTicks; };
+
+    mouse(QEvent::MouseButtonPress, joint, Qt::NoModifier);
+    mouse(QEvent::MouseMove, back, Qt::NoModifier);
+    check(end(0) < 1440 && roll.notes()[1].startTick == end(0), "resize: touching notes move their joint together");
+    // Shift pressed in the middle of the drag: the neighbour goes back to where it was.
+    mouse(QEvent::MouseMove, back, Qt::ShiftModifier);
+    check(end(0) < 1440 && roll.notes()[1].startTick == 1440 && end(1) == 2400, "resize: Shift leaves the neighbour alone");
+    mouse(QEvent::MouseMove, far, Qt::ShiftModifier);
+    check(end(0) == 1440 && roll.notes()[1].startTick == 1440, "resize: a detached note does not push into its neighbour");
+    mouse(QEvent::MouseButtonRelease, far, Qt::ShiftModifier);
+
+    // Shift from the press, on a note already selected: it resizes instead of leaving the selection.
+    mouse(QEvent::MouseButtonPress, joint, Qt::ShiftModifier);
+    mouse(QEvent::MouseMove, back, Qt::ShiftModifier);
+    mouse(QEvent::MouseButtonRelease, back, Qt::ShiftModifier);
+    check(end(0) < 1440 && roll.notes()[1].startTick == 1440, "resize: Shift on the edge of a selected note");
+}
+
 // ---- Flow layout ---------------------------------------------------------------------------------
 
 /// As the macOS style does: a button's layout item is smaller than the button, which is drawn with
@@ -420,6 +487,7 @@ int main(int argc, char** argv) {
     phonemizerBuilder();
     playheadCamera();
     midiKeyboard();
+    detachedResize();
 
     if (failures > 0) {
         std::cerr << failures << " UI test(s) failed\n";

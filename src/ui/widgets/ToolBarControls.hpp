@@ -76,7 +76,7 @@ private:
 class SidePanel : public QWidget {
     Q_OBJECT
 public:
-    static constexpr int kWidth = 340, kMinWidth = 300, kTabHeight = 36, kArrowWidth = 16;
+    static constexpr int kWidth = 340, kMinWidth = 300, kTabHeight = 36;
 
     explicit SidePanel(QWidget* parent);
     int addPage(QWidget* page, const QString& title);
@@ -87,18 +87,15 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
-    void wheelEvent(QWheelEvent* event) override;
 
 private:
     struct Tab { QString title; int badge = 0; };
-    /// Tab rectangles at the current scroll; tabs past the edges are clipped and the bar scrolls.
+    /// Tabs that do not fit side by side go to further rows.
     std::vector<QRectF> tabRects() const;
-    std::vector<QRectF> layoutTabs() const; ///< Tab rectangles with no scroll
-    double maxScroll() const;
-    void scrollTabs(double by);
+    int barHeight() const;
+    void updateTabRows(); ///< Moves the pages below the rows of tabs
     std::vector<Tab> m_tabs;
     QStackedWidget* m_pages = nullptr;
-    double m_scroll = 0.0;
 
 protected:
     void resizeEvent(QResizeEvent* event) override;

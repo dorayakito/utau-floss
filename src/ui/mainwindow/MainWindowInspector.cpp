@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The right panel: the inspector of the selected note and the other tabs beside it.
 #include "ui/mainwindow/MainWindow.hpp"
-#include "ui/widgets/PitchPointPanel.hpp"
 #include "ui/widgets/ButtonWidth.hpp"
 #include "ui/widgets/JunctionPanel.hpp"
 #include "ui/widgets/ToolBarControls.hpp"
@@ -430,14 +429,6 @@ QWidget* MainWindow::buildSidePanel() {
 
     m_junctionPanel = new JunctionPanel(tabs);
     m_junctionPage = tabs->addPage(m_junctionPanel, T("Junctions"));
-    // The selected pitch point: its page is shown when a point is picked in Pitch mode.
-    m_pointPanel = new PitchPointPanel(tabs);
-    m_pointPanel->setRoll(m_pianoRoll);
-    m_pointPage = tabs->addPage(m_pointPanel, T("Point"));
-    connect(m_pianoRoll, &PianoRollWidget::pitchPointSelected, this, [this, tabs](int noteId, int idx) {
-        m_pointPanel->showPoint(noteId, idx);
-        if (m_editMode == 1) tabs->setCurrent(m_pointPage);
-    });
     tabs->setCurrent(m_editMode == 2 ? m_junctionPage : 0);
     return tabs;
 }

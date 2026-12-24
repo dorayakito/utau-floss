@@ -110,8 +110,6 @@ set(UTAU_RT_SOURCES
     widgets/OtoEditorWidget.hpp
     widgets/OtoSheet.cpp
     widgets/OtoSheet.hpp
-    widgets/PitchPointPanel.cpp
-    widgets/PitchPointPanel.hpp
     widgets/StartPage.cpp
     widgets/StartPage.hpp
     widgets/ToolBarControls.cpp
