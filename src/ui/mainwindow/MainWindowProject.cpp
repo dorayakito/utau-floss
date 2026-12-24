@@ -7,6 +7,7 @@
 
 #include "core/formats/UstxParser.hpp"
 #include "core/formats/ProjectImport.hpp"
+#include "core/formats/ProjectExport.hpp"
 #include <QLabel>
 #include <QDir>
 #include <QStackedWidget>
@@ -376,9 +377,43 @@ void MainWindow::onAutosave() {
 }
 
 void MainWindow::onSaveUstAs() {
-    const QString path = QFileDialog::getSaveFileName(this, T("Save .ust File"), "project.ust", T("UTAU Sequence (*.ust)"));
-    if (!path.isEmpty()) {
+    // Every format a project can be written in; the .ust stays the project, the others are copies.
+    QStringList filters;
+    for (const auto& f : core::exportFormats()) {
+        filters << QStringLiteral("%1 (*.%2)").arg(T(f.name.c_str()), QString::fromStdString(f.extension));
+    }
+    const QString base = m_currentUstPath.isEmpty() ? QStringLiteral("project") : QFileInfo(m_currentUstPath).completeBaseName();
+    const QString startDir = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).absolutePath() + "/";
+    QString chosen = filters.front();
+    QString path = QFileDialog::getSaveFileName(this, T("Save As"), startDir + base + ".ust", filters.join(";;"), &chosen);
+    if (path.isEmpty()) return;
+    const int which = std::max(0, static_cast<int>(filters.indexOf(chosen)));
+    const core::ExportFormat* format = core::exportFormatForExtension(QFileInfo(path).suffix().toStdString());
+    if (!format) { // no extension, or one of no format: the filter chosen decides
+        format = &core::exportFormats()[static_cast<size_t>(which)];
+        path += "." + QString::fromStdString(format->extension);
+    }
+    if (format->id == "ust") {
         saveUstToPath(path);
+        return;
+    }
+    syncActiveTrackFromRoll();
+    core::ExportReport report;
+    std::string error;
+    if (!core::exportProject(m_project, format->id, path.toStdString(), report, error)) {
+        QMessageBox::warning(this, T("Save Error"), T(error.c_str()));
+        return;
+    }
+    statusBar()->showMessage(T("Saved as %1: %2").arg(T(format->name.c_str()), path));
+    if (!report.notes.empty()) {
+        QStringList lines;
+        for (const auto& n : report.notes) lines << QStringLiteral("• ") + T(n.c_str());
+        QMessageBox box(QMessageBox::Information, T("Saved as %1").arg(T(format->name.c_str())),
+                        T("The project was written to %1. It stays open as .ust; what the format keeps differently:")
+                            .arg(QFileInfo(path).fileName()),
+                        QMessageBox::Ok, this);
+        box.setInformativeText(lines.join("\n"));
+        box.exec();
     }
 }
 

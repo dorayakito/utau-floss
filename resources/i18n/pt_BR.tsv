@@ -1593,6 +1593,31 @@ Analysing the pitch with %1...	Analisando o pitch com %1...
 , %1 failed	, %1 com falha
  (cancelled)	 (cancelado)
 No voicebank	Sem voicebank
+A score keeps notes, lyrics and tempo: pitch curves, vibratos and the other parameters are left out.	Uma partitura guarda notas, letras e tempo: curvas de pitch, vibratos e os outros parâmetros ficam de fora.
+Breath notes were left out.	Notas de respiração ficaram de fora.
+Choose the cast in CeVIO after opening the file.	Escolha a voz (cast) no CeVIO depois de abrir o arquivo.
+Intensity was left out.	A intensidade ficou de fora.
+Lyrics are written as lyric events at the notes.	As letras vão como eventos de letra nas notas.
+Mode2 curves, vibratos, velocity, intensity and modulation are kept as OpenUtau's own.	Curvas Mode2, vibratos, velocidade, intensidade e modulação são mantidos no formato do próprio OpenUtau.
+Only the lyrics and their times are written, from the layer with the most notes.	Só as letras e seus tempos são gravados, da camada com mais notas.
+Resampler flags have no equivalent and were left out.	As flags do resampler não têm equivalente e ficaram de fora.
+Resampler flags were left out; OpenUtau sets them per voicebank.	As flags do resampler ficaram de fora; o OpenUtau as define por voicebank.
+The pitch line is not written: CeVIO makes its own from the notes.	A linha de pitch não é gravada: o CeVIO faz a dele a partir das notas.
+The pitch line is written as PIT and PBS, with VOCALOID's own bends and vibratos turned off.	A linha de pitch vai como PIT e PBS, com as curvas e vibratos próprios do VOCALOID desligados.
+The pitch line is written as Pitch Bend and its sensitivity, with VOCALOID's own vibratos turned off.	A linha de pitch vai como Pitch Bend e sua sensibilidade, com os vibratos próprios do VOCALOID desligados.
+The pitch line is written as Synthesizer V's pitch deviation; its automatic vibrato is turned off on those notes.	A linha de pitch vai como desvio de pitch do Synthesizer V; o vibrato automático dele é desligado nessas notas.
+The pitch line is written as pitch-bend events (range ±12 semitones).	A linha de pitch vai como eventos de pitch bend (alcance de ±12 semitons).
+VOCALOID finds the phonemes from the lyrics when the file is opened; choose the singer there.	O VOCALOID acha os fonemas a partir das letras ao abrir o arquivo; escolha o cantor lá.
+Vibratos are written into the pitch curve.	Os vibratos vão dentro da curva de pitch.
+Volume envelopes were left out.	Os envelopes de volume ficaram de fora.
+Written in 4/4.	Gravado em 4/4.
+Save &As...	Salvar &como...
+Save As	Salvar como
+Saved as %1: %2	Salvo como %1: %2
+Saved as %1	Salvo como %1
+The project was written to %1. It stays open as .ust; what the format keeps differently:	O projeto foi gravado em %1. Ele continua aberto como .ust; o que esse formato guarda de outro jeito:
+LRC lyrics	Letras LRC
+SRT subtitles	Legendas SRT
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
 Read from %1 of the voicebank.	Lido do %1 do voicebank.
 Each voice color and the prefix and suffix it adds to the aliases at each pitch.	Cada voice color e o prefixo e sufixo que ele acrescenta aos aliases em cada altura.

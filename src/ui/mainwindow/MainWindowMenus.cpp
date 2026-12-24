@@ -58,7 +58,7 @@ void MainWindow::buildFileMenu() {
     refreshRecentMenu();
     fileMenu->addSeparator();
     fileMenu->addAction(T("&Save .ust"), QKeySequence::Save, this, &MainWindow::onSaveUst);
-    fileMenu->addAction(T("Save .ust &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveUstAs);
+    fileMenu->addAction(T("Save &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveUstAs);
     fileMenu->addSeparator();
     fileMenu->addAction(T("&Import Project (UtaFormatix formats)..."), this, &MainWindow::onImportUstx);
     fileMenu->addAction(T("Import &Instrumental..."), this, &MainWindow::onImportBacking);

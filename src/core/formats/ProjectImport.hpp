@@ -23,8 +23,8 @@ bool importMidi(const std::string& filePath, ProjectImport& out, std::string& er
 /// standard MIDI file, in Shift-JIS; the tempo comes from the Master Track.
 bool importVsq(const std::string& filePath, ProjectImport& out, std::string& error);
 
-/// Reads a Synthesizer V Studio project (.svp, a JSON file). Each track is one layer; the tempo
-/// is the first one of the project, and the timing follows the seconds of the notes.
+/// Reads a Synthesizer V Studio project (.svp, a JSON file). Each track is one layer; positions are
+/// blicks (705600000 per quarter note), so the notes keep their place in the bar at any tempo.
 bool importSvp(const std::string& filePath, ProjectImport& out, std::string& error);
 
 /// Reads an uncompressed MusicXML score (score-partwise). Each part is one layer; ties join

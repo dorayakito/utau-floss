@@ -141,7 +141,7 @@ void testVsq() {
 }
 
 void testSvp() {
-    // 120 bpm; the note starts one second in (705600000 blick) and lasts half a second.
+    // 120 bpm; the note starts one quarter in (705600000 blicks) and lasts an eighth.
     const std::string text = R"({"version":197,"time":{"tempo":[{"position":0,"bpm":120.0}]},
       "library":[{"uuid":"g1","notes":[
           {"musicalType":"singing","onset":705600000,"duration":352800000,"lyrics":"caf\u00e9","pitch":60},
@@ -156,8 +156,8 @@ void testSvp() {
         const auto& notes = out.project.tracks[0].notes;
         check(notes.size() == 1, "svp: speech note left out");
         if (notes.size() == 1) {
-            check(notes[0].startTick == 960, "svp: one second at 120 bpm = 960 ticks");
-            check(notes[0].lengthTicks == 480, "svp: half a second = 480 ticks");
+            check(notes[0].startTick == 480, "svp: a quarter note = 480 ticks");
+            check(notes[0].lengthTicks == 240, "svp: an eighth = 240 ticks");
             check(notes[0].noteNum == 60, "svp: pitch");
             check(notes[0].lyric == "caf\xC3\xA9", "svp: unicode lyric decoded");
         }
@@ -175,7 +175,7 @@ void testSvpOldFormatWithMainGroup() {
     if (!out.project.tracks.empty() && !out.project.tracks[0].notes.empty()) {
         const Note& n = out.project.tracks[0].notes[0];
         check(n.lyric == "a", "svp old: empty lyric becomes a");
-        check(n.lengthTicks == 800, "svp old: one second at 100 bpm = 800 ticks");
+        check(n.lengthTicks == 480, "svp old: a quarter note at any tempo = 480 ticks");
     } else {
         check(false, "svp old: has a note");
     }

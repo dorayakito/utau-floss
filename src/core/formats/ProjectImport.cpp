@@ -25,7 +25,7 @@ namespace utau::core {
 
 namespace {
 
-constexpr double kSynthVTicksPerSecond = 705600000.0; ///< Synthesizer V "blick" units
+constexpr double kSynthVBlicksPerTick = 705600000.0 / kTicksPerBeat; ///< Synthesizer V: 705600000 blicks per quarter note
 
 bool readFile(const std::string& path, std::string& out, std::string& error) {
     std::ifstream in(path, std::ios::binary);
@@ -404,12 +404,12 @@ namespace {
 /// The pitch curve of an SVP group (pitchDelta: flat [time, cents, time, cents, ...], time in blicks
 /// on the group's timeline), moved to the project timeline in seconds. `begin`/`offset` are the
 /// group's placement, as for its notes.
-std::vector<std::pair<double, double>> svpPitchCurve(const json::Value& group, double begin, double offset) {
+std::vector<std::pair<double, double>> svpPitchCurve(const json::Value& group, double begin, double offset, const TempoMap& timeline) {
     std::vector<std::pair<double, double>> curve;
     const auto& points = group["parameters"]["pitchDelta"]["points"].array;
     for (size_t k = 0; k + 1 < points.size(); k += 2) {
         const double blick = points[k].numberOr(0.0) + begin - offset;
-        curve.emplace_back(blick / kSynthVTicksPerSecond, points[k + 1].numberOr(0.0));
+        curve.emplace_back(timeline.secondsAt(blick / kSynthVBlicksPerTick), points[k + 1].numberOr(0.0));
     }
     std::stable_sort(curve.begin(), curve.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     return curve;
@@ -465,24 +465,16 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
         groupByUuid[g["uuid"].stringOr("")] = &g;
     }
 
-    // The tempo entries sit on the notes' own timeline (blicks, seconds in disguise): each change
-    // becomes the tick where the tempo before it has run for the same time.
-    std::vector<std::pair<double, double>> svpTempos; // (seconds, bpm)
+    // Positions are blicks, a fraction of a quarter note: the tempo changes are at ticks directly.
+    std::vector<std::pair<double, double>> svpTempos; // (tick, bpm)
     for (const json::Value& t : doc["time"]["tempo"].array) {
-        svpTempos.emplace_back(t["position"].numberOr(0.0) / kSynthVTicksPerSecond, t["bpm"].numberOr(120.0));
+        svpTempos.emplace_back(t["position"].numberOr(0.0) / kSynthVBlicksPerTick, t["bpm"].numberOr(120.0));
     }
     std::stable_sort(svpTempos.begin(), svpTempos.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const double tempo = svpTempos.empty() ? 120.0 : svpTempos.front().second;
     std::vector<TempoChange> tempoChanges;
-    if (!svpTempos.empty()) {
-        double lastSec = svpTempos.front().first, lastTick = 0.0, lastBpm = svpTempos.front().second;
-        for (size_t i = 1; i < svpTempos.size(); ++i) {
-            const auto [sec, bpm] = svpTempos[i];
-            lastTick += std::max(0.0, sec - lastSec) * TempoMap::clampBpm(lastBpm) / 60.0 * kTicksPerBeat;
-            tempoChanges.push_back({static_cast<int>(std::lround(lastTick)), bpm});
-            lastSec = std::max(lastSec, sec);
-            lastBpm = bpm;
-        }
+    for (size_t i = 1; i < svpTempos.size(); ++i) {
+        tempoChanges.push_back({static_cast<int>(std::lround(svpTempos[i].first)), svpTempos[i].second});
     }
     const TempoMap timeline(tempo, tempoChanges);
 
@@ -510,18 +502,20 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
             const json::Value& group = *src.group;
             const double begin = src.begin;
             const double offset = src.offset;
-            const auto curve = svpPitchCurve(group, begin, offset);
+            const auto curve = svpPitchCurve(group, begin, offset, timeline);
             for (const json::Value& sn : group["notes"].array) {
                 // Sung notes, singing and rap; other kinds are not voice.
                 const std::string type = sn["musicalType"].stringOr("singing");
                 if (type != "singing" && type != "rap") continue;
                 // The onset is inside the group: shift it to the project and to the group's start.
-                const double onsetSec = (sn["onset"].numberOr(0.0) + begin - offset) / kSynthVTicksPerSecond;
-                const double endSec = onsetSec + sn["duration"].numberOr(0.0) / kSynthVTicksPerSecond;
+                const double onsetTick = (sn["onset"].numberOr(0.0) + begin - offset) / kSynthVBlicksPerTick;
+                const double endTickExact = onsetTick + sn["duration"].numberOr(0.0) / kSynthVBlicksPerTick;
+                const double onsetSec = timeline.secondsAt(onsetTick);
+                const double endSec = timeline.secondsAt(endTickExact);
                 Note n;
                 // Start and end are placed separately, so the notes meet exactly where they touch.
-                n.startTick = static_cast<int>(std::lround(timeline.ticksAt(onsetSec)));
-                const int endTick = static_cast<int>(std::lround(timeline.ticksAt(endSec)));
+                n.startTick = static_cast<int>(std::lround(onsetTick));
+                const int endTick = static_cast<int>(std::lround(endTickExact));
                 n.lengthTicks = std::max(1, endTick - n.startTick);
                 // SVP's pitch is the curve alone: no automatic portamento between the notes.
                 n.portamentoMs = 0.0;

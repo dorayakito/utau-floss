@@ -1198,6 +1198,31 @@ Analysing the pitch with %1...	%1でピッチを解析中...
 , %1 failed	、%1個失敗
  (cancelled)	(キャンセル)
 No voicebank	音源なし
+A score keeps notes, lyrics and tempo: pitch curves, vibratos and the other parameters are left out.	楽譜に残るのはノート、歌詞、テンポだけで、ピッチカーブ、ビブラートなどのパラメータは含まれません。
+Breath notes were left out.	ブレスのノートは含まれません。
+Choose the cast in CeVIO after opening the file.	ファイルを開いた後、CeVIOでキャストを選んでください。
+Intensity was left out.	インテンシティは含まれません。
+Lyrics are written as lyric events at the notes.	歌詞はノート位置の歌詞イベントとして書き込まれます。
+Mode2 curves, vibratos, velocity, intensity and modulation are kept as OpenUtau's own.	Mode2のカーブ、ビブラート、ベロシティ、インテンシティ、モジュレーションはOpenUtau自身の形式で保持されます。
+Only the lyrics and their times are written, from the layer with the most notes.	最もノートの多いレイヤーの歌詞とタイミングだけが書き込まれます。
+Resampler flags have no equivalent and were left out.	リサンプラーのフラグには対応するものがないため含まれません。
+Resampler flags were left out; OpenUtau sets them per voicebank.	リサンプラーのフラグは含まれません。OpenUtauでは音源ごとに設定します。
+The pitch line is not written: CeVIO makes its own from the notes.	ピッチラインは書き込まれません。CeVIOがノートから独自に生成します。
+The pitch line is written as PIT and PBS, with VOCALOID's own bends and vibratos turned off.	ピッチラインはPITとPBSとして書き込まれ、VOCALOID自身のベンドとビブラートはオフになります。
+The pitch line is written as Pitch Bend and its sensitivity, with VOCALOID's own vibratos turned off.	ピッチラインはピッチベンドとその感度として書き込まれ、VOCALOID自身のビブラートはオフになります。
+The pitch line is written as Synthesizer V's pitch deviation; its automatic vibrato is turned off on those notes.	ピッチラインはSynthesizer Vのピッチ偏差として書き込まれ、それらのノートの自動ビブラートはオフになります。
+The pitch line is written as pitch-bend events (range ±12 semitones).	ピッチラインはピッチベンドイベント(範囲±12半音)として書き込まれます。
+VOCALOID finds the phonemes from the lyrics when the file is opened; choose the singer there.	VOCALOIDはファイルを開くときに歌詞から発音記号を決めます。歌手はそちらで選んでください。
+Vibratos are written into the pitch curve.	ビブラートはピッチカーブに書き込まれます。
+Volume envelopes were left out.	音量エンベロープは含まれません。
+Written in 4/4.	4/4拍子で書き込まれます。
+Save &As...	名前を付けて保存(&A)...
+Save As	名前を付けて保存
+Saved as %1: %2	%1として保存しました:%2
+Saved as %1	%1として保存
+The project was written to %1. It stays open as .ust; what the format keeps differently:	プロジェクトを%1に書き込みました。開いているのは引き続き.ustです。この形式で扱いが変わる点:
+LRC lyrics	LRC歌詞
+SRT subtitles	SRT字幕
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	この音源にはまだcharacter.yamlのサブバンクもprefix.mapもありません。保存すると作成されます。
 Read from %1 of the voicebank.	音源の%1から読み込みました。
 Each voice color and the prefix and suffix it adds to the aliases at each pitch.	各ボイスカラーと、音高ごとにエイリアスへ付けるプレフィックスとサフィックス。
