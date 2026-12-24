@@ -8,6 +8,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -158,6 +159,17 @@ QString FeatureManager::installDir(const QString& id) const {
     const FeatureInfo* f = find(id);
     if (f && f->kind == "utau-plugin") return dataRoot() + "/plugins/" + id; // found by the Plugins menu
     return dataRoot() + "/features/" + id;
+}
+
+qint64 FeatureManager::diskUsage(const QString& id) const {
+    if (!isManaged(id)) return 0;
+    qint64 total = 0;
+    QDirIterator it(installDir(id), QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        total += it.fileInfo().size();
+    }
+    return total;
 }
 
 bool FeatureManager::isManaged(const QString& id) const {

@@ -70,6 +70,9 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
                                "before installing."), this);
     intro->setWordWrap(true);
     root->addWidget(intro);
+    m_summary = new QLabel(this);
+    m_summary->setObjectName("dim");
+    root->addWidget(m_summary);
     auto* resamplers = new QPushButton(T("Resamplers and Wavtools..."), this);
     resamplers->setToolTip(T("Download other resamplers and wavtools, from the list of the OpenUtau wiki"));
     connect(resamplers, &QPushButton::clicked, this, &FeaturesDialog::resamplersRequested);
@@ -170,6 +173,8 @@ FeaturesDialog::FeaturesDialog(FeatureManager* manager, QWidget* parent) : QDial
 
 void FeaturesDialog::refresh() {
     const bool busy = m_manager->isBusy();
+    int installedCount = 0, downloadable = 0, switchedOn = 0;
+    qint64 onDisk = 0;
     for (auto it = m_rows.begin(); it != m_rows.end(); ++it) {
         const FeatureInfo* f = m_manager->find(it.key());
         if (!f) continue;
@@ -184,7 +189,8 @@ void FeaturesDialog::refresh() {
         if (working) {
             // status text comes from stateChanged
         } else if (installed) {
-            row.status->setText(builtin ? T("On") : managed ? T("Installed") : T("Found on this computer"));
+            const qint64 used = managed ? m_manager->diskUsage(f->id) : 0;
+            row.status->setText(builtin ? T("On") : managed ? T("Installed · %1").arg(sizeText(used)) : T("Found on this computer"));
         } else if (!available) {
             row.status->setText(T("Not available for this computer"));
         } else {
@@ -197,7 +203,17 @@ void FeaturesDialog::refresh() {
         row.remove->setText(T("Remove"));
         row.remove->setVisible(!builtin && managed && !working);
         row.remove->setEnabled(!busy);
+        if (builtin) {
+            switchedOn += installed ? 1 : 0;
+        } else {
+            ++downloadable;
+            installedCount += installed ? 1 : 0;
+            onDisk += managed ? m_manager->diskUsage(f->id) : 0;
+        }
     }
+    QString summary = T("%1 of %2 installed · %3 on disk").arg(installedCount).arg(downloadable).arg(sizeText(onDisk));
+    if (switchedOn > 0) summary += QStringLiteral(" · ") + T("%1 built-in switched on").arg(switchedOn);
+    m_summary->setText(summary);
 }
 
 void FeaturesDialog::onAction(const QString& id) {

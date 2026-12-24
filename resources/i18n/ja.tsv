@@ -1144,6 +1144,7 @@ Dark corners:	四隅を暗く:
 Edit Lyrics...	歌詞を編集...
 Fix what the video shows, note by note, without changing the project	プロジェクトを変えずに、動画に出る歌詞をノートごとに直します
 Edit Lyrics - Showcase	歌詞を編集 - ショーケース
+Only the video changes: the notes keep their lyrics. Leave a note empty to join it to the syllable before it ("ka" + "ze" → "kaze" + empty).	変わるのは動画だけで、ノートの歌詞はそのままです。ノートを空にすると前の音節につながります（「ka」+「ze」→「kaze」+ 空）。
 The project is not saved yet: the changes last while this window is open.	プロジェクトがまだ保存されていません。変更はこのウィンドウを開いている間だけ有効です。
 Shown	表示
 Line	行
@@ -1159,8 +1160,10 @@ off: the dry voices	オフ：エフェクトなしの声
 Each layer through its effects, as you hear it when playing	各レイヤーをエフェクト込みで、再生時に聞こえるとおりに
 No layer has effects (Layer Effects window)	エフェクトのあるレイヤーはありません（レイヤーエフェクトのウィンドウ）
 Voice Color Map - %1	ボイスカラーマップ - %1
+Each voice color (character.yaml) and the prefix and suffix it adds to the aliases at each pitch (prefix.map for the default one).	各ボイスカラー（character.yaml）と、音高ごとにエイリアスへ付けるプレフィックス・サフィックス（標準は prefix.map）。
 Voice colors	ボイスカラー
 Add...	追加...
+Default (prefix.map)	標準（prefix.map）
 Add Voice Color	ボイスカラーを追加
 Name of the voice color (e.g. Soft, Power, Whisper):	ボイスカラーの名前（例：Soft、Power、Whisper）:
 There is already a voice color called %1.	%1 というボイスカラーはすでにあります。
@@ -1185,6 +1188,7 @@ Autocorrelation	自己相関
 The quick built-in method, used when a render finds no .frq	内蔵の高速な方法。レンダリング時に.frqがないときにも使われます
 How the pitch of the .frq is estimated	.frqのピッチの推定方法
 Generate FRQ	FRQを生成
+Estimates the pitch of this WAV again with the chosen method (Save FRQ writes it)	選んだ方法でこのWAVのピッチを推定し直します(「FRQを保存」で書き込み)
 All WAVs...	すべてのWAV...
 Writes a .frq file for every WAV of the voicebank with the chosen method	選んだ方法で音源のすべてのWAVに.frqを書き込みます
 Pitch analysis:	ピッチ解析:
@@ -1198,6 +1202,10 @@ Analysing the pitch with %1...	%1でピッチを解析中...
 , %1 failed	、%1個失敗
  (cancelled)	(キャンセル)
 No voicebank	音源なし
+Installed · %1	インストール済み · %1
+%1 of %2 installed · %3 on disk	%2個中%1個インストール済み · ディスク使用量 %3
+%1 built-in switched on	内蔵 %1個がオン
+Installed here: %1 resampler(s), %2 wavtool(s) · %3 on disk	ここにインストール済み:リサンプラー%1個、wavtool %2個 · ディスク使用量 %3
 A score keeps notes, lyrics and tempo: pitch curves, vibratos and the other parameters are left out.	楽譜に残るのはノート、歌詞、テンポだけで、ピッチカーブ、ビブラートなどのパラメータは含まれません。
 Breath notes were left out.	ブレスのノートは含まれません。
 Choose the cast in CeVIO after opening the file.	ファイルを開いた後、CeVIOでキャストを選んでください。

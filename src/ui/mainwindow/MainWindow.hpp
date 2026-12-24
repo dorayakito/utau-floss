@@ -21,6 +21,7 @@
 #include "ui/dialogs/SettingsDialog.hpp"
 #include "ui/widgets/StartPage.hpp"
 
+class QDialog;
 class QStackedWidget;
 class QTableView;
 class QLineEdit;
@@ -479,6 +480,7 @@ private:
     /// AutoPitch model, loaded on first use (by the worker thread) and kept for later runs.
     std::shared_ptr<std::unique_ptr<core::OnnxModel>> m_autoPitchModel;
     bool m_autoPitchRunning = false;
+    QPointer<QDialog> m_autoPitchDialog; ///< The AutoPitch window while it is open (it does not block)
     QTabWidget* m_tabs = nullptr;
     int m_bankPageIndex = 1;   ///< Index of the voice bank page in m_tabs
     CommandPalette* m_palette = nullptr; ///< The command search (Ctrl+K)

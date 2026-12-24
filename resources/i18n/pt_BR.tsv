@@ -1541,6 +1541,7 @@ Dark corners:	Cantos escuros:
 Edit Lyrics...	Editar letra...
 Fix what the video shows, note by note, without changing the project	Corrija o que o vídeo mostra, nota por nota, sem mudar o projeto
 Edit Lyrics - Showcase	Editar letra - Showcase
+Only the video changes: the notes keep their lyrics. Leave a note empty to join it to the syllable before it ("ka" + "ze" → "kaze" + empty).	Só o vídeo muda: as notas continuam com a letra delas. Deixe uma nota vazia para juntá-la à sílaba anterior ("ka" + "ze" → "kaze" + vazia).
 The project is not saved yet: the changes last while this window is open.	O projeto ainda não foi salvo: as mudanças valem enquanto esta janela estiver aberta.
 Shown	Mostrado
 Line	Linha
@@ -1555,8 +1556,10 @@ off: the dry voices	desligado: as vozes sem efeito
 Each layer through its effects, as you hear it when playing	Cada camada com os efeitos dela, como você ouve ao tocar
 No layer has effects (Layer Effects window)	Nenhuma camada tem efeitos (janela Efeitos da camada)
 Voice Color Map - %1	Mapa de voice color - %1
+Each voice color (character.yaml) and the prefix and suffix it adds to the aliases at each pitch (prefix.map for the default one).	Cada voice color (character.yaml) e o prefixo e o sufixo que ela acrescenta aos aliases em cada altura (prefix.map para a padrão).
 Voice colors	Voice colors
 Add...	Adicionar...
+Default (prefix.map)	Padrão (prefix.map)
 Add Voice Color	Adicionar voice color
 Name of the voice color (e.g. Soft, Power, Whisper):	Nome da voice color (ex.: Soft, Power, Whisper):
 There is already a voice color called %1.	Já existe uma voice color chamada %1.
@@ -1580,6 +1583,7 @@ Autocorrelation	Autocorrelação
 The quick built-in method, used when a render finds no .frq	O método interno rápido, usado quando a renderização não encontra .frq
 How the pitch of the .frq is estimated	Como o pitch do .frq é estimado
 Generate FRQ	Gerar FRQ
+Estimates the pitch of this WAV again with the chosen method (Save FRQ writes it)	Estima de novo o pitch deste WAV com o método escolhido (Salvar FRQ grava o arquivo)
 All WAVs...	Todos os WAVs...
 Writes a .frq file for every WAV of the voicebank with the chosen method	Grava um .frq para cada WAV do voicebank com o método escolhido
 Pitch analysis:	Análise de pitch:
@@ -1593,6 +1597,10 @@ Analysing the pitch with %1...	Analisando o pitch com %1...
 , %1 failed	, %1 com falha
  (cancelled)	 (cancelado)
 No voicebank	Sem voicebank
+Installed · %1	Instalado · %1
+%1 of %2 installed · %3 on disk	%1 de %2 instalados · %3 em disco
+%1 built-in switched on	%1 internos ligados
+Installed here: %1 resampler(s), %2 wavtool(s) · %3 on disk	Instalados aqui: %1 resampler(s), %2 wavtool(s) · %3 em disco
 A score keeps notes, lyrics and tempo: pitch curves, vibratos and the other parameters are left out.	Uma partitura guarda notas, letras e tempo: curvas de pitch, vibratos e os outros parâmetros ficam de fora.
 Breath notes were left out.	Notas de respiração ficaram de fora.
 Choose the cast in CeVIO after opening the file.	Escolha a voz (cast) no CeVIO depois de abrir o arquivo.

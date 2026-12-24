@@ -44,6 +44,7 @@ private:
 
     FeatureManager* m_manager;
     QLineEdit* m_search = nullptr;
+    QLabel* m_summary = nullptr; ///< How many are installed and the room they take
     QMap<QString, Row> m_rows;
 };
 

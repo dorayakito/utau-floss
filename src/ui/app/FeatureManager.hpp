@@ -61,6 +61,8 @@ public:
     /// The program to run: the installed copy, else one this computer already has; empty when none.
     QString executablePath(const QString& id) const;
     QString installDir(const QString& id) const;
+    /// Bytes the copy installed here takes on disk (0 when not installed by UTAU FLOSS).
+    qint64 diskUsage(const QString& id) const;
     /// Not installed dependencies of `id` followed by `id` itself, in install order.
     QStringList installPlan(const QString& id) const;
 

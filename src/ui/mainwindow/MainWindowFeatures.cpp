@@ -277,63 +277,102 @@ void MainWindow::runAutoPitch() {
 }
 
 void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core::TempoMap& tempo) {
-    const std::vector<core::Note> original = m_pianoRoll->notes();
+    if (m_autoPitchDialog) { // one at a time
+        m_autoPitchDialog->raise();
+        m_autoPitchDialog->activateWindow();
+        return;
+    }
+    // The window stays in front without blocking: the piano roll can be played, scrolled and edited
+    // while the sliders are moved. Its state lives here, for as long as the window is open.
+    struct State {
+        core::autopitch::Curve curve;
+        core::TempoMap tempo;
+        std::vector<core::Note> original; ///< The notes before AutoPitch, given back by Cancel
+        std::vector<core::Note> base;     ///< What the curve is applied to: the original, or the user's later edits
+        std::vector<core::Note> shown;    ///< The last preview put on the roll
+        std::vector<int> selected;
+        int track = 0;
+        int changed = 0;
+        bool edited = false;              ///< The notes were edited by hand while the window was open
+        QTimer replay;
+    };
+    auto st = std::make_shared<State>();
+    st->curve = curve;
+    st->tempo = tempo;
+    st->original = m_pianoRoll->notes();
+    st->base = st->original;
     const auto& selSet = m_pianoRoll->selectedNoteIds();
-    const std::vector<int> selected(selSet.begin(), selSet.end());
-    const int originalPlayhead = m_pianoRoll->playheadTick();
-    if (m_playing) haltPlayback();
+    st->selected.assign(selSet.begin(), selSet.end());
+    st->track = m_project.activeTrackIndex;
 
-    AutoPitchDialog dlg(static_cast<int>(selected.size()), this);
-    int changed = 0;
-    const auto preview = [&]() {
-        auto notes = original;
-        const auto shaped = core::autopitch::shapeCurve(curve, original, tempo, dlg.shape());
-        changed = core::autopitch::applyToNotes(notes, shaped, tempo, dlg.onlySelected() ? selected : std::vector<int>{});
+    auto* dlg = new AutoPitchDialog(static_cast<int>(st->selected.size()), this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowModality(Qt::NonModal);
+    dlg->setWindowFlag(Qt::Tool); // above the main window, out of the way of the dock
+    m_autoPitchDialog = dlg;
+
+    const auto preview = [this, st, dlg]() {
+        if (m_project.activeTrackIndex != st->track) return; // another layer is being edited now
+        // Notes changed by hand since the last preview become what the curve is drawn on.
+        if (m_pianoRoll->notes() != st->shown && !st->shown.empty()) {
+            st->base = m_pianoRoll->notes();
+            st->edited = true;
+        }
+        auto notes = st->base;
+        const auto shaped = core::autopitch::shapeCurve(st->curve, st->base, st->tempo, dlg->shape());
+        st->changed = core::autopitch::applyToNotes(notes, shaped, st->tempo, dlg->onlySelected() ? st->selected : std::vector<int>{});
+        st->shown = notes;
         m_pianoRoll->replaceNotes(std::move(notes));
     };
     // Plays from the playhead when it is over the notes being changed, else from the first one.
-    const auto play = [&]() {
+    const auto play = [this, st, dlg]() {
         int from = std::numeric_limits<int>::max(), to = 0;
-        for (const auto& n : original) {
+        for (const auto& n : st->base) {
             if (n.lyric == "R" || n.lyric == "r") continue;
-            if (dlg.onlySelected() && !std::binary_search(selected.begin(), selected.end(), n.id)) continue;
+            if (dlg->onlySelected() && !std::binary_search(st->selected.begin(), st->selected.end(), n.id)) continue;
             from = std::min(from, n.startTick);
             to = std::max(to, n.startTick + n.lengthTicks);
         }
         if (m_playing) haltPlayback();
-        m_pianoRoll->setPlayheadTick(originalPlayhead >= from && originalPlayhead < to ? originalPlayhead : from);
+        const int head = m_pianoRoll->playheadTick();
+        if (from != std::numeric_limits<int>::max()) m_pianoRoll->setPlayheadTick(head >= from && head < to ? head : from);
         onPlayToggle();
-        dlg.setPlaying(m_playing);
+        dlg->setPlaying(m_playing);
     };
     // What is playing was rendered from the old curve: start over once the slider rests.
-    QTimer replay;
-    replay.setSingleShot(true);
-    replay.setInterval(350);
-    connect(&replay, &QTimer::timeout, &dlg, [&]() { if (m_playing) play(); });
-    connect(&dlg, &AutoPitchDialog::shapeChanged, &dlg, [&]() {
+    st->replay.setSingleShot(true);
+    st->replay.setInterval(350);
+    connect(&st->replay, &QTimer::timeout, dlg, [this, play]() { if (m_playing) play(); });
+    connect(dlg, &AutoPitchDialog::shapeChanged, dlg, [this, st, preview]() {
         preview();
-        if (m_playing) replay.start();
+        if (m_playing) st->replay.start();
     });
-    connect(&dlg, &AutoPitchDialog::listenClicked, &dlg, [&]() {
+    connect(dlg, &AutoPitchDialog::listenClicked, dlg, [this, dlg, play]() {
         if (!m_playing) return play();
         haltPlayback();
-        dlg.setPlaying(false);
+        dlg->setPlaying(false);
     });
-    connect(m_playTimer, &QTimer::timeout, &dlg, [&]() { dlg.setPlaying(m_playing); }); // reached the end
+    connect(m_playTimer, &QTimer::timeout, dlg, [this, dlg]() { dlg->setPlaying(m_playing); });
+    connect(dlg, &QDialog::finished, this, [this, st, dlg](int result) {
+        st->replay.stop();
+        if (m_playing) haltPlayback();
+        const bool sameLayer = m_project.activeTrackIndex == st->track;
+        if (result != QDialog::Accepted) {
+            // Cancel takes the curve away; edits made by hand meanwhile stay.
+            if (sameLayer) {
+                m_pianoRoll->replaceNotes(st->edited ? st->base : st->original);
+                syncActiveTrackFromRoll(); // listening and autosave copy the preview into the project
+            }
+            return;
+        }
+        if (!sameLayer) return;
+        dlg->saveShape();
+        onNotesChanged();
+        statusBar()->showMessage(T("AutoPitch drew the pitch of %1 note(s).").arg(st->changed));
+    });
 
     preview();
-    const bool accepted = dlg.exec() == QDialog::Accepted;
-    replay.stop();
-    if (m_playing) haltPlayback();
-    m_pianoRoll->setPlayheadTick(originalPlayhead);
-    if (!accepted) {
-        m_pianoRoll->replaceNotes(original);
-        syncActiveTrackFromRoll(); // listening and autosave copy the preview into the project
-        return;
-    }
-    dlg.saveShape();
-    onNotesChanged();
-    statusBar()->showMessage(T("AutoPitch drew the pitch of %1 note(s).").arg(changed));
+    dlg->show();
 }
 
 } // namespace utau::ui

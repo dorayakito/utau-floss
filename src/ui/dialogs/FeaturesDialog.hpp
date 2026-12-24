@@ -34,6 +34,7 @@ private:
     void onRemove(const QString& id);
 
     FeatureManager* m_manager;
+    QLabel* m_summary = nullptr; ///< How many are installed and the room they take
     QMap<QString, Row> m_rows;
 };
 

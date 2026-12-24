@@ -35,6 +35,9 @@ ResamplersDialog::ResamplersDialog(FeatureManager* manager, QWidget* parent) : Q
           "in Settings > Rendering."), this);
     intro->setWordWrap(true);
     root->addWidget(intro);
+    m_summary = new QLabel(this);
+    m_summary->setObjectName("dim");
+    root->addWidget(m_summary);
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(T("Search by name, author or description"));
     m_search->setClearButtonEnabled(true);
@@ -154,6 +157,8 @@ void ResamplersDialog::filter(const QString& text) {
 
 void ResamplersDialog::refresh() {
     const bool busy = m_manager->isBusy();
+    int resamplers = 0, wavtools = 0;
+    qint64 onDisk = 0;
     for (auto it = m_rows.begin(); it != m_rows.end(); ++it) {
         const FeatureInfo* f = m_manager->find(it.key());
         if (!f) continue;
@@ -167,7 +172,10 @@ void ResamplersDialog::refresh() {
         } else if (f->included) {
             row.status->setText(T("Built into UTAU FLOSS"));
         } else if (installed) {
-            row.status->setText(T("Installed"));
+            const qint64 used = m_manager->diskUsage(f->id);
+            onDisk += used;
+            (f->kind == QStringLiteral("wavtool") ? wavtools : resamplers) += 1;
+            row.status->setText(T("Installed · %1").arg(QLocale().formattedDataSize(used, 1, QLocale::DataSizeTraditionalFormat)));
         } else if (pageOnly) {
             row.status->setText(T("Download by hand"));
         } else {
@@ -180,6 +188,9 @@ void ResamplersDialog::refresh() {
         row.remove->setVisible(installed && !working);
         row.remove->setEnabled(!busy);
     }
+    m_summary->setText(T("Installed here: %1 resampler(s), %2 wavtool(s) · %3 on disk")
+                           .arg(resamplers).arg(wavtools)
+                           .arg(QLocale().formattedDataSize(onDisk, 1, QLocale::DataSizeTraditionalFormat)));
 }
 
 void ResamplersDialog::onAction(const QString& id) {
