@@ -9,6 +9,7 @@
 #include "ui/app/Translator.hpp"
 
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -18,6 +19,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -73,6 +75,13 @@ void hideConsole(QProcess& process) {
 #else
     (void)process;
 #endif
+}
+
+/// The color as the button's face.
+void paintSwatch(QPushButton* button, const QColor& color) {
+    button->setStyleSheet(QStringLiteral("QPushButton { background: %1; border: 1px solid rgba(128,128,128,0.6); border-radius: 4px; }")
+                              .arg(color.name()));
+    button->setToolTip(color.name().toUpper());
 }
 
 QString encoderOf(const QString& ffmpeg) {
@@ -239,6 +248,43 @@ QWidget* ShowcaseDialog::buildControls() {
     ff->addRow(T("Subtitle:"), m_subtitle);
     col->addWidget(format);
 
+    auto* look = new QGroupBox(T("Theme"), page);
+    auto* tf = new QFormLayout(look);
+    m_theme = new QComboBox(look);
+    for (const auto& theme : showcaseThemes()) m_theme->addItem(T(theme.title), theme.id);
+    m_theme->addItem(T("Custom"), QStringLiteral("custom"));
+    m_theme->setCurrentIndex(std::max(0, m_theme->findData(s.theme)));
+    m_theme->setToolTip(T("Colors, font, lyrics, particles and visualizer chosen together; change any of them after"));
+    tf->addRow(T("Look:"), m_theme);
+    col->addWidget(look);
+
+    auto* colors = new QGroupBox(T("Colors and Text"), page);
+    auto* cf = new QFormLayout(colors);
+    m_customColors = new QCheckBox(T("My own colors (off: the color of the layer)"), colors);
+    cf->addRow(m_customColors);
+    m_accentBtn = new QPushButton(colors);
+    m_secondBtn = new QPushButton(colors);
+    m_textBtn = new QPushButton(colors);
+    for (QPushButton* b : {m_accentBtn, m_secondBtn, m_textBtn}) b->setFixedSize(64, 22);
+    cf->addRow(T("Highlight:"), m_accentBtn);
+    cf->addRow(T("Background:"), m_secondBtn);
+    cf->addRow(T("Text:"), m_textBtn);
+    connect(m_accentBtn, &QPushButton::clicked, this, [this]() { chooseColor(m_accentColor, T("Highlight Color")); });
+    connect(m_secondBtn, &QPushButton::clicked, this, [this]() { chooseColor(m_secondColor, T("Background Color")); });
+    connect(m_textBtn, &QPushButton::clicked, this, [this]() { chooseColor(m_textColor, T("Text Color")); });
+    m_font = new QComboBox(colors);
+    m_font->addItem(T("The system's"), QString());
+    for (const QString& family : QFontDatabase::families()) {
+        if (!QFontDatabase::isPrivateFamily(family)) m_font->addItem(family, family);
+    }
+    if (!s.font.isEmpty() && m_font->findData(s.font) < 0) m_font->addItem(s.font, s.font);
+    cf->addRow(T("Font:"), m_font);
+    m_titleSize = percentSlider(50, 200, s.titleSize, colors);
+    cf->addRow(T("Title size:"), m_titleSize);
+    m_outline = new QCheckBox(T("Outline around the text (instead of a shadow)"), colors);
+    cf->addRow(m_outline);
+    col->addWidget(colors);
+
     auto* bg = new QGroupBox(T("Background"), page);
     auto* bf = new QFormLayout(bg);
     m_backgroundLabel = new QLabel(bg);
@@ -320,6 +366,10 @@ QWidget* ShowcaseDialog::buildControls() {
     m_rollSeconds->setSuffix(QStringLiteral(" s"));
     m_rollSeconds->setValue(s.rollSeconds);
     rf->addRow(T("Seconds on screen:"), m_rollSeconds);
+    m_rollOpacity = percentSlider(0, 90, s.rollOpacity, roll);
+    rf->addRow(T("Panel darkness:"), m_rollOpacity);
+    m_noteRound = percentSlider(0, 100, s.noteRound, roll);
+    rf->addRow(T("Round notes:"), m_noteRound);
     col->addWidget(roll);
 
     auto* lyrics = new QGroupBox(T("Lyrics"), page);
@@ -333,6 +383,11 @@ QWidget* ShowcaseDialog::buildControls() {
     m_lyricLayer->addItem(T("Automatic (the layer with the most notes)"), -1);
     for (int i = 0; i < static_cast<int>(m_src->layers.size()); ++i) m_lyricLayer->addItem(m_src->layers[static_cast<size_t>(i)].name, i);
     lf->addRow(T("Layer:"), m_lyricLayer);
+    m_lyricEffect = new QComboBox(lyrics);
+    m_lyricEffect->addItem(T("Karaoke fill"), static_cast<int>(ShowcaseStyle::LyricEffect::Wipe));
+    m_lyricEffect->addItem(T("Each syllable lights up"), static_cast<int>(ShowcaseStyle::LyricEffect::Fade));
+    m_lyricEffect->addItem(T("Each syllable jumps"), static_cast<int>(ShowcaseStyle::LyricEffect::Bounce));
+    lf->addRow(T("Animation:"), m_lyricEffect);
     col->addWidget(lyrics);
 
     auto* viz = new QGroupBox(T("Audio Visualizer"), page);
@@ -359,16 +414,41 @@ QWidget* ShowcaseDialog::buildControls() {
     m_progress = new QCheckBox(T("Progress bar"), fx);
     m_progress->setChecked(s.progress);
     xf->addWidget(m_particles);
+    auto* pf = new QFormLayout();
+    m_particleShape = new QComboBox(fx);
+    m_particleShape->addItem(T("Lights"), static_cast<int>(ShowcaseStyle::Particles::Lights));
+    m_particleShape->addItem(T("Stars"), static_cast<int>(ShowcaseStyle::Particles::Stars));
+    m_particleShape->addItem(T("Hearts"), static_cast<int>(ShowcaseStyle::Particles::Hearts));
+    m_particleShape->addItem(T("Snow"), static_cast<int>(ShowcaseStyle::Particles::Snow));
+    m_particleShape->addItem(T("Petals"), static_cast<int>(ShowcaseStyle::Particles::Petals));
+    pf->addRow(T("Floating:"), m_particleShape);
+    m_particleAmount = percentSlider(0, 300, s.particleAmount, fx);
+    pf->addRow(T("How many:"), m_particleAmount);
+    m_vignette = percentSlider(0, 100, s.vignette, fx);
+    pf->addRow(T("Dark corners:"), m_vignette);
+    xf->addLayout(pf);
     xf->addWidget(m_glow);
     xf->addWidget(m_progress);
     col->addWidget(fx);
     col->addStretch(1);
 
-    for (QComboBox* c : {m_aspect, m_resolution, m_fps, m_portraitSide, m_lyricLayer, m_visualizer}) {
+    showLook(s);
+    connect(m_theme, &QComboBox::currentIndexChanged, this, [this]() {
+        const QString id = m_theme->currentData().toString();
+        if (id == QStringLiteral("custom")) return; // keeps the choices as they are
+        showLook(withShowcaseTheme(m_scene.style(), id));
+        readStyle();
+    });
+    for (QComboBox* c : {m_aspect, m_resolution, m_fps, m_portraitSide, m_lyricLayer, m_visualizer, m_font, m_lyricEffect,
+                         m_particleShape}) {
         connect(c, &QComboBox::currentIndexChanged, this, changed);
     }
-    for (QSlider* sl : {m_blur, m_dim, m_portraitSize, m_lyricSize}) connect(sl, &QSlider::valueChanged, this, changed);
-    for (QCheckBox* cb : {m_portrait, m_portraitReact, m_roll, m_lyrics, m_particles, m_glow, m_progress}) {
+    for (QSlider* sl : {m_blur, m_dim, m_portraitSize, m_lyricSize, m_titleSize, m_particleAmount, m_vignette, m_rollOpacity,
+                        m_noteRound}) {
+        connect(sl, &QSlider::valueChanged, this, changed);
+    }
+    for (QCheckBox* cb : {m_portrait, m_portraitReact, m_roll, m_lyrics, m_particles, m_glow, m_progress, m_customColors,
+                          m_outline}) {
         connect(cb, &QCheckBox::toggled, this, changed);
     }
     for (QDoubleSpinBox* d : {m_from, m_to, m_rollSeconds}) connect(d, &QDoubleSpinBox::valueChanged, this, changed);
@@ -406,8 +486,33 @@ void ShowcaseDialog::readStyle() {
     s.particles = m_particles->isChecked();
     s.glow = m_glow->isChecked();
     s.progress = m_progress->isChecked();
+    s.customColors = m_customColors->isChecked();
+    s.accentColor = m_accentColor;
+    s.secondColor = m_secondColor;
+    s.textColor = m_textColor;
+    s.font = m_font->currentData().toString();
+    s.titleSize = m_titleSize->value();
+    s.outline = m_outline->isChecked();
+    s.lyricEffect = static_cast<ShowcaseStyle::LyricEffect>(m_lyricEffect->currentData().toInt());
+    s.particleShape = static_cast<ShowcaseStyle::Particles>(m_particleShape->currentData().toInt());
+    s.particleAmount = m_particleAmount->value();
+    s.vignette = m_vignette->value();
+    s.rollOpacity = m_rollOpacity->value();
+    s.noteRound = m_noteRound->value();
+    // The theme stays chosen while its choices do; a change of any of them makes it the user's own.
+    const QString theme = m_theme->currentData().toString();
+    s.theme = matchesShowcaseTheme(s, theme) ? theme : QStringLiteral("custom");
+    if (s.theme != theme) {
+        const QSignalBlocker block(m_theme);
+        m_theme->setCurrentIndex(m_theme->findData(s.theme));
+    }
     m_scene.setStyle(s);
     s.save();
+
+    m_accentBtn->setEnabled(s.customColors);
+    m_secondBtn->setEnabled(s.customColors);
+    m_particleShape->setEnabled(s.particles);
+    m_particleAmount->setEnabled(s.particles);
 
     m_backgroundLabel->setText(m_backgroundPath.isEmpty() ? T("No image: a gradient in the color of the layer")
                                                           : QFileInfo(m_backgroundPath).fileName());
@@ -415,6 +520,51 @@ void ShowcaseDialog::readStyle() {
                                                       : QFileInfo(m_portraitPath).fileName());
     m_bars->setEnabled(s.visualizer == ShowcaseStyle::Visualizer::Bars || s.visualizer == ShowcaseStyle::Visualizer::Ring);
     m_preview->update();
+}
+
+void ShowcaseDialog::showLook(const ShowcaseStyle& s) {
+    // Blocked, so that the theme is read once, after all of them are set.
+    const QSignalBlocker b1(m_customColors), b2(m_font), b3(m_titleSize), b4(m_outline), b5(m_lyricEffect),
+        b6(m_particleShape), b7(m_particleAmount), b8(m_vignette), b9(m_rollOpacity), b10(m_noteRound), b11(m_particles),
+        b12(m_glow), b13(m_visualizer);
+    m_customColors->setChecked(s.customColors);
+    m_accentColor = s.accentColor;
+    m_secondColor = s.secondColor;
+    m_textColor = s.textColor;
+    paintSwatch(m_accentBtn, m_accentColor);
+    paintSwatch(m_secondBtn, m_secondColor);
+    paintSwatch(m_textBtn, m_textColor);
+    int font = m_font->findData(s.font);
+    if (font < 0 && !s.font.isEmpty()) {
+        m_font->addItem(s.font, s.font);
+        font = m_font->count() - 1;
+    }
+    m_font->setCurrentIndex(std::max(0, font));
+    m_titleSize->setValue(s.titleSize);
+    m_outline->setChecked(s.outline);
+    m_lyricEffect->setCurrentIndex(std::max(0, m_lyricEffect->findData(static_cast<int>(s.lyricEffect))));
+    m_particleShape->setCurrentIndex(std::max(0, m_particleShape->findData(static_cast<int>(s.particleShape))));
+    m_particleAmount->setValue(s.particleAmount);
+    m_vignette->setValue(s.vignette);
+    m_rollOpacity->setValue(s.rollOpacity);
+    m_noteRound->setValue(s.noteRound);
+    m_particles->setChecked(s.particles);
+    m_glow->setChecked(s.glow);
+    m_visualizer->setCurrentIndex(std::max(0, m_visualizer->findData(static_cast<int>(s.visualizer))));
+}
+
+void ShowcaseDialog::chooseColor(QColor& color, const QString& title) {
+    const QColor chosen = QColorDialog::getColor(color, this, title);
+    if (!chosen.isValid()) return;
+    color = chosen;
+    if (&color != &m_textColor && !m_customColors->isChecked()) {
+        const QSignalBlocker block(m_customColors);
+        m_customColors->setChecked(true); // a color picked is a color wanted
+    }
+    paintSwatch(m_accentBtn, m_accentColor);
+    paintSwatch(m_secondBtn, m_secondColor);
+    paintSwatch(m_textBtn, m_textColor);
+    readStyle();
 }
 
 double ShowcaseDialog::rangeStart() const { return m_from->value(); }

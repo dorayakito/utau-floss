@@ -1076,6 +1076,7 @@ Search by name, author or description	名前・作者・説明で検索
 The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).	UTAU の作者による元祖 WORLD ベースのリサンプラーです。FFTW ライブラリが必要です。UTAU FLOSS には独自の world4utau があります(設定 > レンダリング)。
 The resampler that comes with UTAU, in its installer.	UTAU に付属するリサンプラーで、UTAU のインストーラーに入っています。
 UTAU Debug Engine: shows what the editor asks of the resampler.	UTAU Debug Engine。エディターがリサンプラーに何を渡すかを表示します。
+Use	使う
 Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.	ESPER 歌声合成フレームワークを使います。プログラムと同じフォルダに esper-config.ini が必要で、音源の 1.5〜2 倍の大きさの分析ファイルを作ります。
 WORLD with a neural vocoder, for natural joins. A 440 MB download.	WORLD とニューラルボコーダーを組み合わせ、自然なつながりを目指します。ダウンロードは 440 MB です。
 Wavtool: %1	ワブツール: %1
@@ -1091,7 +1092,6 @@ UTAU FLOSS cannot download %1 for this computer. Install it yourself, then reope
 Copy command	コマンドをコピー
 How to install	インストール方法
 Toolkit (installed with uv)	ツールキット(uv でインストール)
-Use	使う
 Other languages	その他の言語
 Portuguese (Brazil)	ポルトガル語(ブラジル)
 Portuguese	ポルトガル語
@@ -1106,3 +1106,38 @@ Italian	イタリア語
 &Playback	再生(&P)
 &Notes	ノート(&N)
 Voi&ce	音源(&C)
+Classic (the layer's color)	クラシック（レイヤーの色）
+Pastel	パステル
+Sunset	夕焼け
+Starry Night	星空
+Winter	冬
+Retro Arcade	レトロアーケード
+Minimal	ミニマル
+Look:	見た目:
+Colors, font, lyrics, particles and visualizer chosen together; change any of them after	色・フォント・歌詞・パーティクル・ビジュアライザーをまとめて選びます。あとで個別に変更できます
+Colors and Text	色とテキスト
+My own colors (off: the color of the layer)	自分で色を選ぶ（オフ：レイヤーの色）
+Highlight:	アクセント:
+Background:	背景:
+Text:	テキスト:
+Highlight Color	アクセントカラー
+Background Color	背景色
+Text Color	テキストの色
+The system's	システムのフォント
+Font:	フォント:
+Title size:	タイトルの大きさ:
+Outline around the text (instead of a shadow)	文字を縁取る（影の代わりに）
+Panel darkness:	パネルの暗さ:
+Round notes:	ノートの丸み:
+Karaoke fill	カラオケ風に塗る
+Each syllable lights up	音節ごとに光る
+Each syllable jumps	音節ごとに跳ねる
+Animation:	アニメーション:
+Lights	光
+Stars	星
+Hearts	ハート
+Snow	雪
+Petals	花びら
+Floating:	浮かぶもの:
+How many:	量:
+Dark corners:	四隅を暗く:

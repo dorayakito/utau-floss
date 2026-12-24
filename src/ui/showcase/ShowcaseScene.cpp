@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/showcase/ShowcaseScene.hpp"
 
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QLinearGradient>
 #include <QPaintDevice>
@@ -9,6 +10,7 @@
 #include <QPainterPath>
 #include <QRadialGradient>
 #include <QSettings>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -54,7 +56,133 @@ void shadowedText(QPainter& p, const QPointF& at, const QString& text, const QCo
     p.drawText(at, text);
 }
 
+/// A five-pointed star of radius `r` around `c`.
+QPainterPath starPath(const QPointF& c, double r, double turn) {
+    QPainterPath path;
+    for (int i = 0; i < 10; ++i) {
+        const double angle = -kPi / 2 + turn + i * kPi / 5;
+        const double radius = i % 2 == 0 ? r : r * 0.45;
+        const QPointF pt = c + QPointF(std::cos(angle), std::sin(angle)) * radius;
+        if (i == 0) path.moveTo(pt);
+        else path.lineTo(pt);
+    }
+    path.closeSubpath();
+    return path;
+}
+
+/// A heart of width about 2r around `c`.
+QPainterPath heartPath(const QPointF& c, double r) {
+    QPainterPath path;
+    path.moveTo(c + QPointF(0, r * 0.9));
+    path.cubicTo(c + QPointF(-r * 1.3, r * 0.1), c + QPointF(-r * 0.9, -r * 1.0), c + QPointF(0, -r * 0.35));
+    path.cubicTo(c + QPointF(r * 0.9, -r * 1.0), c + QPointF(r * 1.3, r * 0.1), c + QPointF(0, r * 0.9));
+    return path;
+}
+
+/// A petal: an ellipse pointed at both ends, turned.
+QPainterPath petalPath(const QPointF& c, double r, double turn) {
+    QPainterPath path;
+    path.moveTo(-r, 0);
+    path.quadTo(0, -r * 0.6, r, 0);
+    path.quadTo(0, r * 0.6, -r, 0);
+    QTransform m;
+    m.translate(c.x(), c.y());
+    m.rotateRadians(turn);
+    return m.map(path);
+}
+
+using Style = ShowcaseStyle;
+
+void themeLook(Style& s, bool custom, QColor accent, QColor second, QColor text, QString font, Style::LyricEffect effect,
+               bool outline, bool particles, Style::Particles shape, int amount, bool glow, Style::Visualizer viz,
+               int rollOpacity, int noteRound, int vignette) {
+    s.customColors = custom;
+    s.accentColor = accent;
+    s.secondColor = second;
+    s.textColor = text;
+    s.font = std::move(font);
+    s.lyricEffect = effect;
+    s.outline = outline;
+    s.particles = particles;
+    s.particleShape = shape;
+    s.particleAmount = amount;
+    s.glow = glow;
+    s.visualizer = viz;
+    s.rollOpacity = rollOpacity;
+    s.noteRound = noteRound;
+    s.vignette = vignette;
+}
+
+QString fixedFamily() { return QFontDatabase::systemFont(QFontDatabase::FixedFont).family(); }
+
 } // namespace
+
+const std::vector<ShowcaseTheme>& showcaseThemes() {
+    using E = Style::LyricEffect;
+    using P = Style::Particles;
+    using V = Style::Visualizer;
+    static const std::vector<ShowcaseTheme> themes{
+        {"default", "Classic (the layer's color)", [](Style& s) {
+             themeLook(s, false, QColor(0x00, 0xA5, 0xE1), QColor(0x00, 0x30, 0x45), Qt::white, {}, E::Wipe, false, true,
+                       P::Lights, 100, true, V::Bars, 45, 100, 0);
+         }},
+        {"neon", "Neon", [](Style& s) {
+             themeLook(s, true, QColor(0xFF, 0x2B, 0xD6), QColor(0x1A, 0x00, 0x4D), Qt::white, {}, E::Wipe, true, true,
+                       P::Lights, 160, true, V::Bars, 60, 100, 45);
+         }},
+        {"pastel", "Pastel", [](Style& s) {
+             themeLook(s, true, QColor(0xFF, 0xA8, 0xCF), QColor(0x7A, 0x9C, 0xD8), Qt::white, {}, E::Bounce, true, true,
+                       P::Hearts, 90, true, V::Wave, 30, 100, 0);
+         }},
+        {"sunset", "Sunset", [](Style& s) {
+             themeLook(s, true, QColor(0xFF, 0x8A, 0x3D), QColor(0x6B, 0x1F, 0x8E), QColor(0xFF, 0xF3, 0xE0), {}, E::Wipe, false,
+                       true, P::Lights, 80, true, V::Ring, 40, 100, 35);
+         }},
+        {"night", "Starry Night", [](Style& s) {
+             themeLook(s, true, QColor(0x9F, 0xC2, 0xFF), QColor(0x0B, 0x10, 0x3A), Qt::white, {}, E::Fade, false, true,
+                       P::Stars, 130, true, V::Wave, 40, 100, 50);
+         }},
+        {"winter", "Winter", [](Style& s) {
+             themeLook(s, true, QColor(0xBF, 0xE6, 0xFF), QColor(0x23, 0x43, 0x5E), Qt::white, {}, E::Fade, true, true,
+                       P::Snow, 180, false, V::Bars, 35, 100, 20);
+         }},
+        {"sakura", "Sakura", [](Style& s) {
+             themeLook(s, true, QColor(0xFF, 0xB7, 0xC5), QColor(0x5C, 0x2A, 0x45), Qt::white, {}, E::Bounce, false, true,
+                       P::Petals, 120, true, V::Ring, 35, 100, 25);
+         }},
+        {"retro", "Retro Arcade", [](Style& s) {
+             themeLook(s, true, QColor(0xFF, 0xD2, 0x3F), QColor(0x3A, 0x0C, 0xA3), Qt::white, fixedFamily(), E::Bounce, true,
+                       true, P::Stars, 70, false, V::Bars, 70, 0, 30);
+         }},
+        {"minimal", "Minimal", [](Style& s) {
+             themeLook(s, true, QColor(0xF2, 0xF2, 0xF2), QColor(0x1C, 0x1C, 0x1E), Qt::white, {}, E::Fade, false, false,
+                       P::Lights, 100, false, V::Off, 25, 40, 0);
+         }},
+    };
+    return themes;
+}
+
+ShowcaseStyle withShowcaseTheme(ShowcaseStyle style, const QString& id) {
+    for (const auto& theme : showcaseThemes()) {
+        if (theme.id != id) continue;
+        theme.apply(style);
+        style.theme = id;
+        break;
+    }
+    return style;
+}
+
+bool matchesShowcaseTheme(const ShowcaseStyle& s, const QString& id) {
+    const ShowcaseStyle t = withShowcaseTheme(s, id);
+    if (t.theme != id) return false;
+    return s.customColors == t.customColors && s.accentColor == t.accentColor && s.secondColor == t.secondColor &&
+           s.textColor == t.textColor && s.font == t.font && s.lyricEffect == t.lyricEffect && s.outline == t.outline &&
+           s.particles == t.particles && s.particleShape == t.particleShape && s.particleAmount == t.particleAmount &&
+           s.glow == t.glow && s.visualizer == t.visualizer && s.rollOpacity == t.rollOpacity &&
+           s.noteRound == t.noteRound && s.vignette == t.vignette;
+}
+
+QColor ShowcaseStyle::gradientTop(const QColor& accent) const { return customColors ? secondColor : accent.darker(330); }
 
 QSize ShowcaseStyle::frameSize() const {
     const int s = std::max(240, resolution) & ~1;
@@ -90,6 +218,20 @@ void ShowcaseStyle::save() const {
     qs.setValue("particles", particles);
     qs.setValue("glow", glow);
     qs.setValue("progress", progress);
+    qs.setValue("theme", theme);
+    qs.setValue("customColors", customColors);
+    qs.setValue("accentColor", accentColor.name());
+    qs.setValue("secondColor", secondColor.name());
+    qs.setValue("textColor", textColor.name());
+    qs.setValue("font", font);
+    qs.setValue("titleSize", titleSize);
+    qs.setValue("lyricEffect", static_cast<int>(lyricEffect));
+    qs.setValue("outline", outline);
+    qs.setValue("particleShape", static_cast<int>(particleShape));
+    qs.setValue("particleAmount", particleAmount);
+    qs.setValue("rollOpacity", rollOpacity);
+    qs.setValue("noteRound", noteRound);
+    qs.setValue("vignette", vignette);
     qs.endGroup();
 }
 
@@ -117,6 +259,24 @@ ShowcaseStyle ShowcaseStyle::load() {
     s.particles = qs.value("particles", s.particles).toBool();
     s.glow = qs.value("glow", s.glow).toBool();
     s.progress = qs.value("progress", s.progress).toBool();
+    s.theme = qs.value("theme", s.theme).toString();
+    s.customColors = qs.value("customColors", s.customColors).toBool();
+    const auto color = [&](const char* key, const QColor& fallback) {
+        const QColor c(qs.value(key).toString());
+        return c.isValid() ? c : fallback;
+    };
+    s.accentColor = color("accentColor", s.accentColor);
+    s.secondColor = color("secondColor", s.secondColor);
+    s.textColor = color("textColor", s.textColor);
+    s.font = qs.value("font", s.font).toString();
+    s.titleSize = std::clamp(qs.value("titleSize", s.titleSize).toInt(), 50, 200);
+    s.lyricEffect = static_cast<LyricEffect>(std::clamp(qs.value("lyricEffect", static_cast<int>(s.lyricEffect)).toInt(), 0, 2));
+    s.outline = qs.value("outline", s.outline).toBool();
+    s.particleShape = static_cast<Particles>(std::clamp(qs.value("particleShape", static_cast<int>(s.particleShape)).toInt(), 0, 4));
+    s.particleAmount = std::clamp(qs.value("particleAmount", s.particleAmount).toInt(), 0, 300);
+    s.rollOpacity = std::clamp(qs.value("rollOpacity", s.rollOpacity).toInt(), 0, 90);
+    s.noteRound = std::clamp(qs.value("noteRound", s.noteRound).toInt(), 0, 100);
+    s.vignette = std::clamp(qs.value("vignette", s.vignette).toInt(), 0, 100);
     qs.endGroup();
     return s;
 }
@@ -188,6 +348,7 @@ void ShowcaseScene::rebuildPhrases() {
 }
 
 QColor ShowcaseScene::accent() const {
+    if (m_style.customColors) return m_style.accentColor;
     QColor c(0x00, 0xA5, 0xE1);
     const int layer = lyricLayer();
     if (layer >= 0 && layer < static_cast<int>(m_src->layers.size()) && m_src->layers[static_cast<size_t>(layer)].color.isValid()) {
@@ -195,6 +356,14 @@ QColor ShowcaseScene::accent() const {
     }
     if (c.lightness() < 110) c = c.lighter(160);
     return c;
+}
+
+QColor ShowcaseScene::noteColor(int layer) const {
+    QColor c = layer >= 0 && layer < static_cast<int>(m_src->layers.size()) ? m_src->layers[static_cast<size_t>(layer)].color : QColor();
+    if (!m_style.customColors) return c.isValid() ? c : accent();
+    // Own colors: the notes of the lyrics in the highlight, the other layers halfway to their own color.
+    if (layer == lyricLayer() || !c.isValid()) return accent();
+    return mix(accent(), c, 0.5);
 }
 
 ShowcaseScene::Layout ShowcaseScene::layoutFor(const QSizeF& size) const {
@@ -245,6 +414,7 @@ void ShowcaseScene::paint(QPainter& p, const QSizeF& size, double t) {
 
     paintBackground(p, size, level);
     if (m_style.particles) paintAmbient(p, size, l, t, level);
+    if (m_style.vignette > 0) paintVignette(p, size);
     if (m_style.visualizer == ShowcaseStyle::Visualizer::Ring) paintVisualizer(p, size, l, t);
     if (m_style.portrait) paintPortrait(p, l, t);
     if (m_style.visualizer == ShowcaseStyle::Visualizer::Bars || m_style.visualizer == ShowcaseStyle::Visualizer::Wave) {
@@ -283,8 +453,9 @@ void ShowcaseScene::paintBackground(QPainter& p, const QSizeF& size, double leve
         p.drawImage(all, m_backgroundScaled);
     } else {
         QLinearGradient g(all.topLeft(), all.bottomLeft());
-        g.setColorAt(0.0, a.darker(330));
-        g.setColorAt(0.55, a.darker(700));
+        const QColor top = m_style.gradientTop(a);
+        g.setColorAt(0.0, top);
+        g.setColorAt(0.55, mix(top, QColor(8, 8, 14), 0.6));
         g.setColorAt(1.0, QColor(8, 8, 14));
         p.fillRect(all, g);
         QRadialGradient spot(QPointF(size.width() * 0.5, size.height() * 0.32), std::max(size.width(), size.height()) * 0.55);
@@ -303,28 +474,89 @@ void ShowcaseScene::paintBackground(QPainter& p, const QSizeF& size, double leve
 }
 
 void ShowcaseScene::paintAmbient(QPainter& p, const QSizeF& size, const Layout& l, double t, double level) {
-    // Lights that rise slowly, each on its own path; where one is depends only on the time.
+    // Lights that rise slowly (snow and petals fall), each on its own path; where one is depends only on the time.
     const QColor a = accent();
     p.setPen(Qt::NoPen);
     const double w = size.width(), h = size.height();
-    for (std::uint32_t i = 0; i < 36; ++i) {
+    const auto shape = m_style.particleShape;
+    const bool falls = shape == ShowcaseStyle::Particles::Snow || shape == ShowcaseStyle::Particles::Petals;
+    const auto count = static_cast<std::uint32_t>(std::lround(36.0 * m_style.particleAmount / 100.0));
+    for (std::uint32_t i = 0; i < count; ++i) {
         const double r1 = core::showcaseRandom(core::showcaseSeed(i, 1));
         const double r2 = core::showcaseRandom(core::showcaseSeed(i, 2));
         const double r3 = core::showcaseRandom(core::showcaseSeed(i, 3));
-        const double speed = (0.015 + 0.035 * r2) * h;
+        const double speed = (0.015 + 0.035 * r2) * h * (falls ? 1.6 : 1.0);
         const double span = h * 1.1;
-        const double y = h * 1.05 - std::fmod(r1 * span + t * speed, span);
-        const double x = r3 * w + std::sin(t * (0.3 + r2) + r1 * 6.28) * 24.0 * l.unit;
+        const double travelled = std::fmod(r1 * span + t * speed, span);
+        const double y = falls ? travelled - h * 0.05 : h * 1.05 - travelled;
+        const double x = r3 * w + std::sin(t * (0.3 + r2) + r1 * 6.28) * (falls ? 48.0 : 24.0) * l.unit;
         const double radius = (3.0 + 9.0 * core::showcaseRandom(core::showcaseSeed(i, 4))) * l.unit;
         const double alpha = (0.10 + 0.25 * core::showcaseRandom(core::showcaseSeed(i, 5))) * (0.6 + 0.6 * level);
-        QRadialGradient g(QPointF(x, y), radius * 2.5);
-        const QColor c = mix(Qt::white, a, 0.5);
-        g.setColorAt(0.0, withAlpha(c, alpha));
-        g.setColorAt(0.4, withAlpha(c, alpha * 0.5));
-        g.setColorAt(1.0, withAlpha(c, 0.0));
-        p.setBrush(g);
-        p.drawEllipse(QPointF(x, y), radius * 2.5, radius * 2.5);
+        const QPointF c(x, y);
+        const double turn = r1 * 6.28 + t * (0.4 + r2) * (r3 < 0.5 ? -1.0 : 1.0);
+        switch (shape) {
+        case ShowcaseStyle::Particles::Lights: {
+            QRadialGradient g(c, radius * 2.5);
+            const QColor tint = mix(Qt::white, a, 0.5);
+            g.setColorAt(0.0, withAlpha(tint, alpha));
+            g.setColorAt(0.4, withAlpha(tint, alpha * 0.5));
+            g.setColorAt(1.0, withAlpha(tint, 0.0));
+            p.setBrush(g);
+            p.drawEllipse(c, radius * 2.5, radius * 2.5);
+            break;
+        }
+        case ShowcaseStyle::Particles::Stars: {
+            // Twinkling: each star brightens and fades on its own beat.
+            const double twinkle = 0.55 + 0.45 * std::sin(t * (1.5 + 2.0 * r2) + r1 * 6.28);
+            p.setBrush(withAlpha(mix(Qt::white, a, 0.35), std::min(1.0, alpha * 2.6 * twinkle)));
+            p.drawPath(starPath(c, radius * 1.3, turn * 0.3));
+            break;
+        }
+        case ShowcaseStyle::Particles::Hearts:
+            p.setBrush(withAlpha(mix(Qt::white, a, 0.65), std::min(1.0, alpha * 2.4)));
+            p.drawPath(heartPath(c, radius * 1.2));
+            break;
+        case ShowcaseStyle::Particles::Snow:
+            p.setBrush(withAlpha(Qt::white, std::min(1.0, alpha * 2.4)));
+            p.drawEllipse(c, radius * 0.6, radius * 0.6);
+            break;
+        case ShowcaseStyle::Particles::Petals:
+            p.setBrush(withAlpha(mix(Qt::white, a, 0.75), std::min(1.0, alpha * 2.6)));
+            p.drawPath(petalPath(c, radius * 1.4, turn));
+            break;
+        }
     }
+}
+
+void ShowcaseScene::paintVignette(QPainter& p, const QSizeF& size) {
+    const QRectF all(QPointF(0, 0), size);
+    QRadialGradient g(all.center(), std::hypot(size.width(), size.height()) * 0.5);
+    g.setColorAt(0.45, withAlpha(Qt::black, 0.0));
+    g.setColorAt(1.0, withAlpha(Qt::black, 0.85 * m_style.vignette / 100.0));
+    p.fillRect(all, g);
+}
+
+QFont ShowcaseScene::textFont(double pixelSize, bool bold) const {
+    QFont f = boldFont(pixelSize);
+    if (!m_style.font.isEmpty()) f.setFamily(m_style.font);
+    f.setBold(bold);
+    return f;
+}
+
+void ShowcaseScene::drawText(QPainter& p, const QPointF& at, const QString& text, const QColor& color, double unit) const {
+    if (!m_style.outline) {
+        shadowedText(p, at, text, color, unit);
+        return;
+    }
+    QPainterPath path;
+    path.addText(at, p.font(), text);
+    p.save();
+    p.setPen(QPen(withAlpha(Qt::black, 0.8 * color.alphaF()), 7 * unit, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(path);
+    p.restore();
+    p.setPen(color);
+    p.drawText(at, text);
 }
 
 void ShowcaseScene::paintPortrait(QPainter& p, const Layout& l, double t) {
@@ -480,7 +712,7 @@ void ShowcaseScene::paintRoll(QPainter& p, const Layout& l, double t) {
     p.save();
     QPainterPath panel;
     panel.addRoundedRect(r, 18 * u, 18 * u);
-    p.fillPath(panel, QColor(0, 0, 0, 115));
+    p.fillPath(panel, QColor(0, 0, 0, m_style.rollOpacity * 255 / 100));
     p.setClipPath(panel);
 
     const int keys = m_highKey - m_lowKey + 1;
@@ -501,13 +733,12 @@ void ShowcaseScene::paintRoll(QPainter& p, const Layout& l, double t) {
     for (const auto& n : notes) {
         if (n.start > tRight) break;
         if (n.end < tLeft) continue;
-        QColor c = n.layer >= 0 && n.layer < static_cast<int>(m_src->layers.size()) ? m_src->layers[static_cast<size_t>(n.layer)].color : accent();
-        if (!c.isValid()) c = accent();
+        const QColor c = noteColor(n.layer);
         const double x0 = playX + (n.start - t) * pps;
         const double x1 = playX + (n.end - t) * pps;
         const double h = rowH * 0.76;
         const QRectF rect(x0, rowTop(n.key) + rowH * 0.12, std::max(2 * u, x1 - x0 - 1.5 * u), h);
-        const double radius = std::min(h * 0.35, 10 * u);
+        const double radius = std::min(h * 0.5, 10 * u) * m_style.noteRound / 100.0;
         const bool active = n.start <= t && t < n.end;
         const bool past = n.end <= t;
         if (active && m_style.glow) {
@@ -526,7 +757,7 @@ void ShowcaseScene::paintRoll(QPainter& p, const Layout& l, double t) {
             p.restore();
         }
         if (!n.lyric.isEmpty() && h > 9 * u) {
-            const QFont f = boldFont(h * 0.62);
+            const QFont f = textFont(h * 0.62);
             const QFontMetricsF fm(f);
             if (fm.horizontalAdvance(n.lyric) + 10 * u < rect.width()) {
                 p.setFont(f);
@@ -545,7 +776,7 @@ void ShowcaseScene::paintRoll(QPainter& p, const Layout& l, double t) {
             if (n.start > t) break;
             const double age = t - n.start;
             if (age >= kLife) continue;
-            const QColor c = n.layer >= 0 && n.layer < static_cast<int>(m_src->layers.size()) ? m_src->layers[static_cast<size_t>(n.layer)].color : accent();
+            const QColor c = noteColor(n.layer);
             const QPointF origin(playX, rowTop(n.key) + rowH * 0.5);
             const double fade = 1.0 - age / kLife;
             for (std::uint32_t k = 0; k < 9; ++k) {
@@ -587,7 +818,7 @@ void ShowcaseScene::paintLyrics(QPainter& p, const Layout& l, double t) {
 
     const QRectF r = l.lyrics;
     const double u = l.unit;
-    QFont f = boldFont(67.0 * u * m_style.lyricSize / 100.0);
+    QFont f = textFont(67.0 * u * m_style.lyricSize / 100.0);
     QString text = QString::fromStdString(core::showcasePhraseText(cur));
     QFontMetricsF fm(f);
     const double fullWidth = fm.horizontalAdvance(text);
@@ -598,32 +829,54 @@ void ShowcaseScene::paintLyrics(QPainter& p, const Layout& l, double t) {
     const double width = fm.horizontalAdvance(text);
     const double x = r.center().x() - width / 2;
     const double baseline = r.top() + r.height() * 0.42 + fm.ascent() * 0.35;
-
-    // Where the sung part ends: whole syllables already sung, and the one being sung up to the time.
-    double sungX = x;
-    QString prefix;
-    for (size_t i = 0; i < cur.syllables.size(); ++i) {
-        const auto& s = cur.syllables[i];
-        if (cur.spaced && !prefix.isEmpty()) prefix += QLatin1Char(' ');
-        const double from = fm.horizontalAdvance(prefix);
-        prefix += QString::fromStdString(s.text);
-        const double to = fm.horizontalAdvance(prefix);
-        if (t >= s.end) sungX = x + to;
-        else if (t > s.start) sungX = x + from + (to - from) * clamp01((t - s.start) / std::max(0.01, s.end - s.start));
-    }
+    const QColor ink = m_style.textColor;
+    const QColor hi = mix(ink, accent(), 0.5);
 
     p.save();
     p.setFont(f);
-    shadowedText(p, QPointF(x, baseline), text, withAlpha(Qt::white, 0.55 * alpha), u);
-    const QColor hi = mix(Qt::white, accent(), 0.5);
-    p.setClipRect(QRectF(x - 4 * u, r.top() - r.height(), sungX - x + 4 * u, r.height() * 3));
-    if (m_style.glow) {
-        p.setPen(withAlpha(accent(), 0.35 * alpha));
-        for (const QPointF& d : {QPointF(-2, 0), QPointF(2, 0), QPointF(0, -2), QPointF(0, 2)}) p.drawText(QPointF(x, baseline) + d * u, text);
+    if (m_style.lyricEffect == ShowcaseStyle::LyricEffect::Wipe) {
+        // Where the sung part ends: whole syllables already sung, and the one being sung up to the time.
+        double sungX = x;
+        QString prefix;
+        for (size_t i = 0; i < cur.syllables.size(); ++i) {
+            const auto& s = cur.syllables[i];
+            if (cur.spaced && !prefix.isEmpty()) prefix += QLatin1Char(' ');
+            const double from = fm.horizontalAdvance(prefix);
+            prefix += QString::fromStdString(s.text);
+            const double to = fm.horizontalAdvance(prefix);
+            if (t >= s.end) sungX = x + to;
+            else if (t > s.start) sungX = x + from + (to - from) * clamp01((t - s.start) / std::max(0.01, s.end - s.start));
+        }
+        drawText(p, QPointF(x, baseline), text, withAlpha(ink, 0.55 * alpha), u);
+        p.setClipRect(QRectF(x - 4 * u, r.top() - r.height(), sungX - x + 4 * u, r.height() * 3));
+        if (m_style.glow) {
+            p.setPen(withAlpha(accent(), 0.35 * alpha));
+            for (const QPointF& d : {QPointF(-2, 0), QPointF(2, 0), QPointF(0, -2), QPointF(0, 2)}) p.drawText(QPointF(x, baseline) + d * u, text);
+        }
+        p.setPen(withAlpha(hi, alpha));
+        p.drawText(QPointF(x, baseline), text);
+        p.setClipping(false);
+    } else {
+        // Syllable by syllable: each one lights up as it is sung, and with Bounce, jumps.
+        const bool bounce = m_style.lyricEffect == ShowcaseStyle::LyricEffect::Bounce;
+        QString prefix;
+        for (size_t i = 0; i < cur.syllables.size(); ++i) {
+            const auto& s = cur.syllables[i];
+            if (cur.spaced && !prefix.isEmpty()) prefix += QLatin1Char(' ');
+            const double from = fm.horizontalAdvance(prefix);
+            const QString syl = QString::fromStdString(s.text);
+            prefix += syl;
+            const double k = clamp01((t - s.start) / std::clamp(s.end - s.start, 0.05, 0.25));
+            const double lift = bounce && t >= s.start ? std::sin(kPi * clamp01((t - s.start) / 0.3)) * 16.0 * u : 0.0;
+            const QPointF at(x + from, baseline - lift);
+            const QColor c = mix(withAlpha(ink, 0.55 * alpha), withAlpha(hi, alpha), k);
+            if (m_style.glow && k > 0.0) {
+                p.setPen(withAlpha(accent(), 0.35 * alpha * k));
+                for (const QPointF& d : {QPointF(-2, 0), QPointF(2, 0), QPointF(0, -2), QPointF(0, 2)}) p.drawText(at + d * u, syl);
+            }
+            drawText(p, at, syl, c, u);
+        }
     }
-    p.setPen(withAlpha(hi, alpha));
-    p.drawText(QPointF(x, baseline), text);
-    p.setClipping(false);
 
     // The next line, smaller, so the singer can be followed.
     if (index + 1 < static_cast<int>(m_phrases.size())) {
@@ -635,7 +888,7 @@ void ShowcaseScene::paintLyrics(QPainter& p, const Layout& l, double t) {
             const QFontMetricsF nfm(nf);
             p.setFont(nf);
             const double nx = r.center().x() - nfm.horizontalAdvance(nt) / 2;
-            shadowedText(p, QPointF(nx, baseline + fm.descent() + nfm.ascent() + 10 * u), nt, withAlpha(Qt::white, 0.45 * alpha), u);
+            drawText(p, QPointF(nx, baseline + fm.descent() + nfm.ascent() + 10 * u), nt, withAlpha(ink, 0.45 * alpha), u);
         }
     }
     p.restore();
@@ -646,9 +899,9 @@ void ShowcaseScene::paintTitle(QPainter& p, const Layout& l) {
     const double u = l.unit;
     const QRectF r = l.title;
     const bool centered = r.width() > 0.8 * (r.left() * 2 + r.width());
-    const QFont tf = boldFont(48 * u);
-    QFont sf = boldFont(28 * u);
-    sf.setBold(false);
+    const double scale = m_style.titleSize / 100.0;
+    const QFont tf = textFont(48 * u * scale);
+    const QFont sf = textFont(28 * u * scale, false);
     p.save();
     double y = r.top() + QFontMetricsF(tf).ascent();
     const auto line = [&](const QString& text, const QFont& f, const QColor& c) {
@@ -657,11 +910,11 @@ void ShowcaseScene::paintTitle(QPainter& p, const Layout& l) {
         const QString shown = fm.elidedText(text, Qt::ElideRight, r.width());
         p.setFont(f);
         const double x = centered ? r.center().x() - fm.horizontalAdvance(shown) / 2 : r.left();
-        shadowedText(p, QPointF(x, y), shown, c, u);
+        drawText(p, QPointF(x, y), shown, c, u);
         y += fm.height() * 1.05;
     };
-    line(m_style.title, tf, Qt::white);
-    line(m_style.subtitle, sf, withAlpha(Qt::white, 0.8));
+    line(m_style.title, tf, m_style.textColor);
+    line(m_style.subtitle, sf, withAlpha(m_style.textColor, 0.8));
     p.restore();
 }
 

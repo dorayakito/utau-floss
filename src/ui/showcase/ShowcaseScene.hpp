@@ -24,6 +24,8 @@ struct ShowcaseStyle {
     enum class Aspect { Vertical, Horizontal, Square }; ///< 9:16 (TikTok, Shorts), 16:9 (YouTube), 1:1
     enum class Side { Left, Center, Right };
     enum class Visualizer { Off, Bars, Wave, Ring };
+    enum class LyricEffect { Wipe, Fade, Bounce }; ///< Karaoke fill, each syllable lights up, each one jumps
+    enum class Particles { Lights, Stars, Hearts, Snow, Petals };
 
     Aspect aspect = Aspect::Vertical;
     int resolution = 1080; ///< Short side, in pixels
@@ -53,16 +55,48 @@ struct ShowcaseStyle {
     bool glow = true;
     bool progress = true;
 
+    // The look, which a theme sets all at once (ShowcaseTheme).
+    QString theme = QStringLiteral("default"); ///< Id of the theme, "custom" once a choice of it is changed
+    bool customColors = false; ///< Off: the colors come from the layer
+    QColor accentColor = QColor(0x00, 0xA5, 0xE1);
+    QColor secondColor = QColor(0x00, 0x30, 0x45); ///< Top of the background gradient
+    QColor textColor = Qt::white;
+    QString font; ///< Family of the title and the lyrics; empty: the system's
+    int titleSize = 100; ///< 50..200 %
+    LyricEffect lyricEffect = LyricEffect::Wipe;
+    bool outline = false; ///< A dark outline around the text instead of a shadow
+    Particles particleShape = Particles::Lights;
+    int particleAmount = 100; ///< 0..300 %
+    int rollOpacity = 45;     ///< Darkness of the piano roll panel, 0..90 %
+    int noteRound = 100;      ///< Roundness of the notes, 0 (square) .. 100 (round)
+    int vignette = 0;         ///< Dark corners, 0..100
+
     // Of this song only: not kept between sessions.
     QString title;
     QString subtitle;
     double rangeStart = 0.0; ///< Seconds of the song the video starts at
     double rangeEnd = 0.0;   ///< Where it ends; not after rangeStart: the end of the song
 
+    /// The colors of the background gradient: the custom ones, or worked out from `accent`.
+    QColor gradientTop(const QColor& accent) const;
+
     QSize frameSize() const;
     void save() const;
     static ShowcaseStyle load();
 };
+
+/// A look for the video: colors, font, lyrics, particles, visualizer, all chosen together.
+struct ShowcaseTheme {
+    QString id;
+    const char* title; ///< English; shown with T()
+    void (*apply)(ShowcaseStyle&);
+};
+/// The themes, in the order of the list. The first is the default look.
+const std::vector<ShowcaseTheme>& showcaseThemes();
+/// The style with theme `id`'s choices; the others (shape, pictures, title...) stay. Unknown id: unchanged.
+ShowcaseStyle withShowcaseTheme(ShowcaseStyle style, const QString& id);
+/// Whether every choice a theme makes is still theme `id`'s.
+bool matchesShowcaseTheme(const ShowcaseStyle& style, const QString& id);
 
 /// What the showcase shows, taken from the project once when the window opens.
 struct ShowcaseSource {
@@ -107,6 +141,7 @@ private:
     };
     Layout layoutFor(const QSizeF& size) const;
     QColor accent() const;
+    QColor noteColor(int layer) const; ///< Of the notes of `layer` in the piano roll
     int lyricLayer() const;
     void rebuildPhrases();
 
@@ -118,6 +153,10 @@ private:
     void paintLyrics(QPainter& p, const Layout& l, double t);
     void paintTitle(QPainter& p, const Layout& l);
     void paintProgress(QPainter& p, const QSizeF& size, double t);
+    void paintVignette(QPainter& p, const QSizeF& size);
+    QFont textFont(double pixelSize, bool bold = true) const;
+    /// Text with the shadow, or the outline, of the style.
+    void drawText(QPainter& p, const QPointF& at, const QString& text, const QColor& color, double unit) const;
 
     std::shared_ptr<const ShowcaseSource> m_src;
     ShowcaseStyle m_style;

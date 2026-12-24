@@ -58,6 +58,8 @@ protected:
 private:
     QWidget* buildControls();
     void readStyle();      ///< From the controls into the scene, and kept for next time
+    void showLook(const ShowcaseStyle& s); ///< Puts the choices a theme makes into the controls
+    void chooseColor(QColor& color, const QString& title);
     void seek(double seconds);
     void togglePlay();
     void stopPlay();
@@ -108,6 +110,22 @@ private:
     QCheckBox* m_particles = nullptr;
     QCheckBox* m_glow = nullptr;
     QCheckBox* m_progress = nullptr;
+
+    QComboBox* m_theme = nullptr;
+    QCheckBox* m_customColors = nullptr;
+    QColor m_accentColor, m_secondColor, m_textColor;
+    QPushButton* m_accentBtn = nullptr;
+    QPushButton* m_secondBtn = nullptr;
+    QPushButton* m_textBtn = nullptr;
+    QComboBox* m_font = nullptr;
+    QSlider* m_titleSize = nullptr;
+    QCheckBox* m_outline = nullptr;
+    QComboBox* m_lyricEffect = nullptr;
+    QComboBox* m_particleShape = nullptr;
+    QSlider* m_particleAmount = nullptr;
+    QSlider* m_vignette = nullptr;
+    QSlider* m_rollOpacity = nullptr;
+    QSlider* m_noteRound = nullptr;
 };
 
 } // namespace utau::ui

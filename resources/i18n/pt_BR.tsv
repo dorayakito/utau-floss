@@ -1484,11 +1484,11 @@ Search by name, author or description	Buscar por nome, autor ou descrição
 The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).	O resampler original baseado no WORLD, do autor do UTAU. Precisa das bibliotecas FFTW. O UTAU FLOSS já tem seu próprio world4utau (Configurações > Renderização).
 The resampler that comes with UTAU, in its installer.	O resampler que vem com o UTAU, no instalador dele.
 UTAU Debug Engine: shows what the editor asks of the resampler.	UTAU Debug Engine: mostra o que o editor pede ao resampler.
+Use	Usar
 Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.	Usa o framework de síntese vocal ESPER. Precisa do esper-config.ini ao lado do programa e grava análises de 1,5 a 2 vezes o tamanho do banco.
 WORLD with a neural vocoder, for natural joins. A 440 MB download.	WORLD com um vocoder neural, para junções naturais. Um download de 440 MB.
 Windows program: on macOS and Linux it runs through Wine (in Features).	Programa de Windows: no macOS e no Linux roda pelo Wine (em Recursos).
 fresamp14 using several cores: renders faster than fresamp14.	O fresamp14 usando vários núcleos: renderiza mais rápido que o fresamp14.
-Use	Usar
 Other languages	Outros idiomas
 Portuguese (Brazil)	Português (Brasil)
 Portuguese	Português
@@ -1503,3 +1503,38 @@ Italian	Italiano
 &Playback	Re&produção
 &Notes	&Notas
 Voi&ce	&Voz
+Classic (the layer's color)	Clássico (a cor da camada)
+Pastel	Pastel
+Sunset	Pôr do sol
+Starry Night	Noite estrelada
+Winter	Inverno
+Retro Arcade	Fliperama retrô
+Minimal	Minimalista
+Look:	Visual:
+Colors, font, lyrics, particles and visualizer chosen together; change any of them after	Cores, fonte, letra, partículas e visualizador escolhidos juntos; depois dá para mudar qualquer um
+Colors and Text	Cores e texto
+My own colors (off: the color of the layer)	Minhas próprias cores (desligado: a cor da camada)
+Highlight:	Destaque:
+Background:	Fundo:
+Text:	Texto:
+Highlight Color	Cor de destaque
+Background Color	Cor do fundo
+Text Color	Cor do texto
+The system's	A do sistema
+Font:	Fonte:
+Title size:	Tamanho do título:
+Outline around the text (instead of a shadow)	Contorno no texto (em vez de sombra)
+Panel darkness:	Escurecer o painel:
+Round notes:	Notas arredondadas:
+Karaoke fill	Preenchimento de karaokê
+Each syllable lights up	Cada sílaba acende
+Each syllable jumps	Cada sílaba pula
+Animation:	Animação:
+Lights	Luzes
+Stars	Estrelas
+Hearts	Corações
+Snow	Neve
+Petals	Pétalas
+Floating:	Flutuando:
+How many:	Quantidade:
+Dark corners:	Cantos escuros:
