@@ -144,7 +144,7 @@ private:
     // Advanced
     QComboBox* m_scaleCombo = nullptr;
     QComboBox* m_aaCombo = nullptr;
-    QSpinBox* m_threadsSpin = nullptr;
+    QComboBox* m_threadsCombo = nullptr;
     QComboBox* m_abResamplerCombo = nullptr;
     QLineEdit* m_abFlagsEdit = nullptr;
 };

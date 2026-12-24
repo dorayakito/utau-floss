@@ -29,6 +29,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <thread>
 
 namespace utau::ui {
 
@@ -362,12 +363,25 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
 
     auto* perfGroup = new QGroupBox(T("Performance"), page);
     auto* perfForm = new QFormLayout(perfGroup);
-    m_threadsSpin = new QSpinBox(perfGroup);
-    m_threadsSpin->setRange(0, 32);
-    m_threadsSpin->setSpecialValueText(T("Automatic"));
-    m_threadsSpin->setValue(std::clamp(current.renderThreads, 0, 32));
-    m_threadsSpin->setToolTip(T("Notes rendered at the same time. Fewer leaves the computer free for the editor while it plays."));
-    perfForm->addRow(T("Render threads:"), m_threadsSpin);
+    // How many notes render at once, said in cores of the processor: 0 is automatic, which uses
+    // them all up to 8 (as NoteRenderQueue does).
+    const int cores = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, 32);
+    const int automatic = std::min(cores, 8);
+    const int chosen = std::clamp(current.renderThreads, 0, 32);
+    m_threadsCombo = new QComboBox(perfGroup);
+    m_threadsCombo->addItem(automatic == 1 ? T("Automatic (recommended): 1 core")
+                                           : T("Automatic (recommended): %1 cores").arg(automatic), 0);
+    m_threadsCombo->addItem(T("1 core: lightest on the computer"), 1);
+    for (int n = 2; n < std::max(cores, chosen); ++n) m_threadsCombo->addItem(T("%1 cores").arg(n), n);
+    if (cores > 1) m_threadsCombo->addItem(T("All %1 cores: fastest").arg(cores), cores);
+    if (chosen > cores) m_threadsCombo->addItem(T("%1 cores").arg(chosen), chosen);
+    m_threadsCombo->setCurrentIndex(std::max(0, m_threadsCombo->findData(chosen)));
+    m_threadsCombo->setToolTip(T("Each core renders one note at a time. More cores render faster; fewer leave the computer free for the editor and other programs while it plays."));
+    perfForm->addRow(T("Processor cores for rendering:"), m_threadsCombo);
+    auto* coresNote = new QLabel(cores == 1 ? T("Your processor has 1 core.")
+                                            : T("Your processor has %1 cores.").arg(cores), perfGroup);
+    coresNote->setObjectName("dim");
+    perfForm->addRow(QString(), coresNote);
     root->addWidget(perfGroup);
 
     // Comparar A/B plays the song again with this resampler and these flags (B).
@@ -568,7 +582,7 @@ AppSettings SettingsDialog::settings() const {
     out.language = m_languageCombo->currentData().toString();
     out.uiScalePercent = m_scaleCombo->currentData().toInt();
     out.antialiasing = m_aaCombo->currentData().toInt();
-    out.renderThreads = m_threadsSpin->value();
+    out.renderThreads = m_threadsCombo->currentData().toInt();
     out.abResamplerMode = m_abResamplerCombo->currentData().toInt();
     out.abFlags = m_abFlagsEdit->text().trimmed();
     out.singersDir = m_singersDirEdit->text().trimmed();

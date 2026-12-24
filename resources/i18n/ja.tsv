@@ -1008,3 +1008,12 @@ Ready	完了
 about %1 s left	あと約 %1 秒
 about %1 min left	あと約 %1 分
 less than a second	1 秒未満
+Automatic (recommended): 1 core	自動(おすすめ):1 コア
+Automatic (recommended): %1 cores	自動(おすすめ):%1 コア
+1 core: lightest on the computer	1 コア:パソコンへの負担が最も軽い
+%1 cores	%1 コア
+All %1 cores: fastest	%1 コアすべて:最も速い
+Each core renders one note at a time. More cores render faster; fewer leave the computer free for the editor and other programs while it plays.	各コアが一度に 1 ノートずつレンダリングします。コアが多いほど速く、少ないほど再生中もエディターや他のアプリが軽く動きます。
+Processor cores for rendering:	レンダリングに使うプロセッサーのコア:
+Your processor has 1 core.	お使いのプロセッサーは 1 コアです。
+Your processor has %1 cores.	お使いのプロセッサーは %1 コアです。

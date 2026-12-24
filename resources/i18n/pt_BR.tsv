@@ -888,8 +888,6 @@ Piano roll antialiasing:	Antialiasing do piano roll:
 Off (fastest)	Desligado (mais rápido)
 Smooth edges of the piano roll. Off is lighter on a slow graphics card.	Bordas suaves do piano roll. Desligado é mais leve em uma placa de vídeo lenta.
 Performance	Desempenho
-Render threads:	Threads de renderização:
-Notes rendered at the same time. Fewer leaves the computer free for the editor while it plays.	Notas renderizadas ao mesmo tempo. Menos deixa o computador livre para o editor durante a reprodução.
 Resampler B:	Resampler B:
 Flags B:	Flags B:
 Resampler: the engine that renders the notes. Right click to remove an external one from the list.	Resampler: o motor que renderiza as notas. Clique com o botão direito para remover um externo da lista.
@@ -1420,3 +1418,12 @@ Ready	Pronto
 about %1 s left	faltam uns %1 s
 about %1 min left	faltam uns %1 min
 less than a second	menos de um segundo
+Automatic (recommended): 1 core	Automático (recomendado): 1 núcleo
+Automatic (recommended): %1 cores	Automático (recomendado): %1 núcleos
+1 core: lightest on the computer	1 núcleo: mais leve para o computador
+%1 cores	%1 núcleos
+All %1 cores: fastest	Todos os %1 núcleos: mais rápido
+Each core renders one note at a time. More cores render faster; fewer leave the computer free for the editor and other programs while it plays.	Cada núcleo renderiza uma nota por vez. Mais núcleos renderizam mais rápido; menos deixam o computador livre para o editor e outros programas enquanto toca.
+Processor cores for rendering:	Núcleos do processador para renderizar:
+Your processor has 1 core.	Seu processador tem 1 núcleo.
+Your processor has %1 cores.	Seu processador tem %1 núcleos.
