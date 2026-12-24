@@ -6,6 +6,7 @@
 #include "ui/app/Translator.hpp"
 #include "core/system/AtomicFile.hpp"
 
+#include <algorithm>
 #include <set>
 
 #include <QActionGroup>
@@ -17,8 +18,11 @@
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLocale>
+#include <QMap>
 #include <QMenu>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTextBrowser>
@@ -65,6 +69,38 @@ QString describe(const core::PhonemizerError& e) {
     }
     if (text.contains("%1")) text = text.arg(QString::fromStdString(e.text));
     return e.line > 0 ? T("line %1: %2").arg(QString::number(e.line), text) : text;
+}
+
+/// The language a name starts with, as people write it: "PT-BR VCCV", "JA CVVC", "EN Arpasing".
+QString languageFromName(const QString& name) {
+    static const QMap<QString, QString> prefixes{
+        {"PT-BR", "pt-BR"}, {"BR", "pt-BR"}, {"PT", "pt"}, {"JA", "ja"}, {"JP", "ja"}, {"EN", "en"}, {"FR", "fr"},
+        {"RU", "ru"}, {"ZH", "zh"}, {"CN", "zh"}, {"YUE", "yue"}, {"AR", "ar"}, {"ES", "es"}, {"KO", "ko"},
+        {"KR", "ko"}, {"DE", "de"}, {"IT", "it"}, {"ID", "id"}, {"VI", "vi"}, {"TH", "th"}, {"PL", "pl"},
+        {"TR", "tr"}, {"UK", "uk"}, {"FIL", "fil"}};
+    // The code may be any word of the name ("PT-BR VCCV", "VCCX PT-BR"). After the first word it must be
+    // written in capitals, so that "de" or "it" in a name is not taken for German or Italian.
+    const QStringList parts = name.split(QRegularExpression(QStringLiteral("[ _()\\[\\]]+")), Qt::SkipEmptyParts);
+    for (qsizetype i = 0; i < parts.size(); ++i) {
+        if (i > 0 && parts[i] != parts[i].toUpper()) continue;
+        if (const QString code = prefixes.value(parts[i].toUpper()); !code.isEmpty()) return code;
+    }
+    return {};
+}
+
+/// The language's name in the menu, e.g. "Portuguese (Brazil)"; "Other languages" when unknown.
+QString languageName(const QString& code) {
+    static const QMap<QString, const char*> known{
+        {"pt-br", "Portuguese (Brazil)"}, {"pt", "Portuguese"}, {"ja", "Japanese"}, {"en", "English"},
+        {"fr", "French"}, {"ru", "Russian"}, {"zh", "Chinese"}, {"yue", "Cantonese"}, {"ar", "Arabic"},
+        {"es", "Spanish"}, {"ko", "Korean"}, {"de", "German"}, {"it", "Italian"}};
+    if (code.isEmpty()) return T("Other languages");
+    if (const auto it = known.find(code.toLower()); it != known.end()) return T(it.value());
+    const QLocale locale(QString(code).replace('-', '_'));
+    if (locale.language() == QLocale::C) return code;
+    QString name = locale.nativeLanguageName();
+    if (!name.isEmpty()) name[0] = name[0].toUpper();
+    return name.isEmpty() ? code : name;
 }
 
 QString stampOf(const QString& path) {
@@ -206,6 +242,36 @@ void MainWindow::choosePhonemizer(const QString& name) {
     if (loadPhonemizer()) phonemizerChanged();
 }
 
+QString MainWindow::phonemizerLanguage(const QString& name) const {
+    QFile file(phonemizerPath(name));
+    if (file.open(QIODevice::ReadOnly)) {
+        const std::string language = core::Phonemizer::languageOf(file.read(16 * 1024).toStdString());
+        if (!language.empty()) return QString::fromStdString(language);
+    }
+    return languageFromName(name);
+}
+
+void MainWindow::addPhonemizersByLanguage(QMenu* menu, const QStringList& names, const QString& current,
+                                          const std::function<void(QMenu*, const QString&)>& add) {
+    QMap<QString, QStringList> groups; // by the language's name
+    for (const QString& name : names) groups[languageName(phonemizerLanguage(name))] << name;
+    QStringList order = groups.keys();
+    const QString other = languageName({});
+    std::sort(order.begin(), order.end(), [&](const QString& a, const QString& b) {
+        if ((a == other) != (b == other)) return b == other; // the unknown ones last
+        return QString::localeAwareCompare(a, b) < 0;
+    });
+    for (const QString& language : order) {
+        QMenu* sub = menu->addMenu(QString(language).replace('&', "&&"));
+        for (const QString& name : groups[language]) add(sub, name);
+        if (groups[language].contains(current)) {
+            QFont bold = sub->menuAction()->font();
+            bold.setBold(true);
+            sub->menuAction()->setFont(bold);
+        }
+    }
+}
+
 QStringList MainWindow::phonemizerNames() const {
     QStringList names;
     for (const QString& folder : {QStringLiteral(":/phonemizers"), userFolder()}) {
@@ -330,18 +396,18 @@ void MainWindow::fillPhonemizerMenu(QMenu* menu) {
     menu->clear();
     const QString current = QString::fromStdString(m_project.phonemizer);
     auto* group = new QActionGroup(menu);
-    const auto add = [&](const QString& text, const QString& name) {
+    const auto add = [&](QMenu* target, const QString& text, const QString& name) {
         // "&" in a file name is not a shortcut.
-        auto* act = menu->addAction(QString(text).replace('&', "&&"), this, [this, name]() { choosePhonemizer(name); });
+        auto* act = target->addAction(QString(text).replace('&', "&&"), this, [this, name]() { choosePhonemizer(name); });
         act->setCheckable(true);
         act->setChecked(name == current);
         group->addAction(act);
     };
-    add(T("Automatic (built-in)"), {});
-    if (!phonemizerPath(kBankPhonemizer).isEmpty()) add(T("From the voicebank (phonemizer.txt)"), kBankPhonemizer);
+    add(menu, T("Automatic (built-in)"), {});
+    if (!phonemizerPath(kBankPhonemizer).isEmpty()) add(menu, T("From the voicebank (phonemizer.txt)"), kBankPhonemizer);
     menu->addSeparator();
-    for (const QString& name : phonemizerNames()) add(name, name);
-    if (!current.isEmpty() && phonemizerPath(current).isEmpty()) add(T("%1 (not found)").arg(current), current);
+    addPhonemizersByLanguage(menu, phonemizerNames(), current, [&](QMenu* sub, const QString& name) { add(sub, name, name); });
+    if (!current.isEmpty() && phonemizerPath(current).isEmpty()) add(menu, T("%1 (not found)").arg(current), current);
     menu->addSeparator();
     // What the phonemizer adds where a phrase ends; the built-in choice adds neither.
     auto* releases = menu->addAction(T("Automatic R at the End of Phrases"));

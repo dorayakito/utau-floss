@@ -17,12 +17,22 @@ If the song is playing, it goes on from the same point with the new version. If 
 
 To start from one that already works, choose it in the menu and click `Edit This Phonemizer`. You edit a copy; delete the copy from the folder and the original comes back.
 
-| Comes with the program | For |
-|---|---|
-| `PT-BR VCCV` | BRAPA VCCV voicebanks, with CVVC joins |
-| `PT-BR CVC` | BRAPA CVC voicebanks |
-| `JA VCV + CVVC` | Japanese VCV, CVVC and CV voicebanks, in kana or romaji |
-| `EN Arpasing` | English Arpasing voicebanks, with a dictionary of 134,000 words |
+The menu groups the phonemizers by language. Those that come with the program:
+
+| Language | Phonemizer | For |
+|---|---|---|
+| Portuguese (Brazil) | `PT-BR VCCV` | BRAPA VCCV voicebanks, with CVVC joins |
+| | `PT-BR CVC` | BRAPA CVC voicebanks |
+| Japanese | `JA VCV + CVVC` | Japanese VCV, CVVC and CV voicebanks, in kana or romaji |
+| English | `EN Arpasing` | English Arpasing voicebanks, with a dictionary of 134,000 words |
+| French | `FR VCCV` | French VCCV voicebanks (m2RUg), with a dictionary |
+| | `FR CVVC` | French CVVC voicebanks, with a dictionary |
+| Russian | `RU VCCV` | Russian VCCV voicebanks, lyrics in Cyrillic |
+| | `RU CVC` | Russian CVC voicebanks, lyrics in Cyrillic |
+| Chinese | `ZH CVVC + VCV` | Chinese CVVC and VCV voicebanks, in pinyin or characters |
+| Arabic | `AR CVC + VCCV` | Arabic CVC+, VCCV and C+V voicebanks, in Arabizi or vowelled script |
+
+To put yours under a language, write it at the top of the file: `language = pt-BR` (a language code such as `en`, `ja`, `es`). Without it, the name decides: one starting with `PT-BR`, `JA`, `EN`... goes under that language, and the others under Other languages.
 
 ## The smallest phonemizer
 

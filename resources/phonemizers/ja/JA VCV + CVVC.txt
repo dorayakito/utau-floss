@@ -1,4 +1,5 @@
 name = JA VCV + CVVC
+language = ja
 author = After the "JA VCV & CVVC" phonemizer by Maiko (OpenUtau, MIT licence) and presamp by Delta
 
 # Lyrics in kana or romaji. Takes the VCV sample when the voicebank has it, then CVVC, then CV.

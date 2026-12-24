@@ -1,4 +1,5 @@
 name = EN Arpasing
+language = en
 author = Port of the "EN ARPA" phonemizer (OpenUtau, MIT licence). Dictionary: CMUdict, Carnegie Mellon University
 
 # Lyrics in English. A word is spread over the + notes that follow it, one syllable each.

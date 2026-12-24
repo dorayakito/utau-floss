@@ -1,4 +1,5 @@
 name = FR VCCV
+language = fr
 author = After the "French VCCV m2RUg" phonemizer by Mim (OpenUtau, MIT licence). Dictionary: CMUSphinx
 
 # Lyrics in French. A word is spread over the + notes that follow it, one syllable each.

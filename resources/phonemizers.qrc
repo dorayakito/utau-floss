@@ -1,15 +1,15 @@
 <RCC>
     <qresource prefix="/phonemizers">
-        <file alias="PT-BR VCCV.txt">phonemizers/PT-BR VCCV.txt</file>
-        <file alias="PT-BR CVC.txt">phonemizers/PT-BR CVC.txt</file>
-        <file alias="JA VCV + CVVC.txt">phonemizers/JA VCV + CVVC.txt</file>
-        <file alias="EN Arpasing.txt">phonemizers/EN Arpasing.txt</file>
-        <file alias="FR VCCV.txt">phonemizers/FR VCCV.txt</file>
-        <file alias="FR CVVC.txt">phonemizers/FR CVVC.txt</file>
-        <file alias="RU VCCV.txt">phonemizers/RU VCCV.txt</file>
-        <file alias="RU CVC.txt">phonemizers/RU CVC.txt</file>
-        <file alias="ZH CVVC + VCV.txt">phonemizers/ZH CVVC + VCV.txt</file>
-        <file alias="AR CVC + VCCV.txt">phonemizers/AR CVC + VCCV.txt</file>
+        <file alias="PT-BR VCCV.txt">phonemizers/pt-BR/PT-BR VCCV.txt</file>
+        <file alias="PT-BR CVC.txt">phonemizers/pt-BR/PT-BR CVC.txt</file>
+        <file alias="JA VCV + CVVC.txt">phonemizers/ja/JA VCV + CVVC.txt</file>
+        <file alias="EN Arpasing.txt">phonemizers/en/EN Arpasing.txt</file>
+        <file alias="FR VCCV.txt">phonemizers/fr/FR VCCV.txt</file>
+        <file alias="FR CVVC.txt">phonemizers/fr/FR CVVC.txt</file>
+        <file alias="RU VCCV.txt">phonemizers/ru/RU VCCV.txt</file>
+        <file alias="RU CVC.txt">phonemizers/ru/RU CVC.txt</file>
+        <file alias="ZH CVVC + VCV.txt">phonemizers/zh/ZH CVVC + VCV.txt</file>
+        <file alias="AR CVC + VCCV.txt">phonemizers/ar/AR CVC + VCCV.txt</file>
         <file alias="dictionaries/french.txt">phonemizers/dictionaries/french.txt</file>
         <file alias="dictionaries/russian.txt">phonemizers/dictionaries/russian.txt</file>
         <file alias="dictionaries/pinyin.txt">phonemizers/dictionaries/pinyin.txt</file>

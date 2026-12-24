@@ -1,4 +1,5 @@
 name = My phonemizer
+# language = en    (the menu groups the phonemizers by language)
 
 # Save this file and UTAU FLOSS sings with the changes right away.
 # Text after # is a comment. Full guide: Tools > Phonemizer > Guide.

@@ -143,21 +143,21 @@ void MainWindow::addSingerMenu(QMenu* parent, int idx) {
 void MainWindow::addPhonemizerChoices(QMenu* menu, const std::string& current, const QString& inheritLabel,
                                       const std::function<void(const QString&)>& apply) {
     auto* group = new QActionGroup(menu);
-    const auto add = [&](const QString& text, const QString& name) {
-        auto* act = menu->addAction(QString(text).replace('&', "&&"), this, [apply, name]() { apply(name); });
+    const auto add = [&](QMenu* target, const QString& text, const QString& name) {
+        auto* act = target->addAction(QString(text).replace('&', "&&"), this, [apply, name]() { apply(name); });
         act->setCheckable(true);
         act->setChecked(name.toStdString() == current);
         group->addAction(act);
     };
-    add(inheritLabel, {});
-    add(T("Automatic (built-in)"), QString::fromLatin1(core::kAutomaticPhonemizer));
-    if (!phonemizerPath(QStringLiteral("@voicebank")).isEmpty()) add(T("From the voicebank (phonemizer.txt)"), QStringLiteral("@voicebank"));
+    add(menu, inheritLabel, {});
+    add(menu, T("Automatic (built-in)"), QString::fromLatin1(core::kAutomaticPhonemizer));
+    if (!phonemizerPath(QStringLiteral("@voicebank")).isEmpty()) add(menu, T("From the voicebank (phonemizer.txt)"), QStringLiteral("@voicebank"));
     menu->addSeparator();
     const QStringList names = phonemizerNames();
-    for (const QString& name : names) add(name, name);
     const QString cur = QString::fromStdString(current);
+    addPhonemizersByLanguage(menu, names, cur, [&](QMenu* sub, const QString& name) { add(sub, name, name); });
     if (!cur.isEmpty() && cur != core::kAutomaticPhonemizer && cur != "@voicebank" && !names.contains(cur)) {
-        add(T("%1 (not found)").arg(cur), cur);
+        add(menu, T("%1 (not found)").arg(cur), cur);
     }
 }
 

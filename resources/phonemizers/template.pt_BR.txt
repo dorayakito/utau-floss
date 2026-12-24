@@ -1,4 +1,5 @@
 nome = Meu fonemizador
+idioma = pt-BR    # o menu agrupa os fonemizadores por idioma; troque se for de outro idioma
 
 # Salve este arquivo e o UTAU FLOSS já canta com as mudanças.
 # Texto depois de # é comentário. Guia completo: Ferramentas > Fonemizador > Guia.

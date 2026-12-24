@@ -1,4 +1,5 @@
 name = AR CVC + VCCV
+language = ar
 author = Made for the ArabiCVC+, VCCVAraby and ArabiC+V reclists by Arabic UTAU Resources
 
 # Lyrics in Arabizi, with the names of the AURabizi phoneme guide: "7abibi", "3arabi", "shams".

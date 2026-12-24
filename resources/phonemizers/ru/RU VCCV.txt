@@ -1,5 +1,6 @@
-name = RU CVC
-author = After the "Russian CVC" phonemizer by Heiden.BZR (OpenUtau, MIT licence). Dictionary: CMUSphinx
+name = RU VCCV
+language = ru
+author = After the "Russian VCCV" phonemizer by Heiden.BZR (OpenUtau, MIT licence). Dictionary: CMUSphinx
 
 # Lyrics in Russian, in Cyrillic. A word is spread over the + notes that follow it, one syllable each.
 # To choose the sounds yourself: "p' e s", with the names of the lists below.
@@ -7,32 +8,42 @@ dictionary = russian
 
 [vowels]
 a e o u y i
+# The same when they are not stressed
+ax ex x
 
 [consonants]
-b' b v' v g' g d' d z' z k' k l' l m' m n' n p' p r' r s' s t' t f' f h' h w' w j ~ c 4'
+sh' sh zh j ts ch b' b v' v g' g d' d z' z k' k l' l m' m n' n p' p r' r s' s t' t f' f h' h
 
 [words]
-что = w t o
-чтобы = w t o b y
-конечно = k a n' e w n a
+что = sh t o
+чтобы = sh t o b y
+конечно = k ax n' e sh n ax
 
 [groups]
-stops = t t' k k' p p' 4' c b b' g g' d d'
+# Silent at the start, so there is no "- t"
+silent = t t' k k' p p' ch ts
 
-# і after a soft consonant and ы after a hard one were recorded once
+# What the voicebank may have instead, after a soft consonant and after a hard one
 [map other]
+ax ex = x
 y = i
 i = y
+x = ex
+# Voicebanks without the unstressed vowels
+[map full]
+ax = a
+ex = y
+x = i
 
 [letters]
 # Names used by the dictionary
-A = a
+A = ax
 AA = a
 AY = a
 B = b
 BB = b'
-C = c
-CH = 4'
+C = ts
+CH = ch
 D = d
 DD = d'
 EE = e
@@ -42,9 +53,9 @@ G = g
 GG = g'
 H = h
 HH = h'
-I = i
+I = x
 II = i
-J = ~
+J = j
 JA = a
 JE = e
 JO = o
@@ -58,14 +69,14 @@ MM = m'
 N = n
 NN = n'
 OO = o
+AE = e
 P = p
 PP = p'
 R = r
 RR = r'
-AE = e
 S = s
-SCH = w'
-SH = w
+SCH = sh'
+SH = sh
 SS = s'
 T = t
 TT = t'
@@ -74,10 +85,10 @@ UJ = u
 UU = u
 V = v
 VV = v'
-Y = y
+Y = ex
 YY = y
 Z = z
-ZH = j
+ZH = zh
 ZZ = z'
 # Only for words that are not in the dictionary
 а = a
@@ -86,11 +97,11 @@ ZZ = z'
 ы = y
 э = e
 и ьи = i
-е ье ъе = ~ e
-ё ьё ъё = ~ o
-ю ью ъю = ~ u
-я ья ъя = ~ a
-й = ~
+е ье ъе = j e
+ё ьё ъё = j o
+ю ью ъю = j u
+я ья ъя = j a
+й = j
 б бб бъ = b
 бе ббе = b' e
 бё ббё = b' o
@@ -196,56 +207,58 @@ ZZ = z'
 хю ххю = h' u
 хя ххя = h' a
 хь ххь = h'
-ж жь = j
-же = j e
-жё = j o
-жи = j y
-жю = j u
-жя = j a
-ш шь = w
-ше = w e
-шё = w o
-ши = w y
-шю = w u
-шя = w a
-ц ць = c
-це = c e
-цё = c o
-ци = c y
-цю = c u
-ця = c a
-ч чь = 4'
-че = 4' e
-чё = 4' o
-чи = 4' i
-чю = 4' u
-чя = 4' a
-щ щь = w'
-ще = w' e
-щё = w' o
-щи = w' i
-щю = w' u
-щя = w' a
-тс тьс = c
-тся_ ться_ = c a
+ж жь = zh
+же = zh e
+жё = zh o
+жи = zh y
+жю = zh u
+жя = zh a
+ш шь = sh
+ше = sh e
+шё = sh o
+ши = sh y
+шю = sh u
+шя = sh a
+ц ць = ts
+це = ts e
+цё = ts o
+ци = ts y
+цю = ts u
+ця = ts a
+ч чь = ch
+че = ch e
+чё = ch o
+чи = ch i
+чю = ch u
+чя = ch a
+щ щь = sh'
+ще = sh' e
+щё = sh' o
+щи = sh' i
+щю = sh' u
+щя = sh' a
+тс тьс = ts
+тся_ ться_ = ts a
 ого_ = o v o
-его_ = ~ e v o
+его_ = j e v o
 стн = s n
-сч = w'
+сч = sh'
 
 [note]
 !c, v = {pv} => +
-first, !c => -{v} | {v}
-!c, pc => {pc}{v} | {pc}{v.other}
-!c => {v}
-first => (-{ci1})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
-v, !c2 => ({p}{c1} | {p.other}{c1}) > {c1}{v} | {c1}{v.other} | -{c1}{v}
-# The end of a stop is heard before the next consonant: "at" > "t-" > "-ra"
-v, c1 = stops => ({p}{c1} | {p.other}{c1}) > ({ci1}- | {ci1})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
-v => ({p}{c1} | {p.other}{c1}) > ({ci2}- | {ci2})* > -{cl}{v} | -{cl}{v.other} | {cl}{v} | {cl}{v.other}
-!v => {p}{c1}- | {p.other}{c1}- | {c1}- | {c1}
+first, !c => - {v} | - {v.other} | - {v.full} | {v} | {v.other} | {v.full}
+!c, pc => {pc}{v} | {pc}{v.other} | {pc}{v.full}
+!c => {p} {v} | {p} {v.other} | {p} {v.full} | {p.full} {v.full} | {v} | {v.other} | {v.full}
+first, !c2 => - {c1}{v} | - {c1}{v.other} | - {c1}{v.full}
+first, c1 != silent => (- {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+first => ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+({p} {c1} | {p.other} {c1} | {p.full} {c1}) > ({c1} {c2})* > {cl}{v} | {cl}{v.other} | {cl}{v.full}
+!v => ({p} {c1} | {p.full} {c1}) > {cl} -
+!v => {p} {c1} | {p.full} {c1}
+!v => {cl} - | - {cl}
 
 [end]
-last, !f => {v}-
-last => ({v}{f1}- | {v.other}{f1}- | {v}{f1}) > ({f2}- | {f2})*
-f1 => ({v}{f1} | {v.other}{f1} | {v}{f1}-) > ({f2}- | {f2})*
+last, !f => {v} - | {v.other} - | {v.full} -
+last, !f2 => {v}{f1} - | {v.other}{f1} - | {v.full}{f1} -
+last => ({v} {f1} | {v.other} {f1} | {v.full} {f1}) > ({f1} {f2})* > ({fl} -)
+f1 => ({v} {f1} | {v.other} {f1} | {v.full} {f1}) > ({f1} {f2})*

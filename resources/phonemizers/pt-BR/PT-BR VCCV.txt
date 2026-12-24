@@ -1,4 +1,5 @@
 name = PT-BR VCCV
+language = pt-BR
 author = Port of the BRAPA VCCV phonemizer by xiao, as in Kamafeu Studio (MIT licence), with CVVC joins
 
 # Escreva os sons de cada nota, juntos ("fri", "s@w") ou separados por espaço ("f r i", "s an w").

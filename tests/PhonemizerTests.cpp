@@ -149,7 +149,23 @@ void mistakes() {
 
 void shipped() {
     const fs::path dir = fs::path(UTAU_SOURCE_DIR) / "resources/phonemizers";
-    const auto vccv = load(readFile(dir / "PT-BR VCCV.txt"), "PT-BR VCCV");
+    // Each one sits in the folder of the language its heading names, which groups it in the menus.
+    int shippedCount = 0;
+    for (const auto& folder : fs::directory_iterator(dir)) {
+        if (!folder.is_directory() || folder.path().filename() == "dictionaries") continue;
+        for (const auto& file : fs::directory_iterator(folder.path())) {
+            check(core::Phonemizer::languageOf(readFile(file.path())) == folder.path().filename().string(),
+                  "a shipped phonemizer names the language of its folder");
+            ++shippedCount;
+        }
+    }
+    check(shippedCount >= 10, "the shipped phonemizers are found");
+    check(core::Phonemizer::languageOf("nome = X\nidioma = pt-BR\n[vogais]\na\n") == "pt-BR", "idioma, in Portuguese");
+    check(core::Phonemizer::languageOf("# language = en\nname = X\n").empty(), "a comment is not the language");
+    check(core::Phonemizer::languageOf("[vowels]\na\nlanguage = en\n").empty(), "only the heading is read");
+    check(core::Phonemizer::languageOf("idioma = pt-BR    # troque se for de outro idioma\n") == "pt-BR", "a comment after the language");
+    check(core::Phonemizer::languageOf(readFile(dir / "template.pt_BR.txt")) == "pt-BR", "the Portuguese template says its language");
+    const auto vccv = load(readFile(dir / "pt-BR" / "PT-BR VCCV.txt"), "PT-BR VCCV");
     const std::set<std::string> bank{"- a", "a -", "i -", "a e", "e s", "s a", "a s", "a s-", "a p", "a f", "p an", "an w", "an", "a", "e", "s t", "s tr",
                                      "t r", "_r a", "_r i", "r a", "r i", "f r", "ch a", "sh a", "a sh", "a ch", "k a", "u k",
                                      "en nh", "in d", "d u", "h en", "a rh-", "a `", "u z", "s p", "p in", "- u"};
@@ -183,7 +199,7 @@ void shipped() {
         return out;
     };
     for (const char* name : {"PT-BR VCCV.txt", "PT-BR CVC.txt"}) {
-        const auto pt = load(readFile(dir / name), name);
+        const auto pt = load(readFile(dir / "pt-BR" / name), name);
         const std::pair<const char*, const char*> portuguese[] = {
             {"re", "r e"}, {"n@U", "n an.un"}, {"s@w", "s an w"}, {"p71", "p en.in"}, {"quX", "k eh"}, {"vu", "v u"}, {"soh", "s oh"}, {"tu", "t u"},
             {"ti", "t i"}, {"dji", "dj i"}, {"sey", "s e y"}, {"mai", "m a.i"}, {"zirh", "z i rh"}, {"nhQ", "nh un"}, {"Choh", "sh oh"}, {"ma", "m a"},
@@ -191,7 +207,7 @@ void shipped() {
         for (const auto& [word, wanted] : portuguese) expect(std::string(word) + ": " + sounds(*pt, word), std::string(word) + ": " + wanted);
     }
 
-    const auto cvc = load(readFile(dir / "PT-BR CVC.txt"), "PT-BR CVC");
+    const auto cvc = load(readFile(dir / "pt-BR" / "PT-BR CVC.txt"), "PT-BR CVC");
     const std::set<std::string> cvcBank{"- a", "a -", "a s", "a k", "a t", "t -", "s -", "- s", "- t", "-r a", "-k a", "k a", "s a", "r a", "a s-", "a rh", "_e", "a r", "a h!", "h! a", "- h!"};
     expect(sing(*cvc, {"a", "a", "s a", "e"}, cvcBank), "- a / = / a s > s a / _e");
     expect(sing(*cvc, {"s t r a"}, cvcBank), "- s > - t > -r a > a -");
@@ -199,7 +215,7 @@ void shipped() {
     expect(sing(*cvc, {"k a", "t s r a s t"}, cvcBank), "-k a / a t > t - > s - > -r a > a s- > t -");
     expect(sing(*cvc, {"a", "rh a", "h! a"}, cvcBank), "- a / a rh > r a / a h! > h! a > a -");
 
-    const auto japanese = load(readFile(dir / "JA VCV + CVVC.txt"), "JA VCV + CVVC");
+    const auto japanese = load(readFile(dir / "ja" / "JA VCV + CVVC.txt"), "JA VCV + CVVC");
     expect(sing(*japanese, {"ka", "しゃ", "ん"}, {"- か", "a しゃ", "a ん", "n R"}), "- か / a しゃ / a ん > n R");
     expect(sing(*japanese, {"か", "shi", "か", "a"}, {"か", "し", "a sh", "i k", "あ", "* あ", "a -"}), "か / a sh > し / i k > か / * あ > a -");
     expect(sing(*japanese, {"ka", "チャ"}, {"ka", "cha", "a ch"}), "ka / a ch > cha");
@@ -207,7 +223,7 @@ void shipped() {
     expect(sing(*japanese, {"さ", "き", "ち", "か"}, {"- s", "さ", "a ky", "き", "i t", "ち", "か"}), "- s > さ / a ky > き / i t > ち / か");
     expect(sing(*japanese, {"あ", "っ", "か", "- さ", "a t", "た"}, {"- あ", "a k", "か", "- さ", "a t", "た"}), "- あ / a k / か / - さ / a t / た");
 
-    const auto arpa = load(readFile(dir / "EN Arpasing.txt"), "EN Arpasing");
+    const auto arpa = load(readFile(dir / "en" / "EN Arpasing.txt"), "EN Arpasing");
     expect(sing(*arpa, {"good", "morning"}, {}), "- g > g uh > uh d / d m > m ao + ao r > r n > n ih > ih ng > ng -");
     expect(sing(*arpa, {"read", "R", "read[r iy d]", "R", "r iy d"}, {}), "- r > r eh > eh d > d - / - r > r iy > iy d > d - / - r > r iy > iy d > d -");
     expect(sing(*arpa, {"hi"}, {"- hh", "hh ay", "ay -"}), "- hh > hh ay > ay -");
@@ -216,19 +232,19 @@ void shipped() {
     expect(sounds(*arpa, "blorking"), "b l ao.r k ih ng");
     expect(sounds(*arpa, "splake"), "s p l ey k");
 
-    const auto french = load(readFile(dir / "FR VCCV.txt"), "FR VCCV");
+    const auto french = load(readFile(dir / "fr" / "FR VCCV.txt"), "FR VCCV");
     expect(sing(*french, {"montagne"}, {"- m0", "0 t", "tA", "A J", "J -"}), "- m0 + 0 t > tA > A J > J -");
-    const auto fraloids = load(readFile(dir / "FR CVVC.txt"), "FR CVVC");
+    const auto fraloids = load(readFile(dir / "fr" / "FR CVVC.txt"), "FR CVVC");
     expect(sing(*fraloids, {"t ah", "r ih"}, {"ta", "a r", "ri", "i -"}), "ta / a r > ri > i -");
-    const auto russian = load(readFile(dir / "RU VCCV.txt"), "RU VCCV");
+    const auto russian = load(readFile(dir / "ru" / "RU VCCV.txt"), "RU VCCV");
     expect(sing(*russian, {"Мир"}, {"- m'", "m'i", "i r", "r -"}), "- m' > m'i > i r > r -");
-    const auto russianCvc = load(readFile(dir / "RU CVC.txt"), "RU CVC");
+    const auto russianCvc = load(readFile(dir / "ru" / "RU CVC.txt"), "RU CVC");
     expect(sing(*russianCvc, {"мир"}, {"-m'i", "ir-"}), "-m'i > ir-");
     // As in the test of OpenUtau, and with the finals written in full.
-    const auto chinese = load(readFile(dir / "ZH CVVC + VCV.txt"), "ZH CVVC + VCV");
+    const auto chinese = load(readFile(dir / "zh" / "ZH CVVC + VCV.txt"), "ZH CVVC + VCV");
     expect(sing(*chinese, {"鸡", "ni", "tai", "美"}, {"- ji", "i ny", "ni", "i t", "tai", "ai m", "mei", "ei R"}), "- ji / i ny > ni / i t > tai / ai m > mei > ei R");
     expect(sing(*chinese, {"tian", "xia"}, {"tian", "ian x", "xia", "a -"}), "tian / ian x > xia > a -");
-    const auto arabic = load(readFile(dir / "AR CVC + VCCV.txt"), "AR CVC + VCCV");
+    const auto arabic = load(readFile(dir / "ar" / "AR CVC + VCCV.txt"), "AR CVC + VCCV");
     expect(sing(*arabic, {"7abibi"}, {"- 7a", "a b", "bi", "i b", "i -"}), "- 7a + a b > bi + i b > bi > i -");
 
     const auto en = load(readFile(dir / "template.txt"), "template"), pt = load(readFile(dir / "template.pt_BR.txt"), "template.pt_BR");

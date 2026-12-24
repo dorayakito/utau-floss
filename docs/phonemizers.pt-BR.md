@@ -17,12 +17,22 @@ Se a música estiver tocando, ela continua do mesmo ponto com a versão nova. Se
 
 Para partir de um que já funciona, escolha-o no menu e clique em `Editar este fonemizador`. Você edita uma cópia; apagando a cópia da pasta, o original volta.
 
-| Já vem com o programa | Para |
-|---|---|
-| `PT-BR VCCV` | voicebanks BRAPA VCCV, com ligações CVVC. Lê símbolos, não ortografia: `n@U` é `n an un` |
-| `PT-BR CVC` | voicebanks BRAPA CVC |
-| `JA VCV + CVVC` | voicebanks japoneses VCV, CVVC e CV, em kana ou romaji |
-| `EN Arpasing` | voicebanks Arpasing em inglês, com um dicionário de 134 mil palavras |
+O menu agrupa os fonemizadores por idioma. Os que já vêm com o programa:
+
+| Idioma | Fonemizador | Para |
+|---|---|---|
+| Português (Brasil) | `PT-BR VCCV` | voicebanks BRAPA VCCV, com ligações CVVC. Lê símbolos, não ortografia: `n@U` é `n an un` |
+| | `PT-BR CVC` | voicebanks BRAPA CVC |
+| Japonês | `JA VCV + CVVC` | voicebanks japoneses VCV, CVVC e CV, em kana ou romaji |
+| Inglês | `EN Arpasing` | voicebanks Arpasing em inglês, com um dicionário de 134 mil palavras |
+| Francês | `FR VCCV` | voicebanks franceses VCCV (m2RUg), com dicionário |
+| | `FR CVVC` | voicebanks franceses CVVC, com dicionário |
+| Russo | `RU VCCV` | voicebanks russos VCCV, letras em cirílico |
+| | `RU CVC` | voicebanks russos CVC, letras em cirílico |
+| Chinês | `ZH CVVC + VCV` | voicebanks chineses CVVC e VCV, em pinyin ou ideogramas |
+| Árabe | `AR CVC + VCCV` | voicebanks árabes CVC+, VCCV e C+V, em arabizi ou escrita com vogais |
+
+Para pôr o seu num idioma, escreva no começo do arquivo: `idioma = pt-BR` (um código de idioma, como `en`, `ja`, `es`). Sem isso, o nome decide: um que começa com `PT-BR`, `JA`, `EN`... vai para esse idioma, e os outros para Outros idiomas.
 
 ## O menor fonemizador possível
 

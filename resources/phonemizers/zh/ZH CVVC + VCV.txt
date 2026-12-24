@@ -1,4 +1,5 @@
 name = ZH CVVC + VCV
+language = zh
 author = After the "Chinese CVVC" and "Chinese VCV" (by 樗儿) phonemizers (OpenUtau, MIT licence). Characters: pinyin-data by mozillazg (MIT licence)
 
 # Lyrics in pinyin without tones ("ni", "hao", "lü" or "lv") or in Chinese characters. A character with

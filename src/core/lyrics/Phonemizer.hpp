@@ -77,6 +77,10 @@ public:
 
     const std::string& name() const { return m_name; }
 
+    /// The "language = pt-BR" (or "idioma = pt-BR") line of the file's heading, without reading the
+    /// rest: empty when there is none. Menus group the phonemizers by it.
+    static std::string languageOf(const std::string& text);
+
     /// The syllables of a lyric, at least one (which is empty if the lyric is not understood).
     std::vector<Syllable> read(const std::string& lyric) const;
     /// Aliases for `cur`. `prev` and `next` are null when there is silence on that side. `exists`

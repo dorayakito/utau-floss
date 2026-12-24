@@ -168,6 +168,23 @@ std::string_view PhonemizerDictionary::find(const std::string& word) const {
     return it != m_words.end() && it->first == word ? it->second : std::string_view();
 }
 
+std::string Phonemizer::languageOf(const std::string& text) {
+    std::istringstream in(text);
+    for (std::string line; std::getline(in, line);) {
+        if (line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
+        for (size_t i = 1; i < line.size(); ++i) { // a comment after the value, as parse() reads it
+            if (line[i] == '#' && (line[i - 1] == ' ' || line[i - 1] == '\t')) line.resize(i);
+        }
+        line = trim(line);
+        if (!line.empty() && line[0] == '[') break; // the heading ends with the first section
+        const size_t eq = line.find('=');
+        if (line.empty() || line[0] == '#' || eq == std::string::npos) continue;
+        const std::string key = lower(trim(line.substr(0, eq)));
+        if (key == "language" || key == "idioma") return trim(line.substr(eq + 1));
+    }
+    return {};
+}
+
 std::shared_ptr<const Phonemizer> Phonemizer::parse(const std::string& text, std::vector<PhonemizerError>& errors,
                                                     const Dictionaries& dictionaries) {
     errors.clear();

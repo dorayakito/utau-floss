@@ -415,6 +415,13 @@ private:
     std::vector<core::Note> activeNotesForEngine() const;
     std::shared_ptr<const core::Phonemizer> parseNamedPhonemizer(const QString& name, const QString& bankRoot);
     QStringList phonemizerNames() const;
+    /// Language code of a phonemizer: the "language =" of its file, else what its name starts with
+    /// ("PT-BR VCCV"); empty when neither says.
+    QString phonemizerLanguage(const QString& name) const;
+    /// The phonemizers `names` in a submenu per language of `menu`; `add` puts one in a submenu.
+    /// The submenu holding `current` is in bold.
+    void addPhonemizersByLanguage(QMenu* menu, const QStringList& names, const QString& current,
+                                  const std::function<void(QMenu*, const QString&)>& add);
     void phonemizerChanged(); ///< Shows, and plays, the notes with the new aliases
     void choosePhonemizer(const QString& name);
     void editPhonemizer();
