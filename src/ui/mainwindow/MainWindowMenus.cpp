@@ -257,7 +257,7 @@ void MainWindow::buildVoiceMenu() {
     autoVcvAct->setCheckable(true);
     autoVcvAct->setChecked(m_vbCache.autoVcv());
     connect(autoVcvAct, &QAction::toggled, this, [this](bool checked) { setAutoVcv(checked); });
-    voiceMenu->addAction(T("&Prefix Map..."), this, &MainWindow::openPrefixMapDialog);
+    voiceMenu->addAction(T("Voice &Color Map..."), this, &MainWindow::openPrefixMapDialog);
     connect(voiceMenu, &QMenu::aboutToShow, this, [this, autoVcvAct]() {
         autoVcvAct->setEnabled(m_project.phonemizer.empty()); // a phonemizer decides by itself
     });

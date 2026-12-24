@@ -106,6 +106,8 @@ public:
 
     const core::PrefixMap& prefixMap(const std::string& voiceColor = {}) const;
     void setPrefixMap(core::PrefixMap pm, const std::string& voiceColor = {});
+    /// Forgets a voice color and its prefix map (it was removed from character.yaml).
+    void removeVoiceColor(const std::string& voiceColor);
     const std::vector<std::string>& voiceColors() const { return m_voiceColors; }
     bool hasCharacterYamlSubbanks() const { return m_hasCharacterYamlSubbanks; }
     std::unordered_map<std::string, core::PrefixMap> allPrefixMaps() const;

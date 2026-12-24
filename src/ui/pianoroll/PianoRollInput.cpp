@@ -152,6 +152,22 @@ void PianoRollWidget::pressRuler(const QPoint& pos) {
 void PianoRollWidget::pressParamLane(QMouseEvent* event) {
     const QPoint pos = event->pos();
     if (m_paramMode == ParamMode::Crossfade || m_paramMode == ParamMode::Phonemes) return; // only its handles are editable (see mousePressEvent)
+    if (m_paramMode == ParamMode::Voice) {
+        // A menu of the voice colors and tones, for this note or the selection it is in.
+        const int tick = xToTick(pos.x());
+        for (const auto& n : m_notes) {
+            if (n.lyric == "R" || n.lyric == "r" || tick < n.startTick || tick >= n.startTick + n.lengthTicks) continue;
+            if (!m_selectedIds.count(n.id)) {
+                m_selectedIds = {n.id};
+                m_selectedNoteId = n.id;
+                emit noteSelected(n.id);
+                update();
+            }
+            emit voiceMenuRequested(n.id, mapToGlobal(pos));
+            return;
+        }
+        return;
+    }
     if (m_paramMode != ParamMode::Envelope) {
         m_dragMode = DragMode::ParamEdit;
         m_lastParamTick = -1;

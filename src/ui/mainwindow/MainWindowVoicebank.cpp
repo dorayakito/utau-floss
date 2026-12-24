@@ -433,7 +433,7 @@ void MainWindow::openPrefixMapDialog() {
         refreshVoiceColors();
         refreshCrossfades();
         syncInspectorFromNote(m_pianoRoll->selectedNoteId());
-        statusBar()->showMessage(T("Prefix map saved and applied."));
+        statusBar()->showMessage(T("Voice color map saved and applied."));
     }
 }
 

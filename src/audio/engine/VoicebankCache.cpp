@@ -315,6 +315,14 @@ void VoicebankCache::setPrefixMap(core::PrefixMap pm, const std::string& voiceCo
     updateNearestPitch();
 }
 
+void VoicebankCache::removeVoiceColor(const std::string& voiceColor) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_voiceColors.erase(std::remove(m_voiceColors.begin(), m_voiceColors.end(), voiceColor), m_voiceColors.end());
+    m_colorPrefixMaps.erase(voiceColor);
+    m_phonemeCache.clear();
+    updateNearestPitch();
+}
+
 std::unordered_map<std::string, core::PrefixMap> VoicebankCache::allPrefixMaps() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     std::unordered_map<std::string, core::PrefixMap> out = m_colorPrefixMaps;

@@ -525,6 +525,11 @@ private:
     /// neural-resampler and its two models are installed.
     bool neuralResamplerReady() const;
     void openResamplersDialog();
+    QIcon singerIcon(const QString& dir); ///< The voicebank's picture, for menus
+    QString singerName(const QString& dir); ///< The voicebank's name from character.txt, else its folder
+    QString layerSingerFolder(int index) const; ///< The voicebank the layer sings with (the project's if it has none)
+    void showVoiceMenu(int noteId, const QPoint& pos); ///< The Voice lane: voice color and tone of the notes
+    QString toneLabel(const core::Note& note);       ///< Its chosen tone, named by the prefix map
     bool m_neuralInUse = false; ///< The synth sings with neural-resampler
     /// Drops removed resamplers and wavtools (Features) from the lists and the choice.
     void syncInstalledTools();

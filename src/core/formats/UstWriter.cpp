@@ -172,6 +172,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         }
         if (!note.voiceColor.empty()) os << "UtauRtVoiceColor=" << note.voiceColor << "\n";
         if (!note.transitionAlias.empty()) os << "UtauRtTransition=" << note.transitionAlias << "\n";
+        if (note.toneNote >= 0) os << "UtauRtTone=" << note.toneNote << "\n";
         if (!note.phonemizer.empty()) os << "UtauRtPhonemizer=" << note.phonemizer << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);

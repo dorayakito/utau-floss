@@ -157,6 +157,7 @@ void PianoRollWidget::drawLanes(QPainter& p) {
         case ParamMode::Flag: drawFlagLane(p, area); break;
         case ParamMode::Crossfade: drawCrossfadeLane(p, area); break;
         case ParamMode::Phonemes: drawPhonemeLane(p, area); break;
+        case ParamMode::Voice: drawVoiceLane(p, area); break;
         default: drawAutomationLane(p, area); break;
         }
         if (m_paramMode == ParamMode::Phonemes || m_paramMode == ParamMode::Crossfade) drawJunctionBand(p, area);

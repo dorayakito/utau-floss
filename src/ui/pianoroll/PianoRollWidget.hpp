@@ -35,7 +35,7 @@ class PianoRollWidget : public QOpenGLWidget {
 
 public:
     enum class EditTool { Select, DrawNote, DrawPitch, Erase, Vibrato };
-    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes };
+    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, Voice };
 
     struct GhostTrack {
         std::vector<core::Note> notes;
@@ -106,6 +106,8 @@ public:
         int part = 0;           ///< Which of the note's samples (core::Note::partStretch)
     };
     void setPhonemes(std::vector<Phoneme> phonemes, std::vector<PhonemeHandle> handles);
+    /// How the Voice lane names a note's tone (its prefix.map entry); empty: by its own pitch.
+    void setToneLabeler(std::function<QString(const core::Note&)> labeler) { m_toneLabel = std::move(labeler); update(); }
 
     explicit PianoRollWidget(QWidget* parent = nullptr);
 
@@ -299,6 +301,7 @@ signals:
     void auditionReleased(); ///< The mouse button that started a note or key preview was let go
     void playheadMoved(int tick);
     void crossfadeMenuRequested(int nextNoteId, const QPoint& globalPos); ///< Right click in the Crossfade lane
+    void voiceMenuRequested(int noteId, const QPoint& globalPos); ///< Click on a note in the Voice lane
     void phonemesDragged(); ///< A sound is being stretched: its new place can be shown
     void viewPainted(); ///< After every repaint: scroll, zoom, notes or playhead may have changed
 
@@ -513,6 +516,8 @@ private:
     void dragPhoneme(const QPoint& pos);
     void showPhonemeMenu(int handleIdx, const QPoint& pos);
     void drawPhonemeLane(QPainter& p, const QRect& area);
+    void drawVoiceLane(QPainter& p, const QRect& area); ///< Voice color and tone of each note
+    std::function<QString(const core::Note&)> m_toneLabel;
     /// The notes a lane edit on `noteId` applies to: the selection when it is part of one.
     std::vector<core::Note*> phonemeTargets(int noteId);
     void setCrossfadeLength(int crossfadeIdx, double lengthMs);

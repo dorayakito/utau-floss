@@ -15,7 +15,8 @@ void showVoicebankProfileDialog(QWidget* parent,
                                 const core::Voicebank& voicebank,
                                 const QPixmap& fallbackIcon);
 
-/// Opens the Prefix Map editor modal (C7 down to C1) and saves prefix.map if accepted.
+/// Opens the Voice Color Map: the voice colors (character.yaml) and their prefixes and suffixes per pitch
+/// (prefix.map for the default one); saves them if accepted.
 /// Returns true if the prefix map was saved/updated.
 bool showPrefixMapDialog(QWidget* parent,
                          const core::Voicebank& voicebank,

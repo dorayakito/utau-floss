@@ -6,6 +6,7 @@
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/widgets/ToolBarControls.hpp"
 #include "ui/app/Translator.hpp"
+#include "core/formats/PrefixMap.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -17,7 +18,9 @@
 #include <QTabWidget>
 
 #include <algorithm>
+#include <set>
 #include <span>
+#include <functional>
 
 namespace utau::ui {
 
@@ -120,7 +123,8 @@ std::vector<PianoRollWidget::Lane> MainWindow::laneCatalog() const {
         lane("intensity", T("Intensity"), QStringLiteral("0…200"), Mode::Intensity),
         lane("velocity", T("Velocity"), QStringLiteral("0…200"), Mode::Velocity),
         lane("modulation", T("Modulation"), QStringLiteral("0…200"), Mode::Modulation),
-        lane("pitchbend", T("PitchBend"), QStringLiteral("±300 ct"), Mode::PitchBend)};
+        lane("pitchbend", T("PitchBend"), QStringLiteral("±300 ct"), Mode::PitchBend),
+        lane("voice", T("Voice"), T("color · tone"), Mode::Voice)};
     const std::span<const FlagLane> flags = m_settings.resamplerMode == 3 ? std::span<const FlagLane>(kW4uLanes)
         : m_settings.resamplerMode == 4                                   ? std::span<const FlagLane>(kMacresLanes)
         : m_hifisampler                                                   ? std::span<const FlagLane>(kHifisamplerLanes)
@@ -136,6 +140,92 @@ std::vector<PianoRollWidget::Lane> MainWindow::laneCatalog() const {
         out.push_back(std::move(l));
     }
     return out;
+}
+
+namespace {
+/// The tones of a prefix map: each run of pitches with the same prefix and suffix, named by them.
+struct Tone {
+    QString name;
+    int low = 0, high = 0;
+};
+std::vector<Tone> tonesOf(const core::PrefixMap& map) {
+    std::vector<Tone> out;
+    std::string last;
+    for (int midi = 0; midi <= 127; ++midi) {
+        const auto it = map.entries().find(midi);
+        const std::string text = it == map.entries().end() ? std::string() : it->second.prefix + "\x1f" + it->second.suffix;
+        const bool empty = it == map.entries().end() || (it->second.prefix.empty() && it->second.suffix.empty());
+        if (!empty && !out.empty() && text == last && out.back().high == midi - 1) {
+            out.back().high = midi;
+            continue;
+        }
+        last = text;
+        if (empty) continue;
+        const QString prefix = QString::fromStdString(it->second.prefix), suffix = QString::fromStdString(it->second.suffix);
+        out.push_back({prefix.isEmpty() ? suffix : suffix.isEmpty() ? prefix + QStringLiteral("…") : prefix + QStringLiteral("…") + suffix,
+                       midi, midi});
+    }
+    return out;
+}
+} // namespace
+
+QString MainWindow::toneLabel(const core::Note& note) {
+    if (note.toneNote < 0) return {};
+    for (const Tone& t : tonesOf(activeCache().prefixMap(note.voiceColor))) {
+        if (note.toneNote >= t.low && note.toneNote <= t.high) return t.name;
+    }
+    return QString::fromStdString(core::PrefixMap::midiToNoteName(note.toneNote));
+}
+
+void MainWindow::showVoiceMenu(int noteId, const QPoint& pos) {
+    const core::Note* note = m_pianoRoll->findNoteById(noteId);
+    if (!note) return;
+    // For the selection when the note is in it, else for the note alone.
+    std::set<int> targets{noteId};
+    if (m_pianoRoll->selectedNoteIds().count(noteId)) targets.insert(m_pianoRoll->selectedNoteIds().begin(), m_pianoRoll->selectedNoteIds().end());
+    const auto apply = [this, targets](const std::function<void(core::Note&)>& change) {
+        std::vector<core::Note> notes = m_pianoRoll->notes();
+        for (auto& n : notes) {
+            if (targets.count(n.id)) change(n);
+        }
+        m_pianoRoll->replaceNotes(std::move(notes));
+        onNotesChanged(); // one undo step
+    };
+    QMenu menu(this);
+    menu.addSection(targets.size() > 1 ? T("Voice color of %1 notes").arg(targets.size()) : T("Voice color"));
+    const auto colorAct = [&](const QString& title, const std::string& color) {
+        QAction* act = menu.addAction(title, this, [apply, color]() { apply([&](core::Note& n) { n.voiceColor = color; }); });
+        act->setCheckable(true);
+        act->setChecked(note->voiceColor == color);
+    };
+    colorAct(T("Default"), {});
+    for (const auto& color : activeCache().voiceColors()) colorAct(QString::fromStdString(color), color);
+    if (activeCache().voiceColors().empty()) {
+        QAction* none = menu.addAction(T("(This voicebank has no voice colors)"));
+        none->setEnabled(false);
+    }
+    menu.addSection(T("Tone (prefix map)"));
+    QAction* automatic = menu.addAction(T("By the note's pitch"), this, [apply]() { apply([](core::Note& n) { n.toneNote = -1; }); });
+    automatic->setCheckable(true);
+    automatic->setChecked(note->toneNote < 0);
+    const auto tones = tonesOf(activeCache().prefixMap(note->voiceColor));
+    for (const Tone& t : tones) {
+        const QString range = t.low == t.high ? QString::fromStdString(core::PrefixMap::midiToNoteName(t.low))
+            : QStringLiteral("%1–%2").arg(QString::fromStdString(core::PrefixMap::midiToNoteName(t.low)),
+                                          QString::fromStdString(core::PrefixMap::midiToNoteName(t.high)));
+        const int pitch = (t.low + t.high) / 2;
+        QAction* act = menu.addAction(QStringLiteral("%1    (%2)").arg(t.name, range), this,
+                                      [apply, pitch]() { apply([pitch](core::Note& n) { n.toneNote = pitch; }); });
+        act->setCheckable(true);
+        act->setChecked(note->toneNote >= t.low && note->toneNote <= t.high);
+    }
+    if (tones.empty()) {
+        QAction* none = menu.addAction(T("(No prefix map: Voice > Voice Color Map)"));
+        none->setEnabled(false);
+    }
+    menu.addSeparator();
+    menu.addAction(T("Voice Color Map..."), this, &MainWindow::openPrefixMapDialog);
+    menu.exec(pos);
 }
 
 void MainWindow::loadLanes() {

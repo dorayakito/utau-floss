@@ -9,12 +9,16 @@
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
+#include <QListWidget>
+#include <QPushButton>
 #include <QLabel>
 #include <QMessageBox>
 #include <QTableWidget>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <filesystem>
 #include <unordered_map>
 
@@ -92,32 +96,42 @@ bool showPrefixMapDialog(QWidget* parent,
                          const core::Voicebank& voicebank,
                          audio::VoicebankCache& vbCache) {
     QDialog dlg(parent);
-    dlg.setWindowTitle(T("Prefix Map - %1").arg(QString::fromStdString(voicebank.name)));
-    dlg.resize(460, 560);
+    dlg.setWindowTitle(T("Voice Color Map - %1").arg(QString::fromStdString(voicebank.name)));
+    dlg.resize(640, 600);
 
     auto* root = new QVBoxLayout(&dlg);
+    // The map comes from character.yaml when the bank has subbanks there, else from prefix.map.
+    const bool fromYaml = vbCache.hasCharacterYamlSubbanks();
+    const bool hasPrefixMap = !voicebank.rootDir.empty() && std::filesystem::exists(std::filesystem::path(voicebank.rootDir) / "prefix.map");
+    const QString source = fromYaml ? QStringLiteral("character.yaml") : hasPrefixMap ? QStringLiteral("prefix.map") : QString();
     auto* infoLbl = new QLabel(
-        T("Map MIDI pitches (B7 down to C1) to alias prefixes and suffixes (prefix.map / character.yaml)."), &dlg);
+        (source.isEmpty() ? T("This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.")
+                          : T("Read from %1 of the voicebank.").arg(source)) +
+            QStringLiteral(" ") +
+            T("Each voice color and the prefix and suffix it adds to the aliases at each pitch."), &dlg);
     infoLbl->setWordWrap(true);
     root->addWidget(infoLbl);
 
-    const std::vector<std::string> colors = vbCache.voiceColors();
+    std::vector<std::string> colors = vbCache.voiceColors();
+    const std::vector<std::string> loadedColors = colors;
     std::unordered_map<std::string, core::PrefixMap> editedMaps = vbCache.allPrefixMaps();
     std::string activeColor;
 
-    QComboBox* colorCombo = nullptr;
-    if (!colors.empty()) {
-        auto* colorRow = new QHBoxLayout();
-        colorRow->addWidget(new QLabel(T("Voice Color:"), &dlg));
-        colorCombo = new QComboBox(&dlg);
-        colorCombo->addItem(T("Default"), QString());
-        for (const auto& c : colors) {
-            const QString qc = QString::fromStdString(c);
-            colorCombo->addItem(qc, qc);
-        }
-        colorRow->addWidget(colorCombo, 1);
-        root->addLayout(colorRow);
-    }
+    // Left: the voice colors, the default one first. Right: its prefixes and suffixes.
+    auto* body = new QHBoxLayout();
+    root->addLayout(body, 1);
+    auto* side = new QVBoxLayout();
+    side->addWidget(new QLabel(T("Voice colors"), &dlg));
+    auto* colorList = new QListWidget(&dlg);
+    colorList->setFixedWidth(180);
+    side->addWidget(colorList, 1);
+    auto* addColor = new QPushButton(T("Add..."), &dlg);
+    auto* removeColor = new QPushButton(T("Remove"), &dlg);
+    auto* sideButtons = new QHBoxLayout();
+    sideButtons->addWidget(addColor);
+    sideButtons->addWidget(removeColor);
+    side->addLayout(sideButtons);
+    body->addLayout(side);
 
     constexpr int kMinMidi = 24;  // C1
     constexpr int kMaxMidi = 107; // B7
@@ -163,17 +177,60 @@ bool showPrefixMapDialog(QWidget* parent,
         editedMaps[color] = std::move(pm);
     };
 
+    const auto fillList = [&](const std::string& select) {
+        const QSignalBlocker block(colorList);
+        colorList->clear();
+        auto* def = new QListWidgetItem(source.isEmpty() ? T("Default") : T("Default (%1)").arg(source), colorList);
+        def->setData(Qt::UserRole, QString());
+        for (const auto& c : colors) {
+            auto* item = new QListWidgetItem(QString::fromStdString(c), colorList);
+            item->setData(Qt::UserRole, QString::fromStdString(c));
+        }
+        for (int i = 0; i < colorList->count(); ++i) {
+            if (colorList->item(i)->data(Qt::UserRole).toString().toStdString() == select) colorList->setCurrentRow(i);
+        }
+        removeColor->setEnabled(!select.empty());
+    };
+    fillList(activeColor);
     loadTable(activeColor);
 
-    if (colorCombo) {
-        QObject::connect(colorCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, [&](int idx) {
-            flushTable(activeColor);
-            activeColor = colorCombo->itemData(idx).toString().toStdString();
-            loadTable(activeColor);
-        });
-    }
+    QObject::connect(colorList, &QListWidget::currentRowChanged, &dlg, [&](int row) {
+        if (row < 0) return;
+        flushTable(activeColor);
+        activeColor = colorList->item(row)->data(Qt::UserRole).toString().toStdString();
+        loadTable(activeColor);
+        removeColor->setEnabled(!activeColor.empty());
+    });
+    QObject::connect(addColor, &QPushButton::clicked, &dlg, [&]() {
+        bool ok = false;
+        const QString name = QInputDialog::getText(&dlg, T("Add Voice Color"), T("Name of the voice color (e.g. Soft, Power, Whisper):"),
+                                                   QLineEdit::Normal, QString(), &ok).trimmed();
+        if (!ok || name.isEmpty()) return;
+        const std::string color = name.toStdString();
+        if (std::find(colors.begin(), colors.end(), color) != colors.end()) {
+            QMessageBox::information(&dlg, T("Add Voice Color"), T("There is already a voice color called %1.").arg(name));
+            return;
+        }
+        flushTable(activeColor);
+        colors.push_back(color);
+        editedMaps[color] = core::PrefixMap();
+        activeColor = color;
+        fillList(activeColor);
+        loadTable(activeColor);
+    });
+    QObject::connect(removeColor, &QPushButton::clicked, &dlg, [&]() {
+        if (activeColor.empty()) return;
+        if (QMessageBox::question(&dlg, T("Remove Voice Color"),
+                                  T("Remove the voice color %1? Notes that use it sing with the default one.")
+                                      .arg(QString::fromStdString(activeColor))) != QMessageBox::Yes) return;
+        colors.erase(std::remove(colors.begin(), colors.end(), activeColor), colors.end());
+        editedMaps.erase(activeColor);
+        activeColor.clear();
+        fillList(activeColor);
+        loadTable(activeColor);
+    });
 
-    root->addWidget(table, 1);
+    body->addWidget(table, 1);
 
     bool saved = false;
     auto* btns = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dlg);
@@ -184,13 +241,16 @@ bool showPrefixMapDialog(QWidget* parent,
         for (const auto& c : colors) {
             vbCache.setPrefixMap(editedMaps[c], c);
         }
+        for (const auto& c : loadedColors) {
+            if (std::find(colors.begin(), colors.end(), c) == colors.end()) vbCache.removeVoiceColor(c);
+        }
         if (!voicebank.rootDir.empty()) {
             const std::filesystem::path rootDir(voicebank.rootDir);
             const auto yamlPath = rootDir / "character.yaml";
             const auto pmPath = rootDir / "prefix.map";
-            if (vbCache.hasCharacterYamlSubbanks() || !colors.empty()) {
+            if (vbCache.hasCharacterYamlSubbanks() || !colors.empty() || !loadedColors.empty()) {
                 if (!core::saveCharacterYamlSubbanks(yamlPath.string(), colors, editedMaps)) {
-                    QMessageBox::warning(&dlg, T("Prefix Map Error"), T("Could not save character.yaml to voicebank folder."));
+                    QMessageBox::warning(&dlg, T("Voice Color Map Error"), T("Could not save character.yaml to voicebank folder."));
                     return;
                 }
                 if (std::filesystem::exists(pmPath)) {
@@ -198,7 +258,7 @@ bool showPrefixMapDialog(QWidget* parent,
                 }
             } else {
                 if (!editedMaps[""].saveToFile(pmPath.string())) {
-                    QMessageBox::warning(&dlg, T("Prefix Map Error"), T("Could not save prefix.map to voicebank folder."));
+                    QMessageBox::warning(&dlg, T("Voice Color Map Error"), T("Could not save prefix.map to voicebank folder."));
                     return;
                 }
             }

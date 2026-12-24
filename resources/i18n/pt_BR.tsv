@@ -806,7 +806,7 @@ Validate	Validar
 Change folder...	Trocar pasta...
 Voicebank folder	Pasta dos bancos de voz
 %1: %2 problems found	%1: %2 problemas encontrados
-Voice color	Cor da voz
+Voice color	Voice color
 Reference	Referência
 No file chosen	Nenhum arquivo escolhido
 Choose WAV...	Escolher WAV...
@@ -1554,3 +1554,26 @@ as heard (%1 with effects)	como se ouve (%1 com efeitos)
 off: the dry voices	desligado: as vozes sem efeito
 Each layer through its effects, as you hear it when playing	Cada camada com os efeitos dela, como você ouve ao tocar
 No layer has effects (Layer Effects window)	Nenhuma camada tem efeitos (janela Efeitos da camada)
+Voice Color Map - %1	Mapa de voice color - %1
+Voice colors	Voice colors
+Add...	Adicionar...
+Add Voice Color	Adicionar voice color
+Name of the voice color (e.g. Soft, Power, Whisper):	Nome da voice color (ex.: Soft, Power, Whisper):
+There is already a voice color called %1.	Já existe uma voice color chamada %1.
+Remove Voice Color	Remover voice color
+Remove the voice color %1? Notes that use it sing with the default one.	Remover a voice color %1? As notas que a usam passam a cantar com a padrão.
+Voice Color Map Error	Erro no mapa de voice color
+Voice &Color Map...	Mapa de &voice color...
+Voice color map saved and applied.	Mapa de voice color salvo e aplicado.
+color · tone	cor · tom
+Voice color of %1 notes	Voice color de %1 notas
+(This voicebank has no voice colors)	(Este voicebank não tem voice colors)
+Tone (prefix map)	Tom (prefix map)
+By the note's pitch	Pela altura da nota
+(No prefix map: Voice > Voice Color Map)	(Sem prefix map: Voz > Mapa de voice color)
+Voice Color Map...	Mapa de voice color...
+by pitch	pela altura
+This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
+Read from %1 of the voicebank.	Lido do %1 do voicebank.
+Each voice color and the prefix and suffix it adds to the aliases at each pitch.	Cada voice color e o prefixo e sufixo que ele acrescenta aos aliases em cada altura.
+Default (%1)	Padrão (%1)

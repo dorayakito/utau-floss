@@ -81,6 +81,8 @@ void MainWindow::setupCentralUi() {
         showCrossfades(timings); // a longer consonant moves the transition before it
         showPhonemes(timings);
     });
+    connect(m_pianoRoll, &PianoRollWidget::voiceMenuRequested, this, &MainWindow::showVoiceMenu);
+    m_pianoRoll->setToneLabeler([this](const core::Note& n) { return toneLabel(n); });
     connect(m_pianoRoll, &PianoRollWidget::crossfadeMenuRequested, this, [this](int noteId, const QPoint& pos) {
         QMenu menu(this);
         fillCrossfadeMenu(&menu, noteId);

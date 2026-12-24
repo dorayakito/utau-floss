@@ -82,11 +82,13 @@ void rtProperties() {
     second.pitchPoints = {{26.5, 0.25, PitchCurveType::Linear}, {12, 0, PitchCurveType::S}};
     second.pbsPitchSemis = 0; // deliberately unlinked
     second.voiceColor = "\xF0\x9F\x94\xB4VRM";
+    second.toneNote = 72; // the prefix map's tone at C5, whatever the note's pitch
     layer.notes = {second, first};
     const auto text = serializeUst(project);
     check(layer.notes.front().id == 2, "serialization reordered the live project");
     check(text.find("Charset=UTF-8") != std::string::npos, "charset declaration");
     check(text.find("UtauRtVoiceColor=\xF0\x9F\x94\xB4VRM") != std::string::npos, "voice color serialized");
+    check(text.find("UtauRtTone=72") != std::string::npos && aliasPitch(second) == 72, "tone serialized");
     layer.notes = {first, second};
     check(parseUst(text) == project, "overlap, vibrato, portamento, voice color, automation or layer metadata lost");
     const auto ust2 = parseUst("[#0000]\nLength=480\nDelta=20\nDuration=390\n"

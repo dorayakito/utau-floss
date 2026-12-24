@@ -813,6 +813,40 @@ void PianoRollWidget::drawPitchBendLane(QPainter& p, const QRect& area) {
     }
 }
 
+void PianoRollWidget::drawVoiceLane(QPainter& p, const QRect& area) {
+    const QFont font = uiFont(11);
+    const QFont strong = uiFont(11, true);
+    const QFontMetrics fm(font);
+    const double lineH = fm.height();
+    for (const auto& note : m_notes) {
+        if (note.lyric == "R" || note.lyric == "r") continue;
+        const double x1 = tickToX(note.startTick) + 2.0;
+        const double x2 = std::max(x1 + 4.0, tickToX(note.startTick + note.lengthTicks) - 2.0);
+        if (x2 < area.left() || x1 > area.right()) continue;
+        const bool chosen = !note.voiceColor.empty() || note.toneNote >= 0;
+        const bool selected = m_selectedIds.count(note.id) > 0;
+        const QRectF box(x1, area.top() + 4.0, x2 - x1, area.height() - 8.0);
+        p.setPen(selected ? QPen(look().accent, 1.4) : QPen(look().edge, 1.0));
+        p.setBrush(chosen ? laneFill(m_palette.note) : QBrush(Qt::NoBrush));
+        p.drawRoundedRect(box, 4, 4);
+        // The voice color above, the tone below; what is automatic is dim.
+        const QString color = note.voiceColor.empty() ? T("Default") : QString::fromStdString(note.voiceColor);
+        QString tone = note.toneNote < 0 ? T("by pitch") : (m_toneLabel ? m_toneLabel(note) : QString());
+        if (tone.isEmpty()) tone = noteName(note.toneNote);
+        const double w = box.width() - 8.0;
+        if (w < 12.0) continue;
+        p.setFont(note.voiceColor.empty() ? font : strong);
+        p.setPen(note.voiceColor.empty() ? look().dim : m_palette.laneText);
+        double y = box.top() + 4.0 + fm.ascent();
+        p.drawText(QPointF(box.left() + 4.0, y), QFontMetrics(p.font()).elidedText(color, Qt::ElideRight, static_cast<int>(w)));
+        if (box.height() < lineH * 2 + 8) continue;
+        y += lineH + 1.0;
+        p.setFont(note.toneNote < 0 ? font : strong);
+        p.setPen(note.toneNote < 0 ? look().dim : m_palette.laneText);
+        p.drawText(QPointF(box.left() + 4.0, y), QFontMetrics(p.font()).elidedText(tone, Qt::ElideRight, static_cast<int>(w)));
+    }
+}
+
 void PianoRollWidget::drawFlagLane(QPainter& p, const QRect& area) {
     const double zeroY = laneValueToY(std::max(0, m_flagMin), m_flagMin, m_flagMax);
     QPen dotted(look().edge, 1.0);

@@ -95,6 +95,7 @@ struct Note {
     std::string flags;        ///< Note-level resampler flags
     std::string voiceColor;   ///< Voicebank subbank/voice color name (empty = default)
     std::string transitionAlias; ///< Alias of the transition sung into this note (empty = chosen automatically)
+    int toneNote = -1;        ///< Pitch whose prefix.map entry (tone) the aliases take; -1: the note's own
     std::string phonemizer;   ///< Phonemizer of this note alone (empty = the layer's; see kAutomaticPhonemizer)
 
     // Mode1 freehand pitchbend (values in cents, ~5ms step from pbStartMs)
@@ -147,6 +148,9 @@ struct Note {
 };
 
 /// The curve of a note that stands for one of Tainah's flags ('T', 'N', 'G'), or null for other flags.
+/// The pitch the prefix map is read at for this note: its chosen tone, else its own pitch.
+inline int aliasPitch(const Note& n) { return n.toneNote >= 0 ? n.toneNote : n.noteNum; }
+
 inline std::vector<ValuePoint>* flagCurve(Note& n, const std::string& flag) {
     if (flag == "T") return &n.tensionCurve;
     if (flag == "N") return &n.nasalityCurve;

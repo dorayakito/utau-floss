@@ -150,6 +150,12 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         }
     } else if (key == "UtauRtVoiceColor") {
         currentNote.voiceColor = val;
+    } else if (key == "UtauRtTone") {
+        try {
+            const int tone = std::stoi(val);
+            currentNote.toneNote = tone >= 0 && tone <= 127 ? tone : -1;
+        } catch (...) {
+        }
     } else if (key == "UtauRtTransition") {
         currentNote.transitionAlias = val;
     } else if (key == "UtauRtPhonemizer") {

@@ -105,7 +105,7 @@ void insertVcTransitions(std::vector<ScheduledNote>& sched, const std::vector<co
             }
             if (key.empty()) key = "- " + consonant;
 
-            const core::OtoEntry* vo = cache.findAlias(key, curNote.noteNum, curNote.voiceColor);
+            const core::OtoEntry* vo = cache.findAlias(key, core::aliasPitch(curNote), curNote.voiceColor);
             std::shared_ptr<const core::WavData> vwav = vo ? cache.getWav(vo->wavFile) : nullptr;
             if (vo && vwav) {
                 const double stretch = velocityStretch(curNote);
@@ -168,7 +168,7 @@ void insertPhonemizerSounds(std::vector<ScheduledNote>& sched, const std::vector
         for (const auto& w : wanted) {
             // The alias the user picked for the transition replaces the sound right before the note.
             const bool chosen = !ending && &w == &wanted.back() && !note.transitionAlias.empty();
-            const core::OtoEntry* oto = cache.findAlias(chosen ? note.transitionAlias : w.alias, note.noteNum, note.voiceColor);
+            const core::OtoEntry* oto = cache.findAlias(chosen ? note.transitionAlias : w.alias, core::aliasPitch(note), note.voiceColor);
             auto wav = oto ? cache.getWav(oto->wavFile) : nullptr;
             if (!wav) continue;
             Part p;
@@ -437,7 +437,7 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                     }
                     const bool prevSung = !prevLyric.empty() && sounds[k - 1].sung;
                     auto found = phonemizer->sing(prevSung ? &sounds[k - 1].syllable : nullptr, s.syllable, next ? &*next : nullptr,
-                                                  [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
+                                                  [&](const std::string& a) { return cache.findAlias(a, core::aliasPitch(note), note.voiceColor) != nullptr; });
                     if (!next) trimEnding(found.end, s.syllable);
                     if (found.hold && k > 0 && !sched[k - 1].isFallback) {
                         // Sung by the sample of the note before, as if this one were a "+".
@@ -452,14 +452,14 @@ std::vector<ScheduledNote> buildSchedule(const core::Project& project, const std
                         continue;
                     }
                     // Without a formula for it, the lyric may still be an alias.
-                    item.oto = cache.findAlias(!found.note.empty() ? found.note.back().alias : s.syllable.part ? std::string() : note.lyric, note.noteNum, note.voiceColor);
+                    item.oto = cache.findAlias(!found.note.empty() ? found.note.back().alias : s.syllable.part ? std::string() : note.lyric, core::aliasPitch(note), note.voiceColor);
                     if (!found.note.empty()) found.note.pop_back();
                     s.before = std::move(found.note);
                     s.after = std::move(found.end);
                 }
                 sounds.push_back(std::move(s));
             } else {
-                item.oto = cache.findOto(note.lyric, note.noteNum, prevLyric, note.voiceColor);
+                item.oto = cache.findOto(note.lyric, core::aliasPitch(note), prevLyric, note.voiceColor);
                 anyAutomatic = true;
                 sounds.emplace_back(); // one entry per item, so that they line up with `sched`
             }

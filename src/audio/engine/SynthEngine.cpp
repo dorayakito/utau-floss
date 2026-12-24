@@ -716,10 +716,10 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
     const core::OtoEntry* oto = nullptr;
     if (const auto phonemizer = cache.phonemizerFor(note.phonemizer)) {
         const auto sounds = phonemizer->sing(nullptr, phonemizer->read(note.lyric).front(), nullptr,
-                                             [&](const std::string& a) { return cache.findAlias(a, note.noteNum, note.voiceColor) != nullptr; });
-        oto = cache.findAlias(sounds.note.empty() ? note.lyric : sounds.note.back().alias, note.noteNum, note.voiceColor);
+                                             [&](const std::string& a) { return cache.findAlias(a, core::aliasPitch(note), note.voiceColor) != nullptr; });
+        oto = cache.findAlias(sounds.note.empty() ? note.lyric : sounds.note.back().alias, core::aliasPitch(note), note.voiceColor);
     } else {
-        oto = cache.findOto(note.lyric, note.noteNum, {}, note.voiceColor);
+        oto = cache.findOto(note.lyric, core::aliasPitch(note), {}, note.voiceColor);
     }
     if (oto) {
         if (const auto wav = cache.getWav(oto->wavFile)) {

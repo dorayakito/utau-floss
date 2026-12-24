@@ -285,7 +285,19 @@ bool saveCharacterYamlSubbanks(const std::string& filePath,
 
     for (const auto& color : orderedColors) {
         const auto it = colorMaps.find(color);
-        if (it == colorMaps.end()) continue;
+        const bool anyEntry = it != colorMaps.end() && std::any_of(it->second.entries().begin(), it->second.entries().end(),
+                                                                   [](const auto& e) { return !e.second.prefix.empty() || !e.second.suffix.empty(); });
+        if (!anyEntry) {
+            // A voice color with nothing to add still has to be listed, or it is gone the next time.
+            if (!color.empty()) {
+                YAML::Node sb(YAML::NodeType::Map);
+                sb["color"] = color;
+                sb["prefix"] = "";
+                sb["suffix"] = "";
+                subbanks.push_back(sb);
+            }
+            continue;
+        }
         const auto& entries = it->second.entries();
 
         // Group contiguous pitch runs with identical (prefix, suffix) from high to low.
