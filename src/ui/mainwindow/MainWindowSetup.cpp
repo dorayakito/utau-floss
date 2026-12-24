@@ -171,6 +171,8 @@ void MainWindow::setupShortcuts() {
     bindPr(QKeySequence(Qt::Key_P), [this]() { m_toolCombo->setCurrentIndex(2); });
     bindPr(QKeySequence(Qt::Key_4), [this]() { m_toolCombo->setCurrentIndex(3); });
     bindPr(QKeySequence(Qt::Key_5), [this]() { m_toolCombo->setCurrentIndex(4); });
+    bindPr(QKeySequence(Qt::Key_6), [this]() { m_toolCombo->setCurrentIndex(5); });
+    bindPr(QKeySequence(Qt::Key_K), [this]() { m_toolCombo->setCurrentIndex(5); });
     bindPr(QKeySequence(Qt::Key_M), [this]() { m_mode2Check->toggle(); });
     bindPr(QKeySequence(Qt::Key_G), [this]() { applyMode2PointsToSelected(); });
     bindPr(QKeySequence(Qt::SHIFT | Qt::Key_G), [this]() { clearPitchOnSelected(); });

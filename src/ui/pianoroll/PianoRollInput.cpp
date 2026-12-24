@@ -131,22 +131,55 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         beginBrush(pos);
         return;
     }
-    if (m_tool == EditTool::DrawPitch) {
-        beginDrawPitch(event);
+    // The knife cuts the note it is clicked on; elsewhere a click moves the playhead.
+    if (m_tool == EditTool::Slice) {
+        if (!sliceNoteAt(pos)) movePlayheadTo(pos.x());
         return;
     }
-    // The pencil draws on empty space; on a note it moves or resizes it, as the arrow does.
-    if (m_tool == EditTool::DrawNote && hitTestNote(pos) < 0) {
-        beginDrawNote(pos);
+    // The pencils draw only when dragged: a click without a drag moves the playhead (see mouseReleaseEvent).
+    // On a note the note pencil moves or resizes it, as the arrow does.
+    if (m_tool == EditTool::DrawPitch || (m_tool == EditTool::DrawNote && hitTestNote(pos) < 0)) {
+        m_dragMode = DragMode::Pending;
+        m_dragStartPos = pos;
         return;
     }
     pressNoteOrPitchPoint(event);
 }
 
 void PianoRollWidget::pressRuler(const QPoint& pos) {
-    m_playheadTick = snapTick(xToTick(pos.x()));
+    movePlayheadTo(pos.x());
+}
+
+void PianoRollWidget::movePlayheadTo(int x) {
+    m_playheadTick = snapTick(xToTick(x));
     emit playheadMoved(m_playheadTick);
     update();
+}
+
+bool PianoRollWidget::sliceNoteAt(const QPoint& pos) {
+    const int id = hitTestNote(pos);
+    core::Note* n = id >= 0 ? findNoteById(id) : nullptr;
+    if (!n || n->lengthTicks < 2) return false;
+    const int end = n->startTick + n->lengthTicks;
+    int cut = snapTick(xToTick(pos.x()));
+    if (cut <= n->startTick || cut >= end) cut = xToTick(pos.x()); // the grid falls on an edge: where it was clicked
+    if (cut <= n->startTick || cut >= end) return true;            // on the very edge: nothing to cut, but the click was on the note
+    core::Note second = *n;
+    second.id = nextNoteId();
+    second.startTick = cut;
+    second.lengthTicks = end - cut;
+    second.lyric = "+"; // goes on with the same vowel
+    second.pitchBend.clear();
+    n->lengthTicks = cut - n->startTick;
+    m_selectedNoteId = second.id;
+    m_selectedIds = {second.id};
+    m_notes.push_back(std::move(second));
+    syncAutoMode2Connections();
+    updateScrollBars();
+    emit noteSelected(m_selectedNoteId);
+    emit notesChanged();
+    update();
+    return true;
 }
 
 void PianoRollWidget::pressParamLane(QMouseEvent* event) {
@@ -335,6 +368,21 @@ void PianoRollWidget::strokePitch(double tick0, double v0, double tick1, double 
 
 void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
     const QPoint pos = event->pos();
+
+    // A pencil that was pressed starts drawing once it is dragged, from where it was pressed.
+    if (m_dragMode == DragMode::Pending) {
+        if (!(event->buttons() & Qt::LeftButton) || (pos - m_dragStartPos).manhattanLength() < 4) return;
+        const QPoint start = m_dragStartPos;
+        m_dragMode = DragMode::None;
+        if (m_tool == EditTool::DrawPitch) {
+            QMouseEvent press(QEvent::MouseButtonPress, QPointF(start), mapToGlobal(QPointF(start)), Qt::LeftButton, Qt::LeftButton,
+                              event->modifiers());
+            beginDrawPitch(&press);
+        } else {
+            beginDrawNote(start);
+        }
+        if (m_dragMode == DragMode::None) return; // no room for a note there
+    }
 
     if (m_dragMode == DragMode::Pan) {
         if (!(event->buttons() & Qt::MiddleButton)) { // released outside the widget
@@ -693,7 +741,12 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     if (event->button() == Qt::MiddleButton) return;
     if (m_dragMode == DragMode::Brush) {
-        finishBrush();
+        finishBrush(event->pos());
+        return;
+    }
+    if (m_dragMode == DragMode::Pending) { // a pencil clicked without a drag
+        m_dragMode = DragMode::None;
+        movePlayheadTo(m_dragStartPos.x());
         return;
     }
     if (m_dragMode == DragMode::Backing) {

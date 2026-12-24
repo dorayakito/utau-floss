@@ -27,7 +27,7 @@ QScrollArea* thinVerticalScroll(QWidget* content, QWidget* parent);
 /// 34 px key with a drawn icon.
 class IconKey : public QAbstractButton {
 public:
-    enum class Icon { Play, Pause, Stop, Arrow, Pencil, PitchCurve, Eraser, Vibrato };
+    enum class Icon { Play, Pause, Stop, Arrow, Pencil, PitchCurve, Eraser, Vibrato, Knife };
     /// `joined`: square corners, to sit side by side with others.
     IconKey(Icon icon, bool joined, QWidget* parent);
     void setIconKind(Icon icon);

@@ -297,6 +297,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>"
             "• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>"
             "• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>"
+            "• <b>4</b>: Eraser<br>• <b>5</b>: Vibrato brush<br>• <b>6</b> or <b>K</b>: Knife (cut a note in two where you click)<br>"
             "• <b>M</b>: Toggle Mode2<br>"
             "• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br>"
             "<b>Note Editing & Files</b><br>"

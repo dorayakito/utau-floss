@@ -34,7 +34,7 @@ class PianoRollWidget : public QOpenGLWidget {
     Q_OBJECT
 
 public:
-    enum class EditTool { Select, DrawNote, DrawPitch, Erase, Vibrato };
+    enum class EditTool { Select, DrawNote, DrawPitch, Erase, Vibrato, Slice };
     enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, PhonemesVc, Voice };
 
     struct GhostTrack {
@@ -322,7 +322,8 @@ protected:
 
 private:
     enum class DragMode { None, Move, ResizeLeft, ResizeRight, RubberBand, PitchPoint, DrawPitch, DrawNewNote, ParamEdit,
-                          Crossfade, EnvelopePoint, Phoneme, LaneResize, Backing, Brush, Pan };
+                          Crossfade, EnvelopePoint, Phoneme, LaneResize, Backing, Brush, Pan,
+                          Pending }; ///< Pending: a pencil was pressed; a drag draws, a click only moves the playhead
 
     static constexpr int kKeyWidth = 68;
     static constexpr int kRulerHeight = 24;
@@ -417,7 +418,11 @@ private:
     /// Brushes (PianoRollBrushes.cpp): the eraser and the vibrato brush paint the notes a stroke crosses.
     void beginBrush(const QPoint& pos);
     void brushAt(const QPoint& pos);
-    void finishBrush();
+    void finishBrush(const QPoint& pos);
+    /// Cuts the note under `pos` in two where it was clicked; the second part sings "+". False when no note is there.
+    bool sliceNoteAt(const QPoint& pos);
+    /// Moves the playhead to the tick under `x`, snapped.
+    void movePlayheadTo(int x);
     void showGridContextMenu(const QPoint& pos);
     void showPitchPointMenu(core::Note& note, int ptIdx, const QPoint& pos);
 
@@ -450,6 +455,7 @@ private:
     void drawNoteLabels(QPainter& p, const QRect& area);
     void drawPitchCurves(QPainter& p, const QRect& area);
     void drawPointBalloon(QPainter& p, const QRect& area); ///< Time and pitch of the point being dragged
+    void drawNoteDragBalloon(QPainter& p, const QRect& area); ///< Length (and place, when moved) of the note being dragged
     void drawPitchLegend(QPainter& p, const QRect& area);  ///< Key of the pitch curves, in the pitch mode
     void drawVibratoBox(QPainter& p, const QRect& area);   ///< Vibrato of the selected note, with its handles
     /// Note that receives a lane value at `tick`: the note spanning it, else the next note

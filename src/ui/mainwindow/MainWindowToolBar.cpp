@@ -263,6 +263,7 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     m_toolCombo->addItem(T("Pencil (Pitch)"), static_cast<int>(PianoRollWidget::EditTool::DrawPitch));
     m_toolCombo->addItem(T("Eraser"), static_cast<int>(PianoRollWidget::EditTool::Erase));
     m_toolCombo->addItem(T("Vibrato brush"), static_cast<int>(PianoRollWidget::EditTool::Vibrato));
+    m_toolCombo->addItem(T("Knife"), static_cast<int>(PianoRollWidget::EditTool::Slice));
     m_toolCombo->hide();
     connect(m_toolCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), [this](int idx) {
         m_pianoRoll->setEditTool(static_cast<PianoRollWidget::EditTool>(m_toolCombo->itemData(idx).toInt()));
@@ -271,13 +272,14 @@ void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     // The three edit tools, as icon buttons. They mirror m_toolCombo, which the shortcuts also change.
     auto* toolGroup = new QButtonGroup(headerWidget);
     auto* tools = new QWidget(headerWidget);
-    tools->setFixedSize(34 * 5 + 1, 26);
+    tools->setFixedSize(34 * 6 + 1, 26);
     const QString toolTips[] = {T("Arrow (1)"), T("Pencil: draw notes (2 / B)"), T("Pencil: draw pitch (3 / P)"),
                                 T("Eraser: click or drag over notes to delete them (4)"),
-                                T("Vibrato brush: paint vibrato on the notes you cross; Alt removes it (5)")};
+                                T("Vibrato brush: paint vibrato on the notes you cross; Alt removes it (5)"),
+                                T("Knife: click a note to cut it in two there; the second part sings \"+\" (6 / K)")};
     const IconKey::Icon toolIcons[] = {IconKey::Icon::Arrow, IconKey::Icon::Pencil, IconKey::Icon::PitchCurve,
-                                       IconKey::Icon::Eraser, IconKey::Icon::Vibrato};
-    for (int i = 0; i < 5; ++i) {
+                                       IconKey::Icon::Eraser, IconKey::Icon::Vibrato, IconKey::Icon::Knife};
+    for (int i = 0; i < 6; ++i) {
         auto* btn = new IconKey(toolIcons[i], true, tools);
         btn->move(34 * i, 0);
         btn->setCheckable(true);

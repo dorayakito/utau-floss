@@ -15,6 +15,7 @@ namespace utau::ui {
 void PianoRollWidget::beginBrush(const QPoint& pos) {
     m_dragMode = DragMode::Brush;
     m_brushed.clear();
+    m_dragStartPos = pos;
     brushAt(pos);
 }
 
@@ -41,10 +42,12 @@ void PianoRollWidget::brushAt(const QPoint& pos) {
     update();
 }
 
-void PianoRollWidget::finishBrush() {
+void PianoRollWidget::finishBrush(const QPoint& pos) {
     m_dragMode = DragMode::None;
     m_brushed.clear();
     const bool modified = m_dragModified;
+    // A click that touched no note moves the playhead, as with the other tools.
+    if (!modified && (pos - m_dragStartPos).manhattanLength() < 4) movePlayheadTo(m_dragStartPos.x());
     m_dragModified = false;
     setCursor(Qt::CrossCursor);
     if (modified) {

@@ -128,6 +128,7 @@ void PianoRollWidget::paintEvent(QPaintEvent* event) {
     drawGhosts(p, gridArea);
     drawPitchCurves(p, gridArea);
     drawPointBalloon(p, gridArea);
+    drawNoteDragBalloon(p, gridArea);
     drawPitchLegend(p, gridArea);
     drawVibratoBox(p, gridArea);
     drawNoteLabels(p, gridArea);
@@ -684,6 +685,58 @@ void PianoRollWidget::drawPitchLegend(QPainter& p, const QRect& area) {
     p.drawLine(QPointF(box.left() + 14, box.center().y()), QPointF(box.left() + 42, box.center().y()));
     p.setPen(m_palette.text);
     p.drawText(QPointF(box.left() + 50, box.center().y() + 4), label);
+    p.restore();
+}
+
+/// A length as a note value ("1/4", "1/8.", "1/4T", "3 × 1/1"), or empty when it is none of them.
+QString noteValueName(int ticks) {
+    static constexpr std::pair<int, const char*> kValues[] = {
+        {1920, "1/1"}, {1440, "1/2."}, {960, "1/2"}, {720, "1/4."}, {640, "1/2T"}, {480, "1/4"}, {360, "1/8."}, {320, "1/4T"},
+        {240, "1/8"}, {180, "1/16."}, {160, "1/8T"}, {120, "1/16"}, {90, "1/32."}, {80, "1/16T"}, {60, "1/32"}, {40, "1/32T"}, {30, "1/64"}};
+    for (const auto& [t, name] : kValues) {
+        if (ticks == t) return QString::fromLatin1(name);
+    }
+    if (ticks > 1920 && ticks % 1920 == 0) return QStringLiteral("%1 × 1/1").arg(ticks / 1920);
+    return {};
+}
+
+void PianoRollWidget::drawNoteDragBalloon(QPainter& p, const QRect& area) {
+    // While a note is drawn, moved or resized: its length, so the Note tab need not be open to see it.
+    const bool moving = m_dragMode == DragMode::Move;
+    if (!moving && m_dragMode != DragMode::ResizeLeft && m_dragMode != DragMode::ResizeRight && m_dragMode != DragMode::DrawNewNote) return;
+    const core::Note* note = findNoteById(m_dragNoteId);
+    if (!note) return;
+    const int end = note->startTick + note->lengthTicks;
+    const QString value = noteValueName(note->lengthTicks);
+    const QString lengthText = value.isEmpty() ? T("%1 ticks").arg(note->lengthTicks)
+                                               : QStringLiteral("%1 · %2").arg(value, T("%1 ticks").arg(note->lengthTicks));
+    // Bars of four beats counted from 0, as the ruler numbers them; beats from 1.
+    const int bar = note->startTick / (core::kTicksPerBeat * 4);
+    const int beat = note->startTick % (core::kTicksPerBeat * 4) / core::kTicksPerBeat + 1;
+    const int rest = note->startTick % core::kTicksPerBeat;
+    const QString place = rest ? QStringLiteral("%1.%2.%3").arg(bar).arg(beat).arg(rest) : QStringLiteral("%1.%2").arg(bar).arg(beat);
+    const QString ms = QStringLiteral("%1 ms").arg(QString::number(spanMs(note->startTick, end), 'f', 0));
+    const QString detailText = moving ? QStringLiteral("%1 · %2 · %3").arg(noteName(note->noteNum), T("bar %1").arg(place), ms) : ms;
+
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, true);
+    const QFont bold = uiFont(12, true), plain = uiFont(12);
+    const int w = std::max(QFontMetrics(bold).horizontalAdvance(lengthText), QFontMetrics(plain).horizontalAdvance(detailText)) + 24;
+    // Above the edge being dragged (the end, or the start for the left edge), kept inside the grid.
+    const int anchorX = m_dragMode == DragMode::ResizeLeft ? tickToX(note->startTick) : tickToX(end);
+    const int top = noteToY(note->noteNum);
+    QRectF box(anchorX + 8, top - 50, w, 44);
+    if (box.right() > area.right() - 4) box.moveRight(anchorX - 8);
+    if (box.left() < area.left() + 4) box.moveLeft(area.left() + 4);
+    if (box.top() < area.top() + 4) box.moveTop(top + m_rowHeight + 6);
+    p.setPen(QPen(m_palette.laneLine, 1.0));
+    p.setBrush(m_palette.panel);
+    p.drawRoundedRect(box, 6, 6);
+    p.setPen(m_palette.text);
+    p.setFont(bold);
+    p.drawText(QPointF(box.left() + 12, box.top() + 18), lengthText);
+    p.setFont(plain);
+    p.drawText(QPointF(box.left() + 12, box.top() + 36), detailText);
     p.restore();
 }
 

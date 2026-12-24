@@ -87,6 +87,20 @@ void IconKey::paintEvent(QPaintEvent*) {
         p.drawPath(wave);
         break;
     }
+    case Icon::Knife: {
+        // A blade on a handle, across a note cut in two.
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(ink, 1.4));
+        p.drawRect(QRectF(5.5, 16.5, 7, 5));
+        p.drawRect(QRectF(18.5, 16.5, 7, 5));
+        QPainterPath blade(QPointF(15.5, 23));
+        blade.lineTo(15.5, 9);
+        blade.quadTo(19, 9, 19, 13);
+        blade.lineTo(15.5, 13);
+        p.drawPath(blade);
+        p.drawLine(QPointF(15.5, 9), QPointF(15.5, 5));
+        break;
+    }
     }
 }
 
