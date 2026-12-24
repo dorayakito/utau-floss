@@ -64,6 +64,7 @@ struct ExportRequest {
     double normalizeDb = -1.0;
     int tailMs = 500;
     bool layerEffects = true; ///< Each layer through its effects, as it is heard when playing
+    bool reaperProject = false; ///< With the stems, a REAPER project that lays them out (and the instrumentals)
     QString folder;
     QString nameTemplate; ///< {projeto} and {camada}
 };
@@ -116,6 +117,7 @@ private:
     QComboBox* m_normalizeDb = nullptr;
     QComboBox* m_tail = nullptr;
     QAbstractButton* m_effects = nullptr;
+    QAbstractButton* m_reaper = nullptr;
     QLineEdit* m_folder = nullptr;
     QLineEdit* m_name = nullptr;
     QPushButton* m_chooseFolder = nullptr;

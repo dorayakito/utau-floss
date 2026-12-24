@@ -4,6 +4,7 @@
 #include "core/formats/JsonLite.hpp"
 #include "core/formats/ProjectExport.hpp"
 #include "core/formats/ProjectImport.hpp"
+#include "core/formats/ReaperProject.hpp"
 #include "core/formats/UstxParser.hpp"
 #include "core/formats/XmlLite.hpp"
 #include "core/model/PitchCurve.hpp"
@@ -213,6 +214,56 @@ void formatsByExtension() {
     check(exportFormatForExtension("doc") == nullptr, "extension: unknown");
 }
 
+void reaper() {
+    // Tempo: 150 bpm, then 100 from tick 1920 (four beats at 150 = 1.6 s).
+    const auto tempos = reaperTempos(sample(), 0.0);
+    check(tempos.size() == 2 && tempos[0].bpm == 150.0 && std::abs(tempos[1].seconds - 1.6) < 1e-9 && tempos[1].bpm == 100.0,
+          "rpp: tempo points in seconds");
+    const auto later = reaperTempos(sample(), 2.0);
+    check(later.size() == 1 && later[0].seconds == 0.0 && later[0].bpm == 100.0, "rpp: from a later start, the tempo then");
+
+    check(reaperAtom("Lead") == "Lead" && reaperAtom("Lead 2") == "\"Lead 2\"" && reaperAtom("say \"hi\"") == "'say \"hi\"'" &&
+              reaperAtom("it's \"x\"") == "`it's \"x\"`" && reaperAtom("") == "\"\"",
+          "rpp: quoting");
+    check(reaperSourceType("a.WAV") == "WAVE" && reaperSourceType("b.flac") == "FLAC" && reaperSourceType("c.ogg") == "VORBIS" &&
+              reaperSourceType("d.m4a").empty(),
+          "rpp: source types");
+
+    ReaperProject project;
+    project.sampleRate = 48000;
+    project.tempos = tempos;
+    ReaperTrack lead;
+    lead.name = "Lead vocal";
+    lead.color = 0x112233;
+    lead.volume = 0.5;
+    lead.pan = -0.25;
+    lead.solo = true;
+    lead.items.push_back({"song - Lead vocal.wav", "Lead vocal", 0.0, 12.5, 0.0, 1.0});
+    ReaperTrack inst;
+    inst.name = "Instrumental";
+    inst.muted = true;
+    inst.items.push_back({"../audio/inst.flac", "inst.flac", 0.0, 30.0, 1.25, 0.5});
+    project.tracks = {lead, inst};
+    const std::string rpp = writeReaperProject(project);
+    const auto has = [&rpp](const std::string& line) { return rpp.find(line + "\n") != std::string::npos; };
+    check(rpp.rfind("<REAPER_PROJECT 0.1 ", 0) == 0 && rpp.substr(rpp.size() - 2) == ">\n", "rpp: one project block");
+    check(has("  SAMPLERATE 48000 0 0") && has("  TEMPO 150 4 4") && has("    PT 0 150 1") && has("    PT 1.6 100 1"), "rpp: rate and tempo");
+    check(has("    NAME \"Lead vocal\"") && has("    VOLPAN 0.5 -0.25 -1 -1 1") && has("    MUTESOLO 0 1 0"), "rpp: layer volume, pan, solo");
+    check(has("    PEAKCOL " + std::to_string(0x1000000 + 0x332211)), "rpp: color as flag + BGR");
+    check(has("    MUTESOLO 1 0 0") && has("      SOFFS 1.25") && has("      VOLPAN 0.5 0 1 -1"), "rpp: muted backing, offset, gain");
+    check(has("      <SOURCE FLAC") && has("        FILE \"../audio/inst.flac\"") && has("        FILE \"song - Lead vocal.wav\""),
+          "rpp: relative files");
+    int open = 0, close = 0;
+    std::istringstream lines(rpp);
+    for (std::string line; std::getline(lines, line);) {
+        const auto first = line.find_first_not_of(' ');
+        if (first == std::string::npos) continue;
+        open += line[first] == '<';
+        close += line[first] == '>';
+    }
+    check(open == close, "rpp: blocks closed");
+}
+
 } // namespace
 
 int main() {
@@ -226,6 +277,7 @@ int main() {
         vpr();
         ccs();
         lyrics();
+        reaper();
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << "\n";
         fs::remove_all(dir());

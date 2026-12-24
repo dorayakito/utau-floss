@@ -243,6 +243,11 @@ ExportDialog::ExportDialog(const ExportInfo& info, QWidget* parent) : QDialog(pa
                                                         : T("No layer has effects (Layer Effects window)"));
     connect(m_effects, &QAbstractButton::toggled, this, [this](bool) { refresh(); });
 
+    // With one track per layer: a REAPER project with the stems on their tracks, volume and pan included.
+    m_reaper = new Toggle(this);
+    m_reaper->setGeometry(562, 600, 34, 18);
+    connect(m_reaper, &QAbstractButton::toggled, this, [this](bool) { refresh(); });
+
     // Where the files go, and what they are called.
     m_folder = new QLineEdit(m_info.folder, this);
     m_folder->setGeometry(562, 420, 178, kSegmentH);
@@ -290,6 +295,7 @@ ExportRequest ExportDialog::request() const {
     const int tails[] = {0, 250, 500, 1000, 2000};
     r.tailMs = tails[std::clamp(m_tail->currentIndex(), 0, 4)];
     r.layerEffects = m_effects->isChecked();
+    r.reaperProject = r.scope == ExportRequest::Scope::Stems && r.format != ExportRequest::Format::M4a && m_reaper->isChecked();
     r.folder = m_folder->text();
     r.nameTemplate = m_name->text().trimmed();
     return r;
@@ -337,6 +343,13 @@ void ExportDialog::refresh() {
     // The buttons say how many files they make, and the export needs a folder and a name.
     const ExportRequest r = request();
     const int files = outputNames(r).size();
+    // REAPER gets the stems; it has no source type here for M4A.
+    const bool stems = r.scope == ExportRequest::Scope::Stems;
+    m_reaper->setEnabled(stems && r.format != ExportRequest::Format::M4a);
+    m_reaper->setToolTip(!stems ? T("Choose One track per layer to lay the stems out in a REAPER project")
+                         : r.format == ExportRequest::Format::M4a ? T("REAPER projects here take WAV, FLAC, MP3 or OGG")
+                                                                  : T("A REAPER project with one track per layer, the layers' volume, pan, "
+                                                                      "mute and solo, the tempo, and the instrumentals from where they are"));
     m_export->setText(files == 1 ? T("Export 1 file") : T("Export %1 files").arg(files));
     m_export->setEnabled(files > 0 && !m_folder->text().isEmpty() && !r.nameTemplate.isEmpty());
     update();
@@ -469,6 +482,12 @@ void ExportDialog::paintEvent(QPaintEvent*) {
         p.setPen(l.dim);
         p.drawText(QRectF(732, y, 100, 14), Qt::AlignRight | Qt::AlignVCenter, megabytes(bytes));
     }
+    // REAPER.
+    p.setPen(l.dim);
+    p.drawText(QPointF(kRight, 613), QStringLiteral("REAPER"));
+    p.drawText(QPointF(608, 613), r.reaperProject ? QStringLiteral("%1.rpp").arg(m_info.projectName)
+                                  : r.scope == ExportRequest::Scope::Stems ? T("also write a project (.rpp)")
+                                                                           : T("with one track per layer"));
     const double total = bytes * names.size();
     p.setPen(l.dim);
     p.drawText(QPointF(kLeft, 698), names.size() == 1 ? T("1 file, about %1").arg(megabytes(total))

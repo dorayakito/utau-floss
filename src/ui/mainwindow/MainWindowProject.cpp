@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/app/Translator.hpp"
+#include "core/formats/ReaperProject.hpp"
+#include "core/system/AtomicFile.hpp"
 #include "core/model/LayerColors.hpp"
 #include "core/system/TempFiles.hpp"
 
@@ -525,7 +527,13 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     const std::set<int> checked(req.layers.begin(), req.layers.end());
 
     // One job per file. Each renders a copy of the song where only the layers it needs are heard.
-    struct Job { QString path; core::Project project; };
+    struct Job {
+        QString path;
+        core::Project project;
+        int layer = -1;   ///< The layer of a stem
+        size_t frames = 0; ///< Written by the worker: the length of the file
+        int rate = 0;
+    };
     std::vector<Job> jobs;
     const auto applyChoice = [&](core::Project& project) {
         if (!req.respectMuteSolo) {
@@ -554,7 +562,13 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
                 auto& t = job.project.tracks[static_cast<size_t>(j)];
                 t.muted = j != i;
                 t.solo = false;
+                // REAPER gets the volume and pan on its track, so the stem is left at unity.
+                if (req.reaperProject && j == i) {
+                    t.volume = 1.0;
+                    t.pan = 0.0;
+                }
             }
+            job.layer = i;
             QString name = req.nameTemplate;
             name.replace(QStringLiteral("{projeto}"), info.projectName)
                 .replace(QStringLiteral("{camada}"), info.layers[static_cast<size_t>(i)].name);
@@ -583,7 +597,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     const double kbps = req.mp3Kbps;
     std::thread worker([&]() {
         for (size_t i = 0; i < jobs.size() && !progress.cancel.load(); ++i) {
-            const Job& job = jobs[i];
+            const Job& job = jobs[i]; // frames and rate are filled in below, by this thread only
             progress.job.store(static_cast<int>(i));
             progress.render.reset();
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Rendering));
@@ -593,6 +607,8 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             if (progress.cancel.load()) break;
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
             const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);
+            jobs[i].frames = samples.size() / static_cast<size_t>(outCh);
+            jobs[i].rate = rendered.sampleRate;
             progress.stage.store(static_cast<int>(mp3 || viaFfmpeg ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
             std::string err;
             bool ok = false;
@@ -637,6 +653,65 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     if (progress.cancel.load()) {
         statusBar()->showMessage(written > 0 ? T("Export cancelled. %1 file(s) were written before that.").arg(written)
                                              : T("Export cancelled."));
+        return;
+    }
+    if (req.reaperProject && written == static_cast<int>(jobs.size())) {
+        // The stems on their tracks, with the layers' volume, pan, mute and solo, then the instrumentals,
+        // which stay where they are and are found by a path relative to the project.
+        const QDir base(folder);
+        core::ReaperProject rpp;
+        rpp.tempos = core::reaperTempos(m_project, startSec);
+        for (const Job& job : jobs) {
+            const core::Track& t = m_project.tracks[static_cast<size_t>(job.layer)];
+            core::ReaperTrack track;
+            track.name = t.name;
+            const QColor color(QString::fromStdString(t.color));
+            if (color.isValid()) track.color = static_cast<uint32_t>(color.rgb() & 0xFFFFFF);
+            track.volume = t.volume;
+            track.pan = t.pan;
+            track.muted = req.respectMuteSolo && t.muted;
+            track.solo = req.respectMuteSolo && t.solo;
+            if (job.rate > 0) {
+                rpp.sampleRate = job.rate;
+                const QString file = QFileInfo(job.path).fileName();
+                track.items.push_back({file.toStdString(), t.name, 0.0, static_cast<double>(job.frames) / job.rate, 0.0, 1.0});
+            }
+            rpp.tracks.push_back(std::move(track));
+        }
+        int skipped = 0;
+        for (const core::BackingTrack& b : m_project.backings) {
+            const auto decoded = m_backings.find(b.path);
+            if (b.path.empty() || !decoded || core::reaperSourceType(b.path).empty()) {
+                skipped += b.path.empty() ? 0 : 1;
+                continue;
+            }
+            core::ReaperItem item;
+            item.file = QDir::toNativeSeparators(base.relativeFilePath(QString::fromStdString(b.path))).toStdString();
+            item.name = QFileInfo(QString::fromStdString(b.path)).fileName().toStdString();
+            item.length = decoded->durationSec();
+            item.position = b.offsetMs / 1000.0 - startSec;
+            if (item.position < 0.0) { // the export starts after the instrumental does
+                item.sourceOffset = -item.position;
+                item.length -= item.sourceOffset;
+                item.position = 0.0;
+            }
+            item.gain = std::pow(10.0, b.gainDb / 20.0);
+            if (item.length <= 0.0) continue;
+            core::ReaperTrack track;
+            track.name = item.name;
+            track.muted = b.muted;
+            track.items.push_back(std::move(item));
+            rpp.tracks.push_back(std::move(track));
+        }
+        const QString rppPath = folder + QLatin1Char('/') + info.projectName + QStringLiteral(".rpp");
+        if (!core::writeFileAtomically(rppPath.toStdString(), core::writeReaperProject(rpp))) {
+            QMessageBox::warning(this, T("Export"), T("Could not write the REAPER project %1.").arg(rppPath));
+            return;
+        }
+        statusBar()->showMessage(skipped > 0 ? T("%1 files and a REAPER project exported to %2 (%3 instrumental(s) left out: "
+                                                 "missing, or a format REAPER is not given here).")
+                                                   .arg(written).arg(folder).arg(skipped)
+                                             : T("%1 files and a REAPER project exported to %2").arg(written).arg(folder));
         return;
     }
     if (written == 1) statusBar()->showMessage(T("Audio exported to %1").arg(jobs.front().path));
