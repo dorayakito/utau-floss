@@ -346,7 +346,10 @@ void accessibleNames() {
 // ---- MIDI keyboard -------------------------------------------------------------------------------
 
 void midiKeyboard() {
-#if UTAU_HAS_MIDI
+#if UTAU_HAS_MIDI && defined(_WIN32)
+    // Windows MM has no virtual ports, and RtMidi only warns about it instead of throwing.
+    std::cout << "MIDI: no virtual port here, skipped\n";
+#elif UTAU_HAS_MIDI
     // A virtual port stands for the keyboard (CoreMIDI and ALSA have them; Windows MM has not).
     std::unique_ptr<RtMidiOut> keys;
     try {

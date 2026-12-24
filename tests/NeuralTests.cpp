@@ -62,6 +62,7 @@ void links() {
     check(std::distance(fs::directory_iterator(bankA), fs::directory_iterator()) == 1, "the voicebank folder stays clean");
     std::ofstream(fs::path(a).parent_path() / "_a.nrc") << "analysis";
     std::ofstream(fs::path(b).parent_path() / "_a.nrc") << "analysis";
+    in.close(); // Windows does not remove a file that is still open
     audio::trimSampleCache(cache, 0);
     check(fs::is_empty(cache), "trimming to nothing empties the cache");
     check(fs::exists(bankA / "_a.wav"), "trimming never touches the voicebank");
