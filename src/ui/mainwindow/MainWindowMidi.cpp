@@ -9,6 +9,8 @@
 
 #include <QAction>
 #include <QStatusBar>
+#include <utility>
+#include <vector>
 
 #include <algorithm>
 

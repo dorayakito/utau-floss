@@ -5,6 +5,7 @@
 #include "core/model/PitchCurve.hpp"
 #include "core/model/TempoMap.hpp"
 
+#include <utility>
 #include <yaml-cpp/yaml.h>
 
 #include <algorithm>

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <sstream>
+#include <utility>
 
 namespace utau::core::exportdetail {
 

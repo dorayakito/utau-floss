@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 namespace utau::core::exportdetail {
 

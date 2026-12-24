@@ -27,6 +27,7 @@
 #include <QTableWidget>
 #include <QThread>
 #include <QTimer>
+#include <utility>
 
 #include <algorithm>
 #include <cmath>

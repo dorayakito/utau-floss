@@ -4,6 +4,8 @@
 
 #include "core/model/TempoMap.hpp"
 
+#include <tuple>
+#include <utility>
 #include <zlib.h>
 
 #include <algorithm>

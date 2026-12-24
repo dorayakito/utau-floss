@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <random>
 #include <sstream>
+#include <utility>
 
 namespace utau::core::exportdetail {
 
