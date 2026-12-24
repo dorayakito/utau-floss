@@ -37,6 +37,7 @@ class QLineEdit;
 #include <set>
 #include <optional>
 #include <memory>
+#include <mutex>
 #include <atomic>
 #include <span>
 #include <thread>
@@ -626,6 +627,9 @@ private:
         QHash<int, QString> nearest; ///< Closest alias, for the notes without a sample
     };
     std::shared_ptr<const Analysis> m_analysis;
+    std::vector<float> m_wavePeaks; ///< The last whole waveform, kept past what a new render has reached
+    /// Gives the piano roll the wave; `partial`: of a render still going, the rest from the last one.
+    void showWaveform(std::vector<float> peaks, const std::vector<audio::NoteTiming>& timings, bool partial);
     std::shared_ptr<const audio::JunctionFix> m_fix; ///< For the selected junction
     JunctionPanel* m_junctionPanel = nullptr;
     PitchPointPanel* m_pointPanel = nullptr;
@@ -637,6 +641,22 @@ private:
     QSet<QString> m_ignoredJunctions;
     QTimer* m_analysisTimer = nullptr;
     QTimer* m_auditionTimer = nullptr;
+    /// A preview to render off the UI thread: a slow resampler (neural, hifisampler, external) would
+    /// hold the note from appearing until it sang.
+    struct AuditionJob {
+        core::Note note;
+        core::Project project; ///< Tempo and global flags; no notes
+        audio::VoicebankCache* cache = nullptr;
+        double maxMs = 0.0, minMs = 0.0;
+        bool held = false;
+        int generation = 0;
+    };
+    void requestAudition(AuditionJob job);
+    void waitAudition(); ///< Before the resampler or a voicebank changes, and on closing
+    std::mutex m_auditionMutex;
+    std::optional<AuditionJob> m_auditionPending; ///< The newest one wins: a drag across keys sings the last
+    bool m_auditionRunning = false;
+    std::thread m_auditionThread;
     bool m_holdingAudition = false; ///< A note or key preview sounds until the mouse button is let go
     int m_auditionGeneration = 0;
     QElapsedTimer m_auditionClock;

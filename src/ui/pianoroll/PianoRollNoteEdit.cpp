@@ -36,54 +36,91 @@ int PianoRollWidget::makeRoomAt(int tick, int wantedLength) {
     return freeEndAt(tick);
 }
 
-void PianoRollWidget::resizeDraggedNote(core::Note& note, int deltaTicks, bool leftEdge) {
-    const int origStart = m_dragOrigStartTick;
-    const int origEnd = m_dragOrigStartTick + m_dragOrigLengthTicks;
+void PianoRollWidget::resizeSelection(int deltaTicks, bool leftEdge) {
+    // The edge of the dragged note goes to the grid; every selected note's same edge moves as much.
+    // Measured from where the drag began, so going back restores the notes and their neighbours.
+    const int origEdge = leftEdge ? m_dragOrigStartTick : m_dragOrigStartTick + m_dragOrigLengthTicks;
+    const int d = snapTick(origEdge + deltaTicks) - origEdge;
+    const int grow = leftEdge ? -d : d; // what each selected note gains in length
+    const auto selected = [this](int id) { return id == m_dragNoteId || m_selectedIds.count(id) > 0; };
     // A note may get as short as the snap; one already shorter keeps its length as the least.
     const auto minLength = [this](const core::Note& n) { return std::max(1, std::min(m_snapTicks, n.lengthTicks)); };
-    const int ownMin = std::max(1, std::min(m_snapTicks, m_dragOrigLengthTicks));
+    const auto endOf = [](const core::Note& n) { return n.startTick + n.lengthTicks; };
 
-    // The originals: the drag is measured from where it began, so going back restores the neighbour.
-    const core::Note* touching = nullptr;
-    int bound = leftEdge ? 0 : INT_MAX;
-    for (const auto& o : m_dragOrigNotes) {
-        if (o.id == note.id) continue;
-        const int oEnd = o.startTick + o.lengthTicks;
-        if (leftEdge) {
-            if (oEnd == origStart && !touching) touching = &o;
-            if (o.startTick < origStart) bound = std::max(bound, oEnd);
-        } else {
-            if (o.startTick == origEnd && !touching) touching = &o;
-            if (o.startTick > origStart) bound = std::min(bound, o.startTick);
+    std::vector<const core::Note*> order;
+    for (const auto& o : m_dragOrigNotes) order.push_back(&o);
+    std::stable_sort(order.begin(), order.end(), [](const core::Note* a, const core::Note* b) { return a->startTick < b->startTick; });
+
+    for (size_t i = 0; i < order.size();) {
+        if (!selected(order[i]->id)) {
+            ++i;
+            continue;
         }
-    }
+        // A run: selected notes that touch each other. They stay joined, as one phrase that stretches.
+        size_t j = i;
+        while (j + 1 < order.size() && selected(order[j + 1]->id) && order[j + 1]->startTick == endOf(*order[j])) ++j;
+        const int count = static_cast<int>(j - i + 1);
 
-    if (leftEdge) {
-        const int lo = touching ? touching->startTick + minLength(*touching) : bound;
-        const int hi = origEnd - ownMin;
-        const int start = lo > hi ? origStart : std::clamp(snapTick(origStart + deltaTicks), lo, hi);
-        note.startTick = start;
-        note.lengthTicks = origEnd - start;
-        if (touching) {
-            if (auto* prev = findNoteById(touching->id)) {
-                prev->startTick = touching->startTick;
-                prev->lengthTicks = start - touching->startTick;
+        int least = INT_MIN; // the most each note may lose
+        for (size_t k = i; k <= j; ++k) least = std::max(least, minLength(*order[k]) - order[k]->lengthTicks);
+        // Room on the side that moves: a touching note gives way down to its least, else the gap.
+        const core::Note* neighbour = nullptr;
+        int room = INT_MAX / 4;
+        if (!leftEdge && j + 1 < order.size()) {
+            const core::Note* next = order[j + 1];
+            if (next->startTick == endOf(*order[j])) {
+                neighbour = next;
+                room = next->lengthTicks - minLength(*next);
+            } else {
+                room = std::max(0, next->startTick - endOf(*order[j]));
+            }
+        } else if (leftEdge) {
+            room = order[i]->startTick; // not before the start of the song
+            if (i > 0) {
+                const core::Note* prev = order[i - 1];
+                if (endOf(*prev) == order[i]->startTick) {
+                    neighbour = prev;
+                    room = prev->lengthTicks - minLength(*prev);
+                } else {
+                    room = std::max(0, order[i]->startTick - endOf(*prev));
+                }
             }
         }
-        return;
-    }
+        const int most = room / count;
+        const int g = least > most ? 0 : std::clamp(grow, least, most);
 
-    const int touchingEnd = touching ? touching->startTick + touching->lengthTicks : 0;
-    const int lo = origStart + ownMin;
-    const int hi = touching ? touchingEnd - minLength(*touching) : bound;
-    const int end = lo > hi ? origEnd : std::clamp(snapTick(origEnd + deltaTicks), lo, hi);
-    note.startTick = origStart;
-    note.lengthTicks = end - origStart;
-    if (touching) {
-        if (auto* next = findNoteById(touching->id)) {
-            next->startTick = end;
-            next->lengthTicks = touchingEnd - end;
+        if (!leftEdge) {
+            int at = order[i]->startTick;
+            for (size_t k = i; k <= j; ++k) {
+                if (auto* n = findNoteById(order[k]->id)) {
+                    n->startTick = at;
+                    n->lengthTicks = order[k]->lengthTicks + g;
+                    at += n->lengthTicks;
+                }
+            }
+            if (neighbour) {
+                if (auto* n = findNoteById(neighbour->id)) {
+                    n->startTick = at;
+                    n->lengthTicks = endOf(*neighbour) - at;
+                }
+            }
+        } else {
+            int at = endOf(*order[j]);
+            for (size_t k = j + 1; k-- > i;) {
+                if (auto* n = findNoteById(order[k]->id)) {
+                    n->lengthTicks = order[k]->lengthTicks + g;
+                    n->startTick = at - n->lengthTicks;
+                    at = n->startTick;
+                }
+            }
+            if (neighbour) {
+                if (auto* n = findNoteById(neighbour->id)) {
+                    n->startTick = neighbour->startTick;
+                    n->lengthTicks = at - neighbour->startTick;
+                }
+            }
         }
+        i = j + 1;
     }
 }
 
@@ -161,7 +198,7 @@ void PianoRollWidget::dragNote(const QPoint& pos) {
             emit noteAuditionRequested(*n);
         }
     } else if (m_dragMode == DragMode::ResizeRight || m_dragMode == DragMode::ResizeLeft) {
-        resizeDraggedNote(*n, deltaTicks, m_dragMode == DragMode::ResizeLeft);
+        resizeSelection(deltaTicks, m_dragMode == DragMode::ResizeLeft);
     }
 
     m_dragModified = true;

@@ -591,6 +591,12 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
         const int newVal = static_cast<int>(std::round(laneYToValue(pos.y(), m_flagMin, m_flagMax)));
         for (auto& n : m_notes) {
             if (clickTick >= n.startTick && clickTick <= n.startTick + n.lengthTicks) {
+                // On a note of a selection: the value goes to every selected note.
+                if (m_selectedIds.size() > 1 && m_selectedIds.count(n.id)) {
+                    for (auto& other : m_notes) {
+                        if (m_selectedIds.count(other.id)) other.flags = core::setFlagValue(other.flags, m_flagKey, newVal, m_flagAbsent);
+                    }
+                }
                 n.flags = core::setFlagValue(n.flags, m_flagKey, newVal, m_flagAbsent);
                 m_dragModified = true;
                 update();
@@ -630,6 +636,12 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
             curve.insert(it, core::ValuePoint{offset, vStroke});
         } else if (m_paramMode == ParamMode::Velocity) {
             owner->velocity = v;
+            // On a note of a selection: every selected note takes the value.
+            if (m_selectedIds.size() > 1 && m_selectedIds.count(owner->id)) {
+                for (auto& other : m_notes) {
+                    if (m_selectedIds.count(other.id)) other.velocity = v;
+                }
+            }
         }
     }
     m_lastParamTick = clickTick;

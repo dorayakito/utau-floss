@@ -149,6 +149,7 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::stopRenderThread() {
+    waitAudition();
     stopWork();
     m_renderCancel.store(true, std::memory_order_release);
     if (m_renderThread.joinable()) {
@@ -198,6 +199,7 @@ bool MainWindow::neuralResamplerReady() const {
 }
 
 void MainWindow::installResampler(int mode) {
+    waitAudition(); // it may be singing with the one being replaced
     m_installedResampler = mode;
     // Kept while it is the choice: its server takes seconds to load the models.
     // Started again when the video card choice changes: the server reads it when it starts.
@@ -916,13 +918,58 @@ void MainWindow::auditionNote(const core::Note& note, double maxMs, bool held) {
         if (!m_holdingAudition) m_auditionClock.start();
         m_holdingAudition = true;
     }
-    if (m_settings.resamplerMode == 2) stopWork(); // an external program may not run twice at once
     auto& track = m_project.activeTrack();
     core::Note sung = note;
     if (sung.phonemizer.empty()) sung.phonemizer = track.phonemizer;
-    const auto rendered = m_synth.renderNotePreview(sung, m_project, cacheForTrack(track), maxMs, held ? maxMs : 0.0);
-    m_player.playBuffer(rendered.samples, rendered.sampleRate);
-    if (m_settings.resamplerMode == 2) resumeWork();
+    requestAudition({sung, {}, &cacheForTrack(track), maxMs, held ? maxMs : 0.0, held, m_auditionGeneration});
+}
+
+void MainWindow::requestAudition(AuditionJob job) {
+    // Only what the preview reads of the project: its tempo and flags, not the notes.
+    job.project = m_project;
+    for (auto& t : job.project.tracks) t.notes.clear();
+    if (m_settings.resamplerMode == 2) stopWork(); // an external program may not run twice at once
+    std::lock_guard lock(m_auditionMutex);
+    m_auditionPending = std::move(job);
+    if (m_auditionRunning) return; // the worker takes it when it is done with the one it has
+    if (m_auditionThread.joinable()) m_auditionThread.join(); // finished: it cleared m_auditionRunning
+    m_auditionRunning = true;
+    m_auditionThread = std::thread([this]() {
+        for (;;) {
+            AuditionJob next;
+            {
+                std::lock_guard lock(m_auditionMutex);
+                if (!m_auditionPending) {
+                    m_auditionRunning = false;
+                    return;
+                }
+                next = std::move(*m_auditionPending);
+                m_auditionPending.reset();
+            }
+            auto rendered = m_synth.renderNotePreview(next.note, next.project, *next.cache, next.maxMs, next.minMs);
+            QMetaObject::invokeMethod(this, [this, gen = next.generation, held = next.held,
+                                             samples = std::move(rendered.samples), rate = rendered.sampleRate]() mutable {
+                if (m_settings.resamplerMode == 2) resumeWork();
+                if (gen != m_auditionGeneration || m_playing) return; // a newer click, or the song plays
+                m_player.playBuffer(std::move(samples), rate);
+                // Let go before it was ready (a quick click): it still sounds only a moment.
+                if (held && !m_holdingAudition) {
+                    QTimer::singleShot(kShortAuditionMs, this, [this, gen]() {
+                        if (gen == m_auditionGeneration && !m_playing) m_player.fadeOutBuffer(60.0);
+                    });
+                }
+            }, Qt::QueuedConnection);
+        }
+    });
+}
+
+void MainWindow::waitAudition() {
+    {
+        std::lock_guard lock(m_auditionMutex);
+        m_auditionPending.reset();
+    }
+    if (m_auditionThread.joinable()) m_auditionThread.join();
+    ++m_auditionGeneration; // what it posted is not played
 }
 
 void MainWindow::onKeyAuditionRequested(int midiNote) {
@@ -932,7 +979,6 @@ void MainWindow::onKeyAuditionRequested(int midiNote) {
     n.lyric = "a";
     n.lengthTicks = 240;
     stopAudition();
-    if (m_settings.resamplerMode == 2) stopWork();
     n.phonemizer = m_project.activeTrack().phonemizer;
     ++m_auditionGeneration;
     const bool held = QGuiApplication::mouseButtons() & Qt::LeftButton;
@@ -940,9 +986,8 @@ void MainWindow::onKeyAuditionRequested(int midiNote) {
         m_auditionClock.start();
         m_holdingAudition = true;
     }
-    const auto rendered = m_synth.renderNotePreview(n, m_project, activeCache(), held ? kHeldAuditionMs : 200.0, held ? kHeldAuditionMs : 0.0);
-    m_player.playBuffer(rendered.samples, rendered.sampleRate);
-    if (m_settings.resamplerMode == 2) resumeWork();
+    requestAudition({n, {}, &activeCache(), held ? kHeldAuditionMs : 200.0, held ? kHeldAuditionMs : 0.0, held,
+                     m_auditionGeneration});
 }
 
 } // namespace utau::ui

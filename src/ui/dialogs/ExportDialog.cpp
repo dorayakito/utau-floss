@@ -234,19 +234,28 @@ ExportDialog::ExportDialog(const ExportInfo& info, QWidget* parent) : QDialog(pa
     m_tail->setCurrentIndex(2);
     connect(m_tail, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
 
+    // The layers through their effects (reverb, EQ, VST3...), as when playing; off: the dry voices.
+    m_effects = new Toggle(this);
+    m_effects->setGeometry(562, 352, 34, 18);
+    m_effects->setChecked(m_info.layersWithEffects > 0);
+    m_effects->setEnabled(m_info.layersWithEffects > 0);
+    m_effects->setToolTip(m_info.layersWithEffects > 0 ? T("Each layer through its effects, as you hear it when playing")
+                                                        : T("No layer has effects (Layer Effects window)"));
+    connect(m_effects, &QAbstractButton::toggled, this, [this](bool) { refresh(); });
+
     // Where the files go, and what they are called.
     m_folder = new QLineEdit(m_info.folder, this);
-    m_folder->setGeometry(562, 384, 178, kSegmentH);
+    m_folder->setGeometry(562, 420, 178, kSegmentH);
     m_folder->setReadOnly(true);
     m_chooseFolder = new QPushButton(T("Choose..."), this);
-    m_chooseFolder->setGeometry(746, 384, 86, kSegmentH);
+    m_chooseFolder->setGeometry(746, 420, 86, kSegmentH);
     connect(m_chooseFolder, &QPushButton::clicked, this, [this]() {
         const QString dir = QFileDialog::getExistingDirectory(this, T("Export"), m_folder->text());
         if (!dir.isEmpty()) m_folder->setText(dir);
     });
 
     m_name = new QLineEdit(QStringLiteral("{projeto} - {camada}"), this);
-    m_name->setGeometry(562, 420, 270, kSegmentH);
+    m_name->setGeometry(562, 456, 270, kSegmentH);
     connect(m_name, &QLineEdit::textChanged, this, [this](const QString&) { refresh(); });
 
     // Footer.
@@ -280,6 +289,7 @@ ExportRequest ExportDialog::request() const {
     r.normalizeDb = targets[std::clamp(m_normalizeDb->currentIndex(), 0, 2)];
     const int tails[] = {0, 250, 500, 1000, 2000};
     r.tailMs = tails[std::clamp(m_tail->currentIndex(), 0, 4)];
+    r.layerEffects = m_effects->isChecked();
     r.folder = m_folder->text();
     r.nameTemplate = m_name->text().trimmed();
     return r;
@@ -369,7 +379,7 @@ void ExportDialog::paintEvent(QPaintEvent*) {
     p.drawText(QPointF(kLeft, 232), T("Layers"));
     p.drawText(QPointF(kLeft, 444), T("Range"));
     p.drawText(QPointF(kRight, 116), T("Format"));
-    p.drawText(QPointF(kRight, 372), T("Destination"));
+    p.drawText(QPointF(kRight, 408), T("Destination"));
 
     // Layers: swatch, name, and what it does in the mix.
     p.setFont(uiFont(12.5, true));
@@ -425,6 +435,10 @@ void ExportDialog::paintEvent(QPaintEvent*) {
     p.drawText(QPointF(kRight, 257), T("Channels"));
     p.drawText(QPointF(kRight, 293), T("Normalize"));
     p.drawText(QPointF(kRight, 329), T("Tail"));
+    p.drawText(QPointF(kRight, 365), T("Effects"));
+    p.drawText(QPointF(608, 365), m_info.layersWithEffects == 0 ? T("no layer has any")
+                                  : m_effects && m_effects->isChecked() ? T("as heard (%1 with effects)").arg(m_info.layersWithEffects)
+                                                                         : T("off: the dry voices"));
 
     // Sample rate: the bank's, as the field shows it.
     p.setPen(QPen(l.border, 1.0));
@@ -435,10 +449,10 @@ void ExportDialog::paintEvent(QPaintEvent*) {
 
     // Destination.
     p.setPen(l.dim);
-    p.drawText(QPointF(kRight, 401), T("Folder"));
-    p.drawText(QPointF(kRight, 437), T("Name"));
+    p.drawText(QPointF(kRight, 437), T("Folder"));
+    p.drawText(QPointF(kRight, 473), T("Name"));
     p.setFont(uiFont(11.5, true));
-    p.drawText(QPointF(562, 464), T("Preview"));
+    p.drawText(QPointF(562, 500), T("Preview"));
 
     // The files that will be written, with their size.
     const ExportRequest r = request();
@@ -446,7 +460,7 @@ void ExportDialog::paintEvent(QPaintEvent*) {
     p.setFont(uiFont(12));
     const double bytes = estimateBytes(r);
     for (int i = 0; i < names.size() && i < 2; ++i) {
-        const int y = 476 + i * 26;
+        const int y = 512 + i * 26;
         p.setPen(QPen(l.dim, 1.2));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(QRectF(562.5, y + 0.5, 11, 13), 1, 1);

@@ -374,7 +374,8 @@ private:
     int makeRoomAt(int tick, int wantedLength);
     /// Resizes the dragged note by `deltaTicks` from its start (`leftEdge`) or its end. A note that
     /// touches the moving edge follows it, keeping its other edge; any other note stops it.
-    void resizeDraggedNote(core::Note& note, int deltaTicks, bool leftEdge);
+    /// Moves the same edge of every selected note (and the dragged one) by the drag.
+    void resizeSelection(int deltaTicks, bool leftEdge);
     bool hitTestPitchPoint(const QPoint& pos, int& outNoteId, int& outPointIdx) const;
     int nextNoteId() const;
     void syncAutoMode2Connections();

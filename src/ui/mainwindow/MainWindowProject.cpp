@@ -148,6 +148,7 @@ void MainWindow::resetHistory() {
     m_fix.reset();
     m_selectedJunction = -1;
     m_pickJunction = true;
+    m_wavePeaks.clear();
     m_pianoRoll->setWaveform({}, 1.0);
     m_pianoRoll->setPhonemes({}, {});
     showJunctions();
@@ -440,6 +441,7 @@ void MainWindow::onExportWav() {
     int lastEnd = 0;
     for (const auto& t : m_project.tracks) {
         info.layers.push_back({QString::fromStdString(t.name), QColor(QString::fromStdString(t.color)), t.volume, t.pan, t.muted, t.solo});
+        if (std::any_of(t.effects.begin(), t.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; })) ++info.layersWithEffects;
         for (const auto& n : t.notes) lastEnd = std::max(lastEnd, n.startTick + n.lengthTicks);
     }
     info.wholeSec = info.tempo.secondsAt(lastEnd);
@@ -532,7 +534,8 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     stopWork();
     syncLayerVoices();
     syncTrackEffects(true); // playback was stopped above: no render holds a chain
-    const audio::fx::EffectsForTrack effects = effectsForRender();
+    // Off in the export window: the dry voices, each layer without its effects.
+    const audio::fx::EffectsForTrack effects = req.layerEffects ? effectsForRender() : audio::fx::EffectsForTrack{};
     m_exporting = true;
     ExportProgress progress;
     QStringList names;

@@ -43,6 +43,7 @@ struct ExportInfo {
     QString folder;             ///< Where the files go, by default
     bool mp3Available = false;  ///< This build has the MP3 encoder
     bool ffmpegAvailable = false; ///< FFmpeg is installed in Features, or on this computer
+    int layersWithEffects = 0;    ///< Layers that have effects (Layer Effects window)
 };
 
 /// What the person chose.
@@ -62,6 +63,7 @@ struct ExportRequest {
     bool normalize = false;
     double normalizeDb = -1.0;
     int tailMs = 500;
+    bool layerEffects = true; ///< Each layer through its effects, as it is heard when playing
     QString folder;
     QString nameTemplate; ///< {projeto} and {camada}
 };
@@ -113,6 +115,7 @@ private:
     QAbstractButton* m_normalize = nullptr;
     QComboBox* m_normalizeDb = nullptr;
     QComboBox* m_tail = nullptr;
+    QAbstractButton* m_effects = nullptr;
     QLineEdit* m_folder = nullptr;
     QLineEdit* m_name = nullptr;
     QPushButton* m_chooseFolder = nullptr;

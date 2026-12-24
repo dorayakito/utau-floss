@@ -1141,3 +1141,8 @@ Petals	花びら
 Floating:	浮かぶもの:
 How many:	量:
 Dark corners:	四隅を暗く:
+no layer has any	どのレイヤーにもありません
+as heard (%1 with effects)	聞こえるとおり（エフェクトあり %1）
+off: the dry voices	オフ：エフェクトなしの声
+Each layer through its effects, as you hear it when playing	各レイヤーをエフェクト込みで、再生時に聞こえるとおりに
+No layer has effects (Layer Effects window)	エフェクトのあるレイヤーはありません（レイヤーエフェクトのウィンドウ）

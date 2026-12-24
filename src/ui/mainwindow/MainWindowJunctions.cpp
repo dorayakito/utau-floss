@@ -15,6 +15,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <map>
 
@@ -157,16 +158,33 @@ void MainWindow::startAnalysis() {
         auto result = std::make_shared<Analysis>();
         const auto& notes = project.activeTrack().notes;
         result->timings = m_synth.computeNoteTimings(project, core::withLayerPhonemizer(notes, project.activeTrack()), *cache, true);
+        constexpr int kRate = audio::SynthEngine::kDefaultSampleRate;
+        // The waveform is shown as it is rendered, a few times a second: with a slow resampler the
+        // whole layer takes a while, and the notes near the change are what one looks at.
+        const auto timings = std::make_shared<const std::vector<audio::NoteTiming>>(result->timings);
+        auto lastPost = std::chrono::steady_clock::now();
         m_synth.renderProjectStreaming(project, *cache, 0, m_workCancel, [&](std::vector<float>&& stereo) {
-            for (size_t i = 0; i + 1 < stereo.size(); i += 2) result->audio.push_back((stereo[i] + stereo[i + 1]) * 0.5f);
+            for (size_t i = 0; i + 1 < stereo.size(); i += 2) {
+                const float v = (stereo[i] + stereo[i + 1]) * 0.5f;
+                const size_t bin = static_cast<size_t>(static_cast<double>(result->audio.size()) * kPeaksPerSec / kRate);
+                if (bin >= result->peaks.size()) result->peaks.resize(bin + 1, 0.0f);
+                result->peaks[bin] = std::max(result->peaks[bin], std::abs(v));
+                result->audio.push_back(v);
+            }
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastPost < std::chrono::milliseconds(150)) return;
+            lastPost = now;
+            QMetaObject::invokeMethod(this, [this, peaks = result->peaks, timings, id]() mutable {
+                if (id != m_workId || m_workCancel.load()) return;
+                showWaveform(std::move(peaks), *timings, true);
+            }, Qt::QueuedConnection);
         });
         if (m_workCancel.load()) return;
-        constexpr int kRate = audio::SynthEngine::kDefaultSampleRate;
-        result->peaks.resize(static_cast<size_t>(std::ceil(static_cast<double>(result->audio.size()) / kRate * kPeaksPerSec)));
-        for (size_t i = 0; i < result->audio.size(); ++i) {
-            float& peak = result->peaks[std::min(result->peaks.size() - 1, static_cast<size_t>(static_cast<double>(i) * kPeaksPerSec / kRate))];
-            peak = std::max(peak, std::abs(result->audio[i]));
-        }
+        // Shown now: the junctions below take a moment more.
+        QMetaObject::invokeMethod(this, [this, peaks = result->peaks, timings, id]() mutable {
+            if (id != m_workId || m_workCancel.load()) return;
+            showWaveform(std::move(peaks), *timings, false);
+        }, Qt::QueuedConnection);
         if (hasVoice) {
             const auto inputs = audio::junctionInputs(result->timings, notes, core::tempoMapOf(project), project.mode2);
             result->reports = audio::analyzeJunctions(result->audio, kRate, 0.0, inputs);
@@ -189,12 +207,18 @@ void MainWindow::startAnalysis() {
             m_analysis = result;
             m_analysisStale = false;
             m_phonemesReady = true;
-            m_pianoRoll->setWaveform(result->peaks, kPeaksPerSec, waveReach(result->timings, m_pianoRoll->notes(), core::tempoMapOf(m_project)));
             showPhonemes(result->timings);
             m_fix.reset();
             showJunctions();
         }, Qt::QueuedConnection);
     });
+}
+
+void MainWindow::showWaveform(std::vector<float> peaks, const std::vector<audio::NoteTiming>& timings, bool partial) {
+    // While it is rendered, the old wave stays past the part that is ready, so nothing blinks.
+    if (partial && m_wavePeaks.size() > peaks.size()) peaks.insert(peaks.end(), m_wavePeaks.begin() + static_cast<std::ptrdiff_t>(peaks.size()), m_wavePeaks.end());
+    if (!partial) m_wavePeaks = peaks;
+    m_pianoRoll->setWaveform(std::move(peaks), kPeaksPerSec, waveReach(timings, m_pianoRoll->notes(), core::tempoMapOf(m_project)));
 }
 
 void MainWindow::startFix() {
