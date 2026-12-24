@@ -1250,3 +1250,23 @@ Keeps vibrato settings in a named list and applies the chosen one to the selecte
 Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.	UTAUプラグインを自分のカテゴリに分類し、ひとつのウィンドウから起動します。プラグインごとにショートカットキーを設定できます。
 Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.	英語の歌詞を選択した音源に合わせてVCCV Englishに変換します。辞書は編集できます。
 Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.	NNSVS形式のラベルファイル（.lab）をノートに変換します。.frqファイルがあれば音高も反映します。
+Light themes	ライトテーマ
+Dark themes	ダークテーマ
+Peach	ピーチ
+Mint	ミント
+Lemon	レモン
+Frost	フロスト
+High Contrast Light	ハイコントラスト（ライト）
+Ocean	オーシャン
+Plum	プラム
+Graphite	グラファイト
+Ember	残り火
+Aurora	オーロラ
+Choose One track per layer to lay the stems out in a REAPER project	レイヤーごとに1トラックを選ぶと、REAPERプロジェクトにトラックを並べられます
+REAPER projects here take WAV, FLAC, MP3 or OGG	ここでのREAPERプロジェクトはWAV、FLAC、MP3、OGGに対応します
+A REAPER project with one track per layer, the layers' volume, pan, mute and solo, the tempo, and the instrumentals from where they are	レイヤーごとに1トラック、各レイヤーの音量・パン・ミュート・ソロ、テンポ、元の場所にある伴奏を含むREAPERプロジェクト
+also write a project (.rpp)	プロジェクト（.rpp）も書き出す
+with one track per layer	レイヤーごとに1トラックのとき
+Could not write the REAPER project %1.	REAPERプロジェクト%1を書き出せませんでした。
+%1 files and a REAPER project exported to %2 (%3 instrumental(s) left out: missing, or a format REAPER is not given here).	%1個のファイルとREAPERプロジェクトを%2に書き出しました（伴奏%3個は除外：見つからないか、REAPERに渡せない形式です）。
+%1 files and a REAPER project exported to %2	%1個のファイルとREAPERプロジェクトを%2に書き出しました

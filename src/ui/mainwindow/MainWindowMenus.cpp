@@ -104,8 +104,14 @@ void MainWindow::buildViewMenu() {
             act->setChecked(m_settings.colorTheme == name);
         };
         add(T("Automatic (light/dark from system)"), QString());
-        themeMenu->addSeparator();
-        for (const auto& theme : allColorThemes()) add(colorThemeTitle(theme), QString::fromStdString(theme.name));
+        const auto themes = allColorThemes();
+        for (const bool dark : {false, true}) {
+            themeMenu->addSeparator();
+            themeMenu->addAction(dark ? T("Dark themes") : T("Light themes"))->setEnabled(false); // a heading
+            for (const auto& theme : themes) {
+                if (theme.isDark() == dark) add(colorThemeTitle(theme), QString::fromStdString(theme.name));
+            }
+        }
     });
     themeMenu->addAction(T("Automatic (light/dark from system)")); // some platforms do not open an empty menu
     addPortraitMenu(viewMenu);

@@ -8,6 +8,7 @@
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QStandardItemModel>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -203,8 +204,12 @@ core::ColorTheme* ColorThemeEditor::current() {
         }
         return m_themes.empty() ? nullptr : &m_themes.front();
     }
-    if (idx < 1 || idx > static_cast<int>(m_themes.size())) return nullptr;
-    return &m_themes[static_cast<size_t>(idx - 1)];
+    const QVariant data = m_combo->itemData(idx);
+    if (!data.isValid()) return nullptr; // a heading
+    for (auto& t : m_themes) {
+        if (QString::fromStdString(t.name) == data.toString()) return &t;
+    }
+    return nullptr;
 }
 
 void ColorThemeEditor::rebuildCombo(const QString& select) {
@@ -212,14 +217,26 @@ void ColorThemeEditor::rebuildCombo(const QString& select) {
         const QSignalBlocker block(m_combo);
         m_combo->clear();
         m_combo->addItem(T("Automatic (light/dark from system)"), QString());
-        for (const auto& t : m_themes) {
-            const QString name = QString::fromStdString(t.name);
-            m_combo->addItem(colorThemeTitle(t));
-            m_combo->setItemData(m_combo->count() - 1, name);
+        // Light themes, then dark ones, each under a heading that cannot be chosen.
+        auto* model = qobject_cast<QStandardItemModel*>(m_combo->model());
+        for (const bool dark : {false, true}) {
+            m_combo->addItem(dark ? T("Dark themes") : T("Light themes"));
+            if (model) {
+                QStandardItem* heading = model->item(m_combo->count() - 1);
+                heading->setFlags(heading->flags() & ~(Qt::ItemIsEnabled | Qt::ItemIsSelectable));
+                QFont bold = heading->font();
+                bold.setBold(true);
+                heading->setFont(bold);
+            }
+            for (const auto& t : m_themes) {
+                if (t.isDark() != dark) continue;
+                m_combo->addItem(colorThemeTitle(t), QString::fromStdString(t.name));
+            }
         }
         int idx = 0;
         for (int i = 0; i < m_combo->count(); ++i) {
-            if (m_combo->itemData(i).toString() == select) idx = i;
+            const QVariant data = m_combo->itemData(i);
+            if (data.isValid() && data.toString() == select) idx = i;
         }
         m_combo->setCurrentIndex(idx);
     }

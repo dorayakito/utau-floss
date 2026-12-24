@@ -1644,3 +1644,23 @@ Keeps vibrato settings in a named list and applies the chosen one to the selecte
 Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.	Organiza seus plugins UTAU em categorias suas e os abre de uma só janela, com uma tecla de atalho para cada um.
 Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.	Converte letras em inglês para VCCV English de acordo com o voicebank selecionado, com um dicionário editável.
 Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.	Transforma arquivos de rótulos no estilo NNSVS (.lab) em notas, com as alturas de um arquivo .frq quando houver.
+Light themes	Temas claros
+Dark themes	Temas escuros
+Peach	Pêssego
+Mint	Menta
+Lemon	Limão
+Frost	Geada
+High Contrast Light	Alto contraste claro
+Ocean	Oceano
+Plum	Ameixa
+Graphite	Grafite
+Ember	Brasa
+Aurora	Aurora
+Choose One track per layer to lay the stems out in a REAPER project	Escolha Uma faixa por camada para montar as faixas num projeto do REAPER
+REAPER projects here take WAV, FLAC, MP3 or OGG	O projeto do REAPER aceita aqui WAV, FLAC, MP3 ou OGG
+A REAPER project with one track per layer, the layers' volume, pan, mute and solo, the tempo, and the instrumentals from where they are	Um projeto do REAPER com uma faixa por camada, o volume, pan, mudo e solo das camadas, o andamento e os instrumentais de onde estão
+also write a project (.rpp)	gravar também um projeto (.rpp)
+with one track per layer	com uma faixa por camada
+Could not write the REAPER project %1.	Não foi possível gravar o projeto do REAPER %1.
+%1 files and a REAPER project exported to %2 (%3 instrumental(s) left out: missing, or a format REAPER is not given here).	%1 arquivos e um projeto do REAPER exportados para %2 (%3 instrumental(is) de fora: ausentes, ou num formato que não é passado ao REAPER).
+%1 files and a REAPER project exported to %2	%1 arquivos e um projeto do REAPER exportados para %2

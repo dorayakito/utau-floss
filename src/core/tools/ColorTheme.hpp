@@ -41,6 +41,8 @@ struct ColorTheme {
     /// not have are worked out from those it has, so that its themes also color the window.
     uint32_t color(const std::string& key) const;
     std::optional<uint32_t> find(const std::string& key) const;
+    /// A dark window (light text), as the theme lists group it.
+    bool isDark() const;
 };
 
 /// "&HBBGGRR" (also "&H" + up to 6 digits, or "#RRGGBB") -> 0xRRGGBB.
@@ -58,7 +60,8 @@ uint32_t readableOn(uint32_t color, uint32_t back, double ratio);
 /// How far apart two colors are, from 0 to about 441.
 double colorDistance(uint32_t a, uint32_t b);
 
-/// Built-in themes: UTAU-RT (default look), UTAU Standard (legacy colors), Dark and the others.
+/// Built-in themes: UTAU-RT (default look), UTAU Standard (legacy colors) and the other light ones, then Dark
+/// and the other dark ones.
 std::vector<ColorTheme> builtinColorThemes();
 bool isBuiltinColorTheme(const std::string& name);
 
