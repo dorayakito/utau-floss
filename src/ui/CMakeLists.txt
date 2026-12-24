@@ -177,7 +177,16 @@ target_compile_options(utau_ui PRIVATE
     $<$<AND:$<NOT:$<CXX_COMPILER_ID:MSVC>>,$<NOT:$<CONFIG:Debug>>>:-O2 -ffunction-sections -fdata-sections>
 )
 
-add_executable(utau-rt ../main.cpp)
+if(ANDROID)
+    # Qt builds the program as a shared library and wraps it in an APK.
+    qt_add_executable(utau-rt ../main.cpp)
+    set_target_properties(utau-rt PROPERTIES
+        QT_ANDROID_PACKAGE_NAME io.github.dorayakito.utaufloss
+        QT_ANDROID_APP_NAME "UTAU FLOSS"
+        QT_ANDROID_VERSION_NAME "${UTAU_VERSION_STRING}")
+else()
+    add_executable(utau-rt ../main.cpp)
+endif()
 
 if(WIN32)
     # The linker merges this manifest (UTF-8 code page) into the .exe. No console window.

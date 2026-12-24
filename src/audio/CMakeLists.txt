@@ -67,7 +67,10 @@ PRIVATE
     world_core
     pyin
 )
-if(NOT WIN32)
+if(ANDROID)
+    # Bionic has the pthread functions inside libc: there is no libpthread.
+    target_link_libraries(utau_audio PUBLIC dl m)
+elseif(NOT WIN32)
     target_link_libraries(utau_audio PUBLIC dl pthread m)
 endif()
 

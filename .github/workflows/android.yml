@@ -1,0 +1,63 @@
+name: Android
+
+# Experimental APK (arm64), debug-signed. The interface is still the desktop one.
+on:
+  push:
+    branches: [android]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_EXACT: "6.8.3"
+  NDK_VERSION: "26.1.10909125"
+
+jobs:
+  apk:
+    name: Android arm64 APK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the NDK and Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pipx libgl-dev libegl-dev libxkbcommon-dev
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" >/dev/null
+          pipx run --spec aqtinstall aqt install-qt linux desktop "$QT_EXACT" linux_gcc_64 -O "$HOME/Qt"
+          pipx run --spec aqtinstall aqt install-qt all_os android "$QT_EXACT" android_arm64_v8a -O "$HOME/Qt"
+
+      - name: Build the APK
+        run: |
+          chmod +x "$HOME/Qt/$QT_EXACT/android_arm64_v8a/bin/qt-cmake"
+          "$HOME/Qt/$QT_EXACT/android_arm64_v8a/bin/qt-cmake" -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            -DQT_HOST_PATH="$HOME/Qt/$QT_EXACT/gcc_64" \
+            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION" \
+            -DANDROID_PLATFORM=android-28
+          cmake --build build --target apk --parallel
+
+      # A release APK comes out unsigned and Android refuses to install it: sign with a throwaway key.
+      - name: Sign
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          apk="$(find build -name '*.apk' | head -1)"
+          keytool -genkeypair -keystore debug.jks -storepass android -keypass android \
+            -alias debug -keyalg RSA -validity 10000 -dname "CN=UTAU FLOSS debug"
+          mkdir dist
+          "$tools/zipalign" -f -p 4 "$apk" aligned.apk
+          "$tools/apksigner" sign --ks debug.jks --ks-pass pass:android \
+            --out dist/utau-floss-android-arm64-experimental.apk aligned.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64-apk
+          path: dist/*.apk
+          if-no-files-found: error
