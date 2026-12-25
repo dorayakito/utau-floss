@@ -99,7 +99,7 @@ Os testes rodam com `ctest --test-dir build`. No código e no nome do executáve
 
 ## A interface
 
-O próprio programa desenhou estas imagens, com o voicebank EDDIE PRIZMA V3 e a arte oficial dele, de qkir0n (Carlos Mattos) ([wiki VSynth BR](https://vsynthbr.fandom.com/pt-br/wiki/EDDIE)). Os números em cada uma correspondem à lista logo abaixo dela.
+O próprio programa desenhou estas imagens, com o voicebank EDDIE PRIZMA V3 e a arte oficial dele, de qkir0n (Carlos Mattos) ([wiki VSynth BR](https://vsynthbr.fandom.com/pt-br/wiki/EDDIE)). Os números em cada uma correspondem à lista logo abaixo dela. As imagens das seções abaixo foram feitas do mesmo jeito.
 
 ### A janela
 
@@ -154,6 +154,10 @@ O próprio programa desenhou estas imagens, com o voicebank EDDIE PRIZMA V3 e a 
 3. Selecione uma nota e aperte `Enter` para escrever a letra.
 4. Exporte a música pelo menu Arquivo. WAV já vem embutido; FLAC, OGG e M4A precisam do FFmpeg, que você instala pelo menu `Features`.
 
+<p align="center">
+  <img src="docs/interface/pt/inicio.svg" alt="Tela inicial com os bancos de voz" width="100%">
+</p>
+
 ## Recursos
 
 ### Notas e letra
@@ -174,6 +178,15 @@ Para navegar:
 - `Alt` + roda muda a altura das linhas;
 - `Shift` + roda rola para os lados;
 - o minimapa mostra as notas de todas as camadas visíveis. Clique ou arraste para se mover, e arraste as laterais da caixa para dar zoom. `Exibir -> Minimapa` esconde.
+
+<p align="center">
+  <img src="docs/interface/pt/notas.svg" alt="Modo Notas" width="100%">
+</p>
+
+1. Ferramentas: seta, lápis, pitch, borracha, pincel de vibrato e faca
+2. Modos de edição: Notas, Pitch, Transições e Voz
+3. A nota selecionada, com letra, envelope e onda
+4. Lane de intensidade, um ponto por nota
 
 ### Pitch e vibrato
 
@@ -201,11 +214,28 @@ O rodapé tem lanes para Intensidade, Velocidade, Modulação, Envelope, PitchBe
 
 Na lane Fonemas, os fades de cada transição aparecem por cima dos sons. Se houver várias notas selecionadas, todas mudam juntas. O botão direito oferece valores fixos, e os knobs `Consoante` e `Vogal` do inspetor guardam os mesmos números. Resamplers externos têm uma única velocidade para toda a região fixa, por isso recebem só a duração total.
 
+<p align="center">
+  <img src="docs/interface/pt/lanes.svg" alt="As lanes abaixo do piano roll" width="100%">
+</p>
+
+1. Fonemas: o tamanho de cada som
+2. Crossfade: a passagem entre notas
+3. Uma flag da Tainah como lane (aqui, tensão)
+4. Barra de lanes e favoritas
+
 ### Camadas
 
 Um projeto pode ter várias camadas, cada uma com Mute, Solo, volume, pan, cor e opacidade. O botão Fantasma mostra as notas de uma camada enquanto você edita outra. Arraste para reordenar, clique no quadrado de cor para trocar a cor e use o botão direito para volume e pan.
 
 Todas as camadas são salvas na `.ust`. Desfazer e refazer valem para o projeto inteiro, incluindo tempo, flags e configurações das camadas.
+
+<p align="center">
+  <img src="docs/interface/pt/camadas.svg" alt="Camadas na lista lateral e acima do piano roll" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/interface/pt/efeitos.svg" alt="Cadeia de efeitos de uma camada" width="80%">
+</p>
 
 ### Voicebanks e arquivos
 
@@ -215,6 +245,10 @@ Todas as camadas são salvas na `.ust`. Desfazer e refazer valem para o projeto 
 - Importa `.ustx` do OpenUtau. Cada parte vocal vira uma camada, com notas, letra, tempo, pontos de pitch e vibrato, inclusive o Volume Link. Um relatório lista o que não cabe na `.ust`: mudanças de tempo, curvas de expressão e cantor.
 - Roda plugins do UTAU clássico: scripts e binários de Linux e, com o Wine, `.exe` de Windows. O app pede confirmação antes de cada execução.
 
+<p align="center">
+  <img src="docs/interface/pt/exportar.svg" alt="Janela de exportação" width="60%">
+</p>
+
 ### Fonemizadores
 
 O fonemizador japonês embutido aceita romaji, hiragana, CV e VCV, com VCV automático opcional no menu `Ferramentas`.
@@ -222,6 +256,10 @@ O fonemizador japonês embutido aceita romaji, hiragana, CV e VCV, com VCV autom
 Os outros são arquivos de texto, escolhidos em `Voz -> Fonemizador`. Fórmulas curtas como `({pv} {c}) > {c}{v}` definem os aliases de cada nota, para CV, VCV, CVVC, CVC, VCCV ou misturas. Não é preciso compilar: salve o arquivo e a música muda na hora. Palavras inteiras se espalham pelas notas `+`, e há suporte a dicionários.
 
 Já vêm incluídos português do Brasil VCCV e CVC (BRAPA), japonês VCV + CVVC e inglês Arpasing. O guia [Como criar o seu](docs/phonemizers.pt-BR.md) explica o formato.
+
+<p align="center">
+  <img src="docs/interface/pt/fonemizador.svg" alt="Criador de fonemizadores" width="65%">
+</p>
 
 ### Resamplers e áudio
 
@@ -236,6 +274,10 @@ Já vêm incluídos português do Brasil VCCV e CVC (BRAPA), japonês VCV + CVVC
 O wavtool padrão é o wavtool-yawu, e wavtools externos também funcionam. A Tainah nivela o volume entre as amostras. A flag `P` define quanto, de 0 a 100, com padrão 86, como no world4utau.
 
 A reprodução é estéreo (no Linux, por PulseAudio, PipeWire ou ALSA). A exportação gera WAV (16 bits, mono ou estéreo), e FLAC, OGG e M4A pelo FFmpeg. Gravações em outras taxas de amostragem são convertidas com o r8brain, sem aliasing. As notas renderizadas ficam em cache na memória e a análise de voz, no disco. Os dois limites podem ser mudados nas configurações.
+
+<p align="center">
+  <img src="docs/interface/pt/resamplers.svg" alt="Configurações de renderização" width="45%">
+</p>
 
 ### AutoPitch e harmonias
 
@@ -258,6 +300,10 @@ A prévia toca a música com os efeitos, e o que você vê é exatamente o que v
 A interface está em inglês e português do Brasil. Os botões que mostram só um sinal ou uma letra, os knobs e o piano roll têm nomes para leitores de tela (VoiceOver, Narrador, Orca). Os temas de cores do piano roll são compatíveis com o UTAU Colours e com o `setting.ini` clássico.
 
 Nas configurações também dá para escolher o método de F0, o esticamento máximo do PSOLA (notas mais longas passam para a Tainah), um crossfade mínimo, o dispositivo e o pré-buffer de áudio, o tempo e as flags padrão, a audição ao clicar, o tamanho do histórico de desfazer e o intervalo do salvamento automático. Sem crossfade mínimo, vale o overlap da `oto.ini`.
+
+<p align="center">
+  <img src="docs/interface/pt/aparencia.svg" alt="Aparência e temas" width="45%">
+</p>
 
 ## Segurança
 

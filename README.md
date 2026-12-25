@@ -101,7 +101,7 @@ Run the tests with `ctest --test-dir build`. The code and the executable still u
 
 ## The interface
 
-The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and its official art, by qkir0n (Carlos Mattos) ([VSynth BR wiki](https://vsynthbr.fandom.com/pt-br/wiki/EDDIE)). The numbers in each one match the list right below it.
+The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and its official art, by qkir0n (Carlos Mattos) ([VSynth BR wiki](https://vsynthbr.fandom.com/pt-br/wiki/EDDIE)). The numbers in each one match the list right below it. The pictures in the sections below were made the same way.
 
 ### The window
 
@@ -156,6 +156,10 @@ The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and i
 3. Select a note and press `Enter` to type its lyric.
 4. Export the song from the File menu. WAV is built in; FLAC, OGG and M4A need FFmpeg, which you install from the `Features` menu.
 
+<p align="center">
+  <img src="docs/interface/en/inicio.svg" alt="Start page with the voicebanks" width="100%">
+</p>
+
 ## Features
 
 ### Notes and lyrics
@@ -176,6 +180,15 @@ To get around:
 - `Alt` + wheel changes the row height;
 - `Shift` + wheel scrolls sideways;
 - the minimap shows the notes of every visible layer. Click or drag to move, and drag the sides of the box to zoom. `View -> Minimap` hides it.
+
+<p align="center">
+  <img src="docs/interface/en/notas.svg" alt="Notes mode" width="100%">
+</p>
+
+1. Tools: arrow, pencil, pitch, eraser, vibrato brush and knife
+2. Editing modes: Notes, Pitch, Transitions and Voice
+3. The selected note, with lyric, envelope and waveform
+4. Intensity lane, one point per note
 
 ### Pitch and vibrato
 
@@ -203,11 +216,28 @@ The footer has lanes for Intensity, Velocity, Modulation, Envelope, PitchBend an
 
 In the Phonemes lane, the fades of each transition are drawn over the sounds. If several notes are selected, they all change. Right-click for fixed values. The `Consonant` and `Vowel` knobs of the inspector hold the same numbers. External resamplers have a single speed for the whole fixed region, so they only get the total length.
 
+<p align="center">
+  <img src="docs/interface/en/lanes.svg" alt="The lanes below the piano roll" width="100%">
+</p>
+
+1. Phonemes: the length of each sound
+2. Crossfade: the passage between notes
+3. A Tainah flag as a lane (here, tension)
+4. Lane bar and favorites
+
 ### Layers
 
 A project can have several layers, each with Mute, Solo, volume, pan, color and opacity. The Ghost button shows the notes of one layer while you edit another. Drag to reorder, click the color square to change the color, and right-click for volume and pan.
 
 Every layer is saved in the `.ust`. Undo and redo cover the whole project, including tempo, flags and layer settings.
+
+<p align="center">
+  <img src="docs/interface/en/camadas.svg" alt="Layers in the side list and above the piano roll" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/interface/en/efeitos.svg" alt="Effect chain of a layer" width="80%">
+</p>
 
 ### Voicebanks and files
 
@@ -217,6 +247,10 @@ Every layer is saved in the `.ust`. Undo and redo cover the whole project, inclu
 - Imports OpenUtau `.ustx`. Each voice part becomes a layer, with notes, lyrics, tempo, pitch points and vibrato, Volume Link included. A report lists what `.ust` cannot hold: tempo changes, expression curves and the singer.
 - Runs classic UTAU plugins: Linux scripts and binaries and, with Wine, Windows `.exe` files. The app asks before every run.
 
+<p align="center">
+  <img src="docs/interface/en/exportar.svg" alt="Export window" width="60%">
+</p>
+
 ### Phonemizers
 
 The built-in Japanese phonemizer takes romaji, hiragana, CV and VCV, with optional automatic VCV in the `Tools` menu.
@@ -224,6 +258,10 @@ The built-in Japanese phonemizer takes romaji, hiragana, CV and VCV, with option
 The others are text files, chosen in `Voice -> Phonemizer`. Short formulas such as `({pv} {c}) > {c}{v}` pick the aliases of each note, for CV, VCV, CVVC, CVC, VCCV or mixtures of them. There is nothing to compile: save the file and the song changes at once. Whole words spread over `+` notes, and dictionaries are supported.
 
 Brazilian Portuguese VCCV and CVC (BRAPA), Japanese VCV + CVVC and English Arpasing are included. The guide [How to make your own](docs/phonemizers.md) explains the format.
+
+<p align="center">
+  <img src="docs/interface/en/fonemizador.svg" alt="Phonemizer builder" width="65%">
+</p>
 
 ### Resamplers and audio
 
@@ -238,6 +276,10 @@ Brazilian Portuguese VCCV and CVC (BRAPA), Japanese VCV + CVVC and English Arpas
 The default wavtool is wavtool-yawu, and external wavtools work too. Tainah evens out the volume between samples. The `P` flag sets how much, from 0 to 100, with 86 as the default, as in world4utau.
 
 Playback is stereo (on Linux, through PulseAudio, PipeWire or ALSA). Export writes WAV (16-bit, mono or stereo), and FLAC, OGG and M4A through FFmpeg. Recordings at other sample rates are converted with r8brain, without aliasing. Rendered notes are cached in memory and voice analysis on disk. You can change both limits in the settings.
+
+<p align="center">
+  <img src="docs/interface/en/resamplers.svg" alt="Rendering settings" width="45%">
+</p>
 
 ### AutoPitch and harmonies
 
@@ -260,6 +302,10 @@ The preview plays the song with the effects, and what you see is exactly what th
 The interface is in English and Brazilian Portuguese. Buttons that show only a sign or a letter, the knobs and the piano roll have names for screen readers (VoiceOver, Narrator, Orca). Piano roll color themes are compatible with UTAU Colours and the classic `setting.ini`.
 
 The settings also cover the F0 method, the maximum PSOLA stretch (longer notes go to Tainah), a minimum crossfade, the audio device and pre-buffer, the default tempo and flags, playing notes on click, the undo history size and the autosave interval. Without a minimum crossfade, the overlap in the `oto.ini` is used.
+
+<p align="center">
+  <img src="docs/interface/en/aparencia.svg" alt="Appearance and themes" width="45%">
+</p>
 
 ## Security
 
