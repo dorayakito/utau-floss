@@ -379,7 +379,11 @@ void MainWindow::applySettings() {
     m_player.setOutputDevice(m_settings.audioDevice.toStdString());
     m_player.setStreamPrimeSec(m_settings.streamPrimeSec);
     applyMidiKeyboard();
+#ifdef Q_OS_ANDROID
+    m_discord->setEnabled(false); // see SettingsDialog: Discord on Android has no socket to connect to
+#else
     m_discord->setEnabled(m_settings.discordPresence);
+#endif
     updateDiscord();
 
     if (!m_autosaveTimer) {

@@ -508,6 +508,10 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
     connect(m_discordCheck, &QCheckBox::toggled, this, syncDiscord);
     syncDiscord();
     root->addWidget(discordGroup);
+#ifdef Q_OS_ANDROID
+    // The Discord app on a phone has no local socket for other programs to talk to: nothing to turn on.
+    discordGroup->setVisible(false);
+#endif
 
     auto* cacheGroup = new QGroupBox(T("Cache"), page);
     auto* cacheForm = new QFormLayout(cacheGroup);
