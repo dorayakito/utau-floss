@@ -1,7 +1,24 @@
 cmake_minimum_required(VERSION 3.21)
 # The release workflow sets this from the tag (v0.1.1 -> 0.1.1, v0.2.0-beta.3 -> 0.2.0-beta.3),
 # so the updater compares the real version. CMake's project() takes only the numeric part.
-set(UTAU_VERSION_STRING "0.1.0" CACHE STRING "Version of the program, e.g. 0.2.0 or 0.2.0-beta.3")
+set(UTAU_VERSION_STRING "" CACHE STRING "Version of the program, e.g. 0.2.0 or 0.2.0-beta.3 (empty: taken from the latest git tag)")
+if(NOT UTAU_VERSION_STRING)
+    # A build made by hand: the latest tag, plus "+N.gHASH" for the commits after it (v0.1.1-rc.4-4-g6a3544d ->
+    # 0.1.1-rc.4+4.g6a3544d). The updater ignores the part after "+", so this build is never told it is behind.
+    set(UTAU_VERSION_STRING "0.1.0")
+    find_package(Git QUIET)
+    if(GIT_FOUND)
+        execute_process(COMMAND ${GIT_EXECUTABLE} describe --tags --match "v[0-9]*" --always
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            OUTPUT_VARIABLE UTAU_GIT_DESCRIBE OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE UTAU_GIT_RESULT)
+        if(UTAU_GIT_RESULT EQUAL 0 AND UTAU_GIT_DESCRIBE MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+[0-9A-Za-z.-]*)$")
+            string(REGEX REPLACE "^v" "" UTAU_VERSION_STRING "${UTAU_GIT_DESCRIBE}")
+            if(UTAU_VERSION_STRING MATCHES "^(.*)-([0-9]+)-g([0-9a-f]+)$")
+                set(UTAU_VERSION_STRING "${CMAKE_MATCH_1}+${CMAKE_MATCH_2}.g${CMAKE_MATCH_3}")
+            endif()
+        endif()
+    endif()
+endif()
 string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" UTAU_VERSION_CORE "${UTAU_VERSION_STRING}")
 project(utau-rt VERSION ${UTAU_VERSION_CORE} LANGUAGES C CXX)
 
