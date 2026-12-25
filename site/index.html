@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="UTAU FLOSS: free singing voice synthesizer">UTAU FLOSS: sintetizador de voz cantada livre</title>
+  <meta name="description" content="Sintetizador de voz cantada livre e de código aberto para Windows, macOS e Linux.">
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <nav class="largura">
+      <a class="marca" href="#"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU <span>FLOSS</span></a>
+      <div class="paginas">
+        <a href="index.html" aria-current="page" data-en="Home">Início</a>
+        <a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a>
+        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
+        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
+        <a href="avancado.html" data-en="Advanced">Avançado</a>
+        <a href="creditos.html" data-en="Credits">Créditos</a>
+      </div>
+      <div class="acoes">
+        <a class="controle" href="https://github.com/dorayakito/utau-floss">GitHub</a>
+        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
+        <a class="controle destacado" href="#baixar" data-en="Download">Baixar</a>
+      </div>
+    </nav>
+    <div class="apresentacao largura">
+      <img src="img/icone.svg" alt="" width="112" height="112">
+      <h1>UTAU <span>FLOSS</span></h1>
+      <p data-en="A free and open source singing voice synthesizer.&lt;br&gt;The classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada, livre e de código aberto.<br>No jeito do UTAU clássico, para Windows, macOS e Linux.</p>
+      <div class="botoes centro">
+        <a class="btn principal grande" id="sugerido" href="#baixar">Baixar</a>
+        <a class="btn grande" href="https://github.com/dorayakito/utau-floss" data-en="View source">Ver o código</a>
+      </div>
+      <p id="sugestao" class="sugestao" hidden></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="largura">
+      <figure class="figura"><img class="tela" src="img/pt/janela.svg" data-en-src="img/en/janela.svg" alt="A janela do UTAU FLOSS" data-en-alt="The UTAU FLOSS window" width="1440" height="860" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Toolbar: playback, tempo, tools, modes and export">Barra de ferramentas: tocar, tempo, ferramentas, modos e exportar</li>
+          <li data-en="Minimap of the whole song">Minimapa da música inteira</li>
+          <li data-en="Piano roll with notes, lyrics, pitch and the waveform of each sample">Piano roll com notas, letra, pitch e onda de cada amostra</li>
+          <li data-en="Side panel: note, vibrato, layers, voicebank and junctions">Painel lateral: nota, vibrato, camadas, voicebank e emendas</li>
+          <li data-en="Lane bar: pick what to edit below the piano roll">Barra de lanes: escolha o que editar embaixo do piano roll</li>
+        </ol>
+      </figure>
+    </section>
+
+    <section id="comecar" class="largura">
+      <h2 data-en="Where to start">Por onde começar</h2>
+      <div class="grade">
+        <a class="card passo" href="primeiros-passos.html"><span class="numero" aria-hidden="true">1</span><h3 data-en="First steps">Primeiros passos</h3><p data-en="Install the program, add a voicebank and export your first song.">Instale o programa, coloque um voicebank e exporte a primeira música.</p></a>
+        <a class="card passo" href="tudo.html"><span class="numero" aria-hidden="true">2</span><h3 data-en="Learn everything">Saiba tudo</h3><p data-en="Every function explained, with pictures of the program and the shortcuts.">Cada função explicada, com capturas do programa e os atalhos.</p></a>
+        <a class="card passo" href="fonemizadores.html"><span class="numero" aria-hidden="true">3</span><h3 data-en="Phonemizers">Fonemizadores</h3><p data-en="Use the ready ones or make your own for any method and language.">Use os que vêm prontos ou crie o seu para qualquer método e idioma.</p></a>
+      </div>
+    </section>
+
+    <section id="recursos" class="largura">
+      <h2 data-en="Features">Recursos</h2>
+      <div class="destaques">
+      <article class="card destaque">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2M7 7v10M11 3v18M15 8v8M19 10v4M22 12h0"/></svg>
+        <h3 data-en="Tainah: UTAU FLOSS&#x27;s own engine">Tainah: a engine própria do UTAU FLOSS</h3>
+        <p data-en="A new WORLD-based resampler built into the program, with nothing to install. It renders notes in parallel and evens out the volume between samples. Made by Studio Pomar.">Uma engine nova, baseada no WORLD e embutida no programa: não há nada para instalar. Ela renderiza as notas em paralelo e nivela o volume entre as amostras. Desenvolvida pelo Studio Pomar.</p>
+      </article>
+      <article class="card destaque">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h5c5 0 5 12 10 12h5M2 18h5c5 0 5-12 10-12h5"/></svg>
+        <h3 data-en="Classic UTAU crossfade">Crossfade do UTAU clássico</h3>
+        <p data-en="The buttons you already know: &lt;code&gt;ACPT&lt;/code&gt; writes preutterance, overlap and STP into the notes; &lt;code&gt;P2P3&lt;/code&gt; and &lt;code&gt;P1P4&lt;/code&gt; make crossfades; &lt;code&gt;OPT&lt;/code&gt; fits them to the note lengths; &lt;code&gt;RESET&lt;/code&gt; goes back to automatic. You can also lengthen, shorten or fix the length, and pick the envelope shape.">Os botões que você já conhece: <code>ACPT</code> grava o preutterance, o overlap e o STP nas notas; <code>P2P3</code> e <code>P1P4</code> fazem o crossfade; <code>OPT</code> ajusta ao tamanho das notas; <code>RESET</code> volta ao automático. Dá ainda para alongar, encurtar, fixar o tamanho e escolher o formato do envelope.</p>
+      </article>
+      </div>
+      <div class="grade quatro">
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 14h0M12 11v6M15 13v2"/></svg>
+        <h3 data-en="UTAU voicebanks and projects">Voicebanks e projetos UTAU</h3>
+        <p data-en="Opens voicebanks and &lt;code&gt;.ust&lt;/code&gt; files, and imports OpenUtau &lt;code&gt;.ustx&lt;/code&gt;.">Abre voicebanks, arquivos <code>.ust</code> e importa <code>.ustx</code> do OpenUtau.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 4-10 8-10 3 0 2 6 4 6s1.5-4 3-4 1.5 3 3 3"/><circle cx="3" cy="17" r="1.5"/><circle cx="11" cy="7" r="1.5"/></svg>
+        <h3 data-en="Pitch and vibrato">Pitch e vibrato</h3>
+        <p data-en="Freehand pitch (Mode1) or control points (Mode2), with the OpenUtau vibrato controls.">Pitch à mão livre (Mode1) ou por pontos (Mode2), com os controles de vibrato do OpenUtau.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 14l3-7 3 7M10 12h4"/></svg>
+        <h3 data-en="Easy phonemizers">Fonemizadores fáceis</h3>
+        <p data-en="Build your own with buttons and test it right away, no programming. Japanese, Portuguese (BRAPA) and English (Arpasing) are included.">Monte o seu com botões e teste na hora, sem programar. Japonês, português (BRAPA) e inglês (Arpasing) já vêm incluídos.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 18l10 5 10-5"/></svg>
+        <h3 data-en="Layers">Camadas</h3>
+        <p data-en="Several voices in one project, with volume, pan, mute and solo.">Várias vozes no mesmo projeto, com volume, pan, mute e solo.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h13l-3-3M21 16H8l3 3"/></svg>
+        <h3>Resamplers</h3>
+        <p data-en="Besides Tainah: world4utau, macres and TD-PSOLA built in, plus external resamplers.">Além da Tainah: world4utau, macres e TD-PSOLA embutidos, e resamplers externos.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v11M18 18v3"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="16" r="2"/></svg>
+        <h3 data-en="Built-in effects">Efeitos nativos</h3>
+        <p data-en="On each layer: reverb, delay, vocal tuning, 31-band EQ, compressor, multiband compressor, saturation, vinyl and stereo widener.">Em cada camada: reverb, delay, afinação vocal, EQ de 31 bandas, compressor, compressor multibanda, saturação, vinil e abertura estéreo.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>
+        <h3 data-en="VST3 support">Suporte a VST3</h3>
+        <p data-en="Run your VST3 effect plugins on each layer&#x27;s voice, alongside the built-in ones.">Use seus plugins de efeito VST3 na voz de cada camada, junto dos efeitos nativos.</p>
+      </article>
+      <article class="card">
+        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <h3 data-en="Export">Exportação</h3>
+        <p data-en="WAV built in; FLAC, OGG and M4A with FFmpeg.">WAV direto do programa; FLAC, OGG e M4A com o FFmpeg.</p>
+      </article>
+      </div>
+    </section>
+
+    <section id="confianca" class="largura">
+      <h2 data-en="Safe, stable and fast">Seguro, estável e rápido</h2>
+      <div class="grade">
+        <article class="card">
+          <h3 data-en="Safe">Seguro</h3>
+          <ul>
+            <li data-en="Open source: anyone can check what the program does.">Código aberto: qualquer pessoa pode conferir o que o programa faz.</li>
+            <li data-en="UTAU plugins only run after you confirm, and are never loaded from a voicebank.">Plugins do UTAU só rodam depois que você confirma, e nunca são carregados de dentro de um voicebank.</li>
+            <li data-en="An &lt;code&gt;oto.ini&lt;/code&gt; cannot point outside the voicebank folder, and &lt;code&gt;.frq&lt;/code&gt; and &lt;code&gt;.ustx&lt;/code&gt; files are size-checked before parsing.">A <code>oto.ini</code> não consegue apontar para fora da pasta do voicebank, e arquivos <code>.frq</code> e <code>.ustx</code> têm o tamanho conferido antes da leitura.</li>
+            <li data-en="Optional tools are only downloaded when you ask, with their SHA-256 checked.">Ferramentas opcionais só são baixadas se você pedir, com o SHA-256 conferido.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3 data-en="Stable">Estável</h3>
+          <ul>
+            <li data-en="26 automated test suites, run on Linux on every push and on each desktop system before a release.">26 conjuntos de testes automatizados, rodados no Linux a cada envio de código e em cada sistema de computador antes de publicar.</li>
+            <li data-en="&lt;code&gt;.ust&lt;/code&gt; and &lt;code&gt;oto.ini&lt;/code&gt; files only replace the old ones once completely written.">Os arquivos <code>.ust</code> e <code>oto.ini</code> só substituem os anteriores depois de gravados por inteiro.</li>
+            <li data-en="A damaged project shows an error instead of closing the program. Autosave can be turned on in Settings.">Um projeto danificado mostra um erro, sem fechar o programa. O salvamento automático pode ser ligado nas Configurações.</li>
+            <li data-en="VST3 plugins are scanned in a separate process: one that crashes there does not take the program down.">A busca por plugins VST3 roda em um processo separado: um plugin que trava nela não leva o programa junto.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3 data-en="Fast">Rápido</h3>
+          <ul>
+            <li data-en="Written in C++20 and Qt 6, with an OpenGL piano roll.">Escrito em C++20 e Qt 6, com o piano roll em OpenGL.</li>
+            <li data-en="Notes render in parallel and are cached, so only what changed is rendered again.">Notas renderizadas em paralelo e guardadas em cache, então só o que mudou é refeito.</li>
+            <li data-en="Measured: 297 s of music (651 notes) rendered in 13 s with Tainah, about 23 times real time.">Medido: 297 s de música (651 notas) renderizados em 13 s com a Tainah, cerca de 23 vezes o tempo real.</li>
+            <li data-en="When idle, processor use stays close to zero.">Com o programa parado, o uso de processador fica perto de zero.</li>
+          </ul>
+        </article>
+      </div>
+      <p data-en="Tested on a MacBook Pro M1 (2020) dual-booting Fedora Linux ARM64 (Asahi Linux) and macOS Golden Gate. The timing was measured on Linux, with 8 cores, and varies with the computer. Current releases are still pre-releases. Plugins run with your permissions: only use those you trust.">Testado em um MacBook Pro M1 (2020) com dual boot de Fedora Linux ARM64 (Asahi Linux) e macOS Golden Gate. A medição de tempo foi feita no Linux, com 8 núcleos, e varia com o computador. As versões atuais ainda são pré-lançamentos. Plugins rodam com as suas permissões: use só os de quem você confia.</p>
+    </section>
+
+    <section id="baixar" class="largura">
+      <h2 data-en="Download">Baixar</h2>
+      <p class="centro"><span data-en="Version 0.1.1-rc.3 (pre-release)">Versão 0.1.1-rc.3 (pré-lançamento)</span> · <a href="https://github.com/dorayakito/utau-floss/releases" data-en="all releases">todas as versões</a></p>
+      <p class="centro"><a href="primeiros-passos.html" data-en="How to install and make your first song">Como instalar e fazer a primeira música</a></p>
+      <div class="grade baixar">
+      <article class="card">
+        <h3>Windows</h3>
+        <p data-en="Windows 10 (1809 or later) and 11, 64-bit">Windows 10 (1809 ou mais novo) e 11, 64 bits</p>
+        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-windows-x64-setup.exe" data-en=".exe installer">Instalador .exe</a></div>
+      </article>
+      <article class="card">
+        <h3>macOS</h3>
+        <p data-en="macOS 14 Sonoma or later">macOS 14 Sonoma ou mais novo</p>
+        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-arm64.dmg">Apple Silicon</a><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-x86_64.dmg">Intel</a></div>
+      </article>
+      <article class="card">
+        <h3>Linux x86_64</h3>
+        <p data-en="glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40)">glibc 2.39 ou mais nova (Ubuntu 24.04, Debian 13, Fedora 40)</p>
+        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.AppImage">AppImage</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.deb">.deb</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.rpm">.rpm</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.tar.xz">.tar.xz</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-x86_64.flatpak">Flatpak</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.pkg.tar.zst">Arch</a></div>
+      </article>
+      <article class="card">
+        <h3>Linux ARM64</h3>
+        <p data-en="Computers with a 64-bit ARM processor">Computadores com processador ARM de 64 bits</p>
+        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.AppImage">AppImage</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.deb">.deb</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.rpm">.rpm</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.tar.xz">.tar.xz</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-aarch64.flatpak">Flatpak</a></div>
+      </article>
+      <article class="card">
+        <h3>Android (experimental)</h3>
+        <p data-en="The interface is still the desktop one and has not been tested on phones">A interface ainda é a de computador e não foi testada em celular</p>
+        <div class="botoes"><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-arm64-v8a-experimental.apk" data-en="64-bit APK">APK 64 bits</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-armeabi-v7a-experimental.apk" data-en="32-bit APK">APK 32 bits</a></div>
+      </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="largura">
+    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
+  </footer>
+  <script src="sistema.js"></script>
+  <script src="pagina.js"></script>
+  <script src="lado.js"></script>
+</body>
+</html>

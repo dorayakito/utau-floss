@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Phonemizers · UTAU FLOSS">Fonemizadores · UTAU FLOSS</title>
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="curto">
+    <nav class="largura">
+      <a class="marca" href="index.html"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU <span>FLOSS</span></a>
+      <div class="paginas">
+        <a href="index.html" data-en="Home">Início</a>
+        <a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a>
+        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
+        <a href="fonemizadores.html" aria-current="page" data-en="Phonemizers">Fonemizadores</a>
+        <a href="avancado.html" data-en="Advanced">Avançado</a>
+        <a href="creditos.html" data-en="Credits">Créditos</a>
+      </div>
+      <div class="acoes">
+        <a class="controle" href="https://github.com/dorayakito/utau-floss">GitHub</a>
+        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
+        <a class="controle destacado" href="index.html#baixar" data-en="Download">Baixar</a>
+      </div>
+    </nav>
+    <div class="apresentacao largura">
+      <h1 data-en="Phonemizers">Fonemizadores</h1>
+      <p data-en="What they are, how to use the ready ones and how to make your own, step by step.">O que são, como usar os que vêm prontos e como criar o seu, passo a passo.</p>
+    </div>
+  </header>
+
+  <div class="com-sumario">
+    <details class="sumario" open>
+      <summary><span data-en="Contents">Sumário</span><span class="atual"></span></summary>
+      <nav class="indice" aria-label="Assuntos">
+        <div><h2 data-en="Understand">Entender</h2><ul>
+          <li><a href="#o-que-e" data-en="What it is">O que é</a></li>
+          <li><a href="#outros" data-en="Compared with others">Comparando com outros</a></li>
+          <li><a href="#voicebank" data-en="How your bank was recorded">Como seu banco foi gravado</a></li>
+        </ul></div>
+        <div><h2 data-en="Create">Criar</h2><ul>
+          <li><a href="#prontos" data-en="Use a ready one">Usar um pronto</a></li>
+          <li><a href="#criador" data-en="Build with the builder">Criar com o criador</a></li>
+          <li><a href="#editor" data-en="Write in a text editor">Criar num editor de texto</a></li>
+        </ul></div>
+        <div><h2 data-en="Reference">Referência</h2><ul>
+          <li><a href="#formulas" data-en="Formulas">Fórmulas</a></li>
+          <li><a href="#letra" data-en="Writing lyrics">Escrever a letra</a></li>
+          <li><a href="#modelos" data-en="Templates to copy">Modelos para copiar</a></li>
+        </ul></div>
+        <div><h2 data-en="Afterwards">Depois</h2><ul>
+          <li><a href="#compartilhar" data-en="Sharing">Compartilhar</a></li>
+          <li><a href="#problemas" data-en="Not working?">Não funcionou?</a></li>
+        </ul></div>
+      </nav>
+    </details>
+  <main>
+    <section id="o-que-e" class="largura guia">
+      <h2 data-en="What a phonemizer is">O que é um fonemizador</h2>
+      <p data-en="A UTAU voicebank is a folder of short recordings. The &lt;code&gt;oto.ini&lt;/code&gt; names each usable slice of them, and that name is the &lt;strong&gt;alias&lt;/strong&gt;: &lt;code&gt;ka&lt;/code&gt;, &lt;code&gt;a ka&lt;/code&gt;, &lt;code&gt;a k&lt;/code&gt;, &lt;code&gt;- ka&lt;/code&gt;.">Um voicebank do UTAU é uma pasta de gravações curtas. A <code>oto.ini</code> dá um nome a cada pedaço aproveitável delas, e esse nome é o <strong>alias</strong>: <code>ka</code>, <code>a ka</code>, <code>a k</code>, <code>- ka</code>.</p>
+      <p data-en="You write &lt;code&gt;ka&lt;/code&gt; on the note. The phonemizer looks at the previous note, the next one and the aliases the bank has, and chooses which to play. The lyric on the note stays &lt;code&gt;ka&lt;/code&gt;, and the chosen aliases show under it in the piano roll.">Você escreve <code>ka</code> na nota. O fonemizador olha a nota anterior, a próxima e os aliases que o banco tem, e escolhe quais tocar. A letra na nota continua <code>ka</code>, e os aliases escolhidos aparecem embaixo dela no piano roll.</p>
+      <p data-en="In UTAU FLOSS each phonemizer is a text file. You can build it with the builder, which has buttons, or write it in any text editor.">No UTAU FLOSS cada fonemizador é um arquivo de texto. Você pode montá-lo com o criador, que tem botões, ou escrevê-lo em qualquer editor de texto.</p>
+    </section>
+    <section id="outros" class="largura guia">
+      <h2 data-en="If you come from another program">Se você vem de outro programa</h2>
+      <h3>UTAU</h3>
+      <p data-en="In classic UTAU you type the alias on the note itself (&lt;code&gt;a ka&lt;/code&gt;) or run a plugin that rewrites the lyrics, such as the CVVC ones. Here the phonemizer makes that choice when singing and leaves what you wrote alone. If you change voicebanks, the lyric stays the same and the aliases are chosen again.">No UTAU clássico você digita o alias na própria nota (<code>a ka</code>) ou roda um plugin que reescreve as letras, como os de CVVC. Aqui o fonemizador faz essa escolha na hora de cantar e não mexe no que você escreveu. Se trocar de voicebank, a letra continua a mesma e os aliases são escolhidos de novo.</p>
+      <h3>OpenUtau</h3>
+      <p data-en="OpenUtau also has phonemizers, chosen per track. There they are written in C# and compiled; here it is a text file you edit and save. The &lt;code&gt;+&lt;/code&gt; that continues a word on the next note works in a similar way in both. OpenUtau phonemizers do not run in UTAU FLOSS.">O OpenUtau também tem fonemizadores, escolhidos por faixa. Lá eles são escritos em C# e compilados; aqui é um arquivo de texto, que você edita e salva. O <code>+</code> para continuar uma palavra na nota seguinte funciona de modo parecido nos dois. Os fonemizadores do OpenUtau não rodam no UTAU FLOSS.</p>
+      <h3>VOCALOID</h3>
+      <p data-en="In VOCALOID, the editor turns the lyric into phonetic symbols using the language dictionary, and you can correct the phonemes of a note. The equivalent here is the &lt;code&gt;[letters]&lt;/code&gt; and &lt;code&gt;[words]&lt;/code&gt; sections and the dictionaries. The practical difference is that in UTAU the result has to exist as a recording in the &lt;code&gt;oto.ini&lt;/code&gt;.">No VOCALOID, o editor converte a letra em símbolos fonéticos usando o dicionário do idioma, e você pode corrigir os fonemas de uma nota. O equivalente aqui são as seções <code>[letras]</code> e <code>[palavras]</code> e os dicionários. A diferença prática é que no UTAU o resultado precisa existir como gravação na <code>oto.ini</code>.</p>
+      <h3>Synthesizer V</h3>
+      <p data-en="Synthesizer V also turns the lyric into phonemes by itself and lets you type the phonemes of a note when it gets them wrong. Here you do that by putting the sounds in brackets after the word, as in &lt;code&gt;read[r iy d]&lt;/code&gt;, or by writing the exact alias with &lt;code&gt;?&lt;/code&gt; in front.">O Synthesizer V também transforma a letra em fonemas sozinho e deixa escrever os fonemas de uma nota quando ele erra. Aqui você faz isso pondo os sons entre colchetes depois da palavra, como em <code>read[r iy d]</code>, ou escrevendo o alias exato com <code>?</code> na frente.</p>
+      <h3>DiffSinger</h3>
+      <p data-en="DiffSinger is a neural synthesizer: a dictionary turns words into phonemes, and the model generates their sound and length. There is no &lt;code&gt;oto.ini&lt;/code&gt; and no samples to choose. UTAU FLOSS sings UTAU voicebanks and does not load DiffSinger banks.">O DiffSinger é um sintetizador neural: um dicionário converte as palavras em fonemas, e o modelo gera o som e a duração deles. Não há <code>oto.ini</code> nem amostras para escolher. O UTAU FLOSS canta voicebanks do UTAU e não carrega bancos DiffSinger.</p>
+    </section>
+    <section id="voicebank" class="largura guia">
+      <h2 data-en="Before you start, find out how the bank was recorded">Antes de começar, descubra como o banco foi gravado</h2>
+      <p data-en="Open the &lt;code&gt;oto.ini&lt;/code&gt;, or the &lt;strong&gt;Voice bank&lt;/strong&gt; page, and look at the aliases. Their shape tells you which method to use.">Abra a <code>oto.ini</code>, ou a página <strong>Banco de voz</strong>, e olhe os aliases. O formato deles diz qual método usar.</p>
+      <div class="rolagem"><table>
+        <tr><th data-en="Method">Método</th><th data-en="Typical aliases">Aliases típicos</th><th data-en="“ka za” sings">“ka za” canta</th></tr>
+        <tr><td>CV</td><td><code>ka</code>, <code>za</code></td><td><code>ka</code>, <code>za</code></td></tr>
+        <tr><td>VCV</td><td><code>- ka</code>, <code>a za</code></td><td><code>- ka</code>, <code>a za</code></td></tr>
+        <tr><td>CVVC</td><td><code>ka</code>, <code>a z</code></td><td><code>ka</code>, <code>a z</code> + <code>za</code></td></tr>
+        <tr><td>CVC</td><td><code>ka</code>, <code>at</code></td><td><code>kat</code> → <code>ka</code> + <code>at</code></td></tr>
+        <tr><td>VCCV</td><td><code>a t</code>, <code>t r</code>, <code>_ra</code></td><td><code>a tra</code> → <code>a t</code> + <code>t r</code> + <code>_ra</code></td></tr>
+      </table></div>
+      <p data-en="In the drawings, each wave is a sample and the text under it is the alias. The orange ones are passages and final consonants.">Nos desenhos, cada onda é uma amostra e o texto embaixo é o alias. As laranjas são as passagens e as consoantes finais.</p>
+      <figure class="figura desenho"><img class="tela" src="img/metodo-cv.svg" alt="CV" width="440" height="252" loading="lazy"><figcaption data-en="CV: one sample per syllable. The consonant starts before the beat and the vowel lands on it.">CV: uma amostra por sílaba. A consoante começa antes do tempo e a vogal cai nele.</figcaption></figure>
+      <figure class="figura desenho"><img class="tela" src="img/metodo-vcv.svg" alt="VCV" width="440" height="252" loading="lazy"><figcaption data-en="VCV: each sample already carries the previous vowel, so “a za” makes the passage.">VCV: cada amostra já traz a vogal anterior, então “a za” faz a passagem.</figcaption></figure>
+      <figure class="figura desenho"><img class="tela" src="img/metodo-cvvc.svg" alt="CVVC" width="440" height="252" loading="lazy"><figcaption data-en="CVVC: the “a z” passage is a sample of its own, before “za”.">CVVC: a passagem “a z” é uma amostra à parte, antes de “za”.</figcaption></figure>
+      <figure class="figura desenho"><img class="tela" src="img/metodo-cvc.svg" alt="CVC" width="440" height="252" loading="lazy"><figcaption data-en="CVC: the final consonant is another sample, at the end of the note.">CVC: a consoante final é outra amostra, no fim da nota.</figcaption></figure>
+      <figure class="figura desenho"><img class="tela" src="img/metodo-vccv.svg" alt="VCCV" width="440" height="252" loading="lazy"><figcaption data-en="VCCV: the consonants together have each passage recorded: “a t”, “t r” and “_ra”.">VCCV: as consoantes juntas têm cada passagem gravada: “a t”, “t r” e “_ra”.</figcaption></figure>
+      <p data-en="By analogy with VOCALOID, the method is the list of diphones the voice has. A CV bank only has the syllables; a VCV or CVVC bank also has the passages between them, so it sounds more connected.">Na analogia com o VOCALOID, o método é a lista de difones que a voz tem. Um banco CV só tem as sílabas; um VCV ou CVVC tem também as passagens entre elas, e por isso soa mais ligado.</p>
+    </section>
+    <section id="prontos" class="largura guia">
+      <h2 data-en="Using a phonemizer that comes with the program">Usar um fonemizador que já vem pronto</h2>
+      <ol>
+        <li data-en="Load the voicebank.">Carregue o voicebank.</li>
+        <li data-en="Open &lt;strong&gt;Voice → Phonemizer&lt;/strong&gt; and pick the language.">Abra <strong>Voz → Fonemizador</strong> e escolha o idioma.</li>
+        <li data-en="Click the phonemizer that matches the method of the bank.">Clique no fonemizador que corresponde ao método do banco.</li>
+        <li data-en="Check the aliases under the notes. Where &lt;code&gt;no alias&lt;/code&gt; shows, the bank does not have what was asked for.">Confira os aliases embaixo das notas. Onde aparecer <code>sem alias</code>, o banco não tem o que foi pedido.</li>
+      </ol>
+      <figure class="figura"><img class="tela" src="img/pt/menu-fonemizadores.svg" data-en-src="img/en/menu-fonemizadores.svg" alt="O menu de fonemizadores, agrupado por idioma" data-en-alt="The phonemizer menu, grouped by language" width="283" height="478" loading="lazy"><figcaption data-en="The phonemizer menu, grouped by language">O menu de fonemizadores, agrupado por idioma</figcaption></figure>
+      <div class="rolagem"><table>
+        <tr><th data-en="Phonemizer">Fonemizador</th><th data-en="For">Para</th></tr>
+        <tr><td>PT-BR VCCV</td><td data-en="BRAPA VCCV banks. It reads BRAPA symbols, not spelling.">Bancos BRAPA VCCV. Lê os símbolos do BRAPA, não a ortografia.</td></tr>
+        <tr><td>PT-BR CVC</td><td data-en="BRAPA CVC banks.">Bancos BRAPA CVC.</td></tr>
+        <tr><td>JA VCV + CVVC</td><td data-en="Japanese VCV, CVVC and CV, in kana or romaji.">Japonês VCV, CVVC e CV, em kana ou romaji.</td></tr>
+        <tr><td>EN Arpasing</td><td data-en="English Arpasing, with a dictionary of 134 thousand words.">Inglês Arpasing, com um dicionário de 134 mil palavras.</td></tr>
+        <tr><td>FR VCCV, FR CVVC</td><td data-en="French, with a dictionary.">Francês, com dicionário.</td></tr>
+        <tr><td>RU VCCV, RU CVC</td><td data-en="Russian, with lyrics in Cyrillic.">Russo, com as letras em cirílico.</td></tr>
+        <tr><td>ZH CVVC + VCV</td><td data-en="Chinese, in pinyin or characters.">Chinês, em pinyin ou ideogramas.</td></tr>
+        <tr><td>AR CVC + VCCV</td><td data-en="Arabic, in arabizi or vocalized script.">Árabe, em arabizi ou escrita com vogais.</td></tr>
+      </table></div>
+      <p data-en="If you choose nothing, the &lt;strong&gt;Automatic&lt;/strong&gt; option applies, which understands Japanese in romaji, hiragana, CV and VCV.">Sem escolher nada, vale a opção <strong>Automático</strong>, que entende japonês em romaji, hiragana, CV e VCV.</p>
+      <p data-en="To adjust a ready one, choose it and use &lt;strong&gt;Edit This Phonemizer&lt;/strong&gt;. You edit a copy; delete the copy from the folder and the original comes back.">Para ajustar um pronto, escolha-o e use <strong>Editar este fonemizador</strong>. Você edita uma cópia; apagando a cópia da pasta, o original volta.</p>
+    </section>
+    <section id="criador" class="largura guia">
+      <h2 data-en="Building with the Phonemizer Builder">Criar com o criador de fonemizadores</h2>
+      <p data-en="The example below builds a Portuguese CVVC with the EDDIE PRIZMA V3 bank, by qkir0n, which has syllables as &lt;code&gt;k a&lt;/code&gt; and passages as &lt;code&gt;a k&lt;/code&gt;. Load your voicebank and open &lt;strong&gt;Voice → Phonemizer → New Phonemizer...&lt;/strong&gt;">O exemplo abaixo monta um CVVC em português com o banco EDDIE PRIZMA V3, de qkir0n, que tem as sílabas como <code>k a</code> e as passagens como <code>a k</code>. Carregue o seu voicebank e abra <strong>Voz → Fonemizador → Novo fonemizador...</strong></p>
+      <h3 data-en="1. Basics">1. Básico</h3>
+      <p data-en="Give it a name. The language decides which menu group it appears in. The author is optional.">Dê um nome. O idioma decide em que grupo do menu ele aparece. O autor é opcional.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-basico.svg" data-en-src="img/en/fono-basico.svg" alt="Aba Básico" data-en-alt="Basics tab" width="1120" height="760" loading="lazy"><figcaption data-en="Basics tab">Aba Básico</figcaption></figure>
+      <h3 data-en="2. Sounds">2. Sons</h3>
+      <p data-en="The vowels and consonants go here, written as the aliases write them. The &lt;strong&gt;Read from the Voicebank&lt;/strong&gt; button suggests sounds from the aliases; check the suggestion, since it is a guess. Click a sound to mark it, then move or remove it.">Aqui entram as vogais e as consoantes, escritas como os aliases escrevem. O botão <strong>Ler do voicebank</strong> sugere os sons a partir dos aliases; confira a sugestão, porque é um palpite. Clique num som para marcá-lo e mudar de lista ou remover.</p>
+      <p data-en="The &lt;strong&gt;Spellings&lt;/strong&gt; table is for when the lyrics use ordinary spelling and the aliases use other names, such as &lt;code&gt;ç = s&lt;/code&gt;. In VOCALOID, the dictionary does this job.">A tabela <strong>Escrita</strong> é para quando a letra usa a ortografia comum e os aliases usam outros nomes, como <code>ç = s</code>. No VOCALOID, é o papel do dicionário.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-sons.svg" data-en-src="img/en/fono-sons.svg" alt="Aba Sons" data-en-alt="Sounds tab" width="1120" height="760" loading="lazy"><figcaption data-en="Sounds tab">Aba Sons</figcaption></figure>
+      <h3 data-en="3. Method">3. Método</h3>
+      <p data-en="Pick how the bank was recorded and press &lt;strong&gt;Use This Method&lt;/strong&gt;. The method’s formulas go to the Rules tab, replacing the ones there, after a confirmation.">Escolha como o banco foi gravado e aperte <strong>Usar este método</strong>. As fórmulas do método vão para a aba Regras, substituindo as que estavam lá, depois de uma confirmação.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-metodo.svg" data-en-src="img/en/fono-metodo.svg" alt="Aba Método" data-en-alt="Method tab" width="1120" height="760" loading="lazy"><figcaption data-en="Method tab">Aba Método</figcaption></figure>
+      <h3 data-en="4. Rules">4. Regras</h3>
+      <p data-en="Each line is a formula, tried from top to bottom. The &lt;strong&gt;Note&lt;/strong&gt; list holds what sounds up to the vowel; the &lt;strong&gt;End&lt;/strong&gt; list, what comes after it. Select a formula to read below, in words, when it applies and what it sings, with an example you can change. The piece, mark and condition buttons type into the field for you.">Cada linha é uma fórmula, testada de cima para baixo. A lista <strong>Nota</strong> tem o que soa até a vogal; a lista <strong>Fim</strong>, o que vem depois dela. Marque uma fórmula para ver embaixo, em palavras, quando ela vale e o que canta, com um exemplo que você pode mudar. Os botões de peças, marcas e condições escrevem no campo para você.</p>
+      <p data-en="In the picture, the selected formula is &lt;code&gt;({pv} {c}) &amp;gt; {c} {v}&lt;/code&gt;: if the bank has the passage from the previous vowel into this consonant, it sings the passage; then it sings the syllable. The space between &lt;code&gt;{c}&lt;/code&gt; and &lt;code&gt;{v}&lt;/code&gt; is there because this bank writes &lt;code&gt;k a&lt;/code&gt;.">Na imagem, a fórmula marcada é <code>({pv} {c}) &gt; {c} {v}</code>: se o banco tiver a passagem da vogal anterior para esta consoante, canta a passagem; depois canta a sílaba. O espaço entre <code>{c}</code> e <code>{v}</code> está ali porque este banco escreve <code>k a</code>.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-regras.svg" data-en-src="img/en/fono-regras.svg" alt="Aba Regras, com uma fórmula marcada" data-en-alt="Rules tab, with a formula selected" width="1120" height="760" loading="lazy"><figcaption data-en="Rules tab, with a formula selected">Aba Regras, com uma fórmula marcada</figcaption></figure>
+      <h3 data-en="5. Test">5. Teste</h3>
+      <p data-en="Write a phrase with syllables separated by spaces; &lt;code&gt;R&lt;/code&gt; is a rest. The table shows the sounds read and the alias played before the beat, on the beat and after the vowel. Red means no formula fits or the alias is not in the bank.">Escreva uma frase com as sílabas separadas por espaço; <code>R</code> é uma pausa. A tabela mostra os sons lidos e o alias que toca antes do tempo, no tempo e depois da vogal. Vermelho quer dizer que nenhuma fórmula serve ou que o alias não está no banco.</p>
+      <p data-en="In the example, &lt;code&gt;ka se to&lt;/code&gt; sings &lt;code&gt;- k&lt;/code&gt; and &lt;code&gt;k a&lt;/code&gt;, then &lt;code&gt;a s&lt;/code&gt; and &lt;code&gt;s e&lt;/code&gt;, then &lt;code&gt;e t&lt;/code&gt; and &lt;code&gt;t o&lt;/code&gt;.">No exemplo, <code>ka se to</code> canta <code>- k</code> e <code>k a</code>, depois <code>a s</code> e <code>s e</code>, depois <code>e t</code> e <code>t o</code>.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-teste.svg" data-en-src="img/en/fono-teste.svg" alt="Aba Teste" data-en-alt="Test tab" width="1120" height="760" loading="lazy"><figcaption data-en="Test tab">Aba Teste</figcaption></figure>
+      <h3 data-en="The Text tab">A aba Texto</h3>
+      <p data-en="It shows the file the other tabs write. You can edit it there, and the other tabs take the changes when you return to them. Finish with &lt;strong&gt;OK&lt;/strong&gt; or &lt;strong&gt;Apply&lt;/strong&gt;.">Mostra o arquivo que as outras abas escrevem. Você pode editar ali, e as outras abas recebem a mudança quando você volta para elas. Termine com <strong>OK</strong> ou <strong>Aplicar</strong>.</p>
+      <figure class="figura"><img class="tela" src="img/pt/fono-texto.svg" data-en-src="img/en/fono-texto.svg" alt="Aba Texto" data-en-alt="Text tab" width="1120" height="760" loading="lazy"><figcaption data-en="Text tab">Aba Texto</figcaption></figure>
+    </section>
+    <section id="editor" class="largura guia">
+      <h2 data-en="Writing one in a text editor">Criar num editor de texto</h2>
+      <ol>
+        <li data-en="Open &lt;strong&gt;Voice → Phonemizer → Open Phonemizers Folder&lt;/strong&gt;.">Abra <strong>Voz → Fonemizador → Abrir pasta de fonemizadores</strong>.</li>
+        <li data-en="Create a &lt;code&gt;.txt&lt;/code&gt; file in that folder. Notepad, TextEdit, Kate or any other editor will do. In TextEdit, use &lt;strong&gt;Format → Make Plain Text&lt;/strong&gt;.">Crie um arquivo <code>.txt</code> nessa pasta. Serve Bloco de Notas, TextEdit, Kate ou outro editor. No TextEdit, use <strong>Formatar → Converter em Texto Simples</strong>.</li>
+        <li data-en="Type the content below and save as UTF-8.">Escreva o conteúdo abaixo e salve em UTF-8.</li>
+        <li data-en="Choose the file in the phonemizer menu.">Escolha o arquivo no menu de fonemizadores.</li>
+        <li data-en="Listen, change and save. The program starts singing the new version. If there is an error, the bottom bar shows the line number, and the last version that worked keeps singing.">Ouça, mude e salve. O programa passa a cantar a versão nova. Se houver erro, a barra de baixo mostra o número da linha, e a última versão que funcionava continua cantando.</li>
+      </ol>
+      <pre data-en="name = Simple CV
+
+[vowels]
+a e i o u
+
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+{c}{v}
+{v}">nome = CV simples
+
+[vogais]
+a e i o u
+
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+{c}{v}
+{v}</pre>
+      <p data-en="&lt;code&gt;[vowels]&lt;/code&gt; and &lt;code&gt;[consonants]&lt;/code&gt; say which sounds exist. &lt;code&gt;[note]&lt;/code&gt; holds the formulas. In &lt;code&gt;ka&lt;/code&gt;, &lt;code&gt;{c}&lt;/code&gt; is &lt;code&gt;k&lt;/code&gt; and &lt;code&gt;{v}&lt;/code&gt; is &lt;code&gt;a&lt;/code&gt;, so &lt;code&gt;{c}{v}&lt;/code&gt; becomes the alias &lt;code&gt;ka&lt;/code&gt;. The note &lt;code&gt;a&lt;/code&gt; has no consonant, so the second line applies."><code>[vogais]</code> e <code>[consoantes]</code> dizem quais sons existem. <code>[nota]</code> tem as fórmulas. Em <code>ka</code>, <code>{c}</code> é <code>k</code> e <code>{v}</code> é <code>a</code>, então <code>{c}{v}</code> vira o alias <code>ka</code>. A nota <code>a</code> não tem consoante, por isso vale a segunda linha.</p>
+      <p data-en="&lt;code&gt;#&lt;/code&gt; at the start of a line, or after a space, starts a comment. Section names can be in Portuguese or English."><code>#</code> no começo da linha, ou depois de um espaço, inicia um comentário. Os nomes das seções podem ser em português ou em inglês.</p>
+    </section>
+    <section id="formulas" class="largura guia">
+      <h2 data-en="Reading and writing formulas">Como ler e escrever fórmulas</h2>
+      <p data-en="Formulas are tried from top to bottom, and the first one whose aliases &lt;strong&gt;all&lt;/strong&gt; exist in the voicebank applies. Put your preferred one on top and the fallbacks below. An empty piece, such as &lt;code&gt;{pv}&lt;/code&gt; at the start of the song, makes the formula be skipped.">As fórmulas são testadas de cima para baixo, e vale a primeira em que <strong>todos</strong> os aliases existem no voicebank. Ponha a preferida em cima e as alternativas embaixo. Uma peça vazia, como <code>{pv}</code> no começo da música, faz a fórmula ser pulada.</p>
+      <h3 data-en="Marks">Marcas</h3>
+      <div class="rolagem"><table>
+        <tr><th data-en="Mark">Marca</th><th data-en="Means">Significa</th><th data-en="Example">Exemplo</th></tr>
+        <tr><td><code>&gt;</code></td><td data-en="then: one sample, then the next">depois: uma amostra, depois a outra</td><td><code>{pv} {c} &gt; {c}{v}</code></td></tr>
+        <tr><td><code>|</code></td><td data-en="or: the first one that exists">ou: a primeira que existir</td><td><code>- {c}{v} | {c}{v}</code></td></tr>
+        <tr><td><code>( )</code></td><td data-en="only if it exists; otherwise skipped">só se existir; senão, pula</td><td><code>({pv} {c}) &gt; {c}{v}</code></td></tr>
+        <tr><td><code>( )*</code></td><td data-en="again for each consonant">de novo para cada consoante</td><td><code>({c1} {c2})* &gt; {cl} {v}</code></td></tr>
+        <tr><td><code>+</code></td><td data-en="the previous note goes on">a nota anterior continua</td><td><code>!c, v = {pv} =&gt; +</code></td></tr>
+      </table></div>
+      <p data-en="Spaces count: &lt;code&gt;{c}{v}&lt;/code&gt; is &lt;code&gt;ka&lt;/code&gt; and &lt;code&gt;{c} {v}&lt;/code&gt; is &lt;code&gt;k a&lt;/code&gt;. In the Note list, the last sample holds the vowel and lands on the beat; it cannot be in parentheses.">Espaços contam: <code>{c}{v}</code> é <code>ka</code> e <code>{c} {v}</code> é <code>k a</code>. Na lista Nota, a última amostra é a que segura a vogal e cai no tempo da nota; ela não pode ficar entre parênteses.</p>
+      <h3 data-en="Pieces">Peças</h3>
+      <p data-en="For the note &lt;code&gt;tras&lt;/code&gt;, after &lt;code&gt;pa&lt;/code&gt; and before &lt;code&gt;mi&lt;/code&gt;:">Para a nota <code>tras</code>, depois de <code>pa</code> e antes de <code>mi</code>:</p>
+      <div class="rolagem"><table>
+        <tr><th data-en="Piece">Peça</th><th data-en="Is">É</th><th data-en="In the example">No exemplo</th></tr>
+        <tr><td><code>{c}</code></td><td data-en="all consonants before the vowel">todas as consoantes antes da vogal</td><td><code>tr</code></td></tr>
+        <tr><td><code>{c1}</code> <code>{c2}</code></td><td data-en="the 1st and 2nd consonant (up to &lt;code&gt;{c9}&lt;/code&gt;)">a 1ª e a 2ª consoante (até <code>{c9}</code>)</td><td><code>t</code>, <code>r</code></td></tr>
+        <tr><td><code>{cl}</code></td><td data-en="the last consonant before the vowel">a última consoante antes da vogal</td><td><code>r</code></td></tr>
+        <tr><td><code>{ci}</code> <code>{ci1}</code></td><td data-en="the consonants before the last">as consoantes antes da última</td><td><code>t</code></td></tr>
+        <tr><td><code>{v}</code></td><td data-en="the vowel">a vogal</td><td><code>a</code></td></tr>
+        <tr><td><code>{cv}</code></td><td data-en="consonants and vowel">consoantes e vogal</td><td><code>tra</code></td></tr>
+        <tr><td><code>{f}</code> <code>{f1}</code> <code>{fl}</code></td><td data-en="what follows the vowel: all, the 1st, the last">o que vem depois da vogal: tudo, o 1º, o último</td><td><code>s</code></td></tr>
+        <tr><td><code>{pv}</code> <code>{pc}</code></td><td data-en="final vowel or consonant of the previous note">vogal ou consoante final da nota anterior</td><td data-en="&lt;code&gt;a&lt;/code&gt;, empty"><code>a</code>, vazio</td></tr>
+        <tr><td><code>{p}</code></td><td data-en="last sound of the previous note">último som da nota anterior</td><td><code>a</code></td></tr>
+        <tr><td><code>{nc}</code> <code>{nv}</code> <code>{n}</code></td><td data-en="start of the next note: consonant, vowel, any sound">começo da próxima nota: consoante, vogal, qualquer som</td><td data-en="&lt;code&gt;m&lt;/code&gt;, empty, &lt;code&gt;m&lt;/code&gt;"><code>m</code>, vazio, <code>m</code></td></tr>
+        <tr><td><code>{lyric}</code></td><td data-en="the note text as written">o texto da nota como foi escrito</td><td><code>tras</code></td></tr>
+        <tr><td><code>{hira}</code></td><td data-en="the syllable in hiragana">a sílaba em hiragana</td><td><code>ka</code> → <code>か</code></td></tr>
+      </table></div>
+      <p data-en="With a rest between notes, the pieces of the previous and next ones are empty.">Havendo uma pausa entre as notas, as peças da anterior e da próxima ficam vazias.</p>
+      <h3 data-en="Conditions">Condições</h3>
+      <p data-en="Write the condition before &lt;code&gt;=&amp;gt;&lt;/code&gt;. Separated by commas, all must hold.">Escreva a condição antes de <code>=&gt;</code>. Separadas por vírgula, todas precisam valer.</p>
+      <div class="rolagem"><table>
+        <tr><th data-en="Condition">Condição</th><th data-en="Holds when">Vale quando</th></tr>
+        <tr><td><code>first</code></td><td data-en="the note is the first or follows a rest">a nota é a primeira ou vem depois de uma pausa</td></tr>
+        <tr><td><code>last</code></td><td data-en="the note is the last or precedes a rest">a nota é a última ou vem antes de uma pausa</td></tr>
+        <tr><td><code>f1</code></td><td data-en="the piece is not empty">a peça não está vazia</td></tr>
+        <tr><td><code>c1 = s z</code></td><td data-en="the first consonant is s or z">a primeira consoante é s ou z</td></tr>
+        <tr><td><code>pv != i u</code></td><td data-en="the previous vowel is neither i nor u">a vogal anterior não é i nem u</td></tr>
+        <tr><td><code>v = {pv}</code></td><td data-en="the vowel is the same as in the previous note">a vogal é a mesma da nota anterior</td></tr>
+        <tr><td><code>!first</code> <code>!f1</code></td><td data-en="the opposite">o contrário</td></tr>
+      </table></div>
+      <h3 data-en="Sounds after the vowel">Sons depois da vogal</h3>
+      <p data-en="The &lt;code&gt;[end]&lt;/code&gt; section is for final consonants, diphthongs and breaths. With it, &lt;code&gt;mar&lt;/code&gt; sings &lt;code&gt;ma&lt;/code&gt; and then &lt;code&gt;a r&lt;/code&gt;.">A seção <code>[fim]</code> serve para consoante final, ditongo e respiração. Com ela, <code>mar</code> canta <code>ma</code> e depois <code>a r</code>.</p>
+      <pre data-en="[end]
+{v} {f1}
+last =&amp;gt; {v} -">[fim]
+{v} {f1}
+last =&gt; {v} -</pre>
+      <h3 data-en="Length">Duração</h3>
+      <p data-en="The timing of each sample comes from the &lt;code&gt;oto.ini&lt;/code&gt;. To override it, write &lt;code&gt;@&lt;/code&gt; after the alias: &lt;code&gt;@90&lt;/code&gt; is 90 ms and &lt;code&gt;@30%&lt;/code&gt; is 30% of the note. On a note that is too short, the transitions shrink together.">O tempo de cada amostra vem da <code>oto.ini</code>. Para mandar nele, escreva <code>@</code> depois do alias: <code>@90</code> são 90 ms e <code>@30%</code> são 30% da nota. Em nota curta demais, as transições encolhem juntas.</p>
+      <h3 data-en="Groups and maps">Grupos e trocas</h3>
+      <p data-en="A group names several sounds, to use in conditions. A map renames a sound inside the alias only, for when the bank writes the same sound two ways.">Um grupo dá nome a vários sons, para usar nas condições. Uma troca muda o nome de um som só dentro do alias, quando o banco escreve o mesmo som de dois jeitos.</p>
+      <pre data-en="[groups]
+plosives = p t k b d g
+
+[map short]
+an = a
+
+[note]
+c1 = plosives =&amp;gt; - {c}{v}
+({pv.short} {c}) &amp;gt; {c}{v}">[grupos]
+explosivas = p t k b d g
+
+[troca curta]
+an = a
+
+[nota]
+c1 = explosivas =&gt; - {c}{v}
+({pv.curta} {c}) &gt; {c}{v}</pre>
+    </section>
+    <section id="letra" class="largura guia">
+      <h2 data-en="Writing lyrics the usual way">Escrever a letra do jeito normal</h2>
+      <p data-en="Sounds separated by spaces are read as they are: &lt;code&gt;ch a&lt;/code&gt; is two sounds. Letters written together go through the &lt;code&gt;[letters]&lt;/code&gt; section.">Sons separados por espaço são lidos como estão: <code>ch a</code> são dois sons. Letras juntas passam pela seção <code>[letras]</code>.</p>
+      <pre data-en="[letters]
+ç ss = s
+ch x = sh
+ão = an w
+_r = h
+e_ = i
+~s~ = z
+
+[words]
+táxi = t a k s">[letras]
+ç ss = s
+ch x = sh
+ão = an w
+_r = h
+e_ = i
+~s~ = z
+
+[palavras]
+táxi = t a k s</pre>
+      <p data-en="&lt;code&gt;_&lt;/code&gt; is the edge of a word and &lt;code&gt;~&lt;/code&gt; is a vowel: &lt;code&gt;_r&lt;/code&gt; applies only at the start, &lt;code&gt;e_&lt;/code&gt; only at the end and &lt;code&gt;~s~&lt;/code&gt; only between vowels. The &lt;code&gt;[words]&lt;/code&gt; section handles exceptions."><code>_</code> é a borda da palavra e <code>~</code> é uma vogal: <code>_r</code> só vale no começo, <code>e_</code> só no fim e <code>~s~</code> só entre vogais. A seção <code>[palavras]</code> trata as exceções.</p>
+      <h3 data-en="Words across several notes">Palavras em várias notas</h3>
+      <p data-en="Write the word on the first note and &lt;code&gt;+&lt;/code&gt; on the following ones. &lt;code&gt;chocolate + + +&lt;/code&gt; sings &lt;code&gt;cho&lt;/code&gt;, &lt;code&gt;co&lt;/code&gt;, &lt;code&gt;la&lt;/code&gt;, &lt;code&gt;te&lt;/code&gt;. &lt;code&gt;+~&lt;/code&gt; always sustains. It is the same gesture as in OpenUtau and Synthesizer V.">Escreva a palavra na primeira nota e <code>+</code> nas seguintes. <code>chocolate + + +</code> canta <code>cho</code>, <code>co</code>, <code>la</code>, <code>te</code>. <code>+~</code> sempre sustenta. É o mesmo gesto do OpenUtau e do Synthesizer V.</p>
+      <h3 data-en="Dictionary">Dicionário</h3>
+      <p data-en="For languages where spelling does not follow rules, such as English, put a file with one word per line in the &lt;code&gt;dictionaries&lt;/code&gt; folder and name it at the top of the phonemizer. CMUdict-format files work too.">Para línguas em que a escrita não segue regras, como o inglês, ponha um arquivo com uma palavra por linha na pasta <code>dictionaries</code> e cite o nome dele no topo do fonemizador. Arquivos no formato do CMUdict também funcionam.</p>
+      <pre data-en="dictionary = my words">dicionário = minhas palavras</pre>
+      <pre>hello = hh ah l ow
+world = w er l d</pre>
+    </section>
+    <section id="modelos" class="largura guia">
+      <h2 data-en="Templates to copy">Modelos para copiar</h2>
+      <p data-en="Replace the sound lists with those of your bank.">Troque as listas de sons pelas do seu banco.</p>
+      <h3>VCV</h3>
+      <pre data-en="name = VCV
+
+[vowels]
+a e i o u
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+first =&amp;gt; - {cv}
+{pv} {cv}
+{cv}
+
+[end]
+last =&amp;gt; {v} -">nome = VCV
+
+[vogais]
+a e i o u
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+first =&gt; - {cv}
+{pv} {cv}
+{cv}
+
+[fim]
+last =&gt; {v} -</pre>
+      <h3>CVVC</h3>
+      <pre data-en="name = CVVC
+
+[vowels]
+a e i o u
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+first =&amp;gt; (- {c}) &amp;gt; {cv}
+({pv} {c}) &amp;gt; {cv}
+
+[end]
+{v} {f1}
+last =&amp;gt; {v} -">nome = CVVC
+
+[vogais]
+a e i o u
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+first =&gt; (- {c}) &gt; {cv}
+({pv} {c}) &gt; {cv}
+
+[fim]
+{v} {f1}
+last =&gt; {v} -</pre>
+      <h3>CVC</h3>
+      <pre data-en="name = CVC
+
+[vowels]
+a e i o u
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+first =&amp;gt; - {cv} | {cv}
+{cv}
+
+[end]
+{v}{f1} &amp;gt; ({f1} {f2})
+{v} {f1} &amp;gt; ({f1} {f2})">nome = CVC
+
+[vogais]
+a e i o u
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+first =&gt; - {cv} | {cv}
+{cv}
+
+[fim]
+{v}{f1} &gt; ({f1} {f2})
+{v} {f1} &gt; ({f1} {f2})</pre>
+      <h3>VCCV</h3>
+      <pre data-en="name = VCCV
+
+[vowels]
+a e i o u
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+({p} {c1}) &amp;gt; ({c1} {c2}) &amp;gt; _{c2}{v} | {c2}{v}
+({p} {c1}) &amp;gt; {c1}{v}
+first =&amp;gt; - {v}
+{p} {v}
+{v}
+
+[end]
+{v} {f1} &amp;gt; ({f1} {f2})
+last =&amp;gt; {v} -">nome = VCCV
+
+[vogais]
+a e i o u
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+({p} {c1}) &gt; ({c1} {c2}) &gt; _{c2}{v} | {c2}{v}
+({p} {c1}) &gt; {c1}{v}
+first =&gt; - {v}
+{p} {v}
+{v}
+
+[fim]
+{v} {f1} &gt; ({f1} {f2})
+last =&gt; {v} -</pre>
+      <h3 data-en="VCV with CVVC as fallback">VCV com CVVC de reserva</h3>
+      <pre data-en="name = VCV + CVVC
+
+[vowels]
+a e i o u
+[consonants]
+b d f g k l m n p r s t
+
+[note]
+first =&amp;gt; - {cv}
+{pv} {cv}
+({pv} {c}) &amp;gt; {cv}
+
+[end]
+{v} {f1}
+last =&amp;gt; {v} -">nome = VCV + CVVC
+
+[vogais]
+a e i o u
+[consoantes]
+b d f g k l m n p r s t
+
+[nota]
+first =&gt; - {cv}
+{pv} {cv}
+({pv} {c}) &gt; {cv}
+
+[fim]
+{v} {f1}
+last =&gt; {v} -</pre>
+    </section>
+    <section id="compartilhar" class="largura guia">
+      <h2 data-en="Where the files are and how to share them">Onde ficam os arquivos e como compartilhar</h2>
+      <p data-en="To share, send the &lt;code&gt;.txt&lt;/code&gt; from the phonemizers folder. Whoever gets it just drops it into their own folder.">Para compartilhar, mande o <code>.txt</code> da pasta de fonemizadores. Quem receber só precisa colocá-lo na pasta dele.</p>
+      <p data-en="If you make voicebanks, put a &lt;code&gt;phonemizer.txt&lt;/code&gt; in the main folder of the bank. It appears in the menu as &lt;strong&gt;From the voicebank&lt;/strong&gt;.">Se você faz voicebanks, ponha um <code>phonemizer.txt</code> na pasta principal do banco. Ele aparece no menu como <strong>Do voicebank</strong>.</p>
+      <p data-en="The UST stores the name of the chosen phonemizer, but the file does not travel with it. When you send a project, send the &lt;code&gt;.txt&lt;/code&gt; too.">A UST guarda o nome do fonemizador escolhido, mas o arquivo não vai junto. Ao mandar um projeto, mande também o <code>.txt</code>.</p>
+      <p data-en="You can use one phonemizer per layer, like an OpenUtau track with its own, or on a few notes only, from the right-click menu.">Dá para usar um fonemizador por camada, como uma faixa do OpenUtau com o fonemizador dela, ou só em algumas notas, pelo menu do botão direito.</p>
+    </section>
+    <section id="problemas" class="largura guia">
+      <h2 data-en="Not working?">Não funcionou?</h2>
+      <div class="rolagem"><table>
+        <tr><th data-en="What happens">O que acontece</th><th data-en="What to check">O que olhar</th></tr>
+        <tr><td data-en="&lt;code&gt;no alias&lt;/code&gt; shows under the note">Sob a nota aparece <code>sem alias</code></td><td data-en="Does the alias exist in the &lt;code&gt;oto.ini&lt;/code&gt; with the same spaces? Is a sound missing from the lists?">O alias existe na <code>oto.ini</code> com os mesmos espaços? Falta algum som nas listas?</td></tr>
+        <tr><td data-en="The transition is missing">Falta a transição</td><td data-en="It is in parentheses and does not exist in the bank, or there is a rest between the notes.">Ela está entre parênteses e não existe no banco, ou há uma pausa entre as notas.</td></tr>
+        <tr><td data-en="The wrong formula sings">Canta a fórmula errada</td><td data-en="A line higher up also fits. Change the order or add a condition.">Uma linha mais acima também serve. Mude a ordem ou acrescente uma condição.</td></tr>
+        <tr><td data-en="Nothing changes on save">Nada muda ao salvar</td><td data-en="Is the open file the one in the phonemizers folder? Is it ticked in the menu?">O arquivo aberto é o da pasta de fonemizadores? Ele está marcado no menu?</td></tr>
+      </table></div>
+    </section>
+  </main>
+  </div>
+
+  <footer class="largura">
+    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
+  </footer>
+  <script src="pagina.js"></script>
+  <script src="sumario.js"></script>
+  <script src="lado.js"></script>
+</body>
+</html>

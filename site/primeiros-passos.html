@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="First steps · UTAU FLOSS">Primeiros passos · UTAU FLOSS</title>
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="curto">
+    <nav class="largura">
+      <a class="marca" href="index.html"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU <span>FLOSS</span></a>
+      <div class="paginas">
+        <a href="index.html" data-en="Home">Início</a>
+        <a href="primeiros-passos.html" aria-current="page" data-en="First steps">Primeiros passos</a>
+        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
+        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
+        <a href="avancado.html" data-en="Advanced">Avançado</a>
+        <a href="creditos.html" data-en="Credits">Créditos</a>
+      </div>
+      <div class="acoes">
+        <a class="controle" href="https://github.com/dorayakito/utau-floss">GitHub</a>
+        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
+        <a class="controle destacado" href="index.html#baixar" data-en="Download">Baixar</a>
+      </div>
+    </nav>
+    <div class="apresentacao largura">
+      <h1 data-en="First steps">Primeiros passos</h1>
+      <p data-en="From the download to your first exported song.">Do download à primeira música exportada.</p>
+    </div>
+  </header>
+
+  <div class="com-sumario">
+    <details class="sumario" open>
+      <summary><span data-en="Contents">Sumário</span><span class="atual"></span></summary>
+      <nav class="indice" aria-label="Assuntos">
+        <div><h2 data-en="Set up">Preparar</h2><ul>
+          <li><a href="#antes" data-en="What you need">O que você precisa</a></li>
+          <li><a href="#requisitos" data-en="Requirements">Requisitos</a></li>
+          <li><a href="#instalar" data-en="Install the program">Instalar o programa</a></li>
+        </ul></div>
+        <div><h2 data-en="First song">Primeira música</h2><ul>
+          <li><a href="#voicebank" data-en="Add a voicebank">Colocar um voicebank</a></li>
+          <li><a href="#notas" data-en="Write the notes">Escrever as notas</a></li>
+          <li><a href="#ouvir" data-en="Listen and adjust">Ouvir e ajustar</a></li>
+          <li><a href="#salvar" data-en="Save and export">Salvar e exportar</a></li>
+        </ul></div>
+        <div><h2 data-en="Look up">Consulta</h2><ul>
+          <li><a href="#pastas" data-en="Where the folders are">Onde ficam as pastas</a></li>
+          <li><a href="#perguntas" data-en="Common questions">Perguntas frequentes</a></li>
+        </ul></div>
+      </nav>
+    </details>
+  <main>
+    <section id="antes" class="largura guia">
+      <h2 data-en="What you need">O que você precisa</h2>
+      <p data-en="UTAU FLOSS and a voicebank, which is the voice: a folder of recordings with its &lt;code&gt;oto.ini&lt;/code&gt;. The program ships with none. Download one from the page of whoever recorded it and read the terms of use.">O UTAU FLOSS e um voicebank, que é a voz: uma pasta de gravações com a <code>oto.ini</code>. O programa não vem com nenhum. Baixe o seu da página de quem gravou e leia os termos de uso.</p>
+    </section>
+    <section id="requisitos" class="largura guia">
+      <h2 data-en="Requirements">Requisitos</h2>
+      <p data-en="Memory and disk are the same on every system. The figures count only what UTAU FLOSS uses, not the operating system.">Memória e disco são os mesmos em todos os sistemas. Os valores contam só o que o UTAU FLOSS usa, fora o sistema operacional.</p>
+      <div class="rolagem"><table>
+        <tr><th></th><th data-en="Minimum">Mínimo</th><th data-en="Recommended">Recomendado</th></tr>
+        <tr><td data-en="Free memory">Memória livre</td><td>256 MB</td><td>512 MB</td></tr>
+        <tr><td data-en="Disk space, not counting voicebanks">Espaço em disco, fora os voicebanks</td><td>500 MB</td><td>2 GB</td></tr>
+      </table></div>
+      <p data-en="The program was tested on a MacBook Pro M1 (2020) dual-booting Fedora Linux ARM64 (Asahi Linux) and macOS Golden Gate. On Linux it used about 210 MB of memory with the window open, a short project and a 15 MB voicebank, without playing the song. The recommended figures and the disk space are estimates. Long songs, VST3 effects, the neural resamplers and AutoPitch need more.">O programa foi testado em um MacBook Pro M1 (2020) com dual boot de Fedora Linux ARM64 (Asahi Linux) e macOS Golden Gate. No Linux, ele usou cerca de 210 MB de memória com a janela aberta, um projeto curto e um voicebank de 15 MB, sem tocar a música. O recomendado e o espaço em disco são estimativas. Músicas longas, efeitos VST3, os resamplers neurais e o AutoPitch pedem mais.</p>
+      <div class="rolagem"><table>
+        <tr><th data-en="System">Sistema</th><th data-en="Minimum version">Versão mínima</th><th data-en="Processor">Processador</th></tr>
+        <tr><td>Windows</td><td data-en="10 (1809) or 11, 64-bit">10 (1809) ou 11, 64 bits</td><td>x86_64</td></tr>
+        <tr><td>macOS</td><td data-en="14 Sonoma or newer">14 Sonoma ou mais novo</td><td data-en="Apple Silicon or Intel">Apple Silicon ou Intel</td></tr>
+        <tr><td>Linux (AppImage, tar.xz)</td><td>glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40)</td><td data-en="x86_64 or aarch64">x86_64 ou aarch64</td></tr>
+        <tr><td>Linux (.deb)</td><td data-en="Ubuntu 24.04 or Debian 13">Ubuntu 24.04 ou Debian 13</td><td data-en="x86_64 or aarch64">x86_64 ou aarch64</td></tr>
+        <tr><td>Linux (.rpm)</td><td>Fedora 42</td><td data-en="x86_64 or aarch64">x86_64 ou aarch64</td></tr>
+        <tr><td>Arch Linux</td><td data-en="current release">versão atual</td><td>x86_64</td></tr>
+        <tr><td>Flatpak</td><td data-en="KDE 6.10 runtime">runtime KDE 6.10</td><td data-en="x86_64 or aarch64">x86_64 ou aarch64</td></tr>
+        <tr><td>Android (experimental)</td><td data-en="Android 9 or newer">Android 9 ou mais novo</td><td data-en="64 or 32-bit ARM">ARM de 64 ou 32 bits</td></tr>
+      </table></div>
+    </section>
+    <section id="instalar" class="largura guia">
+      <h2 data-en="Installing the program">Instalar o programa</h2>
+      <p data-en="The downloads are on the &lt;a href=&quot;index.html#baixar&quot;&gt;home page&lt;/a&gt;. The current versions are pre-releases.">Os downloads estão na <a href="index.html#baixar">página inicial</a>. As versões atuais são pré-lançamentos.</p>
+      <h3>Windows</h3>
+      <p data-en="It needs Windows 10 (1809 or newer) or 11, 64-bit. Run the &lt;code&gt;.exe&lt;/code&gt;. If Windows shows the SmartScreen warning, click &lt;strong&gt;More info&lt;/strong&gt; and &lt;strong&gt;Run anyway&lt;/strong&gt;.">Precisa de Windows 10 (1809 ou mais novo) ou 11, 64 bits. Execute o <code>.exe</code>. Se o Windows mostrar o aviso do SmartScreen, clique em <strong>Mais informações</strong> e <strong>Executar assim mesmo</strong>.</p>
+      <h3>macOS</h3>
+      <p data-en="It needs macOS 14 or newer. There is a &lt;code&gt;.dmg&lt;/code&gt; for Apple Silicon and one for Intel. Open it and drag the program to Applications. It is not notarized by Apple, so the system blocks the first launch. To allow it, go to &lt;strong&gt;System Settings → Privacy &amp;amp; Security → Open Anyway&lt;/strong&gt;.">Precisa do macOS 14 ou mais novo. Há um <code>.dmg</code> para Apple Silicon e outro para Intel. Abra e arraste o programa para Aplicativos. Ele não é notarizado pela Apple, então o sistema bloqueia a primeira abertura. Para liberar, vá em <strong>Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim</strong>.</p>
+      <h3>Linux</h3>
+      <p data-en="Pick the package for your distribution and install it from a terminal, in the folder where the file was downloaded. The &lt;code&gt;.deb&lt;/code&gt;, &lt;code&gt;.rpm&lt;/code&gt; and Arch packages get Qt through the package manager. The AppImage and the &lt;code&gt;.tar.xz&lt;/code&gt; bring Qt with them and need glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40 or newer).">Escolha o pacote da sua distribuição e instale pelo terminal, na pasta onde o arquivo foi baixado. O <code>.deb</code>, o <code>.rpm</code> e o do Arch trazem o Qt pelo gerenciador de pacotes. O AppImage e o <code>.tar.xz</code> já vêm com o Qt e pedem glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40 ou mais novos).</p>
+      <pre># Ubuntu, Debian
+sudo apt install ./utau-floss-*.deb
+
+# Fedora
+sudo dnf install ./utau-floss-*.rpm
+
+# Arch
+sudo pacman -U ./utau-floss-*.pkg.tar.zst
+
+# Flatpak
+flatpak install --user ./utau-floss-*.flatpak
+
+# AppImage
+chmod +x utau-floss-*.AppImage
+./utau-floss-*.AppImage
+
+# tar.xz
+tar -xf utau-floss-*.tar.xz
+./utau-floss/AppRun</pre>
+      <p data-en="Installed packages show up in the application menu. The Flatpak version can only see the Documents folder by itself, so keep your voicebanks there.">Os pacotes instalados aparecem no menu de aplicativos. A versão Flatpak só enxerga a pasta Documentos por conta própria, então guarde os voicebanks lá.</p>
+      <h3>Android</h3>
+      <p data-en="The Android version is experimental: the interface is the desktop one and has not been tested on phones. Install the &lt;code&gt;.apk&lt;/code&gt; and allow installing from unknown sources when the system asks.">A versão para Android é experimental: a interface é a de computador e não foi testada em celular. Instale o <code>.apk</code> e permita a instalação de fontes desconhecidas quando o sistema pedir.</p>
+    </section>
+    <section id="voicebank" class="largura guia">
+      <h2 data-en="Adding a voicebank">Colocar um voicebank</h2>
+      <ol>
+        <li data-en="Drag the bank’s &lt;code&gt;.zip&lt;/code&gt;, &lt;code&gt;.tar.gz&lt;/code&gt; or folder onto the program window. &lt;code&gt;.rar&lt;/code&gt; and &lt;code&gt;.7z&lt;/code&gt; files may need a system program.">Arraste o <code>.zip</code>, o <code>.tar.gz</code> ou a pasta do banco para a janela do programa. Arquivos <code>.rar</code> e <code>.7z</code> podem precisar de um programa do sistema.</li>
+        <li data-en="Read the read-me that appears, with the terms of use.">Leia o leia-me que aparece, com os termos de uso.</li>
+        <li data-en="Check the folder under &lt;strong&gt;Install in&lt;/strong&gt; and click &lt;strong&gt;Install&lt;/strong&gt;. The suggestion is &lt;code&gt;UTAU FLOSS/voicebanks&lt;/code&gt;, inside Documents.">Confira a pasta em <strong>Instalar em</strong> e clique em <strong>Instalar</strong>. A sugestão é <code>UTAU FLOSS/voicebanks</code>, dentro de Documentos.</li>
+      </ol>
+      <p data-en="If you already have a folder full of banks, open &lt;strong&gt;Tools → Settings → Paths&lt;/strong&gt; and point &lt;strong&gt;Singers&lt;/strong&gt; at it. To open a single bank without installing it, use &lt;strong&gt;Voice → Load Voicebank Folder...&lt;/strong&gt;">Se você já tem uma pasta cheia de bancos, abra <strong>Ferramentas → Configurações → Caminhos</strong> e aponte-a em <strong>Cantores</strong>. Para abrir um banco só, sem instalar, use <strong>Voz → Carregar pasta do voicebank...</strong></p>
+      <figure class="figura"><img class="tela" src="img/pt/inicio.svg" data-en-src="img/en/inicio.svg" alt="Tela inicial com os bancos de voz" data-en-alt="Start screen with the voice banks" width="1440" height="860" loading="lazy"><figcaption data-en="Start screen with the voice banks">Tela inicial com os bancos de voz</figcaption></figure>
+      <p data-en="A Japanese bank in romaji or hiragana works right away. For other languages or methods, pick the phonemizer under &lt;strong&gt;Voice → Phonemizer&lt;/strong&gt;; the &lt;a href=&quot;fonemizadores.html&quot;&gt;phonemizers page&lt;/a&gt; explains which one.">Banco japonês em romaji ou hiragana já funciona. Para outros idiomas ou métodos, escolha o fonemizador em <strong>Voz → Fonemizador</strong>; a <a href="fonemizadores.html">página de fonemizadores</a> explica qual.</p>
+    </section>
+    <section id="notas" class="largura guia">
+      <h2 data-en="Writing your first notes">Escrever as primeiras notas</h2>
+      <ol>
+        <li data-en="Press &lt;code&gt;2&lt;/code&gt; to get the pencil.">Aperte <code>2</code> para pegar o lápis.</li>
+        <li data-en="Drag on the piano roll to draw a note. Its height is the pitch and its length is the duration. Draw four, one after the other.">Arraste no piano roll para desenhar uma nota. A altura é o tom e o comprimento é a duração. Desenhe quatro, uma depois da outra.</li>
+        <li data-en="Press &lt;code&gt;1&lt;/code&gt; to return to the arrow, select the first note and press &lt;code&gt;Enter&lt;/code&gt;.">Aperte <code>1</code> para voltar à seta, selecione a primeira nota e aperte <code>Enter</code>.</li>
+        <li data-en="Type the syllable (&lt;code&gt;do&lt;/code&gt;, for instance) and press &lt;code&gt;Tab&lt;/code&gt; to move to the next one.">Digite a sílaba (<code>do</code>, por exemplo) e aperte <code>Tab</code> para ir à próxima.</li>
+        <li data-en="If &lt;code&gt;no alias&lt;/code&gt; shows under a note, the bank does not have that sound. Change the syllable or the phonemizer.">Se aparecer <code>sem alias</code> embaixo de uma nota, o banco não tem aquele som. Troque a sílaba ou o fonemizador.</li>
+      </ol>
+      <figure class="figura"><img class="tela" src="img/pt/janela.svg" data-en-src="img/en/janela.svg" alt="A janela do programa" data-en-alt="The program window" width="1440" height="860" loading="lazy"><figcaption data-en="The program window">A janela do programa</figcaption>
+        <ol class="legenda">
+          <li data-en="Toolbar: playback, tempo, tools, modes and export">Barra de ferramentas: tocar, tempo, ferramentas, modos e exportar</li>
+          <li data-en="Minimap of the whole song">Minimapa da música inteira</li>
+          <li data-en="Piano roll with notes, lyrics, pitch and the waveform of each sample">Piano roll com notas, letra, pitch e onda de cada amostra</li>
+          <li data-en="Side panel: note, vibrato, layers, voicebank and junctions">Painel lateral: nota, vibrato, camadas, voicebank e emendas</li>
+          <li data-en="Lane bar: pick what to edit below the piano roll">Barra de lanes: escolha o que editar embaixo do piano roll</li>
+        </ol>
+      </figure>
+      <p data-en="Dragging the edge between two touching notes changes both. Hold &lt;code&gt;Shift&lt;/code&gt; to change only one. &lt;code&gt;Ctrl+Z&lt;/code&gt; undoes.">Puxar a borda entre duas notas encostadas muda as duas. Segure <code>Shift</code> para mudar só uma. <code>Ctrl+Z</code> desfaz.</p>
+    </section>
+    <section id="ouvir" class="largura guia">
+      <h2 data-en="Listening and adjusting">Ouvir e ajustar</h2>
+      <p data-en="Press &lt;code&gt;Space&lt;/code&gt; to play and stop. The tempo is on the toolbar.">Aperte <code>Espaço</code> para tocar e parar. O andamento fica na barra de ferramentas.</p>
+      <p data-en="Once the melody is right, try three adjustments: vibrato on the longest note, &lt;strong&gt;Pitch&lt;/strong&gt; mode to draw how the voice moves from one note to the next, and the &lt;code&gt;OPT&lt;/code&gt; button in &lt;strong&gt;Transitions&lt;/strong&gt; mode to tune the joins.">Quando a melodia estiver certa, experimente três ajustes: o vibrato na nota mais longa, o modo <strong>Pitch</strong> para desenhar como a voz passa de uma nota à outra, e o botão <code>OPT</code> no modo <strong>Transições</strong> para ajustar as emendas.</p>
+      <p data-en="Each function is explained in &lt;a href=&quot;tudo.html&quot;&gt;Learn everything&lt;/a&gt;.">Cada função está explicada no <a href="tudo.html">Saiba tudo</a>.</p>
+    </section>
+    <section id="salvar" class="largura guia">
+      <h2 data-en="Saving the project and exporting the song">Salvar o projeto e exportar a música</h2>
+      <p data-en="&lt;code&gt;Ctrl+S&lt;/code&gt; saves the project as &lt;code&gt;.ust&lt;/code&gt;, which keeps notes, lyrics and settings. The audio comes out through &lt;strong&gt;File → Export Audio...&lt;/strong&gt; (&lt;code&gt;Ctrl+E&lt;/code&gt;)."><code>Ctrl+S</code> salva o projeto em <code>.ust</code>, que guarda notas, letra e ajustes. O áudio sai por <strong>Arquivo → Exportar áudio...</strong> (<code>Ctrl+E</code>).</p>
+      <p data-en="WAV works out of the box. FLAC, OGG and M4A need FFmpeg, which you install from the &lt;strong&gt;Features&lt;/strong&gt; menu.">WAV funciona direto. FLAC, OGG e M4A precisam do FFmpeg, que se instala pelo menu <strong>Recursos</strong>.</p>
+      <figure class="figura"><img class="tela" src="img/pt/exportar.svg" data-en-src="img/en/exportar.svg" alt="Janela de exportação" data-en-alt="Export window" width="860" height="724" loading="lazy"><figcaption data-en="Export window">Janela de exportação</figcaption></figure>
+    </section>
+    <section id="pastas" class="largura guia">
+      <h2 data-en="Where the folders are">Onde ficam as pastas</h2>
+      <p data-en="The program keeps your things in a folder called &lt;code&gt;utau-rt&lt;/code&gt;, the project’s internal name. The path depends on the system:">O programa guarda o que é seu numa pasta chamada <code>utau-rt</code>, que é o nome interno do projeto. O caminho depende do sistema:</p>
+      <div class="rolagem"><table>
+        <tr><th data-en="System">Sistema</th><th data-en="Folder">Pasta</th></tr>
+        <tr><td>Linux (.deb, .rpm, Arch, AppImage, tar.xz)</td><td><code>~/.local/share/utau-rt/</code></td></tr>
+        <tr><td>Linux (Flatpak)</td><td><code>~/.var/app/io.github.dorayakito.utau_floss/data/utau-rt/</code></td></tr>
+        <tr><td>Windows</td><td><code>%APPDATA%\utau-rt\</code></td></tr>
+        <tr><td>macOS</td><td><code>~/Library/Application Support/utau-rt/</code></td></tr>
+      </table></div>
+      <p data-en="Inside it, phonemizers are in &lt;code&gt;phonemizers&lt;/code&gt;, UTAU plugins in &lt;code&gt;plugins&lt;/code&gt; and autosave copies in &lt;code&gt;autosave&lt;/code&gt;. These folders appear the first time they are used. Voicebanks stay where you installed them.">Dentro dela, os fonemizadores ficam em <code>phonemizers</code>, os plugins do UTAU em <code>plugins</code> e as cópias do salvamento automático em <code>autosave</code>. Essas pastas aparecem quando são usadas pela primeira vez. Os voicebanks ficam onde você os instalou.</p>
+      <p data-en="On Linux, folders starting with a dot are hidden: press &lt;code&gt;Ctrl+H&lt;/code&gt; in the file manager. On Windows, paste &lt;code&gt;%APPDATA%\utau-rt&lt;/code&gt; into the address bar. In Finder, use &lt;strong&gt;Go → Go to Folder&lt;/strong&gt;.">No Linux, pastas que começam com ponto são ocultas: no gerenciador de arquivos, aperte <code>Ctrl+H</code>. No Windows, cole <code>%APPDATA%\utau-rt</code> na barra de endereço. No Finder, use <strong>Ir → Ir para a Pasta</strong>.</p>
+    </section>
+    <section id="perguntas" class="largura guia">
+      <h2 data-en="Common questions">Perguntas frequentes</h2>
+      <h3 data-en="I press play and hear nothing">Toco e não sai som</h3>
+      <p data-en="Check that a voicebank is loaded, that the notes show an alias underneath and that the layer is not muted. The audio device is chosen in Settings.">Veja se há um voicebank carregado, se as notas têm alias embaixo e se a camada não está em Mute. O dispositivo de áudio se escolhe nas Configurações.</p>
+      <h3 data-en="“no alias” shows up">Aparece “sem alias”</h3>
+      <p data-en="The bank does not have the requested sound under that name. Check the aliases on the &lt;strong&gt;Voice bank&lt;/strong&gt; page and the &lt;a href=&quot;fonemizadores.html#problemas&quot;&gt;chosen phonemizer&lt;/a&gt;.">O banco não tem o som pedido com aquele nome. Confira os aliases na página <strong>Banco de voz</strong> e o <a href="fonemizadores.html#problemas">fonemizador escolhido</a>.</p>
+      <h3 data-en="Will my UTAU or OpenUtau project open?">Meu projeto do UTAU ou do OpenUtau abre?</h3>
+      <p data-en="&lt;code&gt;.ust&lt;/code&gt; files open through &lt;strong&gt;File → Open&lt;/strong&gt;. &lt;code&gt;.ustx&lt;/code&gt; and other editors’ projects come in through &lt;strong&gt;File → Import Project&lt;/strong&gt;, and a report lists what did not fit.">Arquivos <code>.ust</code> abrem por <strong>Arquivo → Abrir</strong>. Projetos <code>.ustx</code> e de outros editores entram por <strong>Arquivo → Importar projeto</strong>, e um relatório lista o que não coube.</p>
+      <h3 data-en="Does my .exe resampler work?">Meu resampler .exe funciona?</h3>
+      <p data-en="On Windows, yes. On Linux and macOS you need Wine installed.">No Windows, sim. No Linux e no macOS é preciso ter o Wine instalado.</p>
+      <h3 data-en="The AppImage does not start">O AppImage não abre</h3>
+      <p data-en="Check that the file is executable and that your distribution has glibc 2.39 or newer. Without FUSE, run it with &lt;code&gt;--appimage-extract-and-run&lt;/code&gt;.">Confira se o arquivo tem permissão de execução e se a sua distribuição tem glibc 2.39 ou mais nova. Sem FUSE, rode com <code>--appimage-extract-and-run</code>.</p>
+      <h3 data-en="I found a bug">Achei um erro</h3>
+      <p data-en="Open an &lt;a href=&quot;https://github.com/dorayakito/utau-floss/issues&quot;&gt;issue on GitHub&lt;/a&gt; with your system, the version, the package you installed and the steps that lead to the error. Only attach a voicebank if its terms allow it.">Abra uma <a href="https://github.com/dorayakito/utau-floss/issues">issue no GitHub</a> com o sistema, a versão, o pacote que você instalou e os passos que levam ao erro. Só anexe um voicebank se os termos dele permitirem.</p>
+    </section>
+  </main>
+  </div>
+
+  <footer class="largura">
+    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
+  </footer>
+  <script src="pagina.js"></script>
+  <script src="sumario.js"></script>
+  <script src="lado.js"></script>
+</body>
+</html>

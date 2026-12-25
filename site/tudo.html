@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Learn everything · UTAU FLOSS">Saiba tudo · UTAU FLOSS</title>
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="curto">
+    <nav class="largura">
+      <a class="marca" href="index.html"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU <span>FLOSS</span></a>
+      <div class="paginas">
+        <a href="index.html" data-en="Home">Início</a>
+        <a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a>
+        <a href="tudo.html" aria-current="page" data-en="Learn everything">Saiba tudo</a>
+        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
+        <a href="avancado.html" data-en="Advanced">Avançado</a>
+        <a href="creditos.html" data-en="Credits">Créditos</a>
+      </div>
+      <div class="acoes">
+        <a class="controle" href="https://github.com/dorayakito/utau-floss">GitHub</a>
+        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
+        <a class="controle destacado" href="index.html#baixar" data-en="Download">Baixar</a>
+      </div>
+    </nav>
+    <div class="apresentacao largura">
+      <h1 data-en="Learn everything">Saiba tudo</h1>
+      <p data-en="Every feature of UTAU FLOSS, by subject.">Todas as funções do UTAU FLOSS, por assunto.</p>
+    </div>
+  </header>
+
+  <div class="com-sumario">
+    <details class="sumario" open>
+      <summary><span data-en="Contents">Sumário</span><span class="atual"></span></summary>
+      <nav class="indice" aria-label="Assuntos">
+        <div><h2 data-en="Edit">Editar</h2><ul>
+          <li class="destaque-atalho"><a href="#atalhos" data-en="Keyboard shortcuts">Atalhos de teclado</a></li>
+          <li><a href="#notas" data-en="Notes and lyrics">Notas e letra</a></li>
+          <li><a href="#menu-nota" data-en="Note menu">Menu da nota</a></li>
+          <li><a href="#letras-lote" data-en="Lyrics in batch">Letras em lote</a></li>
+          <li><a href="#pitch" data-en="Pitch and vibrato">Pitch e vibrato</a></li>
+          <li><a href="#crossfade" data-en="Envelopes and junctions">Envelopes e emendas</a></li>
+          <li><a href="#lanes" data-en="Lanes and flags">Lanes e flags</a></li>
+        </ul></div>
+        <div><h2 data-en="Sound">Som</h2><ul>
+          <li><a href="#fonemizadores" data-en="Phonemizers">Fonemizadores</a></li>
+          <li><a href="#engines" data-en="Resamplers and wavtools">Resamplers e wavtools</a></li>
+          <li><a href="#camadas" data-en="Layers and backing track">Camadas e instrumental</a></li>
+          <li><a href="#efeitos" data-en="Effects">Efeitos</a></li>
+          <li><a href="#reproducao" data-en="Playback">Reprodução</a></li>
+        </ul></div>
+        <div><h2 data-en="Voice and files">Voz e arquivos</h2><ul>
+          <li><a href="#voicebanks">Voicebanks</a></li>
+          <li><a href="#instalar" data-en="Installing a voicebank">Instalar voicebank</a></li>
+          <li><a href="#oto" data-en="Oto editor">Editor de oto</a></li>
+          <li><a href="#arquivos" data-en="Import and export">Importar e exportar</a></li>
+        </ul></div>
+        <div><h2 data-en="Program">Programa</h2><ul>
+          <li><a href="#showcase" data-en="Showcase mode">Modo Showcase</a></li>
+          <li><a href="#programa" data-en="Plugins, appearance and system">Plugins, aparência e sistema</a></li>
+        </ul></div>
+      </nav>
+    </details>
+  <main>
+    <section id="notas" class="largura">
+      <h2 data-en="Notes and lyrics">Notas e letra</h2>
+      <figure class="figura"><img class="tela" src="img/pt/notas.svg" data-en-src="img/en/notas.svg" alt="Modo Notas" data-en-alt="Notes mode" width="1440" height="860" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Tools: arrow, pencil, pitch, eraser, vibrato brush and knife">Ferramentas: seta, lápis, pitch, borracha, pincel de vibrato e faca</li>
+          <li data-en="Editing modes: Notes, Pitch, Transitions and Voice">Modos de edição: Notas, Pitch, Transições e Voz</li>
+          <li data-en="The selected note, with lyric, envelope and waveform">A nota selecionada, com letra, envelope e onda</li>
+          <li data-en="Intensity lane, one point per note">Lane de intensidade, um ponto por nota</li>
+        </ol>
+      </figure>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/painel-nota.svg" data-en-src="img/en/painel-nota.svg" alt="Painel da nota" data-en-alt="Note panel" width="373" height="710" loading="lazy"><figcaption data-en="Note panel">Painel da nota</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="OpenGL piano roll with multi-selection and a minimap of every layer.">Piano roll em OpenGL com seleção múltipla e minimapa de todas as camadas.</li>
+        <li data-en="Arrow, note pencil, pitch pencil, eraser, vibrato brush and a knife to cut notes.">Ferramentas de seta, lápis de nota, lápis de pitch, borracha, pincel de vibrato e faca para cortar notas.</li>
+        <li data-en="Touching notes resize together; with &lt;code&gt;Shift&lt;/code&gt;, a note comes off its neighbors.">Notas encostadas andam juntas ao redimensionar; com <code>Shift</code>, a nota se solta das vizinhas.</li>
+        <li data-en="&lt;code&gt;Enter&lt;/code&gt; edits the lyric, &lt;code&gt;Tab&lt;/code&gt; moves to the next one, and lyrics can be edited in batch."><code>Enter</code> edita a letra, <code>Tab</code> passa para a próxima, e há edição de letras em lote.</li>
+        <li data-en="Alias suggestions from the &lt;code&gt;oto.ini&lt;/code&gt; in kana or romaji; &lt;code&gt;V&lt;/code&gt; lists the aliases related to a note.">Sugestões de aliases da <code>oto.ini</code> em kana ou romaji; <code>V</code> lista os aliases relacionados à nota.</li>
+        <li data-en="Inspector with knobs for the note values, showing the preutterance, overlap and STP in use.">Inspetor com knobs para os valores da nota, com preutterance, overlap e STP em uso.</li>
+        <li data-en="A MIDI keyboard sings with the voicebank and writes notes step by step.">Teclado MIDI canta com o voicebank e escreve notas passo a passo.</li>
+        <li data-en="Copy, cut, paste, duplicate, quantization and project-wide undo.">Copiar, recortar, colar, duplicar, quantização e desfazer do projeto inteiro.</li>
+        <li data-en="Command search with &lt;code&gt;Ctrl+K&lt;/code&gt;.">Busca de comandos com <code>Ctrl+K</code>.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="This is where you write the song. Each note has a position, length, pitch and lyric, and the piano roll shows the pitch curve, envelope and waveform of the sample that will sing it. You can draw with the pencil, cut with the knife, drag several notes at once, or play a MIDI keyboard and let the program write them.">Aqui você escreve a música. Cada nota tem posição, duração, altura e letra, e o piano roll mostra junto a curva de pitch, o envelope e a onda da amostra que vai cantar. Dá para desenhar com o lápis, cortar com a faca, arrastar várias notas de uma vez ou tocar num teclado MIDI e deixar o programa escrever.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="&lt;code&gt;Enter&lt;/code&gt; opens the lyric, &lt;code&gt;Tab&lt;/code&gt; goes to the next one, and suggestions come from the bank’s &lt;code&gt;oto.ini&lt;/code&gt;, so you pick an alias that exists. Pulling the edge shared by two touching notes changes both and leaves no gap; with &lt;code&gt;Shift&lt;/code&gt;, only the note you pull changes."><code>Enter</code> abre a letra, <code>Tab</code> passa para a próxima, e as sugestões vêm da <code>oto.ini</code> do banco, então você escolhe um alias que existe. Ao puxar a borda entre duas notas encostadas, as duas mudam e não sobra buraco; com <code>Shift</code>, só a nota puxada muda.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Undo keeps the whole project at each change. Switching layers does not add a step to the history. In the suggestions, aliases that follow on from the previous lyric come before other transitions. Drawing is done with OpenGL.">O desfazer guarda o projeto inteiro a cada mudança. Trocar de camada não cria um passo no histórico. Nas sugestões, os aliases que dão sequência à letra anterior aparecem antes das outras transições. O desenho é feito em OpenGL.</p>
+      </div>
+    </section>
+    <section id="menu-nota" class="largura">
+      <h2 data-en="Note menu">Menu da nota</h2>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-nota.svg" data-en-src="img/en/menu-nota.svg" alt="Botão direito sobre as notas" data-en-alt="Right click on the notes" width="209" height="361" loading="lazy"><figcaption data-en="Right click on the notes">Botão direito sobre as notas</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Play from the note, edit the &lt;code&gt;oto.ini&lt;/code&gt; of its alias and add a pitch point there.">Tocar a partir da nota, editar a <code>oto.ini</code> do alias e adicionar um ponto de pitch ali.</li>
+        <li data-en="Split in two, join, legato, and fit length and start to the snap.">Dividir em duas, unir, legato e ajustar duração e início ao encaixe.</li>
+        <li data-en="Transpose, and select the notes with the same lyric or all the following ones.">Transpor e selecionar as notas com a mesma letra ou todas as seguintes.</li>
+        <li data-en="Copy the lyric to the selection and change the phonemizer of those notes only.">Copiar a letra para a seleção e trocar o fonemizador só daquelas notas.</li>
+        <li data-en="Reset pitch, vibrato, flags, phonemes and expressions.">Redefinir pitch, vibrato, flags, fonemas e expressões.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Right clicking a note, or a selection, gathers the operations that apply to those notes: play from there, edit the &lt;code&gt;oto.ini&lt;/code&gt; of the alias, split, join, make legato, transpose, fit to the snap and reset what was changed.">O botão direito sobre uma nota, ou sobre uma seleção, junta as operações que valem para aquelas notas: tocar dali, editar a <code>oto.ini</code> do alias, dividir, unir, ligar em legato, transpor, ajustar ao encaixe e redefinir o que foi alterado.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="If a note sounds wrong, the &lt;code&gt;oto.ini&lt;/code&gt; entry of its alias opens from the menu itself, with no searching a sheet of hundreds of lines. You can reset only the pitch, or only the vibrato, and keep the rest.">Se uma nota soa mal, a <code>oto.ini</code> do alias dela abre pelo próprio menu, sem procurar o nome numa planilha de centenas de linhas. Dá para redefinir só o pitch, ou só o vibrato, e manter o resto.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="An action applied to ten notes is a single undo step, and the selection stays as it was. When nothing would change, the program says so in the status bar and adds no empty step to the history.">Uma ação aplicada a dez notas é um único passo de desfazer, e a seleção continua como estava. Quando nada mudaria, o programa avisa na barra de status e não cria um passo vazio no histórico.</p>
+      </div>
+    </section>
+    <section id="letras-lote" class="largura">
+      <h2 data-en="Lyrics in batch">Letras em lote</h2>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-letra.svg" data-en-src="img/en/menu-letra.svg" alt="Submenu Letra" data-en-alt="Lyric submenu" width="259" height="253" loading="lazy"><figcaption data-en="Lyric submenu">Submenu Letra</figcaption></figure>
+        <figure><img class="janela" src="img/pt/letras-lote.svg" data-en-src="img/en/letras-lote.svg" alt="Uma letra para cada nota selecionada" data-en-alt="One lyric for each selected note" width="427" height="105" loading="lazy"><figcaption data-en="One lyric for each selected note">Uma letra para cada nota selecionada</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Type the lyrics of the selected notes at once, in order.">Escreva as letras das notas selecionadas de uma vez, na ordem.</li>
+        <li data-en="Convert between romaji and hiragana, and between hanzi and pinyin.">Converta entre romaji e hiragana, e entre hanzi e pinyin.</li>
+        <li data-en="Remove what is not hiragana, or convert to another kind of voicebank.">Remova o que não for hiragana ou converta para outro tipo de voicebank.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Writes or converts the lyrics of many notes at once. In the batch window, each word goes to one selected note, in order; lyrics with spaces go between quotes. The Lyric submenu converts between romaji and hiragana and between pinyin and hanzi.">Escreve ou converte a letra de várias notas de uma vez. Na janela de lote, cada palavra vai para uma nota selecionada, na ordem; letras com espaço vão entre aspas. O submenu Letra converte entre romaji e hiragana e entre pinyin e hanzi.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="You can paste a whole verse at once. Conversion covers the case where the &lt;code&gt;.ust&lt;/code&gt; is in one alphabet and the voicebank was recorded in another.">Dá para colar um verso inteiro de uma vez. A conversão resolve o caso em que a <code>.ust</code> está num alfabeto e o voicebank foi gravado em outro.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Rests are left alone, and a conversion that would give nothing does not erase the original lyric. Like other edits, it all comes back with one &lt;code&gt;Ctrl+Z&lt;/code&gt;.">Pausas ficam como estão, e uma conversão que não daria nenhum resultado não apaga a letra original. Como as outras edições, tudo volta com um <code>Ctrl+Z</code>.</p>
+      </div>
+    </section>
+    <section id="pitch" class="largura">
+      <h2 data-en="Pitch and vibrato">Pitch e vibrato</h2>
+      <figure class="figura"><img class="tela" src="img/pt/pitch.svg" data-en-src="img/en/pitch.svg" alt="Modo Pitch" data-en-alt="Pitch mode" width="1440" height="860" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Pitch mode">Modo Pitch</li>
+          <li data-en="Mode1 or Mode2">Mode1 ou Mode2</li>
+          <li data-en="Control points of the curve">Pontos de controle da curva</li>
+          <li data-en="Vibrato, with its handles on the note">Vibrato, com as alças na própria nota</li>
+          <li data-en="AutoPitch and automatic vibrato">AutoPitch e vibrato automático</li>
+        </ol>
+      </figure>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/painel-vibrato.svg" data-en-src="img/en/painel-vibrato.svg" alt="Painel de vibrato" data-en-alt="Vibrato panel" width="373" height="710" loading="lazy"><figcaption data-en="Vibrato panel">Painel de vibrato</figcaption></figure>
+      </div>
+      <div class="detalhe vibrato">
+        <h3 data-en="The vibrato settings">Os parâmetros do vibrato</h3>
+        <p data-en="The graph at the top of the panel shows the pitch along the note: the flat line is the part without vibrato, and the shaded bands are the fade in and fade out. In the picture, the vibrato swings 35 cents each way, 5.6 times a second, on a 1091 ms note.">O gráfico no alto do painel mostra a afinação ao longo da nota: a linha reta é o trecho sem vibrato, e as faixas sombreadas são o fade in e o fade out. Na imagem, o vibrato varia 35 cents para cada lado, 5,6 vezes por segundo, numa nota de 1091 ms.</p>
+        <div class="rolagem"><table>
+          <tr><th data-en="Setting">Parâmetro</th><th data-en="What it does">O que faz</th><th data-en="In the picture">Na imagem</th></tr>
+          <tr><td data-en="Length">Duração</td><td data-en="How much of the note has vibrato, counted from the end backwards.">Quanto da nota tem vibrato, contado do fim para o começo.</td><td>65%</td></tr>
+          <tr><td data-en="Depth">Profund.</td><td data-en="How far the pitch goes up and down, in cents (100 cents is a semitone).">Quanto a afinação sobe e desce, em cents (100 cents é um semitom).</td><td>35 ct</td></tr>
+          <tr><td data-en="Period">Período</td><td data-en="Time of one full swing. The shorter it is, the faster the vibrato.">Tempo de uma ida e volta. Quanto menor, mais rápido o vibrato.</td><td>180 ms</td></tr>
+          <tr><td data-en="Phase">Fase</td><td data-en="Point of the wave where the vibrato starts. At 0% it starts at the center going up; at 50%, going down.">Ponto da onda em que o vibrato começa. Em 0%, começa no centro, subindo; em 50%, descendo.</td><td>0%</td></tr>
+          <tr><td>Fade in</td><td data-en="Stretch over which the vibrato grows from zero, as a percentage of its length.">Trecho em que o vibrato cresce a partir do zero, em porcentagem da duração dele.</td><td>20%</td></tr>
+          <tr><td>Fade out</td><td data-en="Stretch over which the vibrato dies down.">Trecho em que o vibrato diminui até parar.</td><td>20%</td></tr>
+          <tr><td>Offset</td><td data-en="Moves the center of the wave up (positive) or down (negative).">Desloca o centro da onda para cima (positivo) ou para baixo (negativo).</td><td>0%</td></tr>
+          <tr><td>Vol link</td><td data-en="Makes the volume swing along. Positive: louder at the high points. Negative: louder at the low ones.">Faz o volume oscilar junto. Positivo: mais forte nos pontos altos. Negativo: mais forte nos baixos.</td><td>0%</td></tr>
+        </table></div>
+        <p data-en="&lt;strong&gt;Vibrato on&lt;/strong&gt; turns the note’s vibrato on and off, and &lt;strong&gt;Preset&lt;/strong&gt; applies ready-made values. &lt;strong&gt;Copy&lt;/strong&gt; and &lt;strong&gt;Paste&lt;/strong&gt; carry the vibrato from one note to another, &lt;strong&gt;Long notes&lt;/strong&gt; gives it to every note of the layer one beat long or longer, and &lt;strong&gt;Remove&lt;/strong&gt; takes it away."><strong>Vibrato ligado</strong> liga e desliga o vibrato da nota, e <strong>Predefinição</strong> aplica valores prontos. <strong>Copiar</strong> e <strong>Colar</strong> levam o vibrato de uma nota para outra, <strong>Notas longas</strong> o aplica a todas as notas da camada com um tempo ou mais, e <strong>Remover</strong> o tira.</p>
+      </div>
+      <ul class="card lista">
+        <li data-en="Mode1: freehand pitch drawing.">Mode1: pitch desenhado à mão livre.</li>
+        <li data-en="Mode2: control points (&lt;code&gt;PBS&lt;/code&gt;, &lt;code&gt;PBW&lt;/code&gt;, &lt;code&gt;PBY&lt;/code&gt;, &lt;code&gt;PBM&lt;/code&gt;) with S, linear, R and J curves, and automatic portamento.">Mode2: pontos de controle (<code>PBS</code>, <code>PBW</code>, <code>PBY</code>, <code>PBM</code>) com curvas S, linear, R e J, e portamento automático.</li>
+        <li data-en="Vibrato with the OpenUtau controls, Volume Link included.">Vibrato com os controles do OpenUtau, inclusive Volume Link.</li>
+        <li data-en="AutoPitch: a neural model draws the curve, with preview and presets (optional).">AutoPitch: um modelo neural desenha a curva, com prévia e predefinições (opcional).</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Sets how the voice moves between and inside notes. In Mode1 the curve is drawn by hand; in Mode2 it is built from control points, with four curve shapes. Vibrato is adjusted with knobs or with the handles on the note itself.">Define como a voz anda entre e dentro das notas. No Mode1 a curva é desenhada à mão; no Mode2 ela é montada com pontos de controle, com quatro formatos de curva. O vibrato é ajustado por knobs ou pelas alças na própria nota.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="With the curve you make the voice glide, or move early or late into the next note. Both modes are those of classic UTAU, so the curve stays the same when a project is opened in UTAU and then comes back here. The line on screen already includes the vibrato as it will be rendered.">Com a curva você faz a voz deslizar, atrasar ou antecipar a subida para a nota seguinte. Os dois modos são os do UTAU clássico, então a curva continua igual quando o projeto é aberto no UTAU e depois volta para cá. A linha na tela já inclui o vibrato como ele será renderizado.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The points are saved in the &lt;code&gt;PBS&lt;/code&gt;, &lt;code&gt;PBW&lt;/code&gt;, &lt;code&gt;PBY&lt;/code&gt; and &lt;code&gt;PBM&lt;/code&gt; fields of the &lt;code&gt;.ust&lt;/code&gt;. AutoPitch, which is optional, uses a neural model to suggest the curve in a window that does not block the editor; you preview and smooth it before applying.">Os pontos são gravados nos campos <code>PBS</code>, <code>PBW</code>, <code>PBY</code> e <code>PBM</code> da <code>.ust</code>. O AutoPitch, opcional, usa um modelo neural para propor a curva numa janela que não trava o editor; você vê a prévia e suaviza antes de aplicar.</p>
+      </div>
+    </section>
+    <section id="crossfade" class="largura">
+      <h2 data-en="Envelopes, crossfades and junctions">Envelopes, crossfades e emendas</h2>
+      <figure class="figura"><img class="tela" src="img/pt/transicoes.svg" data-en-src="img/en/transicoes.svg" alt="Modo Transições" data-en-alt="Transitions mode" width="1440" height="860" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Transitions mode">Modo Transições</li>
+          <li data-en="Classic UTAU buttons: ACPT, P2P3, P1P4, OPT and RESET">Botões do UTAU clássico: ACPT, P2P3, P1P4, OPT e RESET</li>
+          <li data-en="Envelope drawn over the notes">Envelope desenhado sobre as notas</li>
+          <li data-en="Crossfade lane: drag to change the length">Lane de crossfade: arraste para mudar o tamanho</li>
+        </ol>
+      </figure>
+      <div class="detalhe vibrato">
+        <h3 data-en="The transition controls">Os controles das transições</h3>
+        <p data-en="A junction is the passage from the end of one note to the start of the next. In Transitions mode, the second toolbar and the Junctions panel take care of them. With two or more notes selected, the buttons act only on those; otherwise on the whole layer.">Uma emenda é a passagem do fim de uma nota para o começo da outra. No modo Transições, a segunda barra de ferramentas e o painel Emendas cuidam delas. Com duas ou mais notas selecionadas, os botões agem só nelas; senão, na camada inteira.</p>
+        <div class="rolagem"><table>
+          <tr><th data-en="Bar">Barra</th><th data-en="What it does">O que faz</th></tr>
+          <tr><td>ACPT</td><td data-en="Writes into each note the preutterance, overlap and STP in use, so you can edit them. The sound does not change.">Grava em cada nota o preutterance, o overlap e o STP que estão em uso, para você editar. O som não muda.</td></tr>
+          <tr><td>P2P3</td><td data-en="Crossfades the notes with envelope points P2 and P3.">Faz o crossfade entre as notas com os pontos P2 e P3 do envelope.</td></tr>
+          <tr><td>P1P4</td><td data-en="The same sound, with envelope points P1 and P4.">O mesmo som, com os pontos P1 e P4 do envelope.</td></tr>
+          <tr><td>OPT</td><td data-en="Gives each crossfade a length in proportion to its two notes, within what the voicebank allows, and shapes the envelopes.">Dá a cada crossfade um tamanho proporcional às duas notas, dentro do que o voicebank permite, e ajusta os envelopes.</td></tr>
+          <tr><td>RESET</td><td data-en="Returns envelopes, crossfades, preutterance and STP to automatic.">Volta envelopes, crossfades, preutterance e STP ao automático.</td></tr>
+          <tr><td data-en="Link envelopes">Ligar envelopes</td><td data-en="The end of a note and the start of the next move together, forming one continuous crossfade.">O fim de uma nota e o começo da seguinte se movem juntos, formando um crossfade contínuo.</td></tr>
+          <tr><td>Crossfade ▾</td><td data-en="Sets the length (automatic, longer, shorter, hard cut, fixed or part of the shorter note) and the envelope shape.">Define o tamanho (automático, maior, menor, corte seco, fixo ou parte da nota mais curta) e a forma do envelope.</td></tr>
+          <tr><td data-en="Previous / next junction">Emenda anterior / próxima</td><td data-en="Steps through the junctions to review, or through all when none is left. Keys [ and ].">Pula entre as emendas a revisar, ou entre todas quando não sobra nenhuma. Teclas [ e ].</td></tr>
+          <tr><td data-en="Show waves">Mostrar ondas</td><td data-en="Shows the waveform of each note as rendered.">Mostra a onda de cada nota como ela é renderizada.</td></tr>
+        </table></div>
+        <p data-en="Over the notes, the white lines are the volume envelopes, and where two of them cross is the crossfade. In the Crossfade lane, drag the points to change the length, shown in milliseconds. The Phonemes lane above it shows the consonants and vowels of each sample.">Sobre as notas, as linhas brancas são os envelopes de volume, e o cruzamento de duas delas é o crossfade. Na lane Crossfade, arraste os pontos para mudar o tamanho, mostrado em milissegundos. A lane Fonemas, acima dela, mostra as consoantes e vogais de cada amostra.</p>
+        <div class="rolagem"><table>
+          <tr><th data-en="Junctions panel">Painel Emendas</th><th data-en="What it does">O que faz</th></tr>
+          <tr><td data-en="Marks in the piano roll">Marcas no piano roll</td><td data-en="Each one is a junction. Green is good. Click one to see its details.">Cada uma é uma emenda. Verde é boa. Clique numa para ver os detalhes.</td></tr>
+          <tr><td>Timbre</td><td data-en="Measures how much the tone color changes at the passage.">Mede quanto o som muda de cor na passagem.</td></tr>
+          <tr><td>Pitch</td><td data-en="Measures the jump in pitch.">Mede o salto de afinação.</td></tr>
+          <tr><td>Volume</td><td data-en="Compares the volume of the vowels on both sides.">Compara o volume das vogais dos dois lados.</td></tr>
+          <tr><td data-en="Spectrum">Espectro</td><td data-en="Draws both sides of the junction for comparison.">Desenha os dois lados da emenda para comparar.</td></tr>
+          <tr><td data-en="Suggested change">Ajuste sugerido</td><td data-en="Proposes a change that measures better. &lt;strong&gt;Apply to this junction&lt;/strong&gt; accepts it, only at that point, without changing the oto.ini; &lt;strong&gt;Ignore&lt;/strong&gt; drops it.">Propõe uma mudança que mede melhor. <strong>Aplicar nesta emenda</strong> aceita, só naquele ponto, sem mudar a oto.ini; <strong>Ignorar</strong> descarta.</td></tr>
+          <tr><td data-en="To review">Para revisar</td><td data-en="Lists the junctions with a problem: a timbre, volume or pitch jump, or a missing sample.">Lista as emendas com problema: salto de timbre, volume ou pitch, ou amostra em falta.</td></tr>
+          <tr><td data-en="Listen to all in sequence">Ouvir todas em sequência</td><td data-en="Plays the listed junctions one after another.">Toca as emendas da lista uma depois da outra.</td></tr>
+        </table></div>
+      </div>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-envelopes.svg" data-en-src="img/en/menu-envelopes.svg" alt="Menu Envelopes" data-en-alt="Envelopes menu" width="256" height="181" loading="lazy"><figcaption data-en="Envelopes menu">Menu Envelopes</figcaption></figure>
+        <figure><img class="janela" src="img/pt/menu-crossfade.svg" data-en-src="img/en/menu-crossfade.svg" alt="Menu Crossfade" data-en-alt="Crossfade menu" width="227" height="244" loading="lazy"><figcaption data-en="Crossfade menu">Menu Crossfade</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Volume envelope (&lt;code&gt;p1..p5&lt;/code&gt;, &lt;code&gt;v1..v5&lt;/code&gt;) drawn on the notes.">Envelope de volume (<code>p1..p5</code>, <code>v1..v5</code>) desenhado sobre as notas.</li>
+        <li data-en="Classic UTAU buttons: &lt;code&gt;ACPT&lt;/code&gt;, &lt;code&gt;P2P3&lt;/code&gt;, &lt;code&gt;P1P4&lt;/code&gt;, &lt;code&gt;OPT&lt;/code&gt; and &lt;code&gt;RESET&lt;/code&gt;.">Botões do UTAU clássico: <code>ACPT</code>, <code>P2P3</code>, <code>P1P4</code>, <code>OPT</code> e <code>RESET</code>.</li>
+        <li data-en="Longer, shorter, fixed or percentage crossfades, with a choice of envelope shape.">Crossfade maior, menor, fixo ou em porcentagem, com escolha do formato do envelope.</li>
+        <li data-en="Transitions mode: points out timbre, volume and pitch jumps and missing samples, suggests fixes and plays the junction.">Modo Transições: aponta saltos de timbre, volume e pitch e amostras em falta, sugere ajustes e toca a emenda.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="Use Optimize for the Note Lengths">Use “Otimizar pela duração das notas”</h3>
+        <p data-en="This is the most important option in the Crossfade menu. It gives each passage a length in proportion to the two notes that meet: long notes get a longer transition, and short notes a shorter one that does not swallow the syllable. The length stays within what the oto.ini allows. The &lt;strong&gt;OPT&lt;/strong&gt; button uses the same calculation and shapes the envelopes.">Essa é a opção mais importante do menu Crossfade. Ela dá a cada passagem um tamanho proporcional às duas notas que se encontram: notas longas ganham uma transição mais longa, e notas curtas, uma mais curta, que não engole a sílaba. O tamanho fica dentro do que a oto.ini permite. O botão <strong>OPT</strong> usa o mesmo cálculo e ajusta os envelopes.</p>
+        <p data-en="Adjusting the crossfade was a routine step in legacy UTAU, and that is why so many covers and songs sounded so fluid, with flawless transitions. Do the same: after writing the notes and lyrics, optimize before touching any junction by hand.">Ajustar o crossfade era um passo de rotina no UTAU legado, e é por isso que tantos covers e músicas soavam tão fluidos, com transições impecáveis. Faça o mesmo: depois de escrever as notas e a letra, otimize antes de mexer em qualquer emenda à mão.</p>
+        <p data-en="With no selection, or a single note, the option applies to the whole layer; with two or more notes selected, only to them. If you change note lengths afterwards, run it again.">Sem seleção, ou com uma nota só, a opção vale para a camada inteira; com duas ou mais notas selecionadas, só para elas. Se você mudar a duração das notas depois, rode de novo.</p>
+      </div>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Takes care of the joins. The envelope controls the volume inside a note, the crossfade blends the end of one into the start of the next, and Transitions mode listens to the result and points out where a junction is bad: a jump in timbre, volume or pitch, or a missing sample.">Cuida das passagens. O envelope controla o volume dentro da nota, o crossfade mistura o fim de uma com o começo da outra, e o modo Transições ouve o resultado e aponta onde a emenda ficou ruim: salto de timbre, de volume, de pitch ou amostra em falta.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="The buttons have the same names as in UTAU. To find clicks, jump from junction to junction with &lt;code&gt;[&lt;/code&gt; and &lt;code&gt;]&lt;/code&gt; and loop the one that bothers you with &lt;code&gt;L&lt;/code&gt;, without replaying the whole song.">Os botões têm os mesmos nomes do UTAU. Para achar estalos, pule de emenda em emenda com <code>[</code> e <code>]</code> e repita a que incomoda com <code>L</code>, sem ouvir a música inteira de novo.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The analysis measures the rendered audio and finds the suggested fix by rendering and measuring again. It applies to that spot of the song only, and the voicebank stays as it was. With two or more notes selected, the buttons act on those; otherwise, on the whole layer.">A análise mede o áudio renderizado e chega à correção sugerida renderizando e medindo de novo. Ela vale só naquele ponto da música, e o voicebank continua como estava. Com duas ou mais notas selecionadas, os botões agem só nelas; senão, na camada inteira.</p>
+      </div>
+    </section>
+    <section id="lanes" class="largura">
+      <h2 data-en="Lanes and flags">Lanes e flags</h2>
+      <figure class="figura"><img class="tela" src="img/pt/lanes.svg" data-en-src="img/en/lanes.svg" alt="As lanes abaixo do piano roll" data-en-alt="The lanes below the piano roll" width="1062" height="306" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Phonemes: the length of each sound">Fonemas: o tamanho de cada som</li>
+          <li data-en="Crossfade: the passage between notes">Crossfade: a passagem entre notas</li>
+          <li data-en="A Tainah flag as a lane (here, tension)">Uma flag da Tainah como lane (aqui, tensão)</li>
+          <li data-en="Lane bar and favorites">Barra de lanes e favoritas</li>
+        </ol>
+      </figure>
+      <p data-en="Lanes sit below the piano roll and show one value at a time, note by note. Use “Add lane” to open more and the star to keep your favorites.">As lanes ficam abaixo do piano roll e mostram um valor de cada vez, nota por nota. Use “Adicionar lane” para abrir outras e a estrela para guardar as favoritas.</p>
+      <ul class="card lista">
+        <li><strong data-en="Phonemes">Fonemas</strong>: <span data-en="shows the vowels and consonants of each sample. Drag the end of a sound to lengthen or shorten only it, from 25% to 400%; the vowel stays on the beat.">mostra as vogais e consoantes de cada amostra. Arraste a ponta de um som para alongar ou encurtar só ele, de 25% a 400%; a vogal continua no tempo.</span></li>
+        <li><strong data-en="Phonemes (VC)">Fonemas (VC)</strong>: <span data-en="the same, for the vowel-consonant transitions (such as “a k”) of CV-VC banks.">o mesmo, para as transições vogal-consoante (como “a k”) dos bancos CV-VC.</span></li>
+        <li><strong data-en="Crossfade">Crossfade</strong>: <span data-en="shows the transition from one note to the next. Drag to change its length, in milliseconds.">mostra a passagem de uma nota para a outra. Arraste para mudar o tamanho, em milissegundos.</span></li>
+        <li><strong data-en="Envelope">Envelope</strong>: <span data-en="the shape of the volume within the note, through points &lt;code&gt;p1&lt;/code&gt; to &lt;code&gt;p5&lt;/code&gt;: fade in, fade out and changes in between.">o formato do volume dentro da nota, pelos pontos <code>p1</code> a <code>p5</code>: entrada, saída e variações no meio.</span></li>
+        <li><strong data-en="Intensity">Intensidade</strong>: <span data-en="the volume of each note, from 0 to 200.">o volume de cada nota, de 0 a 200.</span></li>
+        <li><strong data-en="Velocity">Velocidade</strong>: <span data-en="the consonant speed, from 0 to 200. Higher values make the consonant shorter.">a velocidade da consoante, de 0 a 200. Valores maiores deixam a consoante mais curta.</span></li>
+        <li><strong data-en="Modulation">Modulação</strong>: <span data-en="how much of the pitch movement of the original recording is kept, from 0 to 200. At 0, the note follows only the drawn pitch.">quanto da oscilação de pitch da gravação original é mantida, de 0 a 200. Em 0, a nota segue só o pitch desenhado.</span></li>
+        <li><strong data-en="PitchBend">PitchBend</strong>: <span data-en="the pitch curve, up to 300 cents (3 semitones) up or down.">a curva de afinação, até 300 cents (3 semitons) para cima ou para baixo.</span></li>
+        <li><strong data-en="Voice">Voz</strong>: <span data-en="the voice color and the &lt;code&gt;prefix.map&lt;/code&gt; tone used by each note, for banks that have them.">a cor de voz e o tom do <code>prefix.map</code> usados por cada nota, em bancos que têm essas opções.</span></li>
+      </ul>
+      <h3 data-en="Tainah flags">Flags da Tainah</h3>
+      <p data-en="Each flag is a lane too. The list changes with the chosen resampler.">Cada flag também é uma lane. A lista muda conforme o resampler escolhido.</p>
+      <ul class="card lista">
+        <li><strong data-en="Volume leveling (P)">Nivelamento de volume (P)</strong>: <span data-en="evens out the volume between samples (default 86).">iguala o volume entre as amostras (padrão 86).</span></li>
+        <li><strong data-en="Gender (g)">Gênero (g)</strong>: <span data-en="changes the timbre, deeper or brighter without changing the note.">muda o timbre, soando mais grave ou mais agudo sem mudar a nota.</span></li>
+        <li><strong data-en="Breathiness (B)">Sopro (B)</strong>: <span data-en="more breath in the voice.">mais ar na voz.</span></li>
+        <li><strong data-en="Tension (T)">Tensão (T)</strong>: <span data-en="a tenser or more relaxed voice.">voz mais tensa ou mais relaxada.</span></li>
+        <li><strong data-en="Airiness (A)">Ar (A)</strong>: <span data-en="mixes air into the high frequencies only, with a slight boost in brightness.">mistura ar só nos agudos, com um leve reforço de brilho.</span></li>
+        <li><strong data-en="Warmth (W)">Calor (W)</strong>: <span data-en="a warmer or colder sound.">som mais quente ou mais frio.</span></li>
+        <li><strong data-en="Formant shift (F)">Formantes (F)</strong>: <span data-en="shifts the resonances of the voice.">desloca as ressonâncias da voz.</span></li>
+        <li><strong data-en="Consonant (C)">Consoante (C)</strong>: <span data-en="adjusts the consonant length.">ajusta a duração da consoante.</span></li>
+        <li><strong data-en="Attack edge (E)">Ataque (E)</strong>: <span data-en="more or less punch at the start of the note.">mais ou menos impacto no começo da nota.</span></li>
+        <li><strong data-en="Nasality (N)">Nasalidade (N)</strong>: <span data-en="a more nasal voice.">voz mais nasal.</span></li>
+        <li><strong data-en="Singer&#x27;s formant (S)">Formante do cantor (S)</strong>: <span data-en="the ring that makes a voice carry, as in operatic singing.">o brilho que faz a voz se destacar, como no canto lírico.</span></li>
+        <li><strong data-en="Rhotic (R)">Rótico (R)</strong>: <span data-en="gives the sound the color of a retroflex “R”.">dá ao som a cor de um “R” retroflexo.</span></li>
+        <li><strong data-en="Vowel openness (V)">Abertura da vogal (V)</strong>: <span data-en="a more open or closed vowel (F1).">vogal mais aberta ou fechada (F1).</span></li>
+        <li><strong data-en="Vowel frontness (D)">Anterioridade da vogal (D)</strong>: <span data-en="a more front or back vowel (F2).">vogal mais para a frente ou para trás (F2).</span></li>
+        <li><strong data-en="De-esser (s)">De-esser (s)</strong>: <span data-en="softens harsh “s” sounds.">suaviza os “s” fortes.</span></li>
+        <li><strong data-en="Growl (G)">Growl (G)</strong>: <span data-en="roughness, as in growl and vocal fry.">rouquidão, como no drive e no vocal fry.</span></li>
+        <li><strong data-en="Saturation (U)">Saturação (U)</strong>: <span data-en="drive in the voice.">distorção na voz.</span></li>
+        <li><strong data-en="Humanize (J)">Humanização (J)</strong>: <span data-en="small irregularities, to sound less mechanical.">pequenas irregularidades, para soar menos mecânico.</span></li>
+        <li><strong data-en="Adaptive larynx (K)">Laringe adaptativa (K)</strong>: <span data-en="adjusts the timbre with pitch, imitating the movement of the larynx.">ajusta o timbre conforme a altura, imitando o movimento da laringe.</span></li>
+        <li><strong data-en="Pitch offset (t)">Desvio de pitch (t)</strong>: <span data-en="detunes the note up or down.">desafina a nota para cima ou para baixo.</span></li>
+        <li><strong data-en="High cut (Q)">Corte de agudos (Q)</strong>: <span data-en="removes high frequencies.">tira agudos.</span></li>
+        <li><strong data-en="Vibrato blend (M)">Mistura de vibrato (M)</strong>: <span data-en="modulation applied to the vibrato.">modulação aplicada ao vibrato.</span></li>
+      </ul>
+      <h3 data-en="Flags of the other resamplers">Flags dos outros resamplers</h3>
+      <ul class="card lista">
+        <li><strong data-en="world4utau">world4utau</strong>: <span data-en="&lt;code&gt;g&lt;/code&gt; (gender), &lt;code&gt;t&lt;/code&gt; (pitch offset) and &lt;code&gt;P&lt;/code&gt; (peak compressor)."><code>g</code> (gênero), <code>t</code> (desvio de pitch) e <code>P</code> (compressor de picos).</span></li>
+        <li><strong data-en="macres">macres</strong>: <span data-en="&lt;code&gt;g&lt;/code&gt; (gender), &lt;code&gt;B&lt;/code&gt; (breathiness), &lt;code&gt;O&lt;/code&gt; (voice strength), &lt;code&gt;b&lt;/code&gt; (consonant boost), &lt;code&gt;A&lt;/code&gt; (pitch volume) and &lt;code&gt;t&lt;/code&gt; (pitch offset)."><code>g</code> (gênero), <code>B</code> (sopro), <code>O</code> (força da voz), <code>b</code> (reforço de consoante), <code>A</code> (volume pelo pitch) e <code>t</code> (desvio de pitch).</span></li>
+        <li><strong data-en="hifisampler">hifisampler</strong>: <span data-en="&lt;code&gt;g&lt;/code&gt;, &lt;code&gt;Hb&lt;/code&gt; (breathiness), &lt;code&gt;Hv&lt;/code&gt; (voicing), &lt;code&gt;Ht&lt;/code&gt; (tension), &lt;code&gt;Ho&lt;/code&gt; (openness), &lt;code&gt;Hr&lt;/code&gt; (singer&#x27;s formant), &lt;code&gt;HG&lt;/code&gt; (growl), &lt;code&gt;P&lt;/code&gt;, &lt;code&gt;A&lt;/code&gt; and &lt;code&gt;t&lt;/code&gt;."><code>g</code>, <code>Hb</code> (sopro), <code>Hv</code> (vozeamento), <code>Ht</code> (tensão), <code>Ho</code> (abertura), <code>Hr</code> (formante do cantor), <code>HG</code> (growl), <code>P</code>, <code>A</code> e <code>t</code>.</span></li>
+      </ul>
+      <p data-en="TD-PSOLA and external resamplers show the Tainah list, but what each flag does depends on the resampler.">Com TD-PSOLA e resamplers externos aparece a lista da Tainah, mas o efeito de cada flag depende do resampler.</p>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Lanes are strips below the piano roll, each for one value: intensity, velocity, modulation, envelope, crossfade, phonemes or a resampler flag. Dragging in a lane changes that value note by note.">As lanes são faixas abaixo do piano roll, cada uma dedicada a um valor: intensidade, velocidade, modulação, envelope, crossfade, fonemas ou uma flag do resampler. Arrastar numa lane muda aquele valor nota por nota.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Since a lane shows the same value for all the notes side by side, you can draw a crescendo or spot the note that differs without opening each one. Consonant velocity lengthens or shortens the whole consonant; the Phonemes lane lengthens or shortens a single sound.">Como a lane mostra o mesmo valor de todas as notas lado a lado, dá para desenhar um crescendo ou achar a nota que ficou diferente sem abrir nota por nota. A velocidade alonga ou encurta a consoante inteira; a lane Fonemas alonga ou encurta um som só.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The list of flags changes with the chosen resampler. Vowels and consonants are located in the audio the first time they are needed and then kept; when you change the length of a sound, the vowel stays on the beat. External resamplers take a single speed for the fixed region, so they only receive the total length.">A lista de flags muda conforme o resampler escolhido. As vogais e consoantes são localizadas no áudio na primeira vez em que são necessárias e ficam guardadas; ao mudar a duração de um som, a vogal continua no tempo da música. Resamplers externos aceitam uma só velocidade para a região fixa, por isso recebem apenas a duração total.</p>
+      </div>
+    </section>
+    <section id="fonemizadores" class="largura">
+      <h2 data-en="Phonemizers">Fonemizadores</h2>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-fonemizadores.svg" data-en-src="img/en/menu-fonemizadores.svg" alt="Menu de fonemizadores" data-en-alt="Phonemizer menu" width="283" height="478" loading="lazy"><figcaption data-en="Phonemizer menu">Menu de fonemizadores</figcaption></figure>
+      </div>
+      <figure class="figura"><img class="tela" src="img/pt/fonemizador.svg" data-en-src="img/en/fonemizador.svg" alt="Criador de fonemizadores" data-en-alt="Phonemizer builder" width="940" height="760" loading="lazy">
+        <figcaption data-en="Phonemizer builder">Criador de fonemizadores</figcaption>
+      </figure>
+      <ul class="card lista">
+        <li data-en="Built-in Japanese: romaji, hiragana, CV and VCV, with automatic VCV.">Japonês embutido: romaji, hiragana, CV e VCV, com VCV automático.</li>
+        <li data-en="Included: Brazilian Portuguese (BRAPA, VCCV and CVC), Japanese VCV + CVVC and English Arpasing.">Incluídos: português do Brasil (BRAPA, VCCV e CVC), japonês VCV + CVVC e inglês Arpasing.</li>
+        <li data-en="Builder with buttons: make your own without programming, testing with the loaded voicebank.">Criador com botões: monte o seu sem programar, testando com o voicebank carregado.</li>
+        <li data-en="Formulas in a text file, with dictionaries and words spread over &lt;code&gt;+&lt;/code&gt; notes.">Fórmulas em arquivo de texto, com dicionários e palavras em notas <code>+</code>.</li>
+        <li data-en="A phonemizer per layer or per note, and automatic &lt;code&gt;R&lt;/code&gt; and breaths at phrase ends.">Fonemizador por camada ou por nota, e <code>R</code> e respiração automáticos no fim das frases.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="The phonemizer chooses which recording of the bank sings each note. You write the syllable; it finds the alias, transitions between notes included, according to how the bank was recorded (CV, VCV, CVVC, VCCV).">O fonemizador escolhe qual gravação do banco canta cada nota. Você escreve a sílaba; ele encontra o alias, inclusive as transições entre notas, conforme o método em que o banco foi gravado (CV, VCV, CVVC, VCCV).</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="You do not have to type each alias. To make a new phonemizer, the builder assembles the rules with buttons, reads the sounds from the loaded bank and shows right away what each note will sing. Each layer, and even each note, can use its own.">Você não precisa digitar cada alias. Para fazer um fonemizador novo, o criador monta as regras com botões, lê os sons do banco carregado e mostra na hora o que cada nota vai cantar. Cada camada, e até cada nota, pode usar o seu.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Each phonemizer is a text file with short formulas, easy to share. Switching phonemizers while the song renders does not mix the two: the render in progress finishes with the previous phonemizer. If the requested file cannot be read, the program uses the automatic phonemizer.">Cada fonemizador é um arquivo de texto com fórmulas curtas, fácil de compartilhar. Trocar de fonemizador enquanto a música renderiza não mistura os dois: o render em andamento termina com o fonemizador anterior. Se o arquivo pedido não puder ser lido, o programa usa o fonemizador automático.</p>
+      </div>
+      <p class="centro"><a class="btn principal" href="fonemizadores.html" data-en="Full phonemizer guide, step by step">Guia completo de fonemizadores, passo a passo</a></p>
+    </section>
+    <section id="engines" class="largura">
+      <h2 data-en="Resamplers and wavtools">Resamplers e wavtools</h2>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/resamplers.svg" data-en-src="img/en/resamplers.svg" alt="Configurações de renderização" data-en-alt="Rendering settings" width="560" height="609" loading="lazy"><figcaption data-en="Rendering settings">Configurações de renderização</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Tainah: our own WORLD-based engine, by Studio Pomar.">Tainah: engine própria baseada no WORLD, do Studio Pomar.</li>
+        <li data-en="world4utau, macres and TD-PSOLA built in.">world4utau, macres e TD-PSOLA embutidos.</li>
+        <li data-en="Optional neural ones: hifisampler (non-commercial use only) and neural-resampler.">Neurais opcionais: hifisampler (só uso não comercial) e neural-resampler.</li>
+        <li data-en="External resamplers and wavtools from classic UTAU; &lt;code&gt;.exe&lt;/code&gt; files through Wine outside Windows.">Resamplers e wavtools externos do UTAU clássico; <code>.exe</code> com o Wine fora do Windows.</li>
+        <li data-en="wavtool-yawu by default, parallel rendering and a note cache.">wavtool-yawu como padrão, renderização em paralelo e cache de notas.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="The resampler stretches and tunes each sample to the requested note; the wavtool joins the notes. Tainah, based on WORLD, is built in, along with world4utau, macres and TD-PSOLA. External UTAU resamplers and wavtools work too.">O resampler estica e afina cada amostra para a nota pedida; o wavtool junta as notas. A Tainah, baseada no WORLD, vem embutida, junto de world4utau, macres e TD-PSOLA. Também funcionam os resamplers e wavtools externos do UTAU.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Nothing has to be downloaded to hear your first song. The built-in ones run in memory, in parallel, without writing analysis files into the voicebank folder. Tainah also evens out the volume between samples recorded at different levels.">Não é preciso baixar nada para ouvir a primeira música. Os embutidos rodam na memória, em paralelo, sem gravar arquivos de análise na pasta do voicebank. A Tainah ainda iguala o volume entre amostras gravadas em níveis diferentes.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The program renders several notes at once, according to the processor cores (up to 8), starting with those that will sound first. Identical requests share one job and the result is cached; if a recording in the bank changes, its cache no longer counts. Files exchanged with external tools stay in a private temporary folder, deleted on exit.">O programa renderiza várias notas ao mesmo tempo, conforme os núcleos do processador (até 8), começando pelas que vão soar primeiro. Pedidos iguais dividem o mesmo trabalho e o resultado fica em cache; se uma gravação do banco mudar, o cache dela deixa de valer. Arquivos trocados com ferramentas externas ficam numa pasta temporária privada, apagada ao sair.</p>
+      </div>
+    </section>
+    <section id="camadas" class="largura">
+      <h2 data-en="Layers, backing track and effects">Camadas, instrumental e efeitos</h2>
+      <figure class="figura"><img class="tela" src="img/pt/camadas.svg" data-en-src="img/en/camadas.svg" alt="Camadas na lista lateral e acima do piano roll" data-en-alt="Layers in the side list and above the piano roll" width="1440" height="860" loading="lazy">
+        <figcaption data-en="Layers in the side list and above the piano roll">Camadas na lista lateral e acima do piano roll</figcaption>
+      </figure>
+      <ul class="card lista">
+        <li data-en="Several layers with Mute, Solo, volume, pan, color and opacity, each with its own singer.">Várias camadas com Mute, Solo, volume, pan, cor e opacidade, cada uma com seu cantor.</li>
+        <li data-en="Ghost notes from other layers while you edit.">Notas fantasma de outras camadas enquanto você edita.</li>
+        <li data-en="Harmony Generator: detects key and chords and writes the voices as new layers (optional).">Gerador de Harmonias: detecta tom e acordes e escreve as vozes em camadas novas (opcional).</li>
+        <li data-en="A backing track alongside the project, with volume and position adjustment.">Instrumental junto do projeto, com volume e ajuste de posição.</li>
+        <li data-en="Built-in effects: reverb, delay, vocal tuning, 31-band EQ, compressor, multiband compressor, saturation, vinyl and stereo widener.">Efeitos nativos: reverb, delay, afinação vocal, EQ de 31 bandas, compressor, compressor multibanda, saturação, vinil e abertura estéreo.</li>
+        <li data-en="VST3 effect plugins on each layer.">Plugins de efeito VST3 em cada camada.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Each layer is a voice of the song: the lead, a harmony, a second singer. Each has volume, pan, color, Mute and Solo, and can use another voicebank and phonemizer. A backing track can play along.">Cada camada é uma voz da música: a principal, uma harmonia, um segundo cantor. Cada uma tem volume, pan, cor, Mute e Solo, e pode usar outro voicebank e outro fonemizador. Um instrumental pode tocar junto.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="A duet or choir fits in one project, and you hear it all with the backing track without exporting after each tweak. Notes of other layers show behind the one being edited, so you can check the harmony.">Um dueto ou um coral cabe num projeto só, e você ouve tudo com o instrumental sem exportar a cada ajuste. As notas das outras camadas aparecem atrás da que está em edição, para conferir a harmonia.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Layers are saved in the &lt;code&gt;.ust&lt;/code&gt; itself and undo covers them all. The backing track loads in the background and is mixed in during playback. The optional Harmony Generator detects the key and chords of a layer and writes the voices into new layers, which you edit like any other.">As camadas são salvas na própria <code>.ust</code> e o desfazer cobre todas. O instrumental é carregado em segundo plano e somado na reprodução. O Gerador de Harmonias, opcional, detecta o tom e os acordes de uma camada e escreve as vozes em camadas novas, que você edita como qualquer outra.</p>
+      </div>
+    </section>
+    <section id="efeitos" class="largura">
+      <h2 data-en="Effects">Efeitos</h2>
+      <figure class="figura"><img class="tela" src="img/pt/efeitos.svg" data-en-src="img/en/efeitos.svg" alt="Cadeia de efeitos de uma camada" data-en-alt="Effect chain of a layer" width="1140" height="600" loading="lazy">
+        <figcaption data-en="Effect chain of a layer">Cadeia de efeitos de uma camada</figcaption>
+      </figure>
+      <ul class="card lista">
+        <li data-en="Each layer has its own effect chain, applied from top to bottom.">Cada camada tem sua cadeia de efeitos, aplicada de cima para baixo.</li>
+        <li data-en="Ready-made presets, such as Telephone, Warm, Air and Vocal Presence.">Predefinições prontas, como Telefone, Quente, Ar e Presença vocal.</li>
+        <li data-en="VST3 plugins from the folders you add.">Plugins VST3 das pastas cadastradas.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Each layer has its own effect chain: the built-in ones (reverb, delay, vocal tuning, equalizer, compressors, saturation, vinyl and stereo widener) and VST3 plugins, in the order you choose.">Cada camada tem sua cadeia de efeitos: os nativos (reverb, delay, afinação vocal, equalizador, compressores, saturação, vinil e abertura estéreo) e plugins VST3, na ordem que você montar.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="You process the voice inside the program, with different effects for the lead and the harmony. Presets give you a starting point in the equalizer.">Você trata a voz dentro do programa, com efeitos diferentes para a principal e para a harmonia. As predefinições dão um ponto de partida no equalizador.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Effects act on the layer’s voice before volume and pan, and the reverb tail carries on after the note ends. Changes made during playback take effect without stopping the song. VST3 scanning runs in a separate process: a plugin that crashes there does not take the program down.">Os efeitos agem sobre a voz da camada antes do volume e do pan, e a cauda do reverb continua depois que a nota acaba. Mudanças feitas durante a reprodução passam a valer sem parar a música. A varredura de VST3 roda em um processo separado: um plugin que quebre ali não derruba o programa.</p>
+      </div>
+    </section>
+    <section id="reproducao" class="largura">
+      <h2 data-en="Playback">Reprodução</h2>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-reproducao.svg" data-en-src="img/en/menu-reproducao.svg" alt="Menu Reprodução" data-en-alt="Playback menu" width="202" height="181" loading="lazy"><figcaption data-en="Playback menu">Menu Reprodução</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="The view follows the playhead by pages or by continuous scroll, vertically too.">A tela acompanha o cursor de reprodução em páginas ou em rolagem contínua, também na vertical.</li>
+        <li data-en="Loop a junction to hear the adjustment.">Repetição de uma emenda para ouvir o ajuste.</li>
+        <li data-en="A/B comparison of resamplers and flags.">Comparação A/B de resamplers e flags.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Plays the song from wherever you want, with the view following the playhead. It also loops a junction and compares two versions: the current resampler and flags against another combination chosen in the settings.">Toca a música a partir de onde você quiser, com a tela acompanhando o cursor. Também repete uma emenda em loop e compara duas versões: o resampler e as flags atuais contra outra combinação escolhida nas configurações.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Sound starts before the whole song is rendered, so you do not wait after each small change. With A/B comparison you decide by ear without changing the settings.">O som começa antes de a música inteira estar renderizada, e você não espera a cada mudança pequena. Com a comparação A/B, você escolhe de ouvido sem trocar as configurações.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Audio is produced in blocks. If the computer cannot keep up, playback stays silent until audio is ready and continues from the same point in the song. The sound device is opened in advance, so the first play is not slow, and a preview note, when you release it, ends with a short fade, with no click.">O áudio é gerado em blocos. Se o computador não der conta, a reprodução fica em silêncio até haver áudio pronto e continua no mesmo ponto da música. O dispositivo de som é aberto com antecedência, para o primeiro play não demorar, e a nota de prévia, quando você a solta, termina com um fade curto, sem estalo.</p>
+      </div>
+    </section>
+    <section id="voicebanks" class="largura">
+      <h2>Voicebanks</h2>
+      <figure class="figura"><img class="tela" src="img/pt/inicio.svg" data-en-src="img/en/inicio.svg" alt="Tela inicial com os bancos de voz" data-en-alt="Start page with the voicebanks" width="1440" height="860" loading="lazy">
+        <figcaption data-en="Start page with the voicebanks">Tela inicial com os bancos de voz</figcaption>
+      </figure>
+      <ul class="card lista">
+        <li data-en="&lt;code&gt;oto.ini&lt;/code&gt; in subfolders, &lt;code&gt;.frq&lt;/code&gt;, Shift-JIS or UTF-8 detected automatically."><code>oto.ini</code> em subpastas, <code>.frq</code>, Shift-JIS ou UTF-8 com detecção automática.</li>
+        <li data-en="Problem checks, such as missing WAV files.">Verificação de problemas, como arquivos WAV em falta.</li>
+        <li data-en="&lt;code&gt;prefix.map&lt;/code&gt; editor, voice color map and singer profile.">Editor de <code>prefix.map</code>, mapa de cores de voz e perfil do cantor.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="The program reads UTAU banks as they are, with the recordings, &lt;code&gt;oto.ini&lt;/code&gt;, subfolders, &lt;code&gt;.frq&lt;/code&gt;, &lt;code&gt;prefix.map&lt;/code&gt;, portrait and singer profile, and has a page to review them.">O programa lê os bancos do UTAU como são, com as gravações, a <code>oto.ini</code>, subpastas, <code>.frq</code>, <code>prefix.map</code>, retrato e perfil do cantor, e tem uma página para revisá-los.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Old banks in Shift-JIS open with no manual conversion. The check finds what usually causes trouble before you hear it: a missing file, a repeated alias, an overlap longer than the preutterance, a missing &lt;code&gt;.frq&lt;/code&gt; and a different sample rate.">Bancos antigos, em Shift-JIS, abrem sem conversão manual. A verificação acha o que costuma causar problema antes de você ouvir: arquivo que falta, alias repetido, overlap maior que o preutterance, <code>.frq</code> ausente e taxa de amostragem diferente.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="When saving, the &lt;code&gt;oto.ini&lt;/code&gt; keeps the encoding and line endings it had, and the old file is only replaced once the new one is fully written. Entries pointing outside the bank folder are refused.">Ao salvar, a <code>oto.ini</code> mantém a codificação e as quebras de linha que tinha, e o arquivo antigo só é substituído depois que o novo foi escrito por inteiro. Entradas que apontem para fora da pasta do banco são recusadas.</p>
+      </div>
+    </section>
+    <section id="instalar" class="largura">
+      <h2 data-en="Installing a voicebank">Instalar voicebank</h2>
+      <ul class="card lista">
+        <li data-en="Drag the folder or the archive of the bank onto the window.">Arraste a pasta ou o arquivo do banco para a janela.</li>
+        <li data-en="&lt;code&gt;.zip&lt;/code&gt;, &lt;code&gt;.tar.gz&lt;/code&gt; and &lt;code&gt;.tgz&lt;/code&gt; open directly; &lt;code&gt;.rar&lt;/code&gt; and &lt;code&gt;.7z&lt;/code&gt; may need a system tool."><code>.zip</code>, <code>.tar.gz</code> e <code>.tgz</code> abrem direto; <code>.rar</code> e <code>.7z</code> podem precisar de um programa do sistema.</li>
+        <li data-en="The readme, with the terms of use, is shown before installing.">O leia-me, com os termos de uso, aparece antes de instalar.</li>
+        <li data-en="You choose the destination folder.">Você escolhe a pasta de destino.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Installs a voicebank dragged onto the window, whether a folder or an archive. Before copying, it shows the name, picture and readme of the bank and asks where to keep it.">Instala um voicebank arrastado para a janela, seja uma pasta ou um arquivo compactado. Antes de copiar, mostra o nome, a imagem e o leia-me do banco e pergunta onde guardar.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="You do not need to know which folder the bank goes in, or unpack it by hand. The terms of use set by whoever recorded the voice appear before installing.">Você não precisa saber em que pasta o banco fica nem descompactar à mão. Os termos de uso de quem gravou a voz aparecem antes da instalação.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="A downloaded archive is treated as untrusted: absolute paths or paths with &lt;code&gt;..&lt;/code&gt; are refused, links are skipped, and size limits guard against archives built to fill the disk. Opening and copying run in the background.">Arquivo baixado é tratado como não confiável: caminhos absolutos ou com <code>..</code> são recusados, links são ignorados e há limites de tamanho contra arquivos feitos para encher o disco. A abertura e a cópia rodam em segundo plano.</p>
+      </div>
+    </section>
+    <section id="oto" class="largura">
+      <h2 data-en="Oto and frequency editor">Editor de oto e frequência</h2>
+      <figure class="figura"><img class="tela" src="img/pt/voicebank.svg" data-en-src="img/en/voicebank.svg" alt="Página Banco de voz" data-en-alt="Voice bank page" width="1440" height="860" loading="lazy">
+        <ol class="legenda">
+          <li data-en="Alias sheet">Planilha de aliases</li>
+          <li data-en="Waveform with the Q, W, E, R and T markers">Forma de onda com os marcadores Q, W, E, R e T</li>
+          <li data-en="Pitch analysis and &lt;code&gt;.frq&lt;/code&gt; files">Análise de pitch e arquivos <code>.frq</code></li>
+          <li data-en="&lt;code&gt;oto.ini&lt;/code&gt; values">Valores da <code>oto.ini</code></li>
+        </ol>
+      </figure>
+      <ul class="card lista">
+        <li data-en="Hold &lt;code&gt;Q&lt;/code&gt;, &lt;code&gt;W&lt;/code&gt;, &lt;code&gt;E&lt;/code&gt;, &lt;code&gt;R&lt;/code&gt; or &lt;code&gt;T&lt;/code&gt; over the waveform to set offset, consonant, overlap, preutterance and cutoff.">Segure <code>Q</code>, <code>W</code>, <code>E</code>, <code>R</code> ou <code>T</code> sobre a onda para marcar offset, consoante, overlap, preutterance e cutoff.</li>
+        <li data-en="Listen to the slice, draw or generate the &lt;code&gt;.frq&lt;/code&gt; and choose the analysis method.">Ouça o trecho, desenhe ou gere o <code>.frq</code> e escolha o método de análise.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Sets, over the waveform, where each sample starts, where its consonant ends and how it overlaps the previous note. On the same screen you edit the frequency curve (&lt;code&gt;.frq&lt;/code&gt;) and listen to the slice.">Ajusta, sobre a forma de onda, onde cada amostra começa, onde termina a consoante e como ela se sobrepõe à nota anterior. Na mesma tela se edita a curva de frequência (<code>.frq</code>) e se ouve o trecho.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="A misplaced point in &lt;code&gt;oto.ini&lt;/code&gt; makes a consonant late or a junction break. Holding &lt;code&gt;Q&lt;/code&gt;, &lt;code&gt;W&lt;/code&gt;, &lt;code&gt;E&lt;/code&gt;, &lt;code&gt;R&lt;/code&gt; or &lt;code&gt;T&lt;/code&gt; and moving the mouse sets each point without aiming at thin lines, and you can listen right away.">Um ponto fora do lugar na <code>oto.ini</code> faz a consoante atrasar ou a emenda falhar. Segurando <code>Q</code>, <code>W</code>, <code>E</code>, <code>R</code> ou <code>T</code> e movendo o mouse, você marca cada ponto sem mirar em linhas finas, e ouve o resultado em seguida.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="With no &lt;code&gt;.frq&lt;/code&gt; file, the curve is calculated on the spot and only becomes a file when you save. You can choose the analysis method, draw over the curve, fix jumps and generate the &lt;code&gt;.frq&lt;/code&gt; of every WAV at once.">Sem arquivo <code>.frq</code>, a curva é calculada na hora e só vira arquivo quando você salva. Dá para escolher o método de análise, desenhar a curva por cima, corrigir saltos e gerar os <code>.frq</code> de todos os WAVs de uma vez.</p>
+      </div>
+    </section>
+    <section id="arquivos" class="largura">
+      <h2 data-en="Import, export and convert">Importar, exportar e converter</h2>
+      <figure class="figura"><img class="tela" src="img/pt/exportar.svg" data-en-src="img/en/exportar.svg" alt="Janela de exportação" data-en-alt="Export window" width="860" height="724" loading="lazy">
+        <figcaption data-en="Export window">Janela de exportação</figcaption>
+      </figure>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/menu-arquivo.svg" data-en-src="img/en/menu-arquivo.svg" alt="Menu Arquivo" data-en-alt="File menu" width="350" height="280" loading="lazy"><figcaption data-en="File menu">Menu Arquivo</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Imports UST, USTX (OpenUtau), MIDI, VSQ, Synthesizer V, UtaFormatix, TuneLab, DiffSinger, DiffScope and MusicXML.">Importa UST, USTX (OpenUtau), MIDI, VSQ, Synthesizer V, UtaFormatix, TuneLab, DiffSinger, DiffScope e MusicXML.</li>
+        <li data-en="Saves as UST, USTX, Synthesizer V, VOCALOID4, VOCALOID5/6, CeVIO, TuneLab, UtaFormatix, DiffSinger, DiffScope, MIDI, MusicXML and LRC or SRT lyrics.">Salva em UST, USTX, Synthesizer V, VOCALOID4, VOCALOID5/6, CeVIO, TuneLab, UtaFormatix, DiffSinger, DiffScope, MIDI, MusicXML e letras LRC ou SRT.</li>
+        <li data-en="Audio as WAV; FLAC, OGG and M4A with FFmpeg; 16, 24 or 32-bit float, mono or stereo.">Áudio em WAV; FLAC, OGG e M4A com o FFmpeg; 16, 24 ou 32 bits float, mono ou estéreo.</li>
+        <li data-en="A single mix or one track per layer, with a REAPER project; whole song, selection or from the cursor.">Mixagem única ou uma faixa por camada, com projeto do REAPER; música inteira, seleção ou a partir do cursor.</li>
+        <li data-en="Turns voice recordings into notes with GAME and RMVPE (optional).">Transforma gravações de voz em notas com o GAME e o RMVPE (opcional).</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Opens projects from other editors, saves in several formats and exports audio: a single mix, or one track per layer with a REAPER project, of the whole song, the selection or from the cursor.">Abre projetos de outros editores, salva em vários formatos e exporta o áudio: uma mixagem só, ou uma faixa por camada com um projeto do REAPER, da música inteira, da seleção ou a partir do cursor.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Projects made in other editors open here, and your work here can go out to them. To mix in a DAW, the voices come out separate and ready to line up.">Projetos feitos em outros editores abrem aqui, e o que você faz aqui pode sair para eles. Para mixar numa DAW, as vozes saem separadas e prontas para alinhar.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The &lt;code&gt;.ust&lt;/code&gt; remains the project; other formats are copies, and whatever a format cannot hold is listed in a report. Recordings at other sample rates are converted with r8brain, without aliasing. FLAC, OGG and M4A depend on FFmpeg.">A <code>.ust</code> continua sendo o projeto; os outros formatos são cópias, e o que não cabe num formato é listado num relatório. Gravações em outras taxas de amostragem são convertidas com o r8brain, sem aliasing. FLAC, OGG e M4A dependem do FFmpeg.</p>
+      </div>
+    </section>
+    <section id="showcase" class="largura">
+      <h2 data-en="Showcase mode">Modo Showcase</h2>
+      <figure class="figura"><img class="tela" src="img/pt/showcase.svg" data-en-src="img/en/showcase.svg" alt="Janela do modo Showcase" data-en-alt="Showcase mode window" width="1180" height="800" loading="lazy">
+        <figcaption data-en="Showcase mode window">Janela do modo Showcase</figcaption>
+      </figure>
+      <ul class="card lista">
+        <li data-en="Vertical, horizontal or square video, MP4 up to 4K and 60 fps (needs FFmpeg).">Vídeo vertical, horizontal ou quadrado, em MP4 de até 4K e 60 fps (requer o FFmpeg).</li>
+        <li data-en="Piano roll and lyrics in time, singer portrait, visualizer, particles, glow and a progress bar.">Piano roll e letra no ritmo, retrato do cantor, visualizador, partículas, brilho e barra de progresso.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Turns the song into a vertical, horizontal or square video, with the piano roll and lyrics in time, the singer portrait, a visualizer and visual effects.">Transforma a música num vídeo vertical, horizontal ou quadrado, com o piano roll e a letra no ritmo do canto, o retrato do cantor, um visualizador e efeitos visuais.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="The video comes out of the project itself, with no video editor. If a note changes, just export again.">O vídeo sai do próprio projeto, sem passar por um editor de vídeo. Se uma nota mudar, é só exportar de novo.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The preview plays the song with its effects and shows the exact frame that goes into the file. The video is written as MP4 (H.264 and AAC), up to 4K at 60 fps, by FFmpeg. Showcase is optional and is turned on in the Features menu.">A prévia toca a música já com os efeitos e mostra exatamente o quadro que vai para o arquivo. O vídeo é gravado em MP4 (H.264 e AAC), em até 4K e 60 fps, pelo FFmpeg. O Showcase é opcional e se liga no menu Recursos.</p>
+      </div>
+    </section>
+    <section id="programa" class="largura">
+      <h2 data-en="Plugins, appearance and system">Plugins, aparência e sistema</h2>
+      <figure class="figura"><img class="tela" src="img/pt/busca.svg" data-en-src="img/en/busca.svg" alt="Busca de comandos (Ctrl+K)" data-en-alt="Command search (Ctrl+K)" width="1440" height="860" loading="lazy">
+        <figcaption data-en="Command search (Ctrl+K)">Busca de comandos (Ctrl+K)</figcaption>
+      </figure>
+      <div class="galeria">
+        <figure><img class="janela" src="img/pt/aparencia.svg" data-en-src="img/en/aparencia.svg" alt="Aparência e temas" data-en-alt="Appearance and themes" width="560" height="609" loading="lazy"><figcaption data-en="Appearance and themes">Aparência e temas</figcaption></figure>
+      </div>
+      <ul class="card lista">
+        <li data-en="Classic UTAU plugins, asking before every run.">Plugins do UTAU clássico, com confirmação antes de cada execução.</li>
+        <li data-en="Light and dark themes, a theme editor and UTAU Colours compatibility.">Temas claros e escuros, editor de temas e compatibilidade com o UTAU Colours.</li>
+        <li data-en="Interface in Portuguese and English, with screen reader names.">Interface em português e inglês, com nomes para leitores de tela.</li>
+        <li data-en="Autosave and new version notices.">Salvamento automático e aviso de versão nova.</li>
+        <li data-en="Features window: installs optional tools and checks each download.">Janela Recursos: instala as ferramentas opcionais e confere cada download.</li>
+        <li data-en="Adjustable performance: number of cores, GPU use, interface size and antialiasing.">Desempenho ajustável: número de núcleos, uso da GPU, tamanho da interface e antialiasing.</li>
+      </ul>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="Gathers what fits the program to you: classic UTAU plugins, color themes, language, command search, autosave, performance and the Features window, which installs optional tools.">Reúne o que ajusta o programa a você: plugins do UTAU clássico, temas de cores, idioma, busca de comandos, salvamento automático, desempenho e a janela Recursos, que instala as ferramentas opcionais.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Your UTAU plugins and themes keep working. Search with &lt;code&gt;Ctrl+K&lt;/code&gt; finds a function without going through the menus, and controls have names for screen readers.">Seus plugins e temas do UTAU continuam funcionando. A busca com <code>Ctrl+K</code> acha uma função sem percorrer os menus, e os controles têm nomes para leitores de tela.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="Plugins are only loaded from the plugin folders, never from a voicebank, and every run asks for confirmation. Autosave is off by default; when on, it writes a separate recovery copy without touching your file. Nothing is downloaded unless you ask, and each download has its SHA-256 checked.">Plugins só são carregados das pastas de plugins, nunca de um voicebank, e cada execução pede confirmação. O salvamento automático vem desligado; ligado, grava uma cópia de recuperação à parte, sem tocar no seu arquivo. Nada é baixado sem você pedir, e cada download tem o SHA-256 conferido.</p>
+      </div>
+    </section>
+    <section id="atalhos" class="largura">
+      <h2 data-en="Shortcuts">Atalhos</h2>
+      <p data-en="The same list is in Help (&lt;code&gt;F1&lt;/code&gt;). On macOS, use &lt;code&gt;Cmd&lt;/code&gt; instead of &lt;code&gt;Ctrl&lt;/code&gt;.">A mesma lista está em Ajuda (<code>F1</code>). No macOS, use <code>Cmd</code> no lugar de <code>Ctrl</code>.</p>
+      <div class="atalhos">
+        <div class="card"><h3 data-en="Files">Arquivos</h3><table>
+          <tr><th scope="row"><kbd>Ctrl+N</kbd></th><td data-en="New project">Novo projeto</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+O</kbd></th><td data-en="Open project">Abrir projeto</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+S / Ctrl+Shift+S</kbd></th><td data-en="Save / Save As">Salvar / Salvar como</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+E</kbd></th><td data-en="Export audio">Exportar áudio</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Q</kbd></th><td data-en="Quit">Sair</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Editing">Edição</h3><table>
+          <tr><th scope="row"><kbd>Ctrl+Z</kbd></th><td data-en="Undo">Desfazer</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Y / Ctrl+Shift+Z</kbd></th><td data-en="Redo">Refazer</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+X / C / V</kbd></th><td data-en="Cut / Copy / Paste">Recortar / Copiar / Colar</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+D</kbd></th><td data-en="Duplicate">Duplicar</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+A</kbd></th><td data-en="Select all">Selecionar tudo</td></tr>
+          <tr><th scope="row"><kbd>Delete / Backspace</kbd></th><td data-en="Delete the selected notes">Apagar as notas selecionadas</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Tools">Ferramentas</h3><table>
+          <tr><th scope="row"><kbd>1</kbd></th><td data-en="Arrow: select, move, Mode2 points">Seta: selecionar, mover, pontos do Mode2</td></tr>
+          <tr><th scope="row"><kbd>2 / B</kbd></th><td data-en="Pencil: draw notes">Lápis: desenhar notas</td></tr>
+          <tr><th scope="row"><kbd>3 / P</kbd></th><td data-en="Pitch pencil (Mode1)">Lápis de pitch (Mode1)</td></tr>
+          <tr><th scope="row"><kbd>4</kbd></th><td data-en="Eraser">Borracha</td></tr>
+          <tr><th scope="row"><kbd>5</kbd></th><td data-en="Vibrato brush (Alt removes)">Pincel de vibrato (com Alt, remove)</td></tr>
+          <tr><th scope="row"><kbd>6 / K</kbd></th><td data-en="Knife: cut a note in two">Faca: cortar uma nota em duas</td></tr>
+          <tr><th scope="row"><kbd>M</kbd></th><td data-en="Turn Mode2 on or off">Ligar ou desligar o Mode2</td></tr>
+          <tr><th scope="row"><kbd>G / Shift+G</kbd></th><td data-en="Add Mode2 points / Clear pitch">Adicionar pontos do Mode2 / Limpar pitch</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+1 / 2 / 3 / 4</kbd></th><td data-en="Notes, Pitch, Transitions and Voice modes">Modos Notas, Pitch, Transições e Voz</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Notes">Notas</h3><table>
+          <tr><th scope="row"><kbd data-en="Up / Down">↑ / ↓</kbd></th><td data-en="Transpose one semitone (with Shift, one octave)">Transpor um semitom (com Shift, uma oitava)</td></tr>
+          <tr><th scope="row"><kbd data-en="Left / Right">← / →</kbd></th><td data-en="Select the previous or next note (Shift extends)">Selecionar a nota anterior ou seguinte (Shift estende)</td></tr>
+          <tr><th scope="row"><kbd data-en="Alt + Left / Right">Alt + ← / →</kbd></th><td data-en="Move in time by the snap (with Shift, one beat)">Mover no tempo pelo encaixe (com Shift, um tempo)</td></tr>
+          <tr><th scope="row"><kbd data-en="Ctrl + Left / Right">Ctrl + ← / →</kbd></th><td data-en="Shorten or lengthen by the snap">Encurtar ou alongar pelo encaixe</td></tr>
+          <tr><th scope="row"><kbd data-en="Shift + drag an edge">Shift + arrastar a borda</kbd></th><td data-en="Resize only that note, detached from its neighbors">Redimensionar só essa nota, solta das vizinhas</td></tr>
+          <tr><th scope="row"><kbd data-en="Shift + click">Shift + clique</kbd></th><td data-en="Add or remove a note from the selection">Somar ou tirar uma nota da seleção</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Lyrics">Letra</h3><table>
+          <tr><th scope="row"><kbd data-en="Enter / F2 / Double-click">Enter / F2 / Duplo clique</kbd></th><td data-en="Edit the lyric on the note">Editar a letra na própria nota</td></tr>
+          <tr><th scope="row"><kbd>Tab / Shift+Tab</kbd></th><td data-en="Lyric of the next / previous note">Letra da nota seguinte / anterior</td></tr>
+          <tr><th scope="row"><kbd data-en="Up / Down, PgUp / PgDown">↑ / ↓, PgUp / PgDown</kbd></th><td data-en="Go through the suggestions">Percorrer as sugestões</td></tr>
+          <tr><th scope="row"><kbd>V</kbd></th><td data-en="Voicebank aliases related to the note">Aliases do voicebank ligados à nota</td></tr>
+          <tr><th scope="row"><kbd>Esc</kbd></th><td data-en="Cancel">Cancelar</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Playback and view">Reprodução e visualização</h3><table>
+          <tr><th scope="row"><kbd data-en="Space">Espaço</kbd></th><td data-en="Play / Stop">Tocar / Parar</td></tr>
+          <tr><th scope="row"><kbd>Home</kbd></th><td data-en="Playhead to the start">Cursor de reprodução no início</td></tr>
+          <tr><th scope="row"><kbd>F</kbd></th><td data-en="Follow the playhead">Seguir o cursor de reprodução</td></tr>
+          <tr><th scope="row"><kbd>[ / ]</kbd></th><td data-en="Previous / next junction">Junção anterior / seguinte</td></tr>
+          <tr><th scope="row"><kbd>L</kbd></th><td data-en="Loop the junction">Repetir a junção</td></tr>
+          <tr><th scope="row"><kbd data-en="Ctrl + Scroll">Ctrl + Rolagem</kbd></th><td data-en="Horizontal zoom">Zoom horizontal</td></tr>
+          <tr><th scope="row"><kbd data-en="Alt + Scroll">Alt + Rolagem</kbd></th><td data-en="Row height">Altura das linhas</td></tr>
+          <tr><th scope="row"><kbd data-en="Shift + Scroll">Shift + Rolagem</kbd></th><td data-en="Scroll sideways">Rolar na horizontal</td></tr>
+          <tr><th scope="row"><kbd>X</kbd></th><td data-en="Turn solid note colors on or off">Ligar ou desligar a cor sólida nas notas</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Layers, search and settings">Camadas, busca e configurações</h3><table>
+          <tr><th scope="row"><kbd data-en="Alt + Up / Down">Alt + ↑ / ↓</kbd></th><td data-en="Edit the previous / next layer">Editar a camada anterior / seguinte</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+Shift+F</kbd></th><td data-en="Effects of the layer">Efeitos da camada</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+K</kbd></th><td data-en="Search commands">Buscar comandos</td></tr>
+          <tr><th scope="row"><kbd>Ctrl+,</kbd></th><td data-en="Settings">Configurações</td></tr>
+          <tr><th scope="row"><kbd>F1</kbd></th><td data-en="Open the program’s Help window">Abrir a janela de Ajuda do programa</td></tr>
+          <tr><th scope="row"><kbd data-en="Shift + drag a knob">Shift + arrastar um knob</kbd></th><td data-en="Fine adjustment; double-click restores the default">Ajuste fino; o duplo clique volta ao valor padrão</td></tr>
+        </table></div>
+        <div class="card"><h3 data-en="Oto editor, voice bank and Showcase">Editor de oto, voicebank e Showcase</h3><table>
+          <tr><th scope="row"><kbd>Q / W / E / R / T</kbd></th><td data-en="Hold over the waveform to mark offset, consonant, overlap, preutterance or cutoff">Segure sobre a onda para marcar offset, consoante, overlap, preutterance ou cutoff</td></tr>
+          <tr><th scope="row"><kbd data-en="Space">Espaço</kbd></th><td data-en="Play, in the oto editor and in the Showcase">Ouvir, no editor de oto e no Showcase</td></tr>
+          <tr><th scope="row"><kbd>Delete / Ctrl+D</kbd></th><td data-en="Alias sheet: delete / duplicate">Planilha de aliases: apagar / duplicar</td></tr>
+          <tr><th scope="row"><kbd>Enter / Shift+Enter</kbd></th><td data-en="Alias sheet: go down / up a row">Planilha de aliases: descer / subir uma linha</td></tr>
+        </table></div>
+      </div>
+      <div class="detalhe">
+        <h3 data-en="What it does">O que faz</h3>
+        <p data-en="The list gathers keyboard and mouse shortcuts by subject: files, editing, tools, notes, lyrics, playback, layers and the oto editor.">A lista reúne os atalhos de teclado e de mouse por assunto: arquivos, edição, ferramentas, notas, letra, reprodução, camadas e o editor de oto.</p>
+        <h3 data-en="Why it helps">Por que ajuda</h3>
+        <p data-en="Tools are on the number keys and single letters, so one hand stays on the keyboard and the other on the mouse. Undo, copy, paste and save use the usual combinations.">As ferramentas estão nos números e em letras soltas, para uma mão ficar no teclado e a outra no mouse. Desfazer, copiar, colar e salvar usam as combinações de costume.</p>
+        <h3 data-en="How the program handles it">Como o programa trata</h3>
+        <p data-en="The same list opens inside the program with &lt;code&gt;F1&lt;/code&gt;, in a scrollable window. Anything without a shortcut can be called from command search, with &lt;code&gt;Ctrl+K&lt;/code&gt;.">A mesma lista abre dentro do programa com <code>F1</code>, numa janela com rolagem. O que não tiver atalho pode ser chamado pela busca de comandos, com <code>Ctrl+K</code>.</p>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <footer class="largura">
+    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
+  </footer>
+  <script src="pagina.js"></script>
+  <script src="sumario.js"></script>
+  <script src="lado.js"></script>
+</body>
+</html>
