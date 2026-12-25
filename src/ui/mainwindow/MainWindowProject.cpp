@@ -99,6 +99,7 @@ void MainWindow::updateWindowTitle() {
     setWindowTitle(T("%1%2 - UTAU FLOSS").arg(m_isDirty ? "*" : "").arg(fileLabel));
     m_fileLabel->setText((m_isDirty ? QStringLiteral("*") : QString()) + fileLabel);
     placeFileLabel();
+    updateDiscord();
 }
 
 void MainWindow::refreshRecentMenu() {
@@ -191,12 +192,14 @@ void MainWindow::applyProjectToUi() {
 
 void MainWindow::showEditor() {
     m_pages->setCurrentWidget(m_editorPage);
+    updateDiscord();
 }
 
 void MainWindow::showStart() {
     m_startPage->setRecent(m_settings.recentProjects);
     refreshStartBanks();
     m_pages->setCurrentIndex(0); // the start page, in its scroll area
+    updateDiscord();
 }
 
 void MainWindow::onNewProject() {
@@ -599,6 +602,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     // Off in the export window: the dry voices, each layer without its effects.
     const audio::fx::EffectsForTrack effects = req.layerEffects ? effectsForRender() : audio::fx::EffectsForTrack{};
     m_exporting = true;
+    updateDiscord();
     ExportProgress progress;
     QStringList names;
     for (const Job& job : jobs) names << job.path;
@@ -656,6 +660,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     // hide(), not close(): a close of a dialog that is still open is taken as a cancel.
     dialog.hide();
     m_exporting = false;
+    updateDiscord();
     resumeWork();
     updateRenderProgress();
 

@@ -9,6 +9,8 @@ set(UTAU_RT_SOURCES
     app/AccessibleNames.cpp
     app/AccessibleNames.hpp
     app/AppStyle.cpp
+    app/DiscordPresence.cpp
+    app/DiscordPresence.hpp
     app/AppStyle.hpp
     app/FeatureManager.cpp
     app/FeatureManager.hpp

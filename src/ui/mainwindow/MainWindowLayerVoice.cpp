@@ -263,6 +263,7 @@ const core::Voicebank& MainWindow::voicebankForTrack(const core::Track& track) c
 
 void MainWindow::syncSingerDisplay() {
     if (!m_pianoRoll) return;
+    updateDiscord();
     const core::Voicebank& vb = voicebankForTrack(m_project.activeTrack());
     const bool own = &vb != &m_voicebank;
     const auto load = [&vb](const std::string& relative) {

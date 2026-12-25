@@ -86,6 +86,7 @@ class SearchField;
 class BankTableModel;
 
 class FeatureManager;
+class DiscordPresence;
 
 class OtoEditorWidget;
 class ArrangementWidget;
@@ -264,6 +265,7 @@ private:
     void installVoicebankArchive(const QString& archive); ///< Looks inside; installs it if it holds a voicebank
     void setupShortcuts();
     void applySettings();
+    void updateDiscord();          ///< Tells Discord the project, the singer and whether it plays
     void loadDemoProject();
     /// The part of startup that waits for the window's first paint: the last voicebank, the file given
     /// on the command line, the audio device.
@@ -506,6 +508,9 @@ private:
     ArrangementWidget* m_arrangement = nullptr; ///< Takes the place of the minimap with more than one layer
     OtoEditorWidget* m_otoEditor = nullptr;
     QTimer* m_playTimer = nullptr;
+    DiscordPresence* m_discord = nullptr;
+    QString m_discordProjectPath;      ///< The project the "since" below is about
+    qint64 m_discordProjectSince = 0;
     QTimer* m_autosaveTimer = nullptr;
     bool m_playing = false;
     int m_playStartTick = 0;

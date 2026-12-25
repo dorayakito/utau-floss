@@ -93,6 +93,13 @@ AppSettings AppSettings::load() {
     s.language = qs.value("ui/language").toString();
     s.uiScalePercent = qs.value("ui/scalePercent", 0).toInt();
     s.antialiasing = qs.value("ui/antialiasing", 4).toInt();
+    s.discordPresence = qs.value("discord/presence", false).toBool();
+    s.discordShowProject = qs.value("discord/showProject", true).toBool();
+    s.discordShowSinger = qs.value("discord/showSinger", true).toBool();
+    s.discordShowStats = qs.value("discord/showStats", true).toBool();
+    s.discordShowResampler = qs.value("discord/showResampler", false).toBool();
+    s.discordShowButton = qs.value("discord/showButton", true).toBool();
+    s.discordTimer = std::clamp(qs.value("discord/timer", 1).toInt(), 0, 2);
     s.singersDir = qs.value("paths/singersDir").toString();
     s.vst3Folders = qs.value("paths/vst3Folders").toStringList();
     s.vst3SystemFolders = qs.value("paths/vst3SystemFolders", true).toBool();
@@ -146,6 +153,13 @@ void AppSettings::save() const {
     qs.setValue("ui/language", language);
     qs.setValue("ui/scalePercent", uiScalePercent);
     qs.setValue("ui/antialiasing", antialiasing);
+    qs.setValue("discord/presence", discordPresence);
+    qs.setValue("discord/showProject", discordShowProject);
+    qs.setValue("discord/showSinger", discordShowSinger);
+    qs.setValue("discord/showStats", discordShowStats);
+    qs.setValue("discord/showResampler", discordShowResampler);
+    qs.setValue("discord/showButton", discordShowButton);
+    qs.setValue("discord/timer", discordTimer);
     qs.setValue("paths/singersDir", singersDir);
     qs.setValue("paths/vst3Folders", vst3Folders);
     qs.setValue("paths/vst3SystemFolders", vst3SystemFolders);
@@ -454,6 +468,47 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
     abForm->addRow(T("Flags B:"), m_abFlagsEdit);
     root->addWidget(abGroup);
 
+    auto* discordGroup = new QGroupBox(T("Discord"), page);
+    auto* discordLayout = new QVBoxLayout(discordGroup);
+    m_discordCheck = new QCheckBox(T("Show what I am doing on my Discord profile"), discordGroup);
+    m_discordCheck->setChecked(current.discordPresence);
+    m_discordCheck->setToolTip(T("Shows the name of the open project, the singer and whether it is playing. Needs the Discord app open on this computer. Nothing is sent over the internet by UTAU FLOSS."));
+    discordLayout->addWidget(m_discordCheck);
+    const auto option = [&](const QString& label, bool on, const QString& tip) {
+        auto* box = new QCheckBox(label, discordGroup);
+        box->setChecked(on);
+        box->setToolTip(tip);
+        discordLayout->addWidget(box);
+        return box;
+    };
+    m_discordProjectCheck = option(T("Show the project's file name"), current.discordShowProject,
+                                   T("Off: it says \"Editing a project\" and the name stays on this computer."));
+    m_discordSingerCheck = option(T("Show the singer"), current.discordShowSinger, T("The voicebank of the layer you are editing."));
+    m_discordStatsCheck = option(T("Show the notes, layers and tempo"), current.discordShowStats, T("For example: 128 notes · 2 layers · 120 BPM."));
+    m_discordResamplerCheck = option(T("Show the resampler"), current.discordShowResampler, T("The engine that renders the voice, for example Tainah."));
+    m_discordButtonCheck = option(T("Show buttons to the website and the download"), current.discordShowButton, T("Other people see them on your profile. You do not see your own buttons."));
+    m_discordTimerCombo = new QComboBox(discordGroup);
+    m_discordTimerCombo->addItem(T("No timer"), 0);
+    m_discordTimerCombo->addItem(T("Time since the program started"), 1);
+    m_discordTimerCombo->addItem(T("Time since the project was opened"), 2);
+    m_discordTimerCombo->setCurrentIndex(std::max(0, m_discordTimerCombo->findData(current.discordTimer)));
+    auto* timerForm = new QFormLayout();
+    timerForm->addRow(T("Timer:"), m_discordTimerCombo);
+    discordLayout->addLayout(timerForm);
+    auto* discordNote = new QLabel(T("While playing, the timer counts down what is left of the song. Off by default: the Discord app must be open on this computer."), discordGroup);
+    discordNote->setObjectName("dim");
+    discordNote->setWordWrap(true);
+    discordLayout->addWidget(discordNote);
+    const auto syncDiscord = [this]() {
+        const bool on = m_discordCheck->isChecked();
+        for (QWidget* w : {static_cast<QWidget*>(m_discordProjectCheck), static_cast<QWidget*>(m_discordSingerCheck),
+                           static_cast<QWidget*>(m_discordStatsCheck), static_cast<QWidget*>(m_discordResamplerCheck),
+                           static_cast<QWidget*>(m_discordButtonCheck), static_cast<QWidget*>(m_discordTimerCombo)}) w->setEnabled(on);
+    };
+    connect(m_discordCheck, &QCheckBox::toggled, this, syncDiscord);
+    syncDiscord();
+    root->addWidget(discordGroup);
+
     auto* cacheGroup = new QGroupBox(T("Cache"), page);
     auto* cacheForm = new QFormLayout(cacheGroup);
 
@@ -672,6 +727,13 @@ AppSettings SettingsDialog::settings() const {
     out.language = m_languageCombo->currentData().toString();
     out.uiScalePercent = m_scaleCombo->currentData().toInt();
     out.antialiasing = m_aaCombo->currentData().toInt();
+    out.discordPresence = m_discordCheck->isChecked();
+    out.discordShowProject = m_discordProjectCheck->isChecked();
+    out.discordShowSinger = m_discordSingerCheck->isChecked();
+    out.discordShowStats = m_discordStatsCheck->isChecked();
+    out.discordShowResampler = m_discordResamplerCheck->isChecked();
+    out.discordShowButton = m_discordButtonCheck->isChecked();
+    out.discordTimer = m_discordTimerCombo->currentData().toInt();
     out.renderThreads = m_threadsCombo->currentData().toInt();
     if (m_gpuCheck->isEnabled()) { // with no card found, the saved choice stays for when there is one
         out.useGpu = m_gpuCheck->isChecked();

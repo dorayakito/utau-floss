@@ -1944,3 +1944,21 @@ Play, in the oto editor and in the Showcase	Ouvir, no editor de oto e no Showcas
 Alias sheet: delete / duplicate	Planilha de aliases: apagar / duplicar
 Alias sheet: go down / up a row	Planilha de aliases: descer / subir uma linha
 Close	Fechar
+Discord	Discord
+Show what I am doing on my Discord profile	Mostrar o que estou fazendo no meu perfil do Discord
+Shows what you are doing: editing, playing, exporting. Needs the Discord app open on this computer. Nothing is sent over the internet by UTAU FLOSS.	Mostra o que você está fazendo: editando, tocando, exportando. Precisa do aplicativo do Discord aberto neste computador. O UTAU FLOSS não envia nada pela internet.
+Show the project's file name	Mostrar o nome do arquivo do projeto
+Off: it says "Editing a project" and the name stays on this computer.	Desligado: aparece "Editando um projeto" e o nome fica só neste computador.
+Show the singer	Mostrar o cantor
+The voicebank of the layer you are editing.	O banco de voz da camada que você está editando.
+Show the notes, layers and tempo	Mostrar as notas, camadas e o andamento
+For example: 128 notes · 2 layers · 120 BPM.	Por exemplo: 128 notas · 2 camadas · 120 BPM.
+Show the resampler	Mostrar o resampler
+The engine that renders the voice, for example Tainah.	O motor que renderiza a voz, por exemplo o Tainah.
+Show buttons to the website and the download	Mostrar botões para o site e para o download
+Other people see them on your profile. You do not see your own buttons.	Outras pessoas veem no seu perfil. Você não vê os seus próprios botões.
+No timer	Sem cronômetro
+Time since the program started	Tempo desde que o programa abriu
+Time since the project was opened	Tempo desde que o projeto foi aberto
+Timer:	Cronômetro:
+While playing, the timer counts down what is left of the song. Off by default: the Discord app must be open on this computer.	Ao tocar, o cronômetro conta o que falta da música. Desligado por padrão: o aplicativo do Discord precisa estar aberto neste computador.

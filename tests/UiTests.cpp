@@ -5,6 +5,7 @@
 #include "core/lyrics/PhonemizerDraft.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
+#include "ui/app/DiscordPresence.hpp"
 #include "ui/app/MidiKeyboard.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/PhonemizerBuilder.hpp"
@@ -15,6 +16,9 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QElapsedTimer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -462,6 +466,60 @@ void midiKeyboard() {
 #endif
 }
 
+/// Discord Rich Presence: the packets of its local protocol, which must match what Discord reads.
+void discordFrames() {
+    using ui::DiscordPresence;
+    const QByteArray hello = DiscordPresence::encodeFrame(0, QJsonObject{{"v", 1}, {"client_id", "123"}});
+    check(hello.size() > 8 && hello[0] == 0 && hello[4] == char(hello.size() - 8), "Discord: the header is two little-endian ints");
+    QByteArray buffer = hello + DiscordPresence::encodeFrame(3, QJsonObject{{"n", 7}});
+    int opcode = -1;
+    QJsonObject payload;
+    check(DiscordPresence::takeFrame(buffer, opcode, payload) && opcode == 0 && payload["client_id"] == "123", "Discord: the first frame");
+    check(DiscordPresence::takeFrame(buffer, opcode, payload) && opcode == 3 && payload["n"] == 7 && buffer.isEmpty(), "Discord: the second frame");
+    QByteArray half = hello.left(hello.size() - 2);
+    check(!DiscordPresence::takeFrame(half, opcode, payload) && half.size() == hello.size() - 2, "Discord: half a frame waits");
+    QByteArray junk(8, '\xff');
+    check(!DiscordPresence::takeFrame(junk, opcode, payload) && junk.isEmpty(), "Discord: a length that is not the protocol is dropped");
+    check(!DiscordPresence::socketCandidates().isEmpty(), "Discord: there are sockets to try");
+    // What the profile says.
+    ui::PresenceInfo info;
+    info.activity = ui::PresenceActivity::Editing;
+    info.project = "song.ust";
+    info.singer = "Tainah";
+    info.notes = 128;
+    info.layers = 2;
+    info.bpm = 120;
+    ui::PresenceOptions options;
+    options.timer = 1;
+    QJsonObject a = DiscordPresence::buildActivity(info, options, 1000, 5000);
+    check(a["details"].toString() == "Editing song.ust", "Discord: details " + a["details"].toString().toStdString());
+    check(a["state"].toString() == QString::fromUtf8("Tainah · 128 notes · 2 layers · 120 BPM"), "Discord: state " + a["state"].toString().toStdString());
+    check(a["timestamps"].toObject()["start"].toInteger() == 1000, "Discord: the timer since the program started");
+    check(a["buttons"].toArray().size() == 2 &&
+          a["buttons"].toArray()[0].toObject()["url"].toString() == "https://dorayakito.github.io/utau-floss/",
+          "Discord: the website and download buttons");
+    options.showProject = false;
+    options.showSinger = false;
+    options.showStats = false;
+    options.showButton = false;
+    options.timer = 0;
+    a = DiscordPresence::buildActivity(info, options, 1000, 5000);
+    check(a["details"].toString() == "Editing a project" && !a.contains("state") && !a.contains("timestamps") && !a.contains("buttons"),
+          "Discord: what the user hides is not sent");
+    check(!QJsonDocument(a).toJson().contains("song.ust") && !QJsonDocument(a).toJson().contains("Tainah"), "Discord: no name leaks");
+    info.activity = ui::PresenceActivity::Playing;
+    info.positionSec = 30;
+    info.lengthSec = 90;
+    a = DiscordPresence::buildActivity(info, options, 1000, 5000);
+    check(a["timestamps"].toObject()["start"].toInteger() == 4970 && a["timestamps"].toObject()["end"].toInteger() == 5060, "Discord: playing counts down");
+    info.portuguese = true;
+    info.activity = ui::PresenceActivity::Exporting;
+    check(DiscordPresence::buildActivity(info, options, 0, 0)["details"].toString() == "Exportando um projeto", "Discord: Portuguese");
+    DiscordPresence presence;
+    presence.setEnabled(false);
+    check(!presence.isEnabled() && !presence.isReady(), "Discord: off stays off");
+}
+
 } // namespace
 
 /// The offscreen platform warns about what it cannot do (window size hints); that is not a failure.
@@ -488,6 +546,7 @@ int main(int argc, char** argv) {
     playheadCamera();
     midiKeyboard();
     detachedResize();
+    discordFrames();
 
     if (failures > 0) {
         std::cerr << failures << " UI test(s) failed\n";

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/mainwindow/MainWindow.hpp"
+#include "ui/app/DiscordPresence.hpp"
+#include "ui/widgets/OtoEditorWidget.hpp"
 #include <QSplitter>
 #include <QTableView>
 #include <QAbstractSpinBox>
@@ -30,7 +32,10 @@
 #include <QScrollArea>
 #include <QCloseEvent>
 #include <QStyleHints>
+#include <QDateTime>
+#include <QStackedWidget>
 #include <QFileInfo>
+#include <QLocale>
 #include <QPushButton>
 #include <QLabel>
 #include <QInputDialog>
@@ -91,6 +96,11 @@ MainWindow::MainWindow(QWidget* parent)
         return out;
     });
     setupShortcuts();
+    m_discord = new DiscordPresence(this);
+    auto* discordTimer = new QTimer(this); // the counts (notes, layers) change while editing
+    discordTimer->setInterval(15000);
+    connect(discordTimer, &QTimer::timeout, this, &MainWindow::updateDiscord);
+    discordTimer->start();
     applySettings();
     m_singersWarning = scanSingersFolder();
     loadDemoProject();
@@ -369,6 +379,8 @@ void MainWindow::applySettings() {
     m_player.setOutputDevice(m_settings.audioDevice.toStdString());
     m_player.setStreamPrimeSec(m_settings.streamPrimeSec);
     applyMidiKeyboard();
+    m_discord->setEnabled(m_settings.discordPresence);
+    updateDiscord();
 
     if (!m_autosaveTimer) {
         m_autosaveTimer = new QTimer(this);
@@ -778,6 +790,7 @@ void MainWindow::onPlayToggle() {
     const double hz = screen ? screen->refreshRate() : 60.0;
     m_playTimer->setInterval(std::clamp(static_cast<int>(1000.0 / std::max(30.0, hz)), 4, 16));
     m_playTimer->start();
+    updateDiscord();
     if (m_settings.followPlayhead) m_pianoRoll->followPlayhead(true);
     m_renderCancel.store(false, std::memory_order_release);
     // Comparar A/B: B plays with its own resampler and project flags; A is the current choice.
@@ -816,6 +829,7 @@ void MainWindow::haltPlayback() {
     m_playKey->setIconKind(IconKey::Icon::Play);
     m_pianoRoll->setPlaybackActive(false);
     m_playTimer->stop();
+    updateDiscord();
     stopRenderThread();
     m_player.stop();
     m_renderBarHideTimer->stop();
@@ -842,6 +856,50 @@ void MainWindow::onStop() {
     m_pianoRoll->setPlayheadTick(0);
     if (m_settings.followPlayhead) m_pianoRoll->followPlayhead(true);
     statusBar()->showMessage(T("Stopped."));
+}
+
+void MainWindow::updateDiscord() {
+    if (!m_discord || !m_discord->isEnabled()) return;
+    PresenceOptions options;
+    options.showProject = m_settings.discordShowProject;
+    options.showSinger = m_settings.discordShowSinger;
+    options.showStats = m_settings.discordShowStats;
+    options.showResampler = m_settings.discordShowResampler;
+    options.showButton = m_settings.discordShowButton;
+    options.timer = m_settings.discordTimer;
+    m_discord->setOptions(options);
+
+    PresenceInfo info;
+    if (m_exporting) info.activity = PresenceActivity::Exporting;
+    else if (m_pages && m_pages->currentWidget() != m_editorPage) info.activity = PresenceActivity::Start;
+    else if (m_otoEditor && m_otoEditor->isVisible()) info.activity = PresenceActivity::EditingBank;
+    else if (m_playing) info.activity = PresenceActivity::Playing;
+    else info.activity = PresenceActivity::Editing;
+
+    info.project = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).fileName();
+    if (m_discordProjectPath != m_currentUstPath) { // another project: its own "since"
+        m_discordProjectPath = m_currentUstPath;
+        m_discordProjectSince = QDateTime::currentSecsSinceEpoch();
+    }
+    info.projectSinceSecs = m_discordProjectSince;
+    const core::Voicebank& vb = voicebankForTrack(m_project.activeTrack());
+    info.singer = QString::fromStdString(vb.name);
+    int endTick = 0;
+    for (const core::Track& track : m_project.tracks) {
+        info.notes += static_cast<int>(track.notes.size());
+        for (const core::Note& note : track.notes) endTick = std::max(endTick, note.startTick + note.lengthTicks);
+    }
+    info.layers = static_cast<int>(m_project.tracks.size());
+    info.bpm = m_project.tempo;
+    info.resampler = QString::fromStdString(m_synth.resamplerName());
+    if (info.activity == PresenceActivity::Playing) {
+        const core::TempoMap tempo = core::tempoMapOf(m_project);
+        info.positionSec = tempo.secondsAt(currentPlaybackTick());
+        info.lengthSec = tempo.secondsAt(endTick);
+    }
+    const QString language = m_settings.language.isEmpty() ? QLocale::system().name() : m_settings.language;
+    info.portuguese = language.startsWith(QLatin1String("pt"));
+    m_discord->setInfo(info);
 }
 
 void MainWindow::onPlaybackTick() {

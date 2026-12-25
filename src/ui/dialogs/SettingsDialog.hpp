@@ -75,6 +75,15 @@ struct AppSettings {
     int uiScalePercent = 0;         ///< Size of the interface: 0 = the system's, else 50..300 (applied at startup)
     int antialiasing = 4;           ///< Samples of the piano roll's multisampling: 0, 2, 4 or 8 (applied at startup)
 
+    // Discord
+    bool discordPresence = false;   ///< Shows what the user is doing on the Discord profile (off until chosen)
+    bool discordShowProject = true; ///< ...with the project's file name
+    bool discordShowSinger = true;
+    bool discordShowStats = true;   ///< notes, layers, tempo
+    bool discordShowResampler = false;
+    bool discordShowButton = true;
+    int discordTimer = 1;           ///< 0 none, 1 since the program started, 2 since the project was opened
+
     // Paths
     QString singersDir;
     QStringList vst3Folders;        ///< Folders searched for VST3 effects, besides the system's
@@ -165,6 +174,13 @@ private:
     QComboBox* m_gpuCombo = nullptr;
     QComboBox* m_abResamplerCombo = nullptr;
     QLineEdit* m_abFlagsEdit = nullptr;
+    QCheckBox* m_discordCheck = nullptr;
+    QCheckBox* m_discordProjectCheck = nullptr;
+    QCheckBox* m_discordSingerCheck = nullptr;
+    QCheckBox* m_discordStatsCheck = nullptr;
+    QCheckBox* m_discordResamplerCheck = nullptr;
+    QCheckBox* m_discordButtonCheck = nullptr;
+    QComboBox* m_discordTimerCombo = nullptr;
 };
 
 } // namespace utau::ui
