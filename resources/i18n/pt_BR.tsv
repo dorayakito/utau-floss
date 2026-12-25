@@ -166,13 +166,13 @@ Modulation	Modulação
 Oto Editor	Editor de oto
 Load oto.ini	Carregar oto.ini
 oto.ini (oto.ini);;INI (*.ini);;All Files (*)	oto.ini (oto.ini);;INI (*.ini);;Todos os arquivos (*)
-Loaded %1 oto.ini entries	%1 entradas do oto.ini carregadas
+Loaded %1 oto.ini entries	%1 entradas da oto.ini carregadas
 Select Voicebank Folder	Escolher pasta do voicebank
 No UTAU voicebank (oto.ini) in %1.	Nenhum voicebank UTAU (oto.ini) em %1.
 No UTAU voicebank (oto.ini) in %1. Showing the ones in %2.	Nenhum voicebank UTAU (oto.ini) em %1. Mostrando os de %2.
 (Select Singer)	(Escolher cantor)
 Voicebank '%1' loaded (%2 entries)	Voicebank '%1' carregado (%2 entradas)
-Saved oto.ini and applied changes to voicebank and Piano Roll.	oto.ini salvo e alterações aplicadas ao voicebank e ao piano roll.
+Saved oto.ini and applied changes to voicebank and Piano Roll.	oto.ini salva e alterações aplicadas ao voicebank e ao piano roll.
 Could not write one or more oto.ini files.	Não foi possível gravar um ou mais arquivos oto.ini.
 Prefix map saved and applied.	Mapa de prefixos salvo e aplicado.
 %1 ms  |  Q:Offset  W:Consonant  E:Overlap  R:Preutterance  T:Cutoff  |  Space:Audition	%1 ms  |  Q:Offset  W:Consoante  E:Overlap  R:Preutterance  T:Cutoff  |  Espaço:Ouvir
@@ -216,10 +216,10 @@ Path:	Caminho:
 F0 method:	Método de F0:
 Notes	Notas
 No limit	Sem limite
-Longer stretches use Tainah.	Esticamentos maiores usam o Tainah.
+Longer stretches use Tainah.	Esticamentos maiores usam a Tainah.
 PSOLA stretch limit:	Limite de esticamento do PSOLA:
-From oto.ini	Conforme o oto.ini
-Lengthens overlaps of the oto.ini that are shorter than this.	Alonga os overlaps do oto.ini menores que este valor.
+From oto.ini	Conforme a oto.ini
+Lengthens overlaps of the oto.ini that are shorter than this.	Alonga os overlaps da oto.ini menores que este valor.
 Min crossfade:	Crossfade mínimo:
 Wine found: .exe tools work.	Wine encontrado: ferramentas .exe funcionam.
 Wine not found: Linux tools only.	Wine não encontrado: só ferramentas Linux.
@@ -301,7 +301,6 @@ Consonant Boost (b: 0..100)	Reforço de consoantes (b: 0..100)
 Pitch Volume (A: 0..100)	Volume pelo pitch (A: 0..100)
 High Cut (Q: 0..99)	Corte de agudos (Q: 0..99)
 Vib Mod Blend (M: 0..100)	Mistura de vibrato (M: 0..100)
-<b>Transport & Navigation</b><br>• <b>Space</b>: Play / Stop<br>• <b>Home</b>: Move playhead to start<br>• <b>Ctrl + Scroll</b>: Horizontal zoom<br>• <b>Alt + Scroll</b>: Row height<br>• <b>Shift + Scroll</b>: Horizontal scroll<br><br><b>Tools (in Piano Roll)</b><br>• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>• <b>4</b>: Eraser<br>• <b>5</b>: Vibrato brush<br>• <b>6</b> or <b>K</b>: Knife (cut a note in two where you click)<br>• <b>M</b>: Toggle Mode2<br>• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br><b>Note Editing & Files</b><br>• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>• <b>V</b>: List the voicebank aliases related to the note<br>• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>• <b>Shift + drag a note edge</b>: Resize only that note, detached from its neighbors<br>• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export Audio<br>• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected	<b>Reprodução e navegação</b><br>• <b>Espaço</b>: tocar / parar<br>• <b>Home</b>: playhead para o início<br>• <b>Ctrl + Scroll</b>: zoom horizontal<br>• <b>Alt + Scroll</b>: altura das linhas<br>• <b>Shift + Scroll</b>: rolagem horizontal<br><br><b>Ferramentas (piano roll)</b><br>• <b>1</b>: seta (selecionar / mover / pontos Mode2)<br>• <b>2</b> ou <b>B</b>: lápis (desenhar nota)<br>• <b>3</b> ou <b>P</b>: lápis (desenhar pitch Mode1)<br>• <b>4</b>: Borracha<br>• <b>5</b>: Pincel de vibrato<br>• <b>6</b> ou <b>K</b>: Faca (corta a nota em duas onde você clicar)<br>• <b>M</b>: liga/desliga Mode2<br>• <b>G</b> / <b>Shift+G</b>: adicionar pontos Mode2 / limpar pitch<br><br><b>Notas e arquivos</b><br>• <b>Enter</b>, <b>F2</b> ou <b>duplo clique</b>: editar a letra<br>• <b>Tab / Shift + Tab</b>: editar a letra da nota seguinte / anterior<br>• <b>V</b>: listar os aliases do voicebank relacionados à nota<br>• <b>Cima / Baixo</b> (<b>Shift + Cima / Baixo</b>): transpor ±1 semitom (±1 oitava)<br>• <b>Esquerda / Direita</b> (<b>Shift + Esquerda / Direita</b>): selecionar a nota anterior / seguinte (estender a seleção)<br>• <b>Alt + Esquerda / Direita</b> (<b>Shift + Alt + Esquerda / Direita</b>): mover no tempo (±grade / ±1 tempo)<br>• <b>Ctrl + Esquerda / Direita</b>: mudar a duração (±grade)<br>• <b>Shift + arrastar a borda da nota</b>: redimensionar só essa nota, solta das vizinhas<br>• <b>Alt + ↑ / ↓</b>: Editar a camada anterior / próxima<br>• <b>Ctrl+A / C / X / V / D</b>: selecionar tudo / copiar / recortar / colar / duplicar<br>• <b>Ctrl+Z / Ctrl+Y</b>: desfazer / refazer<br>• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: salvar / salvar como / exportar áudio<br>• <b>Ctrl+,</b>: configurações | <b>Delete</b>: excluir selecionadas
 <p><b>UTAU FLOSS 0.1.0</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS 0.1.0</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
 Automatic (light/dark from system)	Automático (claro/escuro do sistema)
 %1 harmony layer(s) added (key: %2 %3).	%1 layer(s) de harmonia adicionado(s) (tom: %2 %3).
@@ -427,7 +426,7 @@ Minimap	Minimapa
 Click or drag to move through the song, drag the sides of the box to zoom	Clique ou arraste para se mover pela música; arraste as laterais da caixa para dar zoom
 Alias:	Alias:
 Aliases Under Notes	Aliases sob as notas
-Entries of the voicebank's oto.ini that sing this note	Entradas do oto.ini do voicebank que cantam esta nota
+Entries of the voicebank's oto.ini that sing this note	Entradas da oto.ini do voicebank que cantam esta nota
 no alias	sem alias
 Not in the voicebank: the built-in vowel sings it	Não está no voicebank: a vogal embutida canta esta nota
 Holds %1	Sustenta %1
@@ -593,7 +592,7 @@ Timbre	Timbre
 Volume	Volume
 Spectrum on both sides of the junction	Espectro nos dois lados da emenda
 Suggested change	Ajuste sugerido
-Only here. The oto.ini does not change.	Vale só neste ponto. O oto.ini não muda.
+Only here. The oto.ini does not change.	Vale só neste ponto. A oto.ini não muda.
 To review	Para revisar
 1 item	1 item
 %1 items	%1 itens
@@ -654,7 +653,7 @@ Layers	Camadas
 Bank	Banco
 Junctions	Emendas
 no data	sem dados
-Select an oto.ini entry with a valid WAV to inspect.	Selecione uma entrada do oto.ini com um WAV válido.
+Select an oto.ini entry with a valid WAV to inspect.	Selecione uma entrada da oto.ini com um WAV válido.
 Theme	Tema
 Window	Janela
 Window and menus	Janela e menus
@@ -912,7 +911,7 @@ Voice color:	Cor de voz:
 Voice color of the selected notes (expression subbank from character.yaml)	Cor de voz das notas selecionadas (subbanco de expressão do character.yaml)
 %1 lyric(s) changed.	%1 letra(s) alterada(s).
 No lyric changed.	Nenhuma letra foi alterada.
-No oto.ini entry has the alias %1.	Nenhuma entrada do oto.ini tem o alias %1.
+No oto.ini entry has the alias %1.	Nenhuma entrada da oto.ini tem o alias %1.
 %1 note(s)	%1 nota(s)
 Edit oto.ini of this alias...	Editar oto.ini deste alias...
 Reset	Redefinir
@@ -1076,7 +1075,7 @@ Write the changed values to the voicebank's oto.ini files	Gravar os valores alte
 %1 aliases · %2 samples	%1 aliases · %2 amostras
 Choose a singer below	Escolha um cantor abaixo
 by %1	por %1
-Changed values are used at once; save to keep them in oto.ini.	Os valores alterados já são usados; salve para mantê-los no oto.ini.
+Changed values are used at once; save to keep them in oto.ini.	Os valores alterados já são usados; salve para mantê-los na oto.ini.
 Orange: consonant kept as recorded. Blue: vowel stretched. Red line: preutterance. Green: overlap.	Laranja: consoante mantida como gravada. Azul: vogal esticada. Linha vermelha: preutterance. Verde: overlap.
 This is the layer on the piano roll	Esta é a camada que está no piano roll
 Click to edit this layer (Alt+Up / Alt+Down)	Clique para editar esta camada (Alt+↑ / Alt+↓)
@@ -1110,7 +1109,7 @@ Open without installing	Abrir sem instalar
 Not a file UTAU FLOSS opens: %1	O UTAU FLOSS não abre este arquivo: %1
 Opening %1...	Abrindo %1...
 Could not open %1: %2.\n\nUnpack it yourself and drop the folder on the window.	Não foi possível abrir %1: %2.\n\nDescompacte o arquivo e arraste a pasta para a janela.
-%1 does not hold a UTAU voicebank (no oto.ini was found in it).	%1 não contém um voicebank do UTAU (nenhum oto.ini encontrado).
+%1 does not hold a UTAU voicebank (no oto.ini was found in it).	%1 não contém um voicebank do UTAU (nenhuma oto.ini encontrada).
 %1 already exists. Replace it?	%1 já existe. Substituir?
 Could not install the voicebank: %1	Não foi possível instalar o voicebank: %1
 Voicebank installed in %1	Voicebank instalado em %1
@@ -1199,14 +1198,14 @@ The project's voicebank (%1)	Voicebank do projeto (%1)
 none loaded	nenhum carregado
 Singer: %1	Cantor: %1
 %1 (singer of the layer %2)	%1 (cantor da layer %2)
-%1 alias(es) deleted. Save oto.ini to make it final.	%1 alias(es) excluído(s). Salve o oto.ini para confirmar.
-%1 alias(es) duplicated. Save oto.ini to keep them.	%1 alias(es) duplicado(s). Salve o oto.ini para mantê-los.
+%1 alias(es) deleted. Save oto.ini to make it final.	%1 alias(es) excluído(s). Salve a oto.ini para confirmar.
+%1 alias(es) duplicated. Save oto.ini to keep them.	%1 alias(es) duplicado(s). Salve a oto.ini para mantê-los.
 %1 frame(s) fixed	%1 quadro(s) corrigido(s)
 %1 ms  |  %2 Hz  |  Drag: draw the pitch  Right drag: unvoiced  Ctrl+Z: undo	%1 ms  |  %2 Hz  |  Arrastar: desenha a altura  Arrastar com o direito: sem voz  Ctrl+Z: desfazer
 As recorded (no resampler)	Como foi gravado (sem resampler)
 Built-in (TD-PSOLA)	Embutido (TD-PSOLA)
 Delete %1 alias(es)	Excluir %1 alias(es)
-Delete %1 aliases from oto.ini? (The WAV files stay.)	Excluir %1 aliases do oto.ini? (Os arquivos WAV continuam.)
+Delete %1 aliases from oto.ini? (The WAV files stay.)	Excluir %1 aliases da oto.ini? (Os arquivos WAV continuam.)
 Delete Aliases	Excluir aliases
 Drag over the waveform to draw the pitch; right drag marks frames as unvoiced. Ctrl+Z undoes a stroke.	Arraste sobre a onda para desenhar a altura; arrastar com o botão direito marca os quadros como sem voz. Ctrl+Z desfaz um traço.
 Fix Jumps	Corrigir saltos
@@ -1751,7 +1750,7 @@ The steps	Os passos
 5. Test: write some lyrics and see the aliases each note gets.	5. Teste: escreva uma letra e veja os aliases de cada nota.
 Text: the file this window writes, for those who prefer to edit it by hand.	Texto: o arquivo que esta janela escreve, para quem prefere editar à mão.
 Open the Full Guide	Abrir o guia completo
-Vowels and consonants are the sounds the formulas put together. Write them as the aliases of your oto.ini do: if the voicebank has "a ka", the vowel is a and the consonant is k.	Vogais e consoantes são os sons que as fórmulas juntam. Escreva do jeito que os aliases do seu oto.ini escrevem: se o voicebank tem "a ka", a vogal é a e a consoante é k.
+Vowels and consonants are the sounds the formulas put together. Write them as the aliases of your oto.ini do: if the voicebank has "a ka", the vowel is a and the consonant is k.	Vogais e consoantes são os sons que as fórmulas juntam. Escreva do jeito que os aliases da sua oto.ini escrevem: se o voicebank tem "a ka", a vogal é a e a consoante é k.
 Read from the Voicebank	Ler do voicebank
 Load a voicebank first	Carregue um voicebank primeiro
 Suggests the sounds its aliases use	Sugere os sons que os aliases usam
@@ -1880,3 +1879,68 @@ Look for keyboards again	Procurar teclados de novo
 None	Nenhum
 The keys you press sing with the voicebank of the layer. With Edit > Step Input from MIDI Keyboard on, each key also writes a note at the playhead.	As teclas que você aperta cantam com o voicebank da camada. Com Editar > Entrada por passo do teclado MIDI ligada, cada tecla também escreve uma nota na playhead.
 This build of the program was made without MIDI support.	Esta versão do programa foi feita sem suporte a MIDI.
+Files	Arquivos
+Open project	Abrir projeto
+Save / Save As	Salvar / Salvar como
+Export audio	Exportar áudio
+Quit	Sair
+Editing	Edição
+Redo	Refazer
+Cut / Copy / Paste	Recortar / Copiar / Colar
+Select all	Selecionar tudo
+Delete the selected notes	Apagar as notas selecionadas
+Tools	Ferramentas
+Arrow: select, move, Mode2 points	Seta: selecionar, mover, pontos do Mode2
+Pencil: draw notes	Lápis: desenhar notas
+Pitch pencil (Mode1)	Lápis de pitch (Mode1)
+Vibrato brush (Alt removes)	Pincel de vibrato (com Alt, remove)
+Knife: cut a note in two	Faca: cortar uma nota em duas
+Turn Mode2 on or off	Ligar ou desligar o Mode2
+Add Mode2 points / Clear pitch	Adicionar pontos do Mode2 / Limpar pitch
+Notes, Pitch, Transitions and Voice modes	Modos Notas, Pitch, Transições e Voz
+Up / Down	↑ / ↓
+Transpose one semitone (with Shift, one octave)	Transpor um semitom (com Shift, uma oitava)
+Left / Right	← / →
+Select the previous or next note (Shift extends)	Selecionar a nota anterior ou seguinte (Shift estende)
+Alt + Left / Right	Alt + ← / →
+Move in time by the snap (with Shift, one beat)	Mover no tempo pelo encaixe (com Shift, um tempo)
+Ctrl + Left / Right	Ctrl + ← / →
+Shorten or lengthen by the snap	Encurtar ou alongar pelo encaixe
+Shift + drag an edge	Shift + arrastar a borda
+Resize only that note, detached from its neighbors	Redimensionar só essa nota, solta das vizinhas
+Shift + click	Shift + clique
+Add or remove a note from the selection	Somar ou tirar uma nota da seleção
+Enter / F2 / Double-click	Enter / F2 / Duplo clique
+Edit the lyric on the note	Editar a letra na própria nota
+Lyric of the next / previous note	Letra da nota seguinte / anterior
+Up / Down, PgUp / PgDown	↑ / ↓, PgUp / PgDown
+Go through the suggestions	Percorrer as sugestões
+Voicebank aliases related to the note	Aliases do voicebank ligados à nota
+Playback and view	Reprodução e visualização
+Space	Espaço
+Play / Stop	Tocar / Parar
+Playhead to the start	Cursor de reprodução no início
+Follow the playhead	Seguir o cursor de reprodução
+Previous / next junction	Junção anterior / seguinte
+Loop the junction	Repetir a junção
+Ctrl + Scroll	Ctrl + Rolagem
+Horizontal zoom	Zoom horizontal
+Alt + Scroll	Alt + Rolagem
+Row height	Altura das linhas
+Shift + Scroll	Shift + Rolagem
+Scroll sideways	Rolar na horizontal
+Turn solid note colors on or off	Ligar ou desligar a cor sólida nas notas
+Layers, search and settings	Camadas, busca e configurações
+Alt + Up / Down	Alt + ↑ / ↓
+Edit the previous / next layer	Editar a camada anterior / seguinte
+Effects of the layer	Efeitos da camada
+Search commands	Buscar comandos
+Open the Help window	Abrir a janela de Ajuda
+Shift + drag a knob	Shift + arrastar um knob
+Fine adjustment; double-click restores the default	Ajuste fino; o duplo clique volta ao valor padrão
+Oto editor, voice bank and Showcase	Editor de oto, voicebank e Showcase
+Hold over the waveform to mark offset, consonant, overlap, preutterance or cutoff	Segure sobre a onda para marcar offset, consoante, overlap, preutterance ou cutoff
+Play, in the oto editor and in the Showcase	Ouvir, no editor de oto e no Showcase
+Alias sheet: delete / duplicate	Planilha de aliases: apagar / duplicar
+Alias sheet: go down / up a row	Planilha de aliases: descer / subir uma linha
+Close	Fechar

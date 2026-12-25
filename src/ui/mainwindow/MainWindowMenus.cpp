@@ -10,6 +10,11 @@
 #include "ui/pianoroll/PianoRollWidget.hpp"
 
 #include <QTimer>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QTextBrowser>
+#include <QDialogButtonBox>
+#include <QDialog>
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -317,37 +322,157 @@ void MainWindow::buildToolsMenu() {
     toolsMenu->addAction(T("&Settings..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::onOpenSettings);
 }
 
+namespace {
+
+/// The list behind Help > Keyboard Shortcuts, one table per subject.
+QString shortcutsHtml() {
+    QString html;
+    const auto section = [&html](const QString& title, std::initializer_list<std::pair<QString, QString>> rows) {
+        html += QStringLiteral("<h3>%1</h3><table cellspacing='0' cellpadding='3' width='100%'>").arg(title.toHtmlEscaped());
+        for (const auto& [keys, what] : rows) {
+            html += QStringLiteral("<tr><td width='38%'><b>%1</b></td><td width='62%'>%2</td></tr>")
+                        .arg(keys.toHtmlEscaped(), what.toHtmlEscaped());
+        }
+        html += QStringLiteral("</table>");
+    };
+    section(T("Files"), {
+        {QStringLiteral("Ctrl+N"),
+         T("New project")},
+        {QStringLiteral("Ctrl+O"),
+         T("Open project")},
+        {QStringLiteral("Ctrl+S / Ctrl+Shift+S"),
+         T("Save / Save As")},
+        {QStringLiteral("Ctrl+E"),
+         T("Export audio")},
+        {QStringLiteral("Ctrl+Q"),
+         T("Quit")},
+    });
+    section(T("Editing"), {
+        {QStringLiteral("Ctrl+Z"),
+         T("Undo")},
+        {QStringLiteral("Ctrl+Y / Ctrl+Shift+Z"),
+         T("Redo")},
+        {QStringLiteral("Ctrl+X / C / V"),
+         T("Cut / Copy / Paste")},
+        {QStringLiteral("Ctrl+D"),
+         T("Duplicate")},
+        {QStringLiteral("Ctrl+A"),
+         T("Select all")},
+        {QStringLiteral("Delete / Backspace"),
+         T("Delete the selected notes")},
+    });
+    section(T("Tools"), {
+        {QStringLiteral("1"),
+         T("Arrow: select, move, Mode2 points")},
+        {QStringLiteral("2 / B"),
+         T("Pencil: draw notes")},
+        {QStringLiteral("3 / P"),
+         T("Pitch pencil (Mode1)")},
+        {QStringLiteral("4"),
+         T("Eraser")},
+        {QStringLiteral("5"),
+         T("Vibrato brush (Alt removes)")},
+        {QStringLiteral("6 / K"),
+         T("Knife: cut a note in two")},
+        {QStringLiteral("M"),
+         T("Turn Mode2 on or off")},
+        {QStringLiteral("G / Shift+G"),
+         T("Add Mode2 points / Clear pitch")},
+        {QStringLiteral("Ctrl+1 / 2 / 3 / 4"),
+         T("Notes, Pitch, Transitions and Voice modes")},
+    });
+    section(T("Notes"), {
+        {T("Up / Down"),
+         T("Transpose one semitone (with Shift, one octave)")},
+        {T("Left / Right"),
+         T("Select the previous or next note (Shift extends)")},
+        {T("Alt + Left / Right"),
+         T("Move in time by the snap (with Shift, one beat)")},
+        {T("Ctrl + Left / Right"),
+         T("Shorten or lengthen by the snap")},
+        {T("Shift + drag an edge"),
+         T("Resize only that note, detached from its neighbors")},
+        {T("Shift + click"),
+         T("Add or remove a note from the selection")},
+    });
+    section(T("Lyrics"), {
+        {T("Enter / F2 / Double-click"),
+         T("Edit the lyric on the note")},
+        {QStringLiteral("Tab / Shift+Tab"),
+         T("Lyric of the next / previous note")},
+        {T("Up / Down, PgUp / PgDown"),
+         T("Go through the suggestions")},
+        {QStringLiteral("V"),
+         T("Voicebank aliases related to the note")},
+        {QStringLiteral("Esc"),
+         T("Cancel")},
+    });
+    section(T("Playback and view"), {
+        {T("Space"),
+         T("Play / Stop")},
+        {QStringLiteral("Home"),
+         T("Playhead to the start")},
+        {QStringLiteral("F"),
+         T("Follow the playhead")},
+        {QStringLiteral("[ / ]"),
+         T("Previous / next junction")},
+        {QStringLiteral("L"),
+         T("Loop the junction")},
+        {T("Ctrl + Scroll"),
+         T("Horizontal zoom")},
+        {T("Alt + Scroll"),
+         T("Row height")},
+        {T("Shift + Scroll"),
+         T("Scroll sideways")},
+        {QStringLiteral("X"),
+         T("Turn solid note colors on or off")},
+    });
+    section(T("Layers, search and settings"), {
+        {T("Alt + Up / Down"),
+         T("Edit the previous / next layer")},
+        {QStringLiteral("Ctrl+Shift+F"),
+         T("Effects of the layer")},
+        {QStringLiteral("Ctrl+K"),
+         T("Search commands")},
+        {QStringLiteral("Ctrl+,"),
+         T("Settings")},
+        {QStringLiteral("F1"),
+         T("Open the Help window")},
+        {T("Shift + drag a knob"),
+         T("Fine adjustment; double-click restores the default")},
+    });
+    section(T("Oto editor, voice bank and Showcase"), {
+        {QStringLiteral("Q / W / E / R / T"),
+         T("Hold over the waveform to mark offset, consonant, overlap, preutterance or cutoff")},
+        {T("Space"),
+         T("Play, in the oto editor and in the Showcase")},
+        {QStringLiteral("Delete / Ctrl+D"),
+         T("Alias sheet: delete / duplicate")},
+        {QStringLiteral("Enter / Shift+Enter"),
+         T("Alias sheet: go down / up a row")},
+    });
+    return html;
+}
+
+}  // namespace
+
 void MainWindow::buildHelpMenu() {
     auto* helpMenu = menuBar()->addMenu(T("&Help"));
     helpMenu->addAction(T("Keyboard &Shortcuts"), QKeySequence::HelpContents, this, [this]() {
-        QMessageBox::information(this, T("Keyboard Shortcuts - UTAU FLOSS"),
-            T("<b>Transport & Navigation</b><br>"
-            "• <b>Space</b>: Play / Stop<br>"
-            "• <b>Home</b>: Move playhead to start<br>"
-            "• <b>Ctrl + Scroll</b>: Horizontal zoom<br>"
-            "• <b>Alt + Scroll</b>: Row height<br>"
-            "• <b>Shift + Scroll</b>: Horizontal scroll<br><br>"
-            "<b>Tools (in Piano Roll)</b><br>"
-            "• <b>1</b>: Arrow (Select / Move / Mode2 Nodes)<br>"
-            "• <b>2</b> or <b>B</b>: Pencil (Draw Note)<br>"
-            "• <b>3</b> or <b>P</b>: Pencil (Draw Pitch Mode1)<br>"
-            "• <b>4</b>: Eraser<br>• <b>5</b>: Vibrato brush<br>• <b>6</b> or <b>K</b>: Knife (cut a note in two where you click)<br>"
-            "• <b>M</b>: Toggle Mode2<br>"
-            "• <b>G</b> / <b>Shift+G</b>: Add Mode2 nodes / Clear pitch<br><br>"
-            "<b>Note Editing & Files</b><br>"
-            "• <b>Enter</b>, <b>F2</b> or <b>Double-click</b>: Edit lyric inline<br>"
-            "• <b>Tab / Shift + Tab</b>: Edit the lyric of the next / previous note<br>"
-            "• <b>V</b>: List the voicebank aliases related to the note<br>"
-            "• <b>Up / Down</b> (<b>Shift + Up / Down</b>): Transpose ±1 semitone (±1 octave)<br>"
-            "• <b>Left / Right</b> (<b>Shift + Left / Right</b>): Select the previous / next note (extend the selection)<br>"
-            "• <b>Alt + Left / Right</b> (<b>Shift + Alt + Left / Right</b>): Nudge time (±snap / ±1 beat)<br>"
-            "• <b>Ctrl + Left / Right</b>: Resize note length (±snap)<br>"
-            "• <b>Shift + drag a note edge</b>: Resize only that note, detached from its neighbors<br>"
-            "• <b>Alt + Up / Down</b>: Edit the previous / next layer<br>"
-            "• <b>Ctrl+A / C / X / V / D</b>: Select All / Copy / Cut / Paste / Duplicate<br>"
-            "• <b>Ctrl+Z / Ctrl+Y</b>: Undo / Redo<br>"
-            "• <b>Ctrl+S / Ctrl+Shift+S / Ctrl+E</b>: Save / Save As / Export Audio<br>"
-            "• <b>Ctrl+,</b>: Settings | <b>Delete</b>: Delete selected"));
+        // A scrollable window: the list is taller than a small screen
+        QDialog dialog(this);
+        dialog.setObjectName(QStringLiteral("shortcutsDialog"));
+        dialog.setWindowTitle(T("Keyboard Shortcuts - UTAU FLOSS"));
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* text = new QTextBrowser(&dialog);
+        text->setHtml(shortcutsHtml());
+        layout->addWidget(text);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+        buttons->button(QDialogButtonBox::Close)->setText(T("Close"));
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addWidget(buttons);
+        dialog.resize(640, 640);
+        dialog.exec();
     });
     helpMenu->addAction(T("About UTAU FLOSS"), [this]() {
         QMessageBox::about(

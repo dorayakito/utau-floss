@@ -9,7 +9,7 @@ No UTAU FLOSS ele é um **arquivo de texto**. Não precisa programar nem compila
 ## Comece em 1 minuto
 
 1. Carregue o seu voicebank.
-2. Abra `Ferramentas → Fonemizador → Novo fonemizador...`. Abre o **Criador de fonemizadores**, já com os sons do seu voicebank.
+2. Abra `Voz → Fonemizador → Novo fonemizador...`. Abre o **Criador de fonemizadores**, já com os sons do seu voicebank.
 3. Dê um nome, confira as vogais e consoantes (`2. Sons`) e escolha como o voicebank foi gravado (`3. Método`).
 4. Teste uma letra em `5. Teste` e aperte `OK`. Os aliases escolhidos aparecem **embaixo de cada nota** no piano roll.
 
@@ -70,7 +70,7 @@ b d f g k l m n p r s t
 | <code>&#124;</code> | ou (a primeira que existir) | <code>- {c}{v} &#124; {c}{v}</code> |
 | `( )` | só se existir; se não, pula | `({pv} {c}) > {c}{v}` |
 
-Espaços contam: `{c}{v}` é `ka`, `{c} {v}` é `k a`. Copie o jeito que está no `oto.ini` do seu voicebank. O resto do texto vai para o alias como está: `- {v}`, `_{c}{v}`, `{v} R`.
+Espaços contam: `{c}{v}` é `ka`, `{c} {v}` é `k a`. Copie o jeito que está na `oto.ini` do seu voicebank. O resto do texto vai para o alias como está: `- {v}`, `_{c}{v}`, `{v} R`.
 
 Em `[nota]`, a **última** amostra é a que segura a vogal, e ela cai no tempo da nota. As anteriores são encaixadas antes, no fim da nota anterior. Por isso a última não pode ficar entre `( )`.
 
@@ -244,7 +244,7 @@ en = e
 
 ## Duração
 
-O tempo de cada amostra vem do `oto.ini` (preutterance e overlap). Para mandar na duração, escreva `@` depois do alias:
+O tempo de cada amostra vem da `oto.ini` (preutterance e overlap). Para mandar na duração, escreva `@` depois do alias:
 
 - `({pv} {c}) @90 > {c}{v}`: a transição dura 90 ms.
 - `{v} {f1} @30%`: ocupa 30% da nota.
@@ -272,7 +272,7 @@ first => - {cv}
 last => {v} -
 ```
 
-`ka sa` → `- ka`, `a sa`, `a -`
+`ka za` → `- ka`, `a za`, `a -`
 
 ### CVVC
 
@@ -293,7 +293,7 @@ first => (- {c}) > {cv}
 last => {v} -
 ```
 
-`ka sa` → `ka`, `a s` + `sa`, `a -`
+`ka za` → `ka`, `a z` + `za`, `a -`
 
 ### CVC
 
@@ -364,7 +364,7 @@ Se o voicebank tem `a ka`, canta VCV. Se não tem, usa `a k` + `ka`. Se também 
 
 ## Onde ficam os arquivos
 
-- Os seus: `Ferramentas → Fonemizador → Abrir pasta de fonemizadores`. Para compartilhar, mande o `.txt`; para instalar o de alguém, coloque o arquivo nessa pasta.
+- Os seus: `Voz → Fonemizador → Abrir pasta de fonemizadores`. Para compartilhar, mande o `.txt`; para instalar o de alguém, coloque o arquivo nessa pasta.
 - Do voicebank: se você faz voicebanks, ponha um `phonemizer.txt` na pasta principal dele. Ele aparece no menu como `Do voicebank`.
 
 A escolha fica salva no projeto `.ust`, só com o nome do arquivo. O arquivo em si não vai junto. Em `Automático`, nada muda em relação ao comportamento de sempre.
@@ -383,7 +383,7 @@ A escolha fica salva no projeto `.ust`, só com o nome do arquivo. O arquivo em 
 
 | Problema | O que olhar |
 |---|---|
-| Sob a nota aparece `sem alias` | O alias existe no `oto.ini` com os mesmos espaços? Algum som falta nas listas? |
+| Sob a nota aparece `sem alias` | O alias existe na `oto.ini` com os mesmos espaços? Algum som falta nas listas? |
 | Falta a transição | Ela está entre `( )` e não existe no voicebank, ou há uma pausa entre as notas |
 | Usa a fórmula errada | Outra linha mais acima também serve. Mude a ordem ou acrescente uma condição |
 | Nada muda ao salvar | O arquivo aberto é o da pasta de fonemizadores? Ele está marcado no menu? |

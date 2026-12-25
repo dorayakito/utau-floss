@@ -9,7 +9,7 @@ In UTAU FLOSS it is a **text file**. There is nothing to program or compile: edi
 ## Start in 1 minute
 
 1. Load your voicebank.
-2. Open `Tools → Phonemizer → New Phonemizer...`. The **Phonemizer Builder** opens, with the sounds of your voicebank already filled in.
+2. Open `Voice → Phonemizer → New Phonemizer...`. The **Phonemizer Builder** opens, with the sounds of your voicebank already filled in.
 3. Give it a name, check the vowels and consonants (`2. Sounds`), and pick how the voicebank was recorded (`3. Method`).
 4. Try some lyrics in `5. Test` and press `OK`. The chosen aliases appear **under each note** in the piano roll.
 
@@ -270,7 +270,7 @@ first => - {cv}
 last => {v} -
 ```
 
-`ka sa` → `- ka`, `a sa`, `a -`
+`ka za` → `- ka`, `a za`, `a -`
 
 ### CVVC
 
@@ -291,7 +291,7 @@ first => (- {c}) > {cv}
 last => {v} -
 ```
 
-`ka sa` → `ka`, `a s` + `sa`, `a -`
+`ka za` → `ka`, `a z` + `za`, `a -`
 
 ### CVC
 
@@ -362,7 +362,7 @@ If the voicebank has `a ka`, it sings VCV. If not, it uses `a k` + `ka`. If `a k
 
 ## Where the files are
 
-- Yours: `Tools → Phonemizer → Open Phonemizers Folder`. To share one, send the `.txt`; to install someone else's, put the file in that folder.
+- Yours: `Voice → Phonemizer → Open Phonemizers Folder`. To share one, send the `.txt`; to install someone else's, put the file in that folder.
 - The voicebank's: if you make voicebanks, put a `phonemizer.txt` in its main folder. It appears in the menu as `From the voicebank`.
 
 The choice is saved in the `.ust` project, by file name only. The file itself does not go along. With `Automatic`, everything works as it always did.

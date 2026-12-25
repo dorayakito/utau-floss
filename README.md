@@ -99,9 +99,59 @@ cmake --build build --parallel 4
 
 Run the tests with `ctest --test-dir build`. The code and the executable still use the name `utau-rt`.
 
+## The interface
+
+The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and its official art, by qkir0n (Carlos Mattos) ([VSynth BR wiki](https://vsynthbr.fandom.com/pt-br/wiki/EDDIE)). The numbers in each one match the list right below it.
+
+### The window
+
+<p align="center">
+  <img src="docs/interface/en/janela.svg" alt="The window" width="100%">
+</p>
+
+1. Toolbar: playback, tempo, tools, modes and export
+2. Minimap of the whole song
+3. Piano roll with notes, lyrics, pitch and the waveform of each sample
+4. Side panel: note, vibrato, layers, voicebank and junctions
+5. Lane bar: pick what to edit below the piano roll
+
+### Pitch and vibrato
+
+<p align="center">
+  <img src="docs/interface/en/pitch.svg" alt="Pitch and vibrato" width="100%">
+</p>
+
+1. Pitch mode
+2. Mode1 or Mode2
+3. Control points of the curve
+4. Vibrato, with its handles on the note
+5. AutoPitch and automatic vibrato
+
+### Envelopes and crossfades
+
+<p align="center">
+  <img src="docs/interface/en/transicoes.svg" alt="Envelopes and crossfades" width="100%">
+</p>
+
+1. Transitions mode
+2. Classic UTAU buttons: ACPT, P2P3, P1P4, OPT and RESET
+3. Envelope drawn over the notes
+4. Crossfade lane: drag to change the length
+
+### Voicebank and oto
+
+<p align="center">
+  <img src="docs/interface/en/voicebank.svg" alt="Voicebank and oto" width="100%">
+</p>
+
+1. Alias sheet
+2. Waveform with the Q, W, E, R and T markers
+3. Pitch analysis and `.frq` files
+4. `oto.ini` values
+
 ## Getting started
 
-1. Open a voicebank with `File -> Load Voicebank Folder...`. If you have several, set their folder in `Tools -> Settings...`, on the `Paths` tab.
+1. Open a voicebank with `Voice -> Load Voicebank Folder...`. If you have several, set their folder in `Tools -> Settings...`, on the `Paths` tab.
 2. Open a `.ust`, import an OpenUtau `.ustx`, or draw notes on the piano roll.
 3. Select a note and press `Enter` to type its lyric.
 4. Export the song from the File menu. WAV is built in; FLAC, OGG and M4A need FFmpeg, which you install from the `Features` menu.
@@ -171,7 +221,7 @@ Every layer is saved in the `.ust`. Undo and redo cover the whole project, inclu
 
 The built-in Japanese phonemizer takes romaji, hiragana, CV and VCV, with optional automatic VCV in the `Tools` menu.
 
-The others are text files, chosen in `Tools -> Phonemizer`. Short formulas such as `({pv} {c}) > {c}{v}` pick the aliases of each note, for CV, VCV, CVVC, CVC, VCCV or mixtures of them. There is nothing to compile: save the file and the song changes at once. Whole words spread over `+` notes, and dictionaries are supported.
+The others are text files, chosen in `Voice -> Phonemizer`. Short formulas such as `({pv} {c}) > {c}{v}` pick the aliases of each note, for CV, VCV, CVVC, CVC, VCCV or mixtures of them. There is nothing to compile: save the file and the song changes at once. Whole words spread over `+` notes, and dictionaries are supported.
 
 Brazilian Portuguese VCCV and CVC (BRAPA), Japanese VCV + CVVC and English Arpasing are included. The guide [How to make your own](docs/phonemizers.md) explains the format.
 
