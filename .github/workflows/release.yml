@@ -612,7 +612,9 @@ jobs:
 
       # Posts the new release to the Discord announcements channel. Needs the repository secret
       # DISCORD_WEBHOOK_URL; without it the step is skipped and the release is still published.
+      # The release is already out by now, so a Discord failure must not turn the run red.
       - name: Announce on Discord
+        continue-on-error: true
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
@@ -621,6 +623,11 @@ jobs:
             exit 0
           fi
           url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
-          payload=$(jq -n --arg tag "$GITHUB_REF_NAME" --arg url "$url" \
-            '{content: ("🎵 Nova versão do UTAU FLOSS: **" + $tag + "**\n" + $url)}')
-          curl -fsS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
+          # A tag with a dash (v0.1.1-rc.4) is a pre-release: say so, so nobody takes it for the stable one.
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then kind="pré-lançamento"; else kind="versão estável"; fi
+          # allowed_mentions empty: nothing in the message can ping anyone.
+          payload=$(jq -n --arg tag "$GITHUB_REF_NAME" --arg url "$url" --arg kind "$kind" \
+            '{content: ("🎵 Nova versão do UTAU FLOSS: **" + $tag + "** (" + $kind + ")\n" + $url),
+              allowed_mentions: {parse: []}}')
+          curl -fsS --retry 3 --retry-delay 5 --retry-all-errors -H "Content-Type: application/json" \
+            -d "$payload" "$DISCORD_WEBHOOK_URL"
