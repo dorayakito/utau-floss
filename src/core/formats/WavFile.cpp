@@ -102,6 +102,8 @@ bool loadWavFile(const std::string& filePath, WavData& out, std::string* errorMs
             numChannels = readU16(fmt + 2);
             sampleRate = readU32(fmt + 4);
             bitsPerSample = readU16(fmt + 14);
+            // WAVE_FORMAT_EXTENSIBLE: the real format is the first field of the subformat GUID.
+            if (audioFormat == 0xFFFE && chunkSize >= 40) audioFormat = readU16(fmt + 24);
             hasFmt = true;
         } else if (std::memcmp(chunkHdr, "data", 4) == 0) {
             dataPtr = bytes.data() + payloadPos;
@@ -203,7 +205,12 @@ bool saveWav(const std::string& filePath, int sampleRate, const std::vector<floa
             file.put(static_cast<char>((u >> 16) & 0xFF));
         }
     }
-    return static_cast<bool>(file);
+    file.close(); // the last bytes are only written here: a full disk shows now
+    if (!file) {
+        if (errorMsg) *errorMsg = "Falha ao gravar o WAV.";
+        return false;
+    }
+    return true;
 }
 
 bool saveWavFile16(const std::string& filePath, int sampleRate, const std::vector<float>& samples,

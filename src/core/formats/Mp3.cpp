@@ -59,6 +59,7 @@ bool saveMp3(const std::string& filePath, int sampleRate, const std::vector<floa
     const int tail = lame_encode_flush(lame, out.data(), static_cast<int>(out.size()));
     if (tail > 0) file.write(reinterpret_cast<const char*>(out.data()), tail);
     lame_close(lame);
+    file.close(); // the last bytes are only written here: a full disk shows now
     if (!file) {
         if (errorMsg) *errorMsg = "Falha ao gravar o MP3.";
         return false;

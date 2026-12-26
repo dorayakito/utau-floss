@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/dialogs/ExportDialog.hpp"
+#include "ui/dialogs/ExportNames.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/app/Translator.hpp"
 
@@ -320,13 +321,9 @@ QStringList ExportDialog::outputNames(const ExportRequest& r) const {
         names << m_info.projectName + ext;
         return names;
     }
-    for (int i : r.layers) {
-        QString name = r.nameTemplate;
-        name.replace(QStringLiteral("{projeto}"), m_info.projectName)
-            .replace(QStringLiteral("{camada}"), m_info.layers[static_cast<size_t>(i)].name);
-        names << name + ext;
-    }
-    return names;
+    QStringList layers;
+    for (int i : r.layers) layers << m_info.layers[static_cast<size_t>(i)].name;
+    return stemFileNames(r.nameTemplate, m_info.projectName, layers, ext);
 }
 
 double ExportDialog::estimateBytes(const ExportRequest& r) const {

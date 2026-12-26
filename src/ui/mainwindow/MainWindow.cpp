@@ -133,7 +133,9 @@ void MainWindow::finishStartup() {
     QTimer::singleShot(600, this, [this]() { if (!m_playing) m_player.prepareDevice(audio::SynthEngine::kDefaultSampleRate, 2); });
     m_pianoRoll->setFocus(Qt::OtherFocusReason);
     const QStringList args = QApplication::arguments();
-    if (args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());
+    offerRecovery();
+    // A recovered project is not replaced by the file given to open.
+    if (!m_isDirty && args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());
 }
 
 void MainWindow::setupRenderProgressBar() {
@@ -190,6 +192,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     if (maybeSaveChanges()) {
         m_settings.save();
         saveLanes(); // favorites, lanes per mode and heights, as they are at the moment of closing
+        m_recovery.clear(); // closed on purpose: saved, or the changes were given up
         event->accept();
     } else {
         event->ignore();

@@ -1969,3 +1969,9 @@ Time since the project was opened	Tempo desde que o projeto foi aberto
 Timer:	Cronômetro:
 While playing, the timer counts down what is left of the song. Off by default: the Discord app must be open on this computer.	Ao tocar, o cronômetro conta o que falta da música. Desligado por padrão: o aplicativo do Discord precisa estar aberto neste computador.
 %1 instrumental(s) are missing or still loading and will be left out of the mix. Export anyway?	%1 instrumental(is) não encontrado(s) ou ainda carregando ficará(ão) fora da mixagem. Exportar mesmo assim?
+These files already exist in the folder:\n\n%1\n\nReplace them?	Estes arquivos já existem na pasta:\n\n%1\n\nSubstituir?
+Recover project	Recuperar projeto
+The program was closed with unsaved changes to %1 (copy of %2). Recover them?	O programa foi fechado com alterações não salvas em %1 (cópia de %2). Recuperar?
+Recover	Recuperar
+Discard	Descartar
+Later	Depois

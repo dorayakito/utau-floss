@@ -16,6 +16,8 @@ set(UTAU_RT_SOURCES
     app/FeatureManager.hpp
     app/MidiKeyboard.cpp
     app/MidiKeyboard.hpp
+    app/Recovery.cpp
+    app/Recovery.hpp
     app/Translator.cpp
     app/Translator.hpp
     dialogs/AutoPitchDialog.cpp

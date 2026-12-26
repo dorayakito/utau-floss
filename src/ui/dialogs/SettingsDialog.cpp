@@ -79,7 +79,7 @@ AppSettings AppSettings::load() {
     s.followSmoothing = std::clamp(qs.value("view/followSmoothing", 1).toInt(), 0, 3);
     s.envelopeLink = qs.value("edit/envelopeLink", true).toBool();
     s.undoSteps = qs.value("edit/undoSteps", 128).toInt();
-    s.autosaveMinutes = qs.value("edit/autosaveMinutes", 0).toInt();
+    s.autosaveMinutes = qs.value("edit/autosaveMinutes", 5).toInt();
     s.abResamplerMode = qs.value("compare/resamplerMode", 4).toInt();
     s.abFlags = qs.value("compare/flags", QStringLiteral("g-8 B20 P86")).toString();
     s.colorTheme = qs.value("ui/colorTheme", QString()).toString() /* empty = automatic */;

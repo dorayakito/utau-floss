@@ -22,6 +22,7 @@
 #include "core/formats/Ffmpeg.hpp"
 #include "core/system/TempFiles.hpp"
 #include "ui/dialogs/ExportDialog.hpp"
+#include "ui/dialogs/ExportNames.hpp"
 #include "ui/app/FeatureManager.hpp"
 #include "ui/dialogs/ExportProgressDialog.hpp"
 #include <algorithm>
@@ -44,6 +45,8 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QLocale>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QThread>
 
@@ -90,6 +93,7 @@ void MainWindow::loadDemoProject() {
 
 void MainWindow::setDirty(bool dirty) {
     m_isDirty = dirty;
+    if (!dirty) m_recovery.clear(); // saved, or another project was opened
     updateWindowTitle();
 }
 
@@ -306,6 +310,7 @@ void MainWindow::openImportedPath(const QString& path) {
     }
 
     onStop();
+    m_recovery.clear(); // the copy was of the project being left
     m_project = std::move(imported.project);
     // An imported project has no .ust file yet, so the next save asks for a location.
     m_currentUstPath.clear();
@@ -384,14 +389,48 @@ void MainWindow::onAutosave() {
     // Recovery copy only: the project path, undo history and dirty flag are left untouched.
     if (!m_isDirty) return;
     syncActiveTrackFromRoll();
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/autosave";
-    QDir().mkpath(dir);
-    const QString base = m_currentUstPath.isEmpty() ? QString("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
-    const QString path = dir + "/" + base + ".recovery.ust";
-    if (core::saveUstFile(path.toStdString(), m_project)) {
-        statusBar()->showMessage(T("Recovery copy saved: %1").arg(path), 3000);
+    if (m_recovery.write(m_project, m_currentUstPath)) {
+        statusBar()->showMessage(T("Recovery copy saved: %1").arg(m_recovery.file()), 3000);
     } else {
-        statusBar()->showMessage(T("Could not write the .ust file.") + " " + path, 6000);
+        statusBar()->showMessage(T("Could not write the .ust file.") + " " + m_recovery.file(), 6000);
+    }
+}
+
+void MainWindow::offerRecovery() {
+    for (const RecoveryStore::Copy& copy : m_recovery.orphans()) {
+        const QString name = copy.originalPath.isEmpty() ? T("Untitled") : QFileInfo(copy.originalPath).fileName();
+        QMessageBox box(QMessageBox::Question, T("Recover project"),
+                        T("The program was closed with unsaved changes to %1 (copy of %2). Recover them?")
+                            .arg(name, QLocale().toString(copy.saved, QLocale::ShortFormat)),
+                        QMessageBox::NoButton, this);
+        QPushButton* recover = box.addButton(T("Recover"), QMessageBox::AcceptRole);
+        QPushButton* discard = box.addButton(T("Discard"), QMessageBox::DestructiveRole);
+        box.addButton(T("Later"), QMessageBox::RejectRole);
+        box.setDefaultButton(recover);
+        box.exec();
+        if (box.clickedButton() == discard) {
+            m_recovery.discard(copy.file);
+            continue;
+        }
+        if (box.clickedButton() != recover) continue;
+
+        core::Project loaded;
+        bool embeddedCurves = false;
+        if (!core::loadUstFile(copy.file.toStdString(), loaded, embeddedCurves)) {
+            QMessageBox::warning(this, T("Import Failed"),
+                                 T("Cannot open %1. Check the file format, size and permissions.").arg(copy.file));
+            continue;
+        }
+        showEditor();
+        onStop();
+        m_currentUstPath = copy.originalPath;
+        m_project = std::move(loaded);
+        applyProjectToUi();
+        resetHistory();
+        setDirty(true); // not saved yet: the project file is as it was
+        // The old copy goes only once this program holds one.
+        if (m_recovery.write(m_project, m_currentUstPath)) m_recovery.discard(copy.file);
+        return;
     }
 }
 
@@ -614,6 +653,11 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
         job.path = folder + QLatin1Char('/') + info.projectName + ext;
         jobs.push_back(std::move(job));
     } else {
+        QStringList layerNames;
+        for (int i : req.layers) {
+            if (i >= 0 && i < static_cast<int>(info.layers.size())) layerNames << info.layers[static_cast<size_t>(i)].name;
+        }
+        const QStringList fileNames = stemFileNames(req.nameTemplate, info.projectName, layerNames, ext);
         for (int i : req.layers) {
             if (i < 0 || i >= static_cast<int>(m_project.tracks.size())) continue;
             Job job;
@@ -630,12 +674,22 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
                 }
             }
             job.layer = i;
-            QString name = req.nameTemplate;
-            name.replace(QStringLiteral("{projeto}"), info.projectName)
-                .replace(QStringLiteral("{camada}"), info.layers[static_cast<size_t>(i)].name);
-            job.path = folder + QLatin1Char('/') + name + ext;
+            job.path = folder + QLatin1Char('/') + fileNames.at(static_cast<qsizetype>(jobs.size()));
             jobs.push_back(std::move(job));
         }
+    }
+
+    QStringList existing;
+    for (const Job& job : jobs) {
+        if (QFileInfo::exists(job.path)) existing << QFileInfo(job.path).fileName();
+    }
+    const QString rppName = info.projectName + QStringLiteral(".rpp");
+    if (req.reaperProject && QFileInfo::exists(folder + QLatin1Char('/') + rppName)) existing << rppName;
+    if (!existing.isEmpty() &&
+        QMessageBox::question(this, T("Export"),
+                              T("These files already exist in the folder:\n\n%1\n\nReplace them?").arg(existing.join(QLatin1Char('\n'))),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
     }
 
     // Rendered off the UI thread. The dialog shows how far it got and can cancel it; it is modal, so the
@@ -673,20 +727,23 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             jobs[i].rate = rendered.sampleRate;
             progress.stage.store(static_cast<int>(mp3 || viaFfmpeg ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
             std::string err;
-            bool ok = false;
-            if (viaFfmpeg) {
-                // FFmpeg reads a WAV of the song and writes the chosen format; 32-bit float is not a FLAC depth.
-                const std::filesystem::path wav = core::uniqueTempPath("export-", ".wav");
-                const core::WavFormat pcm = wavFormat == core::WavFormat::Float32 ? core::WavFormat::Pcm24 : wavFormat;
-                ok = !wav.empty() && core::saveWav(wav.string(), rendered.sampleRate, samples, pcm, &err, outCh) &&
-                     core::encodeWithFfmpeg(ffmpeg, wav.string(), job.path.toStdString(), codec, &err);
-                std::error_code ec;
-                if (!wav.empty()) std::filesystem::remove(wav, ec);
-            } else if (mp3) {
-                ok = core::saveMp3(job.path.toStdString(), rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err);
-            } else {
-                ok = core::saveWav(job.path.toStdString(), rendered.sampleRate, samples, wavFormat, &err, outCh);
-            }
+            // Each file is made next to its place and takes it only when whole: a full disk or a
+            // failed encoder leaves the previous export as it was.
+            const bool ok = core::replaceFileAtomically(job.path.toStdString(), [&](const std::string& out) {
+                if (viaFfmpeg) {
+                    // FFmpeg reads a WAV of the song and writes the chosen format; 32-bit float is not a FLAC depth.
+                    const std::filesystem::path wav = core::uniqueTempPath("export-", ".wav");
+                    const core::WavFormat pcm = wavFormat == core::WavFormat::Float32 ? core::WavFormat::Pcm24 : wavFormat;
+                    const bool done = !wav.empty() && core::saveWav(wav.string(), rendered.sampleRate, samples, pcm, &err, outCh) &&
+                                      core::encodeWithFfmpeg(ffmpeg, wav.string(), out, codec, &err);
+                    std::error_code ec;
+                    if (!wav.empty()) std::filesystem::remove(wav, ec);
+                    return done;
+                }
+                if (mp3) return core::saveMp3(out, rendered.sampleRate, samples, outCh, static_cast<int>(kbps), &err);
+                return core::saveWav(out, rendered.sampleRate, samples, wavFormat, &err, outCh);
+            });
+            if (!ok && err.empty()) err = "Could not write the file.";
             if (!ok) {
                 error = err;
                 break;

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/system/AtomicFile.hpp"
 
+#include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -91,5 +93,31 @@ bool writeFileAtomically(const std::string& path, std::string_view bytes) {
 }
 
 #endif
+
+bool replaceFileAtomically(const std::string& path, const std::function<bool(const std::string&)>& write) {
+    namespace fs = std::filesystem;
+    if (path.empty() || path.find('\0') != std::string::npos) return false;
+    fs::path dest(path);
+    std::error_code ec;
+    if (fs::is_symlink(dest, ec)) {
+        dest = fs::canonical(dest, ec);
+        if (ec) return false;
+    }
+    const auto status = fs::status(dest, ec);
+    const bool exists = fs::exists(status);
+    if (exists && !fs::is_regular_file(status)) return false;
+
+    static std::atomic<unsigned> counter{0};
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const fs::path tmp = dest.parent_path() /
+        (".utau-rt-" + std::to_string(stamp) + "-" + std::to_string(counter++) + dest.extension().string());
+    if (write(tmp.string())) {
+        if (exists) fs::permissions(tmp, status.permissions(), ec);
+        fs::rename(tmp, dest, ec);
+        if (!ec) return true;
+    }
+    fs::remove(tmp, ec);
+    return false;
+}
 
 } // namespace utau::core

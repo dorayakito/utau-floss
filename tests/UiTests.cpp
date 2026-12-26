@@ -7,6 +7,7 @@
 #include "ui/app/AppStyle.hpp"
 #include "ui/app/DiscordPresence.hpp"
 #include "ui/app/MidiKeyboard.hpp"
+#include "ui/app/Recovery.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/PhonemizerBuilder.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
@@ -27,6 +28,8 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QFile>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QThread>
@@ -522,6 +525,31 @@ void discordFrames() {
 
 } // namespace
 
+/// A recovery copy is offered only once its program is gone, and never after it closed properly.
+void recoveryCopies() {
+    QTemporaryDir folder;
+    core::Project project;
+    project.tracks.front().name = "Recovered";
+    ui::RecoveryStore next(folder.path());
+    QString left;
+    {
+        ui::RecoveryStore running(folder.path());
+        check(running.write(project, QString()), "a recovery copy is written");
+        check(next.orphans().empty(), "the copy of a running program is not offered");
+        left = running.file();
+    } // gone without clear(), as in a crash
+    const auto found = next.orphans();
+    check(found.size() == 1 && found.front().file == left && found.front().originalPath.isEmpty(), "a crash leaves it");
+    next.discard(left);
+    check(next.orphans().empty() && !QFile::exists(left), "discarded");
+    {
+        ui::RecoveryStore closed(folder.path());
+        check(closed.write(project, QString()), "written again");
+        closed.clear();
+    }
+    check(next.orphans().empty(), "nothing after a proper close");
+}
+
 /// The offscreen platform warns about what it cannot do (window size hints); that is not a failure.
 void quietOffscreen(QtMsgType type, const QMessageLogContext&, const QString& message) {
     if (message.contains("propagateSizeHints") || message.contains("font family") || message.contains("QOpenGLWidget")) return;
@@ -547,6 +575,7 @@ int main(int argc, char** argv) {
     midiKeyboard();
     detachedResize();
     discordFrames();
+    recoveryCopies();
 
     if (failures > 0) {
         std::cerr << failures << " UI test(s) failed\n";

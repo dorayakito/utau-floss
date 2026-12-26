@@ -67,7 +67,7 @@ struct AppSettings {
     bool showAliases = true;
     bool envelopeLink = true;
     int undoSteps = 128;          ///< Undo history depth
-    int autosaveMinutes = 0;      ///< 0 = autosave off
+    int autosaveMinutes = 5;      ///< 0 = autosave off
 
     // Colors
     QString colorTheme = "UTAU-RT"; ///< Piano roll theme name (see ColorThemeEditor)

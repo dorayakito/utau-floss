@@ -9,7 +9,10 @@
 #include "core/formats/XmlLite.hpp"
 #include "core/model/PitchCurve.hpp"
 #include "core/model/TempoMap.hpp"
+#include "core/formats/WavFile.hpp"
+#include "core/system/AtomicFile.hpp"
 #include "core/system/TempFiles.hpp"
+#include "ui/dialogs/ExportNames.hpp"
 
 #include <cmath>
 #include <filesystem>
@@ -345,6 +348,57 @@ void reaper() {
 
 } // namespace
 
+/// A mono WAVE_FORMAT_EXTENSIBLE file of two samples, +0.5 and -0.5, as DAWs write 24 and 32 bits.
+void extensibleWav() {
+    for (const int bits : {24, 32}) {
+        std::string b;
+        const auto u16 = [&](unsigned v) { b += static_cast<char>(v & 0xFF); b += static_cast<char>((v >> 8) & 0xFF); };
+        const auto u32 = [&](unsigned v) { u16(v & 0xFFFF); u16(v >> 16); };
+        const unsigned bytes = static_cast<unsigned>(bits) / 8;
+        b += "RIFF"; u32(4 + 48 + 8 + 2 * bytes); b += "WAVEfmt "; u32(40);
+        u16(0xFFFE); u16(1); u32(44100); u32(44100 * bytes); u16(bytes); u16(static_cast<unsigned>(bits));
+        u16(22); u16(static_cast<unsigned>(bits)); u32(4);
+        u16(1); b += std::string("\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71", 14); // PCM subformat
+        b += "data"; u32(2 * bytes);
+        for (const unsigned top : {0x40u, 0xC0u}) {
+            b += std::string(bytes - 1, '\0');
+            b += static_cast<char>(top);
+        }
+        const std::string path = (dir() / ("ext" + std::to_string(bits) + ".wav")).string();
+        std::ofstream(path, std::ios::binary) << b;
+        WavData wav;
+        std::string error;
+        check(loadWavFile(path, wav, &error), "extensible wav loads: " + error);
+        check(wav.samples.size() == 2 && std::abs(wav.samples[0] - 0.5f) < 1e-6f && std::abs(wav.samples[1] + 0.5f) < 1e-6f,
+              "extensible wav samples");
+    }
+}
+
+void stemNames() {
+    using utau::ui::stemFileNames;
+    const QStringList names = stemFileNames("{projeto} - {camada}", "song", {"Lead", "lead", "a/b", "../x"}, ".wav");
+    check(names == QStringList{"song - Lead.wav", "song - lead (2).wav", "song - a_b.wav", "song - .._x.wav"}, "stem names");
+    check(stemFileNames("{camada}", "song", {"..", "../../etc", "CON"}, ".wav") ==
+              QStringList{"_.wav", "_.._etc.wav", "_CON.wav"}, "stem names stay inside the folder");
+    check(stemFileNames("{projeto}", "song", {"A", "B"}, ".wav") == QStringList{"song.wav", "song (2).wav"},
+          "a pattern without the layer");
+}
+
+void atomicReplace() {
+    const std::string path = (dir() / "kept.wav").string();
+    std::ofstream(path) << "old";
+    const auto read = [&] { std::ifstream in(path); std::string s; in >> s; return s; };
+    check(!replaceFileAtomically(path, [](const std::string& tmp) { std::ofstream(tmp) << "half"; return false; }),
+          "a failed write fails");
+    check(read() == "old", "a failed write keeps the old file");
+    check(replaceFileAtomically(path, [](const std::string& tmp) {
+              std::ofstream(tmp) << "new";
+              return fs::path(tmp).extension() == ".wav";
+          }), "replace");
+    check(read() == "new", "the new file took the place");
+    check(!saveWavFile16((dir() / "no" / "such.wav").string(), 44100, {0.0f}), "a wav that cannot be written");
+}
+
 int main() {
     try {
         formatsByExtension();
@@ -361,6 +415,9 @@ int main() {
         ccs();
         lyrics();
         reaper();
+        extensibleWav();
+        stemNames();
+        atomicReplace();
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << "\n";
         fs::remove_all(dir());

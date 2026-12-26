@@ -15,6 +15,7 @@
 #include "core/model/Models.hpp"
 #include "core/model/ProjectHistory.hpp"
 #include "core/system/UtauPlugin.hpp"
+#include "ui/app/Recovery.hpp"
 #include "ui/dialogs/CommandPalette.hpp"
 #include "ui/dialogs/ExportDialog.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
@@ -34,6 +35,7 @@ class QLineEdit;
 #include <QPointer>
 #include <QMap>
 #include <QSet>
+#include <QStandardPaths>
 
 #include <array>
 #include <map>
@@ -135,6 +137,7 @@ private slots:
     void onSaveUst();
     void onSaveUstAs();
     void onAutosave();
+    void offerRecovery(); ///< At startup: the autosave copy a crash left behind
     void onExportWav();
     void onShowcase(); ///< The song as a video (MainWindowShowcase.cpp)
     void runExport(const ExportRequest& req, const ExportInfo& info);
@@ -480,6 +483,7 @@ private:
     std::string m_otoFilePath;
     QString m_currentUstPath;
     bool m_isDirty = false;
+    RecoveryStore m_recovery{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/autosave")};
     AppSettings m_settings;
 
     audio::VoicebankCache m_vbCache;

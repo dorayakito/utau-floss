@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/ProjectExport.hpp"
+#include "core/system/AtomicFile.hpp"
 
 #include "core/formats/UstWriter.hpp"
 #include "core/formats/export/ExportCommon.hpp"
 
 #include <algorithm>
 #include <cctype>
-#include <fstream>
 
 namespace utau::core {
 
@@ -75,8 +75,7 @@ bool exportProject(const Project& project, const std::string& formatId, const st
         return false;
     }
     if (formatId == "vpr") data = zipOne("Project\\sequence.json", data);
-    std::ofstream out(filePath, std::ios::binary | std::ios::trunc);
-    if (!out || !out.write(data.data(), static_cast<std::streamsize>(data.size()))) {
+    if (!writeFileAtomically(filePath, data)) {
         error = "Could not write the file.";
         return false;
     }
