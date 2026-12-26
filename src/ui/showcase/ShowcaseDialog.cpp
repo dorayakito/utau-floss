@@ -6,8 +6,10 @@
 #include "core/tools/Showcase.hpp"
 #include "core/system/TempFiles.hpp"
 #include "core/formats/WavFile.hpp"
+#include "ui/app/RedoKey.hpp"
 #include "ui/app/Translator.hpp"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -37,6 +39,8 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
+#include <QShortcut>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QHeaderView>
@@ -469,6 +473,22 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
     if (!m_src->notes.empty()) first = std::max(0.0, m_src->notes.front().start - 0.5);
     seek(first);
     refreshLayers();
+
+    m_stepTimer = new QTimer(this);
+    m_stepTimer->setSingleShot(true);
+    m_stepTimer->setInterval(600);
+    connect(m_stepTimer, &QTimer::timeout, this, [this]() {
+        if (QApplication::mouseButtons() != Qt::NoButton) m_stepTimer->start(); // a drag that paused
+        else commitStep();
+    });
+    m_history.reset(m_scene.style());
+    auto* undoKey = new QShortcut(this);
+    undoKey->setKeys(QKeySequence::Undo);
+    connect(undoKey, &QShortcut::activated, this, &ShowcaseDialog::undo);
+    auto* redoKey = new QShortcut(this);
+    redoKey->setKeys(redoShortcuts());
+    connect(redoKey, &QShortcut::activated, this, &ShowcaseDialog::redo);
+    for (QWidget* w : findChildren<QWidget*>()) w->installEventFilter(this);
 }
 
 ShowcaseDialog::~ShowcaseDialog() {
@@ -500,7 +520,17 @@ QWidget* ShowcaseDialog::buildLayers() {
     m_forward->setToolTip(T("Bring the selected layer in front of the one above it"));
     m_removeLayer = new QPushButton(T("Remove"), box);
     m_removeLayer->setToolTip(T("Remove the selected text or picture. The built-in layers can only be hidden"));
-    for (QPushButton* b : {m_addText, m_addImage, m_backward, m_forward, m_removeLayer}) bar->addWidget(b);
+    const auto stepButton = [this, box](const QString& text, const QKeySequence& key, void (ShowcaseDialog::*step)()) {
+        auto* b = new QPushButton(text, box);
+        b->setToolTip(QStringLiteral("%1 (%2)").arg(text, key.toString(QKeySequence::NativeText)));
+        b->setFocusPolicy(Qt::NoFocus); // a box being typed in keeps the focus
+        b->setEnabled(false);
+        connect(b, &QPushButton::clicked, this, step);
+        return b;
+    };
+    m_undoBtn = stepButton(T("Undo"), QKeySequence(QKeySequence::Undo), &ShowcaseDialog::undo);
+    m_redoBtn = stepButton(T("Redo"), redoShortcuts().constFirst(), &ShowcaseDialog::redo);
+    for (QPushButton* b : {m_undoBtn, m_redoBtn, m_addText, m_addImage, m_backward, m_forward, m_removeLayer}) bar->addWidget(b);
     bar->addStretch(1);
     col->addLayout(bar);
 
@@ -651,7 +681,83 @@ void ShowcaseDialog::applyStyle(const ShowcaseStyle& s) {
     m_scene.setStyle(s);
     if (!changed || !m_timer) return; // no timer yet: the window is being built from the saved choices
     m_saveTimer->start(); // not at every step of a drag
+    m_stepTimer->start();
+    showHistory();
     emit styleChanged();
+}
+
+void ShowcaseDialog::commitStep() {
+    m_stepTimer->stop();
+    m_history.commit(m_scene.style());
+}
+
+void ShowcaseDialog::showHistory() {
+    m_undoBtn->setEnabled(m_history.canUndo(m_scene.style()));
+    m_redoBtn->setEnabled(m_history.canRedo(m_scene.style()));
+}
+
+void ShowcaseDialog::undo() {
+    if (QApplication::mouseButtons() != Qt::NoButton) return; // in the middle of a drag
+    if (const auto s = m_history.undo(m_scene.style())) restoreStyle(*s);
+}
+
+void ShowcaseDialog::redo() {
+    if (QApplication::mouseButtons() != Qt::NoButton) return;
+    if (const auto s = m_history.redo(m_scene.style())) restoreStyle(*s);
+}
+
+void ShowcaseDialog::restoreStyle(const ShowcaseStyle& s) {
+    // The same layer stays selected, wherever it goes in the stack.
+    const auto& old = m_scene.style().layers;
+    if (m_selected >= 0 && m_selected < static_cast<int>(old.size())) {
+        const auto same = std::find(s.layers.begin(), s.layers.end(), old[static_cast<size_t>(m_selected)]);
+        if (same != s.layers.end()) m_selected = static_cast<int>(same - s.layers.begin());
+        else if (s.layers.size() != old.size()) m_selected = -1;
+    }
+    {
+        // Blocked: readStyle reads every control, so all of them are set before it does.
+        const QList<QWidget*> all{m_theme, m_aspect, m_resolution, m_fps, m_from, m_to, m_title, m_subtitle, m_blur, m_dim,
+                                  m_portraitSize, m_portraitSide, m_portraitReact, m_rollSeconds, m_lyricSize, m_lyricLayer, m_bars};
+        std::vector<QSignalBlocker> blocked;
+        for (QWidget* w : all) blocked.emplace_back(w);
+        const auto pick = [](QComboBox* box, const QVariant& data) { box->setCurrentIndex(std::max(0, box->findData(data))); };
+        pick(m_theme, s.theme);
+        pick(m_aspect, static_cast<int>(s.aspect));
+        pick(m_resolution, s.resolution);
+        pick(m_fps, s.fps);
+        m_from->setValue(s.rangeStart);
+        m_to->setValue(s.rangeEnd > 0.0 ? s.rangeEnd : m_to->maximum());
+        if (m_title->text() != s.title) m_title->setText(s.title);
+        if (m_subtitle->text() != s.subtitle) m_subtitle->setText(s.subtitle);
+        m_backgroundPath = s.backgroundPath;
+        m_blur->setValue(s.blur);
+        m_dim->setValue(s.dim);
+        m_portraitPath = s.portraitPath;
+        m_portraitSize->setValue(s.portraitSize);
+        pick(m_portraitSide, static_cast<int>(s.portraitSide));
+        m_portraitReact->setChecked(s.portraitReact);
+        m_rollSeconds->setValue(s.rollSeconds);
+        m_lyricSize->setValue(s.lyricSize);
+        pick(m_lyricLayer, s.lyricLayer);
+        m_bars->setValue(s.bars);
+        showLook(s);
+    }
+    applyStyle(s);
+    readStyle(); // the same choices: only the labels and what is enabled change
+    m_stepTimer->stop();
+    showHistory();
+}
+
+bool ShowcaseDialog::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonPress) commitStep();
+    if (event->type() == QEvent::ShortcutOverride) {
+        auto* key = static_cast<QKeyEvent*>(event);
+        if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {
+            key->ignore(); // the text box does not keep it: it goes to the window's shortcut
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 QWidget* ShowcaseDialog::buildControls() {

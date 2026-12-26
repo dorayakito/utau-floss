@@ -80,6 +80,7 @@ private:
     QPushButton* m_frqEditBtn = nullptr;
     QPushButton* m_frqFixBtn = nullptr;
     QPushButton* m_frqUndoBtn = nullptr;
+    QPushButton* m_frqRedoBtn = nullptr;
     QPushButton* m_frqSaveBtn = nullptr;
     QLabel* m_frqState = nullptr;
     QComboBox* m_frqMethod = nullptr;

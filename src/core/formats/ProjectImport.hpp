@@ -19,9 +19,28 @@ struct ProjectImport {
 /// the lyric of a note is the text event at its start, else "a".
 bool importMidi(const std::string& filePath, ProjectImport& out, std::string& error);
 
-/// Reads a VOCALOID 2/3 project (.vsq). Its notes and lyrics are stored as text events of a
-/// standard MIDI file, in Shift-JIS; the tempo comes from the Master Track.
+/// Reads a VOCALOID2 project (.vsq). Its notes and lyrics are stored as text events of a
+/// standard MIDI file, in Shift-JIS; the tempo comes from the Master Track. The
+/// pre-measure is left out, and the pitch (PIT, PBS) becomes the notes' PitchBend.
 bool importVsq(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads a VOCALOID3 or 4 project (.vsqx, XML), without its pre-measure. Each track is one layer with its
+/// volume, pan, mute and solo; the pitch (PIT, PBS) becomes the notes' PitchBend.
+bool importVsqx(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads a VOCALOID5 or later project (.vpr, a zip with Project/sequence.json), as importVsqx does.
+bool importVpr(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads the songs of a CeVIO project (.ccs, XML), without the measure before the song. Each is one layer;
+/// the pitch drawn there (LogF0) becomes the notes' PitchBend.
+bool importCcs(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads timed lyrics (.lrc, "<mm:ss.xx>" words too) as one layer of C4 notes at 120 bpm: a note a word, or a
+/// character in Japanese, Chinese and Korean, sharing the time of the line.
+bool importLrc(const std::string& filePath, ProjectImport& out, std::string& error);
+
+/// Reads subtitles (.srt) as importLrc does.
+bool importSrt(const std::string& filePath, ProjectImport& out, std::string& error);
 
 /// Reads a Synthesizer V Studio project (.svp, a JSON file). Each track is one layer; positions are
 /// blicks (705600000 per quarter note), so the notes keep their place in the bar at any tempo.
@@ -58,7 +77,7 @@ void dropUnusableValues(Project& project);
 void dropNotesPastLimit(Project& project, std::vector<std::string>& warnings);
 
 /// Opens a project of any format this build reads, chosen by its extension: .ust, .ustx, .mid,
-/// .midi, .vsq, .svp, .ufdata, .tlp, .ds, .dspx, .musicxml, .xml. Other extensions give an error that says which ones are supported.
+/// .midi, .vsq, .vsqx, .vpr, .ccs, .svp, .ufdata, .tlp, .ds, .dspx, .musicxml, .xml, .lrc, .srt. Other extensions give an error that says which ones are supported.
 /// A damaged file gives an error (never an exception); notes past kMaxImportSeconds are left out with a warning.
 bool importProjectFile(const std::string& filePath, ProjectImport& out, std::string& error);
 

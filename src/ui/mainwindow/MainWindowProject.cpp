@@ -280,9 +280,10 @@ namespace {
 QString projectFileFilter() {
     const std::pair<const char*, const char*> kinds[] = {
         {"UTAU FLOSS Project", "*.ufloss"}, {"UTAU Sequence", "*.ust"},        {"OpenUtau Project", "*.ustx"},  {"MIDI", "*.mid *.midi"},
-        {"VOCALOID 2", "*.vsq"},   {"Synthesizer V Studio", "*.svp"}, {"UtaFormatix Data", "*.ufdata"},
+        {"VOCALOID2", "*.vsq"},            {"VOCALOID3 / 4", "*.vsqx"},      {"VOCALOID5 / 6", "*.vpr"},
+        {"CeVIO", "*.ccs"},                {"Synthesizer V Studio", "*.svp"}, {"UtaFormatix Data", "*.ufdata"},
         {"TuneLab", "*.tlp"},              {"DiffSinger", "*.ds"},           {"DiffScope", "*.dspx"},
-        {"MusicXML", "*.musicxml *.xml"},
+        {"MusicXML", "*.musicxml *.xml"},  {"LRC lyrics", "*.lrc"},         {"SRT subtitles", "*.srt"},
     };
     QStringList all;
     QStringList each;

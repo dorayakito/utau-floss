@@ -4,6 +4,7 @@
 // The showcase window: the song as a video for TikTok, Shorts or YouTube. A preview that plays,
 // the choices beside it, and the export to MP4 through FFmpeg.
 
+#include "ui/showcase/ShowcaseHistory.hpp"
 #include "ui/showcase/ShowcaseScene.hpp"
 
 #include <QDialog>
@@ -121,12 +122,19 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
+    /// Of every control here: Ctrl+Z is the window's, not the text box's; each press of the mouse starts a step.
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void reject() override;
 
 private:
     QWidget* buildControls();
     QWidget* buildLayers();
     void readStyle();      ///< From the controls into the scene, and kept for next time
+    void undo();
+    void redo();
+    void commitStep(); ///< What changed until now is one step to undo
+    void showHistory(); ///< Whether there is something to undo and redo, in their buttons
+    void restoreStyle(const ShowcaseStyle& s); ///< Puts `s` in the controls and in the scene
     void showLook(const ShowcaseStyle& s); ///< Puts the choices a theme makes into the controls
     /// The theme stays chosen while its choices do; a change of any of them makes it the user's own.
     void keepTheme(ShowcaseStyle& s);
@@ -163,6 +171,10 @@ private:
     double m_time = 0.0;
     QTimer* m_timer = nullptr;
     QTimer* m_saveTimer = nullptr; ///< Keeps the choices for new projects once they stop changing
+    ShowcaseHistory m_history;
+    QTimer* m_stepTimer = nullptr; ///< Typing and the wheel make a step once they stop
+    QPushButton* m_undoBtn = nullptr;
+    QPushButton* m_redoBtn = nullptr;
     QPushButton* m_playBtn = nullptr;
     QSlider* m_slider = nullptr;
     QLabel* m_timeLabel = nullptr;

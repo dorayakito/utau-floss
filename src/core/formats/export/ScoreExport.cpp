@@ -13,9 +13,7 @@
 
 namespace utau::core::exportdetail {
 
-namespace {
-
-void varLen(std::string& out, uint32_t v) {
+void midiVarLen(std::string& out, uint32_t v) {
     char buf[5];
     int n = 0;
     buf[n++] = static_cast<char>(v & 0x7f);
@@ -23,14 +21,12 @@ void varLen(std::string& out, uint32_t v) {
     while (n > 0) out += buf[--n];
 }
 
-std::string chunk(const char* id, const std::string& body) {
+std::string midiChunk(const char* id, const std::string& body) {
     std::string out(id, 4);
     const uint32_t n = static_cast<uint32_t>(body.size());
     out += static_cast<char>(n >> 24); out += static_cast<char>(n >> 16); out += static_cast<char>(n >> 8); out += static_cast<char>(n);
     return out + body;
 }
-
-} // namespace
 
 std::string writeMidi(const Project& project, ExportReport& report) {
     int breaths = 0;
@@ -46,10 +42,10 @@ std::string writeMidi(const Project& project, ExportReport& report) {
         std::string body;
         int at = 0;
         const auto meta = [&](int tick, uint8_t type, const std::string& data) {
-            varLen(body, static_cast<uint32_t>(tick - at));
+            midiVarLen(body, static_cast<uint32_t>(tick - at));
             at = tick;
             body += '\xff'; body += static_cast<char>(type);
-            varLen(body, static_cast<uint32_t>(data.size()));
+            midiVarLen(body, static_cast<uint32_t>(data.size()));
             body += data;
         };
         meta(0, 0x03, project.name);
@@ -59,7 +55,7 @@ std::string writeMidi(const Project& project, ExportReport& report) {
             meta(t.tick, 0x51, std::string{static_cast<char>(us >> 16), static_cast<char>(us >> 8), static_cast<char>(us)});
         }
         meta(at, 0x2f, "");
-        file += chunk("MTrk", body);
+        file += midiChunk("MTrk", body);
     }
     bool bent = false;
     for (size_t ti = 0; ti < tracks.size(); ++ti) {
@@ -70,7 +66,7 @@ std::string writeMidi(const Project& project, ExportReport& report) {
         const auto meta = [](uint8_t type, const std::string& data) {
             std::string b = "\xff";
             b += static_cast<char>(type);
-            varLen(b, static_cast<uint32_t>(data.size()));
+            midiVarLen(b, static_cast<uint32_t>(data.size()));
             return b + data;
         };
         evs.push_back({0, 0, meta(0x03, t.track->name)});
@@ -100,13 +96,13 @@ std::string writeMidi(const Project& project, ExportReport& report) {
         int at = 0;
         for (const Ev& e : evs) {
             // The RPN entry is several events glued together: each needs its own zero delta.
-            varLen(body, static_cast<uint32_t>(e.tick - at));
+            midiVarLen(body, static_cast<uint32_t>(e.tick - at));
             at = e.tick;
             body += e.bytes;
         }
-        varLen(body, 0);
+        midiVarLen(body, 0);
         body += std::string("\xff\x2f\x00", 3);
-        file += chunk("MTrk", body);
+        file += midiChunk("MTrk", body);
     }
     noteCommonLosses(tracks, report, false);
     if (bent) report.notes.push_back("The pitch line is written as pitch-bend events (range ±12 semitones).");

@@ -162,7 +162,7 @@ O próprio programa desenhou estas imagens, com o voicebank EDDIE PRIZMA V3 e a 
 
 ### Notas e letra
 
-O piano roll usa OpenGL, e a seleção múltipla permite editar várias notas de uma vez. `Enter` edita a letra da nota selecionada, e `Tab` e `Shift+Tab` passam para a próxima e a anterior. O campo `Letra` mostra a letra de toda a seleção.
+O piano roll usa OpenGL, e a seleção múltipla permite editar várias notas de uma vez: clique em uma nota e, com `Shift`, em outra para selecionar tudo entre as duas, ou use `Ctrl` + clique (`Cmd` no Mac) para somar ou tirar uma só. `Enter` edita a letra da nota selecionada, e `Tab` e `Shift+Tab` passam para a próxima e a anterior. O campo `Letra` mostra a letra de toda a seleção.
 
 Arraste a borda de uma nota para mudar a duração. Notas encostadas movem juntas a borda em comum, como um ímã. Segure `Shift` enquanto arrasta para soltá-las: só a nota arrastada muda, e a vizinha fica onde está.
 

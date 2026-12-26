@@ -19,7 +19,7 @@ namespace utau::core {
 using namespace importdetail;
 
 const std::vector<std::string>& importableExtensions() {
-    static const std::vector<std::string> list = {"ufloss", "ust", "ustx", "mid", "midi", "vsq", "svp", "ufdata", "tlp", "ds", "dspx", "musicxml", "xml"};
+    static const std::vector<std::string> list = {"ufloss", "ust", "ustx", "mid", "midi", "vsq", "vsqx", "vpr", "ccs", "svp", "ufdata", "tlp", "ds", "dspx", "musicxml", "xml", "lrc", "srt"};
     return list;
 }
 
@@ -57,6 +57,11 @@ bool importByExtension(const std::string& filePath, ProjectImport& out, std::str
     }
     if (ext == "mid" || ext == "midi") return importMidi(filePath, out, error);
     if (ext == "vsq") return importVsq(filePath, out, error);
+    if (ext == "vsqx") return importVsqx(filePath, out, error);
+    if (ext == "vpr") return importVpr(filePath, out, error);
+    if (ext == "ccs") return importCcs(filePath, out, error);
+    if (ext == "lrc") return importLrc(filePath, out, error);
+    if (ext == "srt") return importSrt(filePath, out, error);
     if (ext == "svp") return importSvp(filePath, out, error);
     if (ext == "ufdata") return importUfData(filePath, out, error);
     if (ext == "tlp") return importTlp(filePath, out, error);

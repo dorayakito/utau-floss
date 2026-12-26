@@ -18,6 +18,8 @@ set(UTAU_RT_SOURCES
     app/MidiKeyboard.hpp
     app/Recovery.cpp
     app/Recovery.hpp
+    app/RedoKey.cpp
+    app/RedoKey.hpp
     app/Portraits.cpp
     app/Portraits.hpp
     app/Translator.cpp
@@ -107,6 +109,7 @@ set(UTAU_RT_SOURCES
     showcase/ShowcaseDialog.hpp
     showcase/ShowcaseFile.cpp
     showcase/ShowcaseFile.hpp
+    showcase/ShowcaseHistory.hpp
     showcase/ShowcaseScene.cpp
     showcase/ShowcaseScene.hpp
     widgets/ButtonWidth.hpp

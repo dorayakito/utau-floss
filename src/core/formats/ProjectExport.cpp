@@ -19,6 +19,7 @@ const std::vector<ExportFormat>& exportFormats() {
         {"ust", "UTAU", "ust"},
         {"ustx", "OpenUtau", "ustx"},
         {"svp", "Synthesizer V Studio", "svp"},
+        {"vsq", "VOCALOID2", "vsq"},
         {"vsqx", "VOCALOID4", "vsqx"},
         {"vpr", "VOCALOID5 / 6", "vpr"},
         {"ccs", "CeVIO", "ccs"},
@@ -51,6 +52,7 @@ std::string exportProjectText(const Project& project, const std::string& formatI
     if (formatId == "ust") return serializeUst(project);
     if (formatId == "ustx") return writeUstx(project, report);
     if (formatId == "svp") return writeSvp(project, report);
+    if (formatId == "vsq") return writeVsq(project, report);
     if (formatId == "vsqx") return writeVsqx(project, report);
     if (formatId == "vpr") return writeVprJson(project, report);
     if (formatId == "ccs") return writeCcs(project, report);

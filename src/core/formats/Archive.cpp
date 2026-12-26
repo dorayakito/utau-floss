@@ -59,11 +59,18 @@ bool makeDir(const fs::path& dest, const std::string& rel) {
     return !ec;
 }
 
-bool extractZip(const std::string& path, const fs::path& dest, std::string& error, int strip,
-                const ExtractLimits& limits) {
+struct ZipEntry {
+    std::string name;
+    std::uint16_t flags = 0, method = 0;
+    std::uint32_t crc = 0, csize = 0, usize = 0, unixMode = 0, localOffset = 0;
+};
+
+/// Reads the whole archive and its central directory.
+bool openZip(const std::string& path, std::string& buf, std::vector<ZipEntry>& entries, std::string& error,
+             const ExtractLimits& limits) {
     std::ifstream in(path, std::ios::binary);
     if (!in) { error = "cannot open archive"; return false; }
-    std::string buf((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    buf.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const auto* d = reinterpret_cast<const unsigned char*>(buf.data());
     const size_t n = buf.size();
     if (n < 22) { error = "not a zip archive"; return false; }
@@ -81,70 +88,87 @@ bool extractZip(const std::string& path, const fs::path& dest, std::string& erro
     if (static_cast<std::uint64_t>(cdOffset) + cdSize > n) { error = "corrupt zip directory"; return false; }
     if (count > limits.maxEntries) { error = "too many entries"; return false; }
 
-    std::uint64_t total = 0;
     size_t p = cdOffset;
     for (std::uint16_t e = 0; e < count; ++e) {
         if (p + 46 > n || rd32(d + p) != 0x02014b50) { error = "corrupt zip entry"; return false; }
-        const std::uint16_t flags = rd16(d + p + 8);
-        const std::uint16_t method = rd16(d + p + 10);
-        const std::uint32_t crc = rd32(d + p + 16);
-        const std::uint32_t csize = rd32(d + p + 20);
-        const std::uint32_t usize = rd32(d + p + 24);
+        ZipEntry entry;
+        entry.flags = rd16(d + p + 8);
+        entry.method = rd16(d + p + 10);
+        entry.crc = rd32(d + p + 16);
+        entry.csize = rd32(d + p + 20);
+        entry.usize = rd32(d + p + 24);
         const std::uint16_t nameLen = rd16(d + p + 28), extraLen = rd16(d + p + 30), commentLen = rd16(d + p + 32);
-        const std::uint32_t extAttr = rd32(d + p + 38);
-        const std::uint32_t localOffset = rd32(d + p + 42);
+        entry.unixMode = rd32(d + p + 38) >> 16;
+        entry.localOffset = rd32(d + p + 42);
         if (p + 46 + nameLen > n) { error = "corrupt zip entry"; return false; }
-        std::string name(reinterpret_cast<const char*>(d + p + 46), nameLen);
+        entry.name.assign(reinterpret_cast<const char*>(d + p + 46), nameLen);
         // Without the UTF-8 flag the name is in the packer's code page: for UTAU voicebanks, made on
         // Japanese Windows, that is Shift-JIS. File systems such as APFS refuse names that are not UTF-8.
-        if (!(flags & 0x0800) && !isValidUtf8(name)) name = toUtf8(name);
+        if (!(entry.flags & 0x0800) && !isValidUtf8(entry.name)) entry.name = toUtf8(entry.name);
         p += 46u + nameLen + extraLen + commentLen;
+        entries.push_back(std::move(entry));
+    }
+    return true;
+}
 
-        const std::uint32_t unixMode = extAttr >> 16;
-        const bool isDir = !name.empty() && name.back() == '/';
-        if ((unixMode & 0170000) == 0120000) continue; // symbolic link: skipped
-        const std::string rel = sanitizeArchivePath(name, strip);
+/// The uncompressed bytes of an entry, checked against its checksum. The caller limits `usize` first.
+bool zipEntryData(const std::string& buf, const ZipEntry& entry, std::string& data, std::string& error) {
+    const auto* d = reinterpret_cast<const unsigned char*>(buf.data());
+    const size_t n = buf.size();
+    if (entry.flags & 1) { error = "encrypted zip entries are not supported"; return false; }
+    if (static_cast<std::uint64_t>(entry.localOffset) + 30 > n || rd32(d + entry.localOffset) != 0x04034b50) {
+        error = "corrupt zip entry";
+        return false;
+    }
+    const size_t dataStart = entry.localOffset + 30u + rd16(d + entry.localOffset + 26) + rd16(d + entry.localOffset + 28);
+    if (static_cast<std::uint64_t>(dataStart) + entry.csize > n) { error = "corrupt zip entry"; return false; }
+
+    if (entry.method == 0) {
+        if (entry.csize != entry.usize) { error = "corrupt zip entry"; return false; }
+        data.assign(reinterpret_cast<const char*>(d + dataStart), entry.csize);
+    } else if (entry.method == 8) {
+        data.resize(entry.usize);
+        z_stream zs{};
+        if (inflateInit2(&zs, -MAX_WBITS) != Z_OK) { error = "zlib error"; return false; }
+        zs.next_in = const_cast<Bytef*>(d + dataStart);
+        zs.avail_in = entry.csize;
+        zs.next_out = reinterpret_cast<Bytef*>(data.data());
+        zs.avail_out = entry.usize;
+        const int rc = inflate(&zs, Z_FINISH);
+        const bool ok = rc == Z_STREAM_END && zs.total_out == entry.usize;
+        inflateEnd(&zs);
+        if (!ok) { error = "cannot decompress " + entry.name; return false; }
+    } else {
+        error = "unsupported zip compression in " + entry.name;
+        return false;
+    }
+    if (crc32(0L, reinterpret_cast<const Bytef*>(data.data()), static_cast<uInt>(data.size())) != entry.crc) {
+        error = "checksum mismatch in " + entry.name;
+        return false;
+    }
+    return true;
+}
+
+bool extractZip(const std::string& path, const fs::path& dest, std::string& error, int strip,
+                const ExtractLimits& limits) {
+    std::string buf;
+    std::vector<ZipEntry> entries;
+    if (!openZip(path, buf, entries, error, limits)) return false;
+    std::uint64_t total = 0;
+    for (const ZipEntry& entry : entries) {
+        const bool isDir = !entry.name.empty() && entry.name.back() == '/';
+        if ((entry.unixMode & 0170000) == 0120000) continue; // symbolic link: skipped
+        const std::string rel = sanitizeArchivePath(entry.name, strip);
         if (rel.empty()) {
-            if (sanitizeArchivePath(name, 0).empty()) { error = "unsafe path in archive: " + name; return false; }
+            if (sanitizeArchivePath(entry.name, 0).empty()) { error = "unsafe path in archive: " + entry.name; return false; }
             continue; // only stripped away
         }
         if (isDir) { makeDir(dest, rel); continue; }
-        if (flags & 1) { error = "encrypted zip entries are not supported"; return false; }
-        total += usize;
+        total += entry.usize;
         if (total > limits.maxTotalBytes) { error = "archive is larger than allowed"; return false; }
-
-        if (static_cast<std::uint64_t>(localOffset) + 30 > n || rd32(d + localOffset) != 0x04034b50) {
-            error = "corrupt zip entry";
-            return false;
-        }
-        const size_t dataStart = localOffset + 30u + rd16(d + localOffset + 26) + rd16(d + localOffset + 28);
-        if (static_cast<std::uint64_t>(dataStart) + csize > n) { error = "corrupt zip entry"; return false; }
-
         std::string data;
-        if (method == 0) {
-            if (csize != usize) { error = "corrupt zip entry"; return false; }
-            data.assign(reinterpret_cast<const char*>(d + dataStart), csize);
-        } else if (method == 8) {
-            data.resize(usize);
-            z_stream zs{};
-            if (inflateInit2(&zs, -MAX_WBITS) != Z_OK) { error = "zlib error"; return false; }
-            zs.next_in = const_cast<Bytef*>(d + dataStart);
-            zs.avail_in = csize;
-            zs.next_out = reinterpret_cast<Bytef*>(data.data());
-            zs.avail_out = usize;
-            const int rc = inflate(&zs, Z_FINISH);
-            const bool ok = rc == Z_STREAM_END && zs.total_out == usize;
-            inflateEnd(&zs);
-            if (!ok) { error = "cannot decompress " + name; return false; }
-        } else {
-            error = "unsupported zip compression in " + name;
-            return false;
-        }
-        if (crc32(0L, reinterpret_cast<const Bytef*>(data.data()), static_cast<uInt>(data.size())) != crc) {
-            error = "checksum mismatch in " + name;
-            return false;
-        }
-        if (!writeFile(dest, rel, data, (unixMode & 0111) != 0, error)) return false;
+        if (!zipEntryData(buf, entry, data, error)) return false;
+        if (!writeFile(dest, rel, data, (entry.unixMode & 0111) != 0, error)) return false;
     }
     return true;
 }
@@ -272,6 +296,22 @@ std::string sanitizeArchivePath(const std::string& name, int stripComponents) {
     }
     if (out.size() >= 2 && out[1] == ':') return {}; // "C:..." from a Windows archive
     return out;
+}
+
+bool readZipEntry(const std::string& archivePath, const std::string& name, std::string& data, std::string& error,
+                  const ExtractLimits& limits) {
+    std::string buf;
+    std::vector<ZipEntry> entries;
+    if (!openZip(archivePath, buf, entries, error, limits)) return false;
+    for (const ZipEntry& entry : entries) {
+        std::string found = entry.name;
+        std::replace(found.begin(), found.end(), '\\', '/');
+        if (found != name) continue;
+        if (entry.usize > limits.maxTotalBytes) { error = "archive is larger than allowed"; return false; }
+        return zipEntryData(buf, entry, data, error);
+    }
+    error = "not in the archive: " + name;
+    return false;
 }
 
 bool extractArchive(const std::string& archivePath, const std::string& destDir, std::string& error,

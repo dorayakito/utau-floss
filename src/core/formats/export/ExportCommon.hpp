@@ -6,7 +6,9 @@
 #include "core/formats/ProjectExport.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace utau::core::exportdetail {
@@ -49,11 +51,22 @@ std::string cdata(const std::string& s);
 std::string uuid();
 /// UTAU's consonant velocity (0..200, 100 neutral, doubling per 100) as a 0..127 velocity (64 neutral).
 int vocaloidVelocity(int utauVelocity);
+/// The pitch line as VOCALOID keeps it.
+struct VocaloidPitch {
+    std::vector<std::pair<int, int>> pit; ///< (tick, -8191..8191)
+    std::vector<std::pair<int, int>> pbs; ///< (tick, semitones)
+};
+/// The relative pitch as PIT with the smallest sensitivity that holds it, per phrase.
+VocaloidPitch vocaloidPitch(const std::vector<PitchSample>& samples);
+/// A MIDI variable-length number, and a chunk with its id and size.
+void midiVarLen(std::string& out, uint32_t v);
+std::string midiChunk(const char* id, const std::string& body);
 void noteCommonLosses(const std::vector<OutTrack>& tracks, ExportReport& report, bool keepsVibrato);
 
 // The writers, one per format.
 std::string writeUstx(const Project& project, ExportReport& report);
 std::string writeSvp(const Project& project, ExportReport& report);
+std::string writeVsq(const Project& project, ExportReport& report);
 std::string writeVsqx(const Project& project, ExportReport& report);
 std::string writeVprJson(const Project& project, ExportReport& report);
 std::string writeUfData(const Project& project, ExportReport& report);

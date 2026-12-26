@@ -16,6 +16,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 
 
@@ -317,17 +318,30 @@ void PianoRollWidget::pressNoteOrPitchPoint(QMouseEvent* event) {
     NoteEdge edge = NoteEdge::None;
     const int hitId = hitTestNote(pos, &edge);
     if (hitId >= 0) {
+        m_shiftEdgeId = -1;
         if (event->modifiers() & Qt::ShiftModifier) {
-            // On an edge Shift starts a detached resize, so there it never takes the note out.
-            if (edge == NoteEdge::None && m_selectedIds.erase(hitId)) {
+            if (edge == NoteEdge::None) {
+                selectRangeTo(hitId);
+            } else {
+                // On an edge Shift starts a detached resize; without a drag it was a click (see mouseReleaseEvent).
+                m_shiftEdgeId = hitId;
+                m_shiftEdgeSelection = m_selectedIds;
+                m_shiftEdgeSelected = m_selectedNoteId;
+                m_selectedIds.insert(hitId);
+            }
+        } else if (event->modifiers() & Qt::ControlModifier) {
+            if (m_selectedIds.erase(hitId)) {
                 m_selectedNoteId = m_selectedIds.empty() ? -1 : *m_selectedIds.begin();
+                m_selectAnchorId = m_selectedNoteId;
                 emit noteSelected(m_selectedNoteId);
                 update();
                 return;
             }
             m_selectedIds.insert(hitId);
-        } else if (m_selectedIds.count(hitId) == 0) {
-            m_selectedIds = {hitId};
+            m_selectAnchorId = hitId;
+        } else {
+            if (m_selectedIds.count(hitId) == 0) m_selectedIds = {hitId};
+            m_selectAnchorId = hitId;
         }
         m_selectedNoteId = hitId;
         emit noteSelected(hitId);
@@ -827,6 +841,16 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
             emit playheadMoved(m_playheadTick);
         } else {
             emit noteSelected(m_selectedNoteId);
+        }
+    }
+    if (const int id = std::exchange(m_shiftEdgeId, -1);
+        id >= 0 && (m_dragMode == DragMode::ResizeLeft || m_dragMode == DragMode::ResizeRight)) {
+        const core::Note* n = findNoteById(id);
+        if (n && n->startTick == m_dragOrigStartTick && n->lengthTicks == m_dragOrigLengthTicks) {
+            m_selectedIds = m_shiftEdgeSelection;
+            m_selectedNoteId = m_shiftEdgeSelected;
+            selectRangeTo(id);
+            emit noteSelected(id);
         }
     }
     if (m_dragMode != DragMode::None) {

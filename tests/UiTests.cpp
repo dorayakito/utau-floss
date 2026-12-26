@@ -12,11 +12,13 @@
 #include "ui/app/Portraits.hpp"
 #include "ui/dialogs/PortraitMapDialog.hpp"
 #include "ui/app/Recovery.hpp"
+#include "ui/app/RedoKey.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/PhonemizerBuilder.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/showcase/ShowcaseDialog.hpp"
 #include "ui/showcase/ShowcaseFile.hpp"
+#include "ui/showcase/ShowcaseHistory.hpp"
 #include "audio/playback/AudioPlayer.hpp"
 #include "core/formats/UstWriter.hpp"
 #include "core/system/AtomicFile.hpp"
@@ -56,6 +58,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <set>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -501,6 +504,99 @@ void bugReports() {
     for (int i = 0; i < 6; ++i) dialog.addPicture(big);
     check(dialog.report().pictures.size() == 4, "report: more pictures than the service takes");
     if (const QString shot = qEnvironmentVariable("UTAU_REPORT_SHOT"); !shot.isEmpty()) dialog.grab().save(shot);
+}
+
+/// Click a note and Shift+click a far one: all between them. Ctrl+click takes one out or puts it back.
+void rangeSelection() {
+    ui::PianoRollWidget roll;
+    roll.resize(1200, 500);
+    std::vector<core::Note> notes(5);
+    for (int i = 0; i < 5; ++i) {
+        notes[i].id = 10 - i; // the ids do not follow the time
+        notes[i].startTick = 480 * i;
+        notes[i].lengthTicks = 480;
+        notes[i].noteNum = 60;
+        notes[i].lyric = "a";
+    }
+    roll.setNotes(notes);
+    const auto mouse = [&roll](QEvent::Type type, QPoint at, Qt::KeyboardModifiers mods) {
+        QMouseEvent e(type, QPointF(at), QPointF(at), type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, mods);
+        QApplication::sendEvent(&roll, &e);
+    };
+    // The edges of the notes, from left to right: where the pointer turns into the resize arrows.
+    std::vector<std::pair<int, int>> runs;
+    int y = 0;
+    for (; y < roll.height() && runs.size() != 6; y += 4) {
+        runs.clear();
+        for (int x = 0; x < roll.width(); ++x) {
+            mouse(QEvent::MouseMove, {x, y}, Qt::NoModifier);
+            if (roll.cursor().shape() != Qt::SizeHorCursor) continue;
+            if (runs.empty() || x > runs.back().second + 1) runs.push_back({x, x});
+            else runs.back().second = x;
+        }
+    }
+    check(runs.size() == 6, "range: the five notes are not in the view");
+    if (runs.size() != 6) return;
+    y -= 4;
+    const auto click = [&](int x, Qt::KeyboardModifiers mods) {
+        mouse(QEvent::MouseButtonPress, {x, y}, mods);
+        mouse(QEvent::MouseButtonRelease, {x, y}, mods);
+    };
+    const auto middle = [&runs](int i) { return (runs[i].second + runs[i + 1].first) / 2; };
+    using Ids = std::set<int>;
+    const auto is = [&roll](const Ids& ids) { return roll.selectedNoteIds() == ids; };
+    click(middle(1), Qt::NoModifier);
+    click(middle(3), Qt::ShiftModifier);
+    check(is({9, 8, 7}), "range: the notes on the way are not selected");
+    click(middle(2), Qt::ShiftModifier);
+    check(is({9, 8}), "range: a nearer note does not shorten it");
+    click(middle(0), Qt::ShiftModifier);
+    check(is({10, 9}), "range: it does not go to the left of the first click");
+    click(runs[5].first + 1, Qt::ShiftModifier); // the right edge of the last note, without a drag
+    check(is({9, 8, 7, 6}), "range: a click on an edge does not count");
+    check(roll.notes()[4].lengthTicks == 480, "range: a click on an edge changed the note");
+    click(middle(2), Qt::ControlModifier);
+    check(is({9, 7, 6}), "range: Ctrl+click does not take one out");
+    click(middle(2), Qt::ControlModifier);
+    check(is({9, 8, 7, 6}), "range: Ctrl+click does not put it back");
+}
+
+/// Ctrl+Y redoes on every system, in text boxes too.
+void redoKey() {
+    const auto keys = ui::redoShortcuts();
+    check(keys.count(QKeySequence(Qt::CTRL | Qt::Key_Y)) == 1 && keys.count(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)) == 1,
+          "redo: a key is missing or twice, which Qt takes as ambiguous");
+    QLineEdit box;
+    box.show();
+    box.activateWindow();
+    box.setFocus();
+    check(waitFor([&box]() { return QApplication::focusWidget() == &box; }, 2000), "redo: the text box has no focus");
+    box.insert("abc");
+    box.undo();
+    check(box.text().isEmpty(), "redo: nothing undone");
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
+    QApplication::sendEvent(&box, &press);
+    check(box.text() == "abc", "redo: Ctrl+Y does nothing in a text box");
+}
+
+void showcaseHistory() {
+    ui::ShowcaseStyle a;
+    ui::ShowcaseHistory h;
+    h.reset(a);
+    check(!h.canUndo(a) && !h.canRedo(a) && !h.undo(a), "history: a step out of nothing");
+    ui::ShowcaseStyle b = a;
+    b.blur = 77;
+    check(h.canUndo(b), "history: a change just made cannot be undone");
+    h.commit(b);
+    ui::ShowcaseStyle c = b;
+    c.layers.pop_back();
+    check(h.undo(c) == b && h.undo(b) == a && !h.undo(a), "history: undo");
+    check(h.redo(a) == b && h.redo(b) == c && !h.redo(c), "history: redo");
+    h.undo(c);
+    ui::ShowcaseStyle d = b;
+    d.dim = 5;
+    check(!h.canRedo(d) && !h.redo(d) && h.undo(d) == b, "history: a new change does not end the redo");
 }
 
 void detachedResize() {
@@ -1068,6 +1164,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     ui::applyAppStyle(app); // the program's own style: its buttons are not the size Qt's are
     ui::installAccessibleNames(app);
+    ui::installRedoKey(app);
 
     accessibleNames();
     flowLayout();
@@ -1082,6 +1179,9 @@ int main(int argc, char** argv) {
     settingsDialog();
     translations();
     detachedResize();
+    rangeSelection();
+    redoKey();
+    showcaseHistory();
     discordFrames();
     showcaseInProject();
     recoveryCopies();

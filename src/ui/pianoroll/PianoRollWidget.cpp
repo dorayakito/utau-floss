@@ -827,6 +827,23 @@ void PianoRollWidget::selectAdjacentNote(int dir, bool extend) {
     update();
 }
 
+void PianoRollWidget::selectRangeTo(int noteId) {
+    const core::Note* to = findNoteById(noteId);
+    if (!to) return;
+    const core::Note* from = nullptr;
+    for (int id : {m_selectAnchorId, m_selectedNoteId}) {
+        if (!from && m_selectedIds.count(id)) from = findNoteById(id);
+    }
+    if (!from) from = to; // nothing selected: a plain click
+    const auto [first, last] = std::minmax(from->startTick, to->startTick);
+    m_selectAnchorId = from->id;
+    m_selectedIds.clear();
+    for (const auto& n : m_notes) {
+        if (n.startTick >= first && n.startTick <= last) m_selectedIds.insert(n.id);
+    }
+    m_selectedNoteId = noteId;
+}
+
 void PianoRollWidget::revealNote(int noteId) {
     const auto* note = findNoteById(noteId);
     if (!note) return;

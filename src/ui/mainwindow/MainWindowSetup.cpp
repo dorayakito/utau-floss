@@ -185,7 +185,6 @@ void MainWindow::setupShortcuts() {
     bindPr(QKeySequence(Qt::Key_M), [this]() { m_mode2Check->toggle(); });
     bindPr(QKeySequence(Qt::Key_G), [this]() { applyMode2PointsToSelected(); });
     bindPr(QKeySequence(Qt::SHIFT | Qt::Key_G), [this]() { clearPitchOnSelected(); });
-    bindPr(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), [this]() { onRedo(); });
     // The junction keys of the component guide: [ and ] go through the emendas, L loops one.
     bindPr(QKeySequence(Qt::Key_BracketLeft), [this]() { stepJunction(-1); });
     bindPr(QKeySequence(Qt::Key_BracketRight), [this]() { stepJunction(1); });

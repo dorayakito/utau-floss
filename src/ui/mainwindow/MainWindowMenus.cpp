@@ -5,6 +5,7 @@
 #include "UtauVersion.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/CommandPalette.hpp"
+#include "ui/app/RedoKey.hpp"
 #include "ui/app/Translator.hpp"
 #include "ui/widgets/MetalToolBar.hpp"
 #include "ui/pianoroll/MinimapWidget.hpp"
@@ -77,7 +78,7 @@ void MainWindow::buildFileMenu() {
 void MainWindow::buildEditMenu() {
     auto* editMenu = menuBar()->addMenu(T("&Edit"));
     editMenu->addAction(T("&Undo"), QKeySequence::Undo, this, &MainWindow::onUndo);
-    editMenu->addAction(T("&Redo"), QKeySequence::Redo, this, &MainWindow::onRedo);
+    editMenu->addAction(T("&Redo"), this, &MainWindow::onRedo)->setShortcuts(redoShortcuts());
     editMenu->addSeparator();
     editMenu->addAction(T("Cu&t"), QKeySequence::Cut, this, [this]() { m_pianoRoll->cutSelected(); });
     editMenu->addAction(T("&Copy"), QKeySequence::Copy, this, [this]() { m_pianoRoll->copySelected(); });
@@ -416,6 +417,8 @@ QString shortcutsHtml() {
         {T("Shift + drag an edge"),
          T("Resize only that note, detached from its neighbors")},
         {T("Shift + click"),
+         T("Select every note from the last one clicked to this one")},
+        {T("Ctrl + click"),
          T("Add or remove a note from the selection")},
     });
     section(T("Lyrics"), {

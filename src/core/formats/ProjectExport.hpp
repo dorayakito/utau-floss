@@ -11,7 +11,7 @@
 namespace utau::core {
 
 struct ExportFormat {
-    std::string id;        ///< "ust", "ustx", "svp", "vsqx", "vpr", "ccs", "mid", "musicxml", "lrc", "srt"
+    std::string id;        ///< "ust", "ustx", "svp", "vsq", "vsqx", "vpr", "ccs", "mid", "musicxml", "lrc", "srt"
     std::string name;      ///< For the file dialog ("Synthesizer V Studio")
     std::string extension; ///< Without the dot
 };

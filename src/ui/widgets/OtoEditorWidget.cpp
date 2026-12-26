@@ -26,6 +26,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 #include <thread>
 #include <vector>
@@ -63,6 +64,7 @@ public:
         m_frq = frq ? *frq : core::FrqData{};
         m_hasFrq = frq != nullptr && !frq->f0.empty();
         m_frqHistory.clear();
+        m_frqRedo.clear();
         m_frqDirty = false;
         fitFrqRange();
         update();
@@ -72,6 +74,7 @@ public:
     bool frqDirty() const { return m_frqDirty; }
     void markFrqSaved() { m_frqDirty = false; }
     bool canUndoFrq() const { return !m_frqHistory.empty(); }
+    bool canRedoFrq() const { return !m_frqRedo.empty(); }
     void setShowFrq(bool on) {
         m_showFrq = on;
         update();
@@ -82,10 +85,13 @@ public:
         update();
     }
     bool editingFrq() const { return m_editFrq; }
-    void undoFrq() {
-        if (m_frqHistory.empty()) return;
-        m_frq.f0 = std::move(m_frqHistory.back());
-        m_frqHistory.pop_back();
+    void undoFrq() { stepFrq(m_frqHistory, m_frqRedo); }
+    void redoFrq() { stepFrq(m_frqRedo, m_frqHistory); }
+    /// Goes to the last table of `from`; the one shown now goes to `to`.
+    void stepFrq(std::vector<std::vector<double>>& from, std::vector<std::vector<double>>& to) {
+        if (from.empty() || m_drawing) return;
+        to.push_back(std::exchange(m_frq.f0, std::move(from.back())));
+        from.pop_back();
         m_frqDirty = true;
         update();
         emit frqChanged();
@@ -93,13 +99,13 @@ public:
     /// A table made anew (by an F0 estimator): it can be undone like a stroke while the frames line up.
     void replaceFrq(const core::FrqData& frq) {
         if (m_hasFrq && m_frq.f0.size() == frq.f0.size() && m_frq.samplesPerFrq == frq.samplesPerFrq) {
-            m_frqHistory.push_back(m_frq.f0);
-            if (m_frqHistory.size() > 50) m_frqHistory.erase(m_frqHistory.begin());
+            keepFrq(m_frq.f0);
             m_frq.f0 = frq.f0;
             m_frq.amp = frq.amp;
             m_frq.averageF0 = frq.averageF0;
         } else {
             m_frqHistory.clear();
+            m_frqRedo.clear();
             m_frq = frq;
         }
         m_hasFrq = !m_frq.f0.empty();
@@ -129,7 +135,7 @@ public:
             if (std::abs(diff) > 0.75) v -= std::round(diff); // a whole octave off
             if (std::abs(v - median) > 3.0 / 12.0) v = median; // a spike of more than 3 semitones
             if (std::abs(v - std::log2(before[i])) > 1e-9) {
-                if (changed == 0) m_frqHistory.push_back(before);
+                if (changed == 0) keepFrq(before);
                 f0[i] = std::exp2(v);
                 ++changed;
             }
@@ -242,8 +248,7 @@ protected:
         setFocus(Qt::MouseFocusReason);
         if (!m_wav || m_wav->samples.empty()) return;
         if (m_editFrq && (event->button() == Qt::LeftButton || event->button() == Qt::RightButton)) {
-            m_frqHistory.push_back(m_frq.f0);
-            if (m_frqHistory.size() > 50) m_frqHistory.erase(m_frqHistory.begin());
+            keepFrq(m_frq.f0);
             m_drawing = true;
             m_drawUnvoiced = event->button() == Qt::RightButton;
             m_lastDraw = event->position();
@@ -326,6 +331,10 @@ protected:
         }
         if (event->matches(QKeySequence::Undo) && m_editFrq) {
             undoFrq();
+            return;
+        }
+        if (event->matches(QKeySequence::Redo) && m_editFrq) {
+            redoFrq();
             return;
         }
         const Marker marker = markerOfKey(event->key());
@@ -538,7 +547,14 @@ private:
     bool m_drawing = false, m_drawUnvoiced = false;
     QPointF m_lastDraw;
     double m_frqLow = 100.0, m_frqHigh = 400.0;
+    /// `f0`, the table before a change, can be gone back to.
+    void keepFrq(const std::vector<double>& f0) {
+        m_frqHistory.push_back(f0);
+        if (m_frqHistory.size() > 50) m_frqHistory.erase(m_frqHistory.begin());
+        m_frqRedo.clear();
+    }
     std::vector<std::vector<double>> m_frqHistory; ///< f0 before each stroke, for Ctrl+Z
+    std::vector<std::vector<double>> m_frqRedo;    ///< What Ctrl+Z took back, for Ctrl+Y
 };
 
 OtoEditorWidget::OtoEditorWidget(QWidget* parent)
@@ -588,6 +604,8 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     });
     m_frqUndoBtn = new QPushButton(T("Undo"), this);
     connect(m_frqUndoBtn, &QPushButton::clicked, this, [this]() { m_waveform->undoFrq(); });
+    m_frqRedoBtn = new QPushButton(T("Redo"), this);
+    connect(m_frqRedoBtn, &QPushButton::clicked, this, [this]() { m_waveform->redoFrq(); });
     m_frqSaveBtn = new QPushButton(T("Save FRQ"), this);
     m_frqSaveBtn->setToolTip(T("Writes the .frq file next to the WAV"));
     connect(m_frqSaveBtn, &QPushButton::clicked, this, [this]() {
@@ -628,7 +646,7 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     auto* frqFlow = new FlowLayout(frqBar, 4);
     auto* analysisLabel = new QLabel(T("Pitch analysis:"), frqBar);
     for (QWidget* w : {static_cast<QWidget*>(m_frqShowBtn), static_cast<QWidget*>(m_frqEditBtn), static_cast<QWidget*>(m_frqFixBtn),
-                       static_cast<QWidget*>(m_frqUndoBtn), static_cast<QWidget*>(m_frqSaveBtn), static_cast<QWidget*>(analysisLabel),
+                       static_cast<QWidget*>(m_frqUndoBtn), static_cast<QWidget*>(m_frqRedoBtn), static_cast<QWidget*>(m_frqSaveBtn), static_cast<QWidget*>(analysisLabel),
                        static_cast<QWidget*>(m_frqMethod), static_cast<QWidget*>(m_frqGenBtn), static_cast<QWidget*>(m_frqAllBtn)}) {
         frqFlow->addWidget(w);
     }
@@ -745,6 +763,7 @@ void OtoEditorWidget::syncFrqButtons() {
     m_frqEditBtn->setEnabled(has);
     m_frqFixBtn->setEnabled(has);
     m_frqUndoBtn->setEnabled(m_waveform->canUndoFrq());
+    m_frqRedoBtn->setEnabled(m_waveform->canRedoFrq());
     m_frqSaveBtn->setEnabled(has);
     m_frqSaveBtn->setText(m_waveform->frqDirty() ? T("Save FRQ *") : T("Save FRQ"));
     m_frqGenBtn->setEnabled(m_wav != nullptr && !m_wav->samples.empty() && !m_frqBusy);

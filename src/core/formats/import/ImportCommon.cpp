@@ -14,6 +14,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <locale>
 #include <sstream>
 #include <utility>
 #include <vector>
@@ -114,7 +115,7 @@ bool finishJsonImport(const std::string& filePath, const std::vector<std::pair<d
         track.pan = layer.pan;
         for (Note& n : layer.notes) {
             // The pitch is the curve alone: no automatic portamento between the notes.
-            n.portamentoMs = 0.0;
+            if (!layer.ownGlide || !layer.runs.empty()) n.portamentoMs = 0.0;
             n.pbStartMs = 0.0;
             n.pitchBend = bendFromRuns(layer.runs, layer.steps, layer.relative, timeline, n);
             track.notes.push_back(std::move(n));
@@ -129,6 +130,83 @@ bool finishJsonImport(const std::string& filePath, const std::vector<std::pair<d
     giveLayersOwnColors(project.tracks);
     project.normalizeTracks();
     return true;
+}
+
+double numberOf(const std::string& text, double fallback) {
+    std::istringstream in(text);
+    in.imbue(std::locale::classic()); // never the decimal comma of the system
+    double v = 0.0;
+    return in >> v && std::isfinite(v) ? v : fallback;
+}
+
+double ticksToMeasure(const std::vector<MeterChange>& meters, int measure) {
+    double ticks = 0.0;
+    int at = 0;
+    double length = kTicksPerBeat * 4.0;
+    for (const MeterChange& m : meters) {
+        if (m.measure >= measure) break;
+        if (m.beats <= 0 || m.beatType <= 0) continue;
+        ticks += std::max(0, m.measure - at) * length;
+        at = std::max(at, m.measure);
+        length = kTicksPerBeat * 4.0 * m.beats / m.beatType;
+    }
+    return ticks + std::max(0, measure - at) * length;
+}
+
+void dropLeadIn(std::vector<JsonLayer>& layers, std::vector<std::pair<double, double>>& tempos, double prefix) {
+    std::erase_if(tempos, [](const auto& t) { return !(t.second > 0.0); });
+    std::stable_sort(tempos.begin(), tempos.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (const JsonLayer& layer : layers) {
+        for (const Note& n : layer.notes) {
+            if (n.startTick < prefix) return;
+        }
+    }
+    const int shift = tickOf(prefix);
+    for (JsonLayer& layer : layers) {
+        for (Note& n : layer.notes) n.startTick -= shift;
+        for (PitchRun& run : layer.runs) {
+            for (auto& point : run) point.first -= shift;
+        }
+    }
+    for (auto& t : tempos) t.first -= shift;
+    while (tempos.size() > 1 && tempos[1].first <= 0.0) tempos.erase(tempos.begin());
+    if (!tempos.empty() && tempos.front().first < 0.0) tempos.front().first = 0.0;
+}
+
+PitchRun vocaloidRun(std::vector<std::pair<double, double>> pit, std::vector<std::pair<double, double>> pbs,
+                     double offset, double end) {
+    PitchRun run;
+    if (pit.empty()) return run;
+    const auto byTick = [](const auto& a, const auto& b) { return a.first < b.first; };
+    std::stable_sort(pit.begin(), pit.end(), byTick);
+    std::stable_sort(pbs.begin(), pbs.end(), byTick);
+    double bend = 0.0, range = 2.0;
+    const auto put = [&](double tick) {
+        const double semis = bend * range / 8191.0;
+        if (!run.empty() && run.back().first == tick) run.back().second = semis;
+        else run.emplace_back(tick, semis);
+    };
+    size_t p = 0, s = 0;
+    while (p < pit.size() || s < pbs.size()) {
+        if (s < pbs.size() && (p == pit.size() || pbs[s].first <= pit[p].first)) {
+            range = pbs[s].second;
+            put(offset + pbs[s++].first);
+        } else {
+            bend = pit[p].second;
+            put(offset + pit[p++].first);
+        }
+    }
+    if (end > run.back().first) run.emplace_back(end, run.back().second);
+    return run;
+}
+
+int utauVelocity(double vocaloid) {
+    if (!(vocaloid > 0.0)) return 0;
+    return static_cast<int>(std::clamp(std::round(100.0 + 100.0 * std::log2(vocaloid / 64.0)), 0.0, 200.0));
+}
+
+double vocaloidGain(double tenths) {
+    return tenths <= -898.0 ? 0.0 : std::pow(10.0, std::min(tenths, 60.0) / 200.0);
 }
 
 Note jsonNote(double startTick, double lengthTicks, double key, const std::string& lyric) {

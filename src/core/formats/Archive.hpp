@@ -21,6 +21,11 @@ struct ExtractLimits {
 bool extractArchive(const std::string& archivePath, const std::string& destDir, std::string& error,
                     int stripComponents = 0, const ExtractLimits& limits = {});
 
+/// The bytes of one file of a .zip, without unpacking the rest. `name` uses "/"; an entry written with
+/// backslashes (VOCALOID's .vpr) matches too.
+bool readZipEntry(const std::string& archivePath, const std::string& name, std::string& data, std::string& error,
+                  const ExtractLimits& limits = {});
+
 /// Relative path a safe entry name maps to after stripping, or empty when it must be refused.
 std::string sanitizeArchivePath(const std::string& name, int stripComponents);
 

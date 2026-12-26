@@ -16,14 +16,6 @@
 
 namespace utau::core::exportdetail {
 
-namespace {
-
-struct VocaloidPitch {
-    std::vector<std::pair<int, int>> pit; ///< (tick, -8191..8191)
-    std::vector<std::pair<int, int>> pbs; ///< (tick, semitones)
-};
-
-/// The relative pitch as PIT with the smallest sensitivity that holds it, per phrase.
 VocaloidPitch vocaloidPitch(const std::vector<PitchSample>& samples) {
     VocaloidPitch out;
     size_t a = 0;
@@ -50,8 +42,6 @@ VocaloidPitch vocaloidPitch(const std::vector<PitchSample>& samples) {
     }
     return out;
 }
-
-} // namespace
 
 std::string writeVsqx(const Project& project, ExportReport& report) {
     int breaths = 0;

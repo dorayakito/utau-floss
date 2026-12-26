@@ -428,6 +428,8 @@ private:
     void moveAliasChoice(int step);
     /// Selects the next (+1) or previous (-1) note in time; `extend` grows the selection instead.
     void selectAdjacentNote(int dir, bool extend);
+    /// Shift+click: every note that starts between the last one clicked and `noteId`, both included.
+    void selectRangeTo(int noteId);
     /// Tab: edits the lyric of the next / previous note that is not a rest.
     void editAdjacentLyric(int dir);
     void revealNote(int noteId);
@@ -600,7 +602,10 @@ private:
     std::vector<core::Note> m_clipboard;
     std::set<int> m_selectedIds;
     std::set<int> m_brushed; ///< Notes the current brush stroke has already painted
-    int m_selectAnchorId = -1; ///< Fixed end of a Shift+arrow selection
+    int m_selectAnchorId = -1; ///< Fixed end of a Shift+arrow or Shift+click selection
+    int m_shiftEdgeId = -1; ///< Note whose edge was pressed with Shift: a resize, or a click if it is not dragged
+    std::set<int> m_shiftEdgeSelection; ///< What was selected before that press
+    int m_shiftEdgeSelected = -1;
     std::unordered_map<int, NoteAlias> m_noteAliases;
     bool m_showAliases = true;
     int m_selectedNoteId = -1;

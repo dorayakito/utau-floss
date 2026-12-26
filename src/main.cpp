@@ -5,6 +5,7 @@
 #include "core/system/CrashLog.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
+#include "ui/app/RedoKey.hpp"
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/showcase/ShowcaseFile.hpp"
 #include "ui/app/Translator.hpp"
@@ -72,6 +73,7 @@ int main(int argc, char* argv[]) {
     // The language is read before any window exists, so every label is created translated.
     utau::ui::installTranslator(app, QSettings("utau-rt", "utau-rt").value("ui/language").toString());
     utau::ui::installAccessibleNames(app);
+    utau::ui::installRedoKey(app);
 
     utau::ui::MainWindow window;
     // Start maximized: the toolbar and the side panel need the room.

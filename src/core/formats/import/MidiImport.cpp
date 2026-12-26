@@ -1,6 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Standard MIDI files and VOCALOID 2/3 projects (.vsq).
+// Standard MIDI files and VOCALOID2 projects (.vsq).
 #include "core/formats/ProjectImport.hpp"
 #include "core/formats/import/ImportCommon.hpp"
 
@@ -43,6 +43,7 @@ struct MidiTrack {
     std::vector<MidiNote> notes;
     std::vector<MidiText> texts; ///< Text and lyric events, in file order
     std::vector<std::pair<int, int>> tempos; ///< (MIDI tick, microseconds per quarter note) in file order
+    std::vector<MeterChange> meters; ///< With the tick in `measure`; importVsq turns it into measures
 };
 
 class Reader {
@@ -114,6 +115,9 @@ bool parseMidiTrack(Reader& r, size_t end, MidiTrack& track, std::string& error)
                 const int micros = (static_cast<unsigned char>(data[0]) << 16) | (static_cast<unsigned char>(data[1]) << 8) |
                                    static_cast<unsigned char>(data[2]);
                 track.tempos.push_back({tick, micros});
+            } else if (type == 0x58 && len >= 2) {
+                const int power = std::min<int>(static_cast<unsigned char>(data[1]), 6);
+                track.meters.push_back({tick, static_cast<unsigned char>(data[0]), 1 << power});
             } else if (type == 0x01 || type == 0x05) {
                 track.texts.push_back({tick, type, data});
             }
@@ -172,10 +176,20 @@ std::string vsqLyricPhrase(const std::string& line) {
     return phrase.empty() ? "a" : phrase;
 }
 
-/// The notes of a VOCALOID (.vsq) track, in file ticks. A .vsq file is a standard MIDI file whose
+/// What the text of a VOCALOID (.vsq) track says, in file ticks.
+struct VsqTrack {
+    std::vector<Note> notes;
+    std::vector<std::pair<double, double>> pit, pbs;
+    int preMeasure = 0;                       ///< Only in the first track, like the mixer
+    std::map<std::string, std::string> mixer; ///< "Mute0", "Solo0", "Panpot0"...
+    bool vibrato = false;
+};
+
+/// The text of a VOCALOID (.vsq) track. A .vsq file is a standard MIDI file whose
 /// text events carry the track as INI-like text: an [EventList] that places IDs on clocks, and
 /// [ID#n] (Type=Anote, Length, Note#) and [h#n] (L0 = lyric) sections. The text is Shift-JIS.
-std::vector<Note> vsqNotes(const MidiTrack& mt) {
+VsqTrack vsqTrack(const MidiTrack& mt) {
+    VsqTrack out;
     // Each text event starts with a header "DM:0000:" whose two colons are not part of the text.
     std::string text;
     for (const MidiText& t : mt.texts) {
@@ -226,6 +240,12 @@ std::vector<Note> vsqNotes(const MidiTrack& mt) {
         if (eq == std::string::npos) continue;
         const std::string key = line.substr(0, eq);
         const std::string value = toUtf8(line.substr(eq + 1));
+        if (section == "PitchBendBPList" || section == "PitchBendSensBPList") {
+            (section == "PitchBendBPList" ? out.pit : out.pbs).emplace_back(numberOf(key, 0), numberOf(value, 0));
+            continue;
+        }
+        if (section == "Master" && key == "PreMeasure") out.preMeasure = std::clamp(tickOf(numberOf(value, 0)), 0, 64);
+        if (section == "Mixer") out.mixer[key] = value;
         if (section.rfind("ID#", 0) == 0) {
             ids[std::atoi(section.c_str() + 3)][key] = value;
         } else if (section.rfind("h#", 0) == 0) {
@@ -233,7 +253,6 @@ std::vector<Note> vsqNotes(const MidiTrack& mt) {
         }
     }
 
-    std::vector<Note> out;
     for (const auto& [clock, id] : events) {
         auto idIt = ids.find(id);
         if (idIt == ids.end()) continue;
@@ -259,7 +278,8 @@ std::vector<Note> vsqNotes(const MidiTrack& mt) {
                 if (l0 != h->second.end()) n.lyric = vsqLyricPhrase(l0->second);
             }
         }
-        out.push_back(n);
+        out.vibrato = out.vibrato || f.count("VibratoHandle") > 0;
+        out.notes.push_back(n);
     }
     return out;
 }
@@ -283,11 +303,10 @@ std::vector<Note> midiNotes(const MidiTrack& mt, int& dropped) {
     return out;
 }
 
-/// Reads a standard MIDI file, or a VOCALOID .vsq one when `vocaloid` is set.
-bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, std::string& error) {
+/// The tracks of a standard MIDI file and its ticks per quarter; `label` names the format in the errors.
+bool readSmf(const std::string& filePath, const char* label, std::vector<MidiTrack>& tracks, int& division, std::string& error) {
     std::string bytes;
     if (!readFile(filePath, bytes, error)) return false;
-    const char* label = vocaloid ? "VSQ" : "MIDI";
     Reader r(bytes);
     if (!r.has(14) || r.bytes(4) != "MThd") {
         error = std::string("Not a ") + label + " file (no MThd header)";
@@ -296,14 +315,13 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
     const uint32_t headerLen = r.u32();
     const int format = r.u16();
     const int trackCount = r.u16();
-    const int division = r.u16();
+    division = r.u16();
     if (headerLen < 6) { error = std::string(label) + ": the header is too short"; return false; }
     r.seek(8 + headerLen);
     if (division & 0x8000) { error = std::string(label) + ": SMPTE timing is not supported"; return false; }
     if (division <= 0) { error = std::string(label) + ": the timing division is zero"; return false; }
     if (format > 1) { error = std::string(label) + ": format 2 (independent sequences) is not supported"; return false; }
 
-    std::vector<MidiTrack> tracks;
     for (int t = 0; t < trackCount; ++t) {
         if (!r.has(8)) break;
         const std::string id = r.bytes(4);
@@ -316,7 +334,15 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
         r.seek(end);
         tracks.push_back(std::move(track));
     }
+    return true;
+}
 
+} // namespace
+
+bool importMidi(const std::string& filePath, ProjectImport& out, std::string& error) {
+    std::vector<MidiTrack> tracks;
+    int division = 0;
+    if (!readSmf(filePath, "MIDI", tracks, division, error)) return false;
     Project& project = out.project;
     project.tracks.clear();
     const double scale = static_cast<double>(kTicksPerBeat) / division;
@@ -335,7 +361,7 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
     project.mode2 = true;
     int dropped = 0;
     for (const MidiTrack& mt : tracks) {
-        std::vector<Note> notes = vocaloid ? vsqNotes(mt) : midiNotes(mt, dropped);
+        std::vector<Note> notes = midiNotes(mt, dropped);
         if (notes.empty()) continue;
         Track track;
         track.name = mt.name.empty() ? "Layer " + std::to_string(project.tracks.size() + 1) : toUtf8(mt.name);
@@ -348,7 +374,7 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
         project.tracks.push_back(std::move(track));
     }
     if (project.tracks.empty()) {
-        error = vocaloid ? "The VSQ file has no notes" : "The MIDI file has no notes";
+        error = "The MIDI file has no notes";
         return false;
     }
     giveLayersOwnColors(project.tracks);
@@ -357,14 +383,68 @@ bool importSmf(const std::string& filePath, bool vocaloid, ProjectImport& out, s
     return true;
 }
 
-} // namespace
-
-bool importMidi(const std::string& filePath, ProjectImport& out, std::string& error) {
-    return importSmf(filePath, false, out, error);
-}
-
 bool importVsq(const std::string& filePath, ProjectImport& out, std::string& error) {
-    return importSmf(filePath, true, out, error);
+    std::vector<MidiTrack> tracks;
+    int division = 0;
+    if (!readSmf(filePath, "VSQ", tracks, division, error)) return false;
+    const double scale = static_cast<double>(kTicksPerBeat) / division;
+    std::vector<std::pair<double, double>> tempos;
+    std::vector<MeterChange> meters; // with the tick, in the project's ticks
+    std::vector<JsonLayer> layers;
+    std::map<std::string, std::string> mixer;
+    int preMeasure = 0, number = 0;
+    bool vibrato = false, otherMeter = false;
+    for (const MidiTrack& mt : tracks) {
+        for (const auto& [tick, micros] : mt.tempos) {
+            if (micros > 0) tempos.emplace_back(tick * scale, 60000000.0 / micros);
+        }
+        for (const MeterChange& m : mt.meters) meters.push_back({tickOf(m.measure * scale), m.beats, m.beatType});
+        VsqTrack t = vsqTrack(mt);
+        preMeasure = std::max(preMeasure, t.preMeasure);
+        mixer.merge(t.mixer);
+        vibrato = vibrato || t.vibrato;
+        const bool sung = std::any_of(mt.texts.begin(), mt.texts.end(), [](const MidiText& x) { return x.type == 0x01; });
+        if (!sung) continue; // the master track: the mixer does not count it
+        const std::string n = std::to_string(number++);
+        JsonLayer layer;
+        layer.name = mt.name.empty() ? "Layer " + std::to_string(number) : toUtf8(mt.name);
+        layer.steps = layer.relative = layer.ownGlide = true;
+        layer.muted = numberOf(mixer["Mute" + n], 0) != 0.0;
+        layer.solo = numberOf(mixer["Solo" + n], 0) != 0.0;
+        layer.pan = std::clamp(numberOf(mixer["Panpot" + n], 0) / 64.0, -1.0, 1.0);
+        double end = 0.0;
+        for (Note& note : t.notes) {
+            note.startTick = tickOf(note.startTick * scale);
+            note.lengthTicks = std::max(1, tickOf(note.lengthTicks * scale));
+            end = std::max(end, static_cast<double>(note.startTick) + note.lengthTicks);
+        }
+        for (auto* list : {&t.pit, &t.pbs}) {
+            for (auto& point : *list) point.first *= scale;
+        }
+        layer.notes = std::move(t.notes);
+        PitchRun run = vocaloidRun(std::move(t.pit), std::move(t.pbs), 0.0, end);
+        if (!run.empty()) layer.runs.push_back(std::move(run));
+        layers.push_back(std::move(layer));
+    }
+    // The time signatures are placed by tick here, and the pre-measure is counted in measures.
+    std::stable_sort(meters.begin(), meters.end(), [](const auto& a, const auto& b) { return a.measure < b.measure; });
+    int measure = 0, at = 0;
+    double length = kTicksPerBeat * 4.0;
+    for (MeterChange& m : meters) {
+        otherMeter = otherMeter || m.beats != 4 || m.beatType != 4;
+        measure += static_cast<int>(std::lround((m.measure - at) / length));
+        at = m.measure;
+        m.measure = measure;
+        if (m.beats > 0) length = kTicksPerBeat * 4.0 * m.beats / m.beatType;
+    }
+    dropLeadIn(layers, tempos, ticksToMeasure(meters, preMeasure));
+    if (!finishJsonImport(filePath, tempos, layers, out, error)) {
+        error = "The VSQ file has no notes";
+        return false;
+    }
+    if (otherMeter) out.warnings.push_back("Time signatures are not kept: the project is in 4/4.");
+    if (vibrato) out.warnings.push_back("VOCALOID's own vibratos are not imported.");
+    return true;
 }
 
 } // namespace utau::core

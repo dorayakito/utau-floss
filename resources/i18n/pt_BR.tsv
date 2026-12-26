@@ -1914,6 +1914,8 @@ Shorten or lengthen by the snap	Encurtar ou alongar pelo encaixe
 Shift + drag an edge	Shift + arrastar a borda
 Resize only that note, detached from its neighbors	Redimensionar só essa nota, solta das vizinhas
 Shift + click	Shift + clique
+Select every note from the last one clicked to this one	Selecionar todas as notas da última clicada até esta
+Ctrl + click	Ctrl + clique
 Add or remove a note from the selection	Somar ou tirar uma nota da seleção
 Enter / F2 / Double-click	Enter / F2 / Duplo clique
 Edit the lyric on the note	Editar a letra na própria nota
@@ -2156,3 +2158,14 @@ To:	Até:
 Visualizer	Visualizador
 Video's Color	Cor do vídeo
 Use the text color of the video again	Voltar a usar a cor do texto do vídeo
+VOCALOID's own vibratos are not imported.	Os vibratos próprios do VOCALOID não são importados.
+Only the songs are imported: speech and audio were left out.	Só as músicas são importadas: fala e áudio ficaram de fora.
+Lyric files have no melody: every note is a C4, at 120 bpm, and each line's time is shared equally by its words.	Arquivos de letra não têm melodia: todas as notas ficam em C4, a 120 bpm, e o tempo de cada linha é dividido por igual entre as palavras.
+Of the lines at the same time, only the first was imported.	Das linhas no mesmo tempo, só a primeira foi importada.
+The file has no lyrics with times	O arquivo não tem letras com tempos
+Consonant velocity was left out.	A velocidade da consoante ficou de fora.
+Layer volumes were left out.	Os volumes das camadas ficaram de fora.
+VSQ text is Shift-JIS: accents were removed, and characters it does not have became "?".	O texto do VSQ é em Shift-JIS: os acentos foram removidos, e os caracteres que ele não tem viraram "?".
+Not a VSQX file	Não é um arquivo VSQX
+Not a VPR file	Não é um arquivo VPR
+Not a CeVIO project	Não é um projeto do CeVIO

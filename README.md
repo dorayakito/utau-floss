@@ -166,7 +166,7 @@ The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and i
 
 ### Notes and lyrics
 
-The piano roll uses OpenGL, and multi-selection lets you edit many notes at once. `Enter` edits the lyric of the selected note, and `Tab` and `Shift+Tab` move to the next and previous ones. The `Lyric` field shows the lyrics of the whole selection.
+The piano roll uses OpenGL, and multi-selection lets you edit many notes at once: click a note and `Shift`-click another to select everything between them, or `Ctrl`-click (`Cmd` on a Mac) to add or remove one. `Enter` edits the lyric of the selected note, and `Tab` and `Shift+Tab` move to the next and previous ones. The `Lyric` field shows the lyrics of the whole selection.
 
 Drag the edge of a note to change its length. Notes that touch move their shared edge together, like magnets. Hold `Shift` while dragging to pull them apart: only the note you drag changes, and its neighbor stays where it is.
 
