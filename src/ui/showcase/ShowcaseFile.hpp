@@ -11,6 +11,7 @@
 #include <QString>
 
 #include <string>
+#include <vector>
 
 class QSettings;
 
@@ -20,6 +21,9 @@ namespace utau::ui {
 core::json::Value showcaseToJson(const ShowcaseStyle& style, const std::string& folder);
 /// Fields that are missing or not valid take their defaults.
 ShowcaseStyle showcaseFromJson(const core::json::Value& v, const std::string& folder);
+/// The layers as a list (the "layers" of the showcase), and back. Pictures in `folder` are relative to it.
+core::json::Value layersToJson(const std::vector<ShowcaseLayer>& layers, const std::string& folder);
+std::vector<ShowcaseLayer> layersFromJson(const core::json::Value& list, const std::string& folder);
 
 /// The lyrics edited for the project at `path`, kept on this computer; none for a project with no path.
 ShowcaseLyricEdits loadLyricEdits(const QString& path, const core::Project& project);

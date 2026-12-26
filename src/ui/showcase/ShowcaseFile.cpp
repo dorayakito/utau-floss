@@ -26,10 +26,23 @@ using Break = core::ShowcaseSyllable::Break;
 // The names of the choices in the file, in the order of their enums.
 constexpr std::array kAspects{"vertical", "horizontal", "square"};
 constexpr std::array kSides{"left", "center", "right"};
-constexpr std::array kVisualizers{"off", "bars", "wave", "ring"};
+constexpr std::array kVisualizers{"bars", "wave", "ring"};
 constexpr std::array kLyricEffects{"wipe", "fade", "bounce"};
 constexpr std::array kParticles{"lights", "stars", "hearts", "snow", "petals"};
 constexpr std::array kBreaks{"auto", "new", "same"};
+// The same order as LayerKind.
+constexpr std::array kLayerKinds{"background", "particles", "vignette", "visualizer", "singer", "pianoRoll",
+                                 "lyrics",     "title",     "progress", "image",      "text"};
+
+double finiteOr(const json::Value& v, double fallback) {
+    const double x = v.numberOr(fallback);
+    return std::isfinite(x) ? x : fallback;
+}
+
+int wholeOr(const json::Value& v, int fallback) {
+    const double x = finiteOr(v, fallback);
+    return std::abs(x) <= 1e6 ? static_cast<int>(std::lround(x)) : fallback;
+}
 
 template <class Names, class Enum>
 void readChoice(const json::Value& v, const Names& names, Enum& out) {
@@ -50,25 +63,20 @@ void visitFields(Style& s, Visitor& visit) {
     visit.path("background", s.backgroundPath);
     visit.value("backgroundBlur", s.blur);
     visit.value("backgroundDim", s.dim);
-    visit.value("singer", s.portrait);
     visit.path("singerPicture", s.portraitPath);
     visit.value("singerSizePercent", s.portraitSize);
     visit.choice("singerSide", kSides, s.portraitSide);
     visit.value("singerReacts", s.portraitReact);
-    visit.value("pianoRoll", s.roll);
     visit.value("pianoRollSeconds", s.rollSeconds);
     visit.value("pianoRollDim", s.rollOpacity);
     visit.value("noteRoundness", s.noteRound);
-    visit.value("lyrics", s.lyrics);
     visit.value("lyricSizePercent", s.lyricSize);
     visit.choice("lyricEffect", kLyricEffects, s.lyricEffect);
     visit.choice("visualizer", kVisualizers, s.visualizer);
     visit.value("visualizerBars", s.bars);
-    visit.value("particles", s.particles);
     visit.choice("particleShape", kParticles, s.particleShape);
     visit.value("particleAmountPercent", s.particleAmount);
     visit.value("glow", s.glow);
-    visit.value("progressBar", s.progress);
     visit.value("vignette", s.vignette);
     visit.text("theme", s.theme);
     visit.value("customColors", s.customColors);
@@ -125,6 +133,69 @@ QString editsKey(const char* group, const QString& path) {
 
 } // namespace
 
+json::Value layersToJson(const std::vector<ShowcaseLayer>& layers, const std::string& folder) {
+    json::Value list;
+    list.kind = json::Value::Kind::Array;
+    for (const ShowcaseLayer& layer : layers) {
+        // What has its default value is left out, as in the rest of the file.
+        ShowcaseLayer d;
+        d.kind = layer.kind;
+        json::Value item;
+        item.kind = json::Value::Kind::Object;
+        item.object["kind"] = json::of(kLayerKinds[static_cast<size_t>(layer.kind)]);
+        if (!layer.name.isEmpty()) item.object["name"] = json::of(layer.name.toStdString());
+        if (layer.visible != d.visible) item.object["visible"] = json::of(layer.visible);
+        if (layer.locked != d.locked) item.object["locked"] = json::of(layer.locked);
+        if (layer.opacity != d.opacity) item.object["opacityPercent"] = json::of(layer.opacity);
+        if (layer.start != d.start) item.object["startSeconds"] = json::of(layer.start);
+        if (layer.end != d.end) item.object["endSeconds"] = json::of(layer.end);
+        if (layer.offsetX != d.offsetX) item.object["offsetXPercent"] = json::of(layer.offsetX);
+        if (layer.offsetY != d.offsetY) item.object["offsetYPercent"] = json::of(layer.offsetY);
+        if (layer.scale != d.scale) item.object["scalePercent"] = json::of(layer.scale);
+        if (!layer.path.isEmpty()) item.object["path"] = json::of(core::pathForFile(layer.path.toStdString(), folder));
+        if (!layer.text.isEmpty()) item.object["text"] = json::of(layer.text.toStdString());
+        list.array.push_back(std::move(item));
+    }
+    return list;
+}
+
+std::vector<ShowcaseLayer> layersFromJson(const json::Value& list, const std::string& folder) {
+    std::vector<ShowcaseLayer> out;
+    for (const json::Value& item : list.array) {
+        if (out.size() >= ShowcaseStyle::kMaxLayers) break;
+        const std::string id = item["kind"].stringOr({});
+        const auto kind = std::find(kLayerKinds.begin(), kLayerKinds.end(), id);
+        if (kind == kLayerKinds.end()) continue; // a kind from a newer version: not drawn
+        ShowcaseLayer layer;
+        layer.kind = static_cast<LayerKind>(kind - kLayerKinds.begin());
+        const bool repeated = std::any_of(out.begin(), out.end(), [&layer](const ShowcaseLayer& o) { return o.kind == layer.kind; });
+        if (layer.builtIn() && repeated) continue;
+        layer.name = QString::fromStdString(item["name"].stringOr({}));
+        layer.visible = item["visible"].boolOr(true);
+        layer.locked = item["locked"].boolOr(false);
+        layer.opacity = wholeOr(item["opacityPercent"], layer.opacity);
+        layer.start = finiteOr(item["startSeconds"], layer.start);
+        layer.end = finiteOr(item["endSeconds"], layer.end);
+        layer.offsetX = finiteOr(item["offsetXPercent"], layer.offsetX);
+        layer.offsetY = finiteOr(item["offsetYPercent"], layer.offsetY);
+        layer.scale = wholeOr(item["scalePercent"], layer.scale);
+        layer.path = QString::fromStdString(core::pathFromFile(item["path"].stringOr({}), folder));
+        layer.text = QString::fromStdString(item["text"].stringOr({}));
+        out.push_back(std::move(layer));
+    }
+    // A built-in kind the file does not name is in the stack, hidden: the list says what shows.
+    for (size_t i = 0; i < kLayerKinds.size(); ++i) {
+        const auto kind = static_cast<LayerKind>(i);
+        if (kind == LayerKind::Image || kind == LayerKind::Text) continue;
+        if (std::any_of(out.begin(), out.end(), [kind](const ShowcaseLayer& o) { return o.kind == kind; })) continue;
+        ShowcaseLayer layer;
+        layer.kind = kind;
+        layer.visible = false;
+        out.push_back(layer);
+    }
+    return out;
+}
+
 json::Value showcaseToJson(const ShowcaseStyle& style, const std::string& folder) {
     json::Value out, defaults;
     out.kind = defaults.kind = json::Value::Kind::Object;
@@ -137,6 +208,7 @@ json::Value showcaseToJson(const ShowcaseStyle& style, const std::string& folder
     if (style.ownTitle) out.object["title"] = json::of(style.title.toStdString());
     if (style.ownSubtitle) out.object["subtitle"] = json::of(style.subtitle.toStdString());
     if (style.lyricLayer >= 0) out.object["lyricTrack"] = json::of(style.lyricLayer);
+    if (style.layers != ShowcaseStyle::defaultLayers()) out.object["layers"] = layersToJson(style.layers, folder);
 
     struct Edit {
         int layer, tick, key;
@@ -176,6 +248,17 @@ ShowcaseStyle showcaseFromJson(const json::Value& v, const std::string& folder) 
     s.ownSubtitle = v["subtitle"].kind == json::Value::Kind::String;
     s.subtitle = QString::fromStdString(v["subtitle"].stringOr({}));
     read.value("lyricTrack", s.lyricLayer);
+    if (v["layers"].kind == json::Value::Kind::Array) {
+        s.layers = layersFromJson(v["layers"], folder);
+    } else {
+        // Before layers, each of these was a switch of the look (the same meaning, for files that have no layers).
+        s.setShown(LayerKind::Singer, v["singer"].boolOr(true));
+        s.setShown(LayerKind::PianoRoll, v["pianoRoll"].boolOr(true));
+        s.setShown(LayerKind::Lyrics, v["lyrics"].boolOr(true));
+        s.setShown(LayerKind::Particles, v["particles"].boolOr(true));
+        s.setShown(LayerKind::Progress, v["progressBar"].boolOr(true));
+        if (v["visualizer"].kind == json::Value::Kind::String && v["visualizer"].string == "off") s.setShown(LayerKind::Visualizer, false);
+    }
     const auto whole = [](const json::Value& n, double hi) {
         const double x = n.numberOr(-1.0);
         return x >= 0.0 && x <= hi ? static_cast<int>(std::lround(x)) : -1;

@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/showcase/ShowcaseScene.hpp"
 
+#include "core/formats/JsonLite.hpp"
+#include "ui/showcase/ShowcaseFile.hpp"
+
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QLinearGradient>
@@ -17,7 +20,16 @@
 
 namespace utau::ui {
 
+namespace json = core::json;
+
 namespace {
+
+/// Where an element with `base` as its place is once the layer moves and scales it (around its center).
+QRectF placedAt(const QRectF& base, const ShowcaseLayer& layer, const QSizeF& size) {
+    const double s = layer.scale / 100.0;
+    const QPointF c = base.center() + QPointF(layer.offsetX * size.width() / 100.0, layer.offsetY * size.height() / 100.0);
+    return QRectF(c.x() - base.width() * s / 2, c.y() - base.height() * s / 2, base.width() * s, base.height() * s);
+}
 
 constexpr double kPi = std::numbers::pi;
 
@@ -93,7 +105,7 @@ QPainterPath petalPath(const QPointF& c, double r, double turn) {
 using Style = ShowcaseStyle;
 
 void themeLook(Style& s, bool custom, QColor accent, QColor second, QColor text, QString font, Style::LyricEffect effect,
-               bool outline, bool particles, Style::Particles shape, int amount, bool glow, Style::Visualizer viz,
+               bool outline, bool particles, Style::Particles shape, int amount, bool glow, Style::Visualizer viz, bool vizShown,
                int rollOpacity, int noteRound, int vignette) {
     s.customColors = custom;
     s.accentColor = accent;
@@ -102,11 +114,12 @@ void themeLook(Style& s, bool custom, QColor accent, QColor second, QColor text,
     s.font = std::move(font);
     s.lyricEffect = effect;
     s.outline = outline;
-    s.particles = particles;
+    s.setShown(LayerKind::Particles, particles);
     s.particleShape = shape;
     s.particleAmount = amount;
     s.glow = glow;
     s.visualizer = viz;
+    s.setShown(LayerKind::Visualizer, vizShown);
     s.rollOpacity = rollOpacity;
     s.noteRound = noteRound;
     s.vignette = vignette;
@@ -123,39 +136,39 @@ const std::vector<ShowcaseTheme>& showcaseThemes() {
     static const std::vector<ShowcaseTheme> themes{
         {"default", "Classic (the layer's color)", [](Style& s) {
              themeLook(s, false, QColor(0x00, 0xA5, 0xE1), QColor(0x00, 0x30, 0x45), Qt::white, {}, E::Wipe, false, true,
-                       P::Lights, 100, true, V::Bars, 45, 100, 0);
+                       P::Lights, 100, true, V::Bars, true, 45, 100, 0);
          }},
         {"neon", "Neon", [](Style& s) {
              themeLook(s, true, QColor(0xFF, 0x2B, 0xD6), QColor(0x1A, 0x00, 0x4D), Qt::white, {}, E::Wipe, true, true,
-                       P::Lights, 160, true, V::Bars, 60, 100, 45);
+                       P::Lights, 160, true, V::Bars, true, 60, 100, 45);
          }},
         {"pastel", "Pastel", [](Style& s) {
              themeLook(s, true, QColor(0xFF, 0xA8, 0xCF), QColor(0x7A, 0x9C, 0xD8), Qt::white, {}, E::Bounce, true, true,
-                       P::Hearts, 90, true, V::Wave, 30, 100, 0);
+                       P::Hearts, 90, true, V::Wave, true, 30, 100, 0);
          }},
         {"sunset", "Sunset", [](Style& s) {
              themeLook(s, true, QColor(0xFF, 0x8A, 0x3D), QColor(0x6B, 0x1F, 0x8E), QColor(0xFF, 0xF3, 0xE0), {}, E::Wipe, false,
-                       true, P::Lights, 80, true, V::Ring, 40, 100, 35);
+                       true, P::Lights, 80, true, V::Ring, true, 40, 100, 35);
          }},
         {"night", "Starry Night", [](Style& s) {
              themeLook(s, true, QColor(0x9F, 0xC2, 0xFF), QColor(0x0B, 0x10, 0x3A), Qt::white, {}, E::Fade, false, true,
-                       P::Stars, 130, true, V::Wave, 40, 100, 50);
+                       P::Stars, 130, true, V::Wave, true, 40, 100, 50);
          }},
         {"winter", "Winter", [](Style& s) {
              themeLook(s, true, QColor(0xBF, 0xE6, 0xFF), QColor(0x23, 0x43, 0x5E), Qt::white, {}, E::Fade, true, true,
-                       P::Snow, 180, false, V::Bars, 35, 100, 20);
+                       P::Snow, 180, false, V::Bars, true, 35, 100, 20);
          }},
         {"sakura", "Sakura", [](Style& s) {
              themeLook(s, true, QColor(0xFF, 0xB7, 0xC5), QColor(0x5C, 0x2A, 0x45), Qt::white, {}, E::Bounce, false, true,
-                       P::Petals, 120, true, V::Ring, 35, 100, 25);
+                       P::Petals, 120, true, V::Ring, true, 35, 100, 25);
          }},
         {"retro", "Retro Arcade", [](Style& s) {
              themeLook(s, true, QColor(0xFF, 0xD2, 0x3F), QColor(0x3A, 0x0C, 0xA3), Qt::white, fixedFamily(), E::Bounce, true,
-                       true, P::Stars, 70, false, V::Bars, 70, 0, 30);
+                       true, P::Stars, 70, false, V::Bars, true, 70, 0, 30);
          }},
         {"minimal", "Minimal", [](Style& s) {
              themeLook(s, true, QColor(0xF2, 0xF2, 0xF2), QColor(0x1C, 0x1C, 0x1E), Qt::white, {}, E::Fade, false, false,
-                       P::Lights, 100, false, V::Off, 25, 40, 0);
+                       P::Lights, 100, false, V::Bars, false, 25, 40, 0);
          }},
     };
     return themes;
@@ -176,8 +189,9 @@ bool matchesShowcaseTheme(const ShowcaseStyle& s, const QString& id) {
     if (t.theme != id) return false;
     return s.customColors == t.customColors && s.accentColor == t.accentColor && s.secondColor == t.secondColor &&
            s.textColor == t.textColor && s.font == t.font && s.lyricEffect == t.lyricEffect && s.outline == t.outline &&
-           s.particles == t.particles && s.particleShape == t.particleShape && s.particleAmount == t.particleAmount &&
-           s.glow == t.glow && s.visualizer == t.visualizer && s.rollOpacity == t.rollOpacity &&
+           s.shows(LayerKind::Particles) == t.shows(LayerKind::Particles) && s.particleShape == t.particleShape &&
+           s.particleAmount == t.particleAmount && s.glow == t.glow && s.visualizer == t.visualizer &&
+           s.shows(LayerKind::Visualizer) == t.shows(LayerKind::Visualizer) && s.rollOpacity == t.rollOpacity &&
            s.noteRound == t.noteRound && s.vignette == t.vignette;
 }
 
@@ -196,7 +210,51 @@ QSize ShowcaseStyle::frameSize() const {
 
 QSettings showcaseSettings() { return QSettings(QStringLiteral("utau-rt"), QStringLiteral("utau-rt")); }
 
+std::vector<ShowcaseLayer> ShowcaseStyle::defaultLayers() {
+    // The order of the picture: the background at the back, the progress bar on top.
+    std::vector<ShowcaseLayer> out;
+    for (LayerKind kind : {LayerKind::Background, LayerKind::Particles, LayerKind::Vignette, LayerKind::Visualizer, LayerKind::Singer,
+                           LayerKind::PianoRoll, LayerKind::Lyrics, LayerKind::Title, LayerKind::Progress}) {
+        ShowcaseLayer layer;
+        layer.kind = kind;
+        out.push_back(layer);
+    }
+    return out;
+}
+
+const ShowcaseLayer* ShowcaseStyle::find(LayerKind kind) const {
+    for (const ShowcaseLayer& layer : layers) {
+        if (layer.kind == kind) return &layer;
+    }
+    return nullptr;
+}
+
+bool ShowcaseStyle::shows(LayerKind kind) const {
+    const ShowcaseLayer* layer = find(kind);
+    return layer && layer->visible;
+}
+
+void ShowcaseStyle::setShown(LayerKind kind, bool on) {
+    for (ShowcaseLayer& layer : layers) {
+        if (layer.kind == kind) {
+            layer.visible = on;
+            return;
+        }
+    }
+}
+
 void ShowcaseStyle::limit() {
+    if (layers.size() > kMaxLayers) layers.resize(kMaxLayers);
+    for (ShowcaseLayer& layer : layers) {
+        layer.name = layer.name.left(64);
+        layer.text = layer.text.left(200);
+        layer.opacity = std::clamp(layer.opacity, 0, 100);
+        layer.scale = std::clamp(layer.scale, 20, 300);
+        layer.offsetX = std::clamp(layer.offsetX, -100.0, 100.0);
+        layer.offsetY = std::clamp(layer.offsetY, -100.0, 100.0);
+        layer.start = std::max(layer.start, 0.0);
+        layer.end = std::max(layer.end, 0.0);
+    }
     resolution = std::clamp(resolution, 360, 2160);
     fps = fps == 60 ? 60 : 30;
     blur = std::clamp(blur, 0, 100);
@@ -224,20 +282,16 @@ void ShowcaseStyle::save() const {
     qs.setValue("background", backgroundPath);
     qs.setValue("blur", blur);
     qs.setValue("dim", dim);
-    qs.setValue("portrait", portrait);
     qs.setValue("portraitPath", portraitPath);
     qs.setValue("portraitSize", portraitSize);
     qs.setValue("portraitSide", static_cast<int>(portraitSide));
     qs.setValue("portraitReact", portraitReact);
-    qs.setValue("roll", roll);
     qs.setValue("rollSeconds", rollSeconds);
-    qs.setValue("lyrics", lyrics);
     qs.setValue("lyricSize", lyricSize);
     qs.setValue("visualizer", static_cast<int>(visualizer));
     qs.setValue("bars", bars);
-    qs.setValue("particles", particles);
     qs.setValue("glow", glow);
-    qs.setValue("progress", progress);
+    qs.setValue("layers", QString::fromStdString(core::json::dump(layersToJson(layers, ""))));
     qs.setValue("theme", theme);
     qs.setValue("customColors", customColors);
     qs.setValue("accentColor", accentColor.name());
@@ -267,20 +321,15 @@ ShowcaseStyle ShowcaseStyle::load() {
     s.backgroundPath = read("background", s.backgroundPath).toString();
     s.blur = read("blur", s.blur).toInt();
     s.dim = read("dim", s.dim).toInt();
-    s.portrait = read("portrait", s.portrait).toBool();
     s.portraitPath = read("portraitPath", s.portraitPath).toString();
     s.portraitSize = read("portraitSize", s.portraitSize).toInt();
     s.portraitSide = static_cast<Side>(std::clamp(read("portraitSide", static_cast<int>(s.portraitSide)).toInt(), 0, 2));
     s.portraitReact = read("portraitReact", s.portraitReact).toBool();
-    s.roll = read("roll", s.roll).toBool();
     s.rollSeconds = read("rollSeconds", s.rollSeconds).toDouble();
-    s.lyrics = read("lyrics", s.lyrics).toBool();
     s.lyricSize = read("lyricSize", s.lyricSize).toInt();
-    s.visualizer = static_cast<Visualizer>(std::clamp(read("visualizer", static_cast<int>(s.visualizer)).toInt(), 0, 3));
+    s.visualizer = static_cast<Visualizer>(std::clamp(read("visualizer", static_cast<int>(s.visualizer)).toInt(), 0, 2));
     s.bars = read("bars", s.bars).toInt();
-    s.particles = read("particles", s.particles).toBool();
     s.glow = read("glow", s.glow).toBool();
-    s.progress = read("progress", s.progress).toBool();
     s.theme = read("theme", s.theme).toString();
     s.customColors = read("customColors", s.customColors).toBool();
     const auto color = [&](const char* key, const QColor& fallback) {
@@ -299,6 +348,20 @@ ShowcaseStyle ShowcaseStyle::load() {
     s.rollOpacity = read("rollOpacity", s.rollOpacity).toInt();
     s.noteRound = read("noteRound", s.noteRound).toInt();
     s.vignette = read("vignette", s.vignette).toInt();
+    // Layers since rc.5; before, each of them was a flag (kept here so that they are not lost).
+    json::Value saved;
+    std::string error;
+    const QString layers = read("layers").toString();
+    if (!layers.isEmpty() && json::parse(layers.toStdString(), saved, error)) {
+        s.layers = layersFromJson(saved, "");
+    } else {
+        s.setShown(LayerKind::Singer, read("portrait", true).toBool());
+        s.setShown(LayerKind::PianoRoll, read("roll", true).toBool());
+        s.setShown(LayerKind::Lyrics, read("lyrics", true).toBool());
+        s.setShown(LayerKind::Particles, read("particles", true).toBool());
+        s.setShown(LayerKind::Progress, read("progress", true).toBool());
+        if (read("visualizer", 1).toInt() == 0) s.setShown(LayerKind::Visualizer, false);
+    }
     s.limit();
     return s;
 }
@@ -343,7 +406,27 @@ void ShowcaseScene::setStyle(const ShowcaseStyle& style) {
             m_portrait = m_src->layers[main].portrait;
         }
     }
+    loadImages();
     if (phrasesChanged) rebuildPhrases();
+}
+
+void ShowcaseScene::loadImages() {
+    // Only the pictures in the stack are kept, each read once; a big one is made smaller, as a frame never needs it.
+    QHash<QString, QImage> kept;
+    for (const ShowcaseLayer& layer : m_style.layers) {
+        if (layer.kind != LayerKind::Image || layer.path.isEmpty() || kept.contains(layer.path)) continue;
+        const auto old = m_images.constFind(layer.path);
+        if (old != m_images.constEnd()) {
+            kept.insert(layer.path, *old);
+            continue;
+        }
+        QImage image(layer.path);
+        if (std::max(image.width(), image.height()) > 1920) {
+            image = image.scaled(1920, 1920, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        kept.insert(layer.path, image);
+    }
+    m_images = std::move(kept);
 }
 
 int ShowcaseScene::lyricLayer() const {
@@ -409,7 +492,7 @@ ShowcaseScene::Layout ShowcaseScene::layoutFor(const QSizeF& size) const {
     } else if (w > h * 1.2) { // horizontal
         l.title = {0.04 * w, 0.05 * h, 0.6 * w, 0.12 * h};
         double left = 0.04 * w, width = 0.92 * w;
-        switch (m_style.portrait ? m_style.portraitSide : ShowcaseStyle::Side::Center) {
+        switch (m_style.shows(LayerKind::Singer) ? m_style.portraitSide : ShowcaseStyle::Side::Center) {
         case ShowcaseStyle::Side::Left:
             l.portrait = {0.0, 0.05 * h, 0.38 * w, 0.95 * h};
             left = 0.38 * w;
@@ -441,20 +524,85 @@ void ShowcaseScene::paint(QPainter& p, const QSizeF& size, double t) {
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
     const Layout l = layoutFor(size);
     const double level = core::showcaseLevel(m_src->mono, m_src->sampleRate, t);
-
-    paintBackground(p, size, level);
-    if (m_style.particles) paintAmbient(p, size, l, t, level);
-    if (m_style.vignette > 0) paintVignette(p, size);
-    if (m_style.visualizer == ShowcaseStyle::Visualizer::Ring) paintVisualizer(p, size, l, t);
-    if (m_style.portrait) paintPortrait(p, l, t);
-    if (m_style.visualizer == ShowcaseStyle::Visualizer::Bars || m_style.visualizer == ShowcaseStyle::Visualizer::Wave) {
-        paintVisualizer(p, size, l, t);
+    // Only the layers that show now are drawn: a hidden or not yet started one costs nothing.
+    for (const ShowcaseLayer& layer : m_style.layers) {
+        if (layer.activeAt(t)) drawLayer(p, layer, l, size, t, level);
     }
-    if (m_style.roll) paintRoll(p, l, t);
-    if (m_style.lyrics) paintLyrics(p, l, t);
-    paintTitle(p, l);
-    if (m_style.progress) paintProgress(p, size, t);
     p.restore();
+}
+
+QRectF ShowcaseScene::hitRect(int index, const QSizeF& frame) const {
+    if (index < 0 || index >= static_cast<int>(m_style.layers.size())) return {};
+    const ShowcaseLayer& layer = m_style.layers[static_cast<size_t>(index)];
+    const QRectF base = basePlace(layer, layoutFor(frame), frame);
+    return base.isEmpty() ? QRectF() : placedAt(base, layer, frame);
+}
+
+QRectF ShowcaseScene::basePlace(const ShowcaseLayer& layer, const Layout& l, const QSizeF& size) const {
+    const double w = size.width(), h = size.height();
+    switch (layer.kind) {
+    case LayerKind::Visualizer: return m_style.visualizer == ShowcaseStyle::Visualizer::Ring ? l.portrait : l.viz;
+    case LayerKind::Singer: return l.portrait;
+    case LayerKind::PianoRoll: return l.roll;
+    case LayerKind::Lyrics: return l.lyrics;
+    case LayerKind::Title: return l.title;
+    case LayerKind::Image: return {0.3 * w, 0.3 * h, 0.4 * w, 0.4 * h};
+    case LayerKind::Text: return {0.05 * w, 0.42 * h, 0.9 * w, 0.12 * h};
+    case LayerKind::Background:
+    case LayerKind::Particles:
+    case LayerKind::Vignette:
+    case LayerKind::Progress: break; // the whole frame: they are not moved
+    }
+    return {};
+}
+
+void ShowcaseScene::drawLayer(QPainter& p, const ShowcaseLayer& layer, const Layout& l, const QSizeF& size, double t, double level) {
+    const QRectF base = basePlace(layer, l, size);
+    p.save();
+    if (layer.opacity < 100) p.setOpacity(layer.opacity / 100.0);
+    if (!base.isEmpty() && (layer.offsetX != 0.0 || layer.offsetY != 0.0 || layer.scale != 100)) {
+        // The element is drawn where it always is, then moved and scaled around its own center.
+        const QRectF placed = placedAt(base, layer, size);
+        const double s = layer.scale / 100.0;
+        p.translate(placed.center());
+        p.scale(s, s);
+        p.translate(-base.center());
+    }
+    switch (layer.kind) {
+    case LayerKind::Background: paintBackground(p, size, level); break;
+    case LayerKind::Particles: paintAmbient(p, size, l, t, level); break;
+    case LayerKind::Vignette:
+        if (m_style.vignette > 0) paintVignette(p, size);
+        break;
+    case LayerKind::Visualizer: paintVisualizer(p, size, l, t); break;
+    case LayerKind::Singer: paintPortrait(p, l, t); break;
+    case LayerKind::PianoRoll: paintRoll(p, l, t); break;
+    case LayerKind::Lyrics: paintLyrics(p, l, t); break;
+    case LayerKind::Title: paintTitle(p, l); break;
+    case LayerKind::Progress: paintProgress(p, size, t); break;
+    case LayerKind::Image: paintImage(p, base, layer); break;
+    case LayerKind::Text: paintFreeText(p, base, layer, l.unit); break;
+    }
+    p.restore();
+}
+
+void ShowcaseScene::paintImage(QPainter& p, const QRectF& place, const ShowcaseLayer& layer) {
+    const auto image = m_images.constFind(layer.path);
+    if (image == m_images.constEnd() || image->isNull()) return;
+    // As large as the place allows, keeping its shape, and centered in it.
+    QRectF target(QPointF(0, 0), QSizeF(image->size()).scaled(place.size(), Qt::KeepAspectRatio));
+    target.moveCenter(place.center());
+    p.drawImage(target, *image);
+}
+
+void ShowcaseScene::paintFreeText(QPainter& p, const QRectF& place, const ShowcaseLayer& layer, double unit) {
+    if (layer.text.isEmpty()) return;
+    p.setFont(textFont(64 * unit));
+    const QFontMetricsF fm(p.font());
+    const QString shown = fm.elidedText(layer.text, Qt::ElideRight, place.width());
+    const double x = place.center().x() - fm.horizontalAdvance(shown) / 2;
+    const double y = place.center().y() + (fm.ascent() - fm.descent()) / 2.0;
+    drawText(p, QPointF(x, y), shown, m_style.textColor, unit);
 }
 
 void ShowcaseScene::paintBackground(QPainter& p, const QSizeF& size, double level) {
@@ -697,7 +845,7 @@ void ShowcaseScene::paintVisualizer(QPainter& p, const QSizeF& size, const Layou
         QPointF c = l.portrait.center();
         // Around a standing portrait: wide enough for the bars to show past its edges.
         double radius = std::min(l.portrait.width(), l.portrait.height()) * 0.5 * m_style.portraitSize / 100.0;
-        if (!m_portrait.isNull() && m_style.portrait && std::max(m_portrait.width(), m_portrait.height()) < 360) {
+        if (!m_portrait.isNull() && m_style.shows(LayerKind::Singer) && std::max(m_portrait.width(), m_portrait.height()) < 360) {
             const double d = std::min(l.portrait.width(), l.portrait.height()) * 0.62 * m_style.portraitSize / 100.0;
             if (m_style.portraitSide == ShowcaseStyle::Side::Left) c.setX(l.portrait.left() + d * 0.5 + 0.08 * l.portrait.width());
             if (m_style.portraitSide == ShowcaseStyle::Side::Right) c.setX(l.portrait.right() - d * 0.5 - 0.08 * l.portrait.width());
@@ -799,7 +947,7 @@ void ShowcaseScene::paintRoll(QPainter& p, const Layout& l, double t) {
     }
 
     // Sparks where each note begins, flying back with the roll.
-    if (m_style.particles) {
+    if (m_style.shows(LayerKind::Particles)) {
         constexpr double kLife = 0.9;
         for (size_t i = 0; i < notes.size(); ++i) {
             const auto& n = notes[i];

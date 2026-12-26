@@ -9,14 +9,18 @@
 #include <QDialog>
 #include <QWidget>
 
+#include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QGroupBox;
 class QLineEdit;
+class QMouseEvent;
 class QPushButton;
 class QSlider;
 class QSpinBox;
@@ -28,7 +32,8 @@ class AudioPlayer;
 
 namespace utau::ui {
 
-/// Draws the scene at the size of the video's shape, centered, with black around it.
+/// Draws the scene at the size of the video's shape, centered, with black around it. A layer is picked and
+/// dragged here, where it shows.
 class ShowcasePreview : public QWidget {
     Q_OBJECT
 public:
@@ -36,12 +41,66 @@ public:
     void setTime(double seconds);
     QSize sizeHint() const override { return {420, 640}; }
 
+signals:
+    void layerPicked(int index);
+    void layerMoved(int index, double offsetX, double offsetY); ///< In % of the frame
+
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
+    QPointF toFrame(const QPointF& widget) const;
+    int layerAt(const QPointF& frame) const; ///< The one on top that shows at the time, -1 for none
+
     ShowcaseScene& m_scene;
     double m_time = 0.0;
+    QPointF m_origin; ///< Of the frame on the widget
+    double m_scale = 1.0;
+    int m_drag = -1;
+    QPointF m_grab;      ///< In the frame, where the drag began
+    QPointF m_grabStart; ///< The layer's offset then, in %
+};
+
+/// The layers as rows, the front one on top, the time along: each one's bar is where it shows. Click the dot to
+/// hide it, drag the bar to move it, its ends to trim it, and click the ruler to go to a second.
+class ShowcaseTimeline : public QWidget {
+    Q_OBJECT
+public:
+    explicit ShowcaseTimeline(QWidget* parent = nullptr);
+    /// `selected`: index in `layers`, -1 for none.
+    void setLayers(const std::vector<ShowcaseLayer>& layers, double duration, int selected);
+    void setTime(double seconds);
+
+signals:
+    void selected(int index);                     ///< Index in the stack
+    void shownToggled(int index);
+    void timingChanged(int index, double start, double end); ///< End 0: until the end of the video
+    void seekRequested(double seconds);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+
+private:
+    enum class Drag { None, Move, Start, End };
+    int stackIndexAt(double y) const; ///< -1 for none
+    double secondsAt(double x) const;
+    double xAt(double seconds) const;
+    QRectF barOf(const ShowcaseLayer& layer, int row) const;
+
+    std::vector<ShowcaseLayer> m_layers;
+    double m_duration = 1.0;
+    double m_time = 0.0;
+    int m_selected = -1;
+    Drag m_drag = Drag::None;
+    int m_dragIndex = -1;
+    double m_grabSeconds = 0.0;
+    double m_origStart = 0.0, m_origEnd = 0.0; ///< Of the layer when the drag began
 };
 
 class ShowcaseDialog : public QDialog {
@@ -64,8 +123,19 @@ protected:
 
 private:
     QWidget* buildControls();
+    QWidget* buildLayers();
     void readStyle();      ///< From the controls into the scene, and kept for next time
     void showLook(const ShowcaseStyle& s); ///< Puts the choices a theme makes into the controls
+    /// The theme stays chosen while its choices do; a change of any of them makes it the user's own.
+    void keepTheme(ShowcaseStyle& s);
+    /// Changes layer `index` of the stack in the scene, and shows the change everywhere.
+    void changeLayer(int index, const std::function<void(ShowcaseLayer&)>& edit);
+    void selectLayer(int index);
+    void refreshLayers(); ///< The timeline and the choices of the selected layer, from the scene
+    void showLayer();     ///< The choices of the selected layer in their controls
+    void addLayer(ShowcaseLayer layer);
+    void moveLayer(int delta);
+    void removeLayer();
     void chooseColor(QColor& color, const QString& title);
     void editLyrics(); ///< The lyrics as the video shows them, note by note
     void seek(double seconds);
@@ -105,22 +175,38 @@ private:
     QLabel* m_backgroundLabel = nullptr;
     QSlider* m_blur = nullptr;
     QSlider* m_dim = nullptr;
-    QCheckBox* m_portrait = nullptr;
     QString m_portraitPath;
     QLabel* m_portraitLabel = nullptr;
     QSlider* m_portraitSize = nullptr;
     QComboBox* m_portraitSide = nullptr;
     QCheckBox* m_portraitReact = nullptr;
-    QCheckBox* m_roll = nullptr;
     QDoubleSpinBox* m_rollSeconds = nullptr;
-    QCheckBox* m_lyrics = nullptr;
     QSlider* m_lyricSize = nullptr;
     QComboBox* m_lyricLayer = nullptr;
     QComboBox* m_visualizer = nullptr;
     QSpinBox* m_bars = nullptr;
-    QCheckBox* m_particles = nullptr;
     QCheckBox* m_glow = nullptr;
-    QCheckBox* m_progress = nullptr;
+
+    // The layers: the stack in the timeline, and the choices of the selected one.
+    ShowcaseTimeline* m_timeline = nullptr;
+    int m_selected = -1; ///< Index in the stack, -1 for none
+    QGroupBox* m_layerBox = nullptr;
+    QLineEdit* m_layerName = nullptr;
+    QCheckBox* m_layerLocked = nullptr;
+    QDoubleSpinBox* m_layerStart = nullptr;
+    QDoubleSpinBox* m_layerEnd = nullptr;
+    QSlider* m_layerOpacity = nullptr;
+    QSpinBox* m_layerScale = nullptr;
+    QDoubleSpinBox* m_layerX = nullptr;
+    QDoubleSpinBox* m_layerY = nullptr;
+    QLineEdit* m_layerText = nullptr;
+    QPushButton* m_layerImage = nullptr;
+    QPushButton* m_layerReset = nullptr;
+    QPushButton* m_addText = nullptr;
+    QPushButton* m_addImage = nullptr;
+    QPushButton* m_removeLayer = nullptr;
+    QPushButton* m_forward = nullptr;
+    QPushButton* m_backward = nullptr;
 
     QComboBox* m_theme = nullptr;
     QCheckBox* m_customColors = nullptr;

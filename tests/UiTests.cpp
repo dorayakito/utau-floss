@@ -754,9 +754,23 @@ void showcaseInProject() {
     check(ui::showcaseFromJson({}, {}) == s, "showcase: nothing saved gives the defaults");
     s.aspect = S::Aspect::Square; s.resolution = 1440; s.fps = 60;
     s.backgroundPath = "/songs/pictures/sky.png"; s.blur = 1; s.dim = 2;
-    s.portrait = false; s.portraitPath = "/other/me.png"; s.portraitSize = 99; s.portraitSide = S::Side::Right; s.portraitReact = false;
-    s.roll = false; s.rollSeconds = 7.3; s.lyrics = false; s.lyricSize = 120; s.lyricLayer = 1;
-    s.visualizer = S::Visualizer::Ring; s.bars = 31; s.particles = s.glow = s.progress = false;
+    s.portraitPath = "/other/me.png"; s.portraitSize = 99; s.portraitSide = S::Side::Right; s.portraitReact = false;
+    s.rollSeconds = 7.3; s.lyricSize = 120; s.lyricLayer = 1;
+    s.visualizer = S::Visualizer::Ring; s.bars = 31; s.glow = false;
+    // The layers: the stack, what shows, when and where.
+    for (auto kind : {ui::LayerKind::Singer, ui::LayerKind::PianoRoll, ui::LayerKind::Lyrics, ui::LayerKind::Particles,
+                      ui::LayerKind::Progress}) {
+        s.setShown(kind, false);
+    }
+    ui::ShowcaseLayer picture;
+    picture.kind = ui::LayerKind::Image; picture.name = "Logo"; picture.path = "/songs/pictures/logo.png";
+    picture.start = 2.5; picture.end = 9.0; picture.offsetX = -12.5; picture.offsetY = 4.0; picture.scale = 150;
+    picture.opacity = 60; picture.locked = true;
+    ui::ShowcaseLayer words;
+    words.kind = ui::LayerKind::Text; words.text = "Olá"; words.visible = false;
+    s.layers.push_back(picture);
+    s.layers.push_back(words);
+    std::swap(s.layers[0], s.layers[1]); // the stack is in the order chosen, not the default one
     s.theme = "custom"; s.customColors = true;
     s.accentColor = QColor(1, 2, 3); s.secondColor = QColor(4, 5, 6); s.textColor = QColor(7, 8, 9);
     s.font = "Example"; s.titleSize = 77; s.lyricEffect = S::LyricEffect::Bounce; s.outline = true;
@@ -772,6 +786,21 @@ void showcaseInProject() {
     check(core::parseUfloss(core::serializeUfloss(doc, "/songs"), "/songs", back, error), "showcase: the project opens");
     check(ui::showcaseFromJson(back.showcase, "/songs") == s, "showcase: every choice comes back");
     check(ui::showcaseFromJson(back.showcase, "/new").backgroundPath == "/new/pictures/sky.png", "showcase: pictures move with the project");
+    check(ui::showcaseFromJson(back.showcase, "/new").layers[ui::ShowcaseStyle::defaultLayers().size()].path == "/new/pictures/logo.png",
+          "showcase: a layer's picture moves with the project");
+    // Before layers, the switches of the look are read as layers; a built-in layer the list does not name is hidden.
+    core::json::Value old;
+    check(core::json::parse(R"({"pianoRoll":false,"visualizer":"off","particles":false})", old, error), "showcase: old flags");
+    const ui::ShowcaseStyle oldStyle = ui::showcaseFromJson(old, {});
+    check(!oldStyle.shows(ui::LayerKind::PianoRoll) && !oldStyle.shows(ui::LayerKind::Visualizer) &&
+              !oldStyle.shows(ui::LayerKind::Particles) && oldStyle.shows(ui::LayerKind::Singer),
+          "showcase: old flags become layers");
+    check(core::json::parse(R"({"layers":[{"kind":"title"},{"kind":"title","visible":false},{"kind":"future"},{"kind":"text","text":"x"}]})",
+                            old, error), "showcase: a short list");
+    const ui::ShowcaseStyle shortList = ui::showcaseFromJson(old, {});
+    check(shortList.layers.size() == ui::ShowcaseStyle::defaultLayers().size() + 1 && shortList.shows(ui::LayerKind::Title) &&
+              !shortList.shows(ui::LayerKind::Singer) && shortList.layers[1].text == "x",
+          "showcase: the list names what shows; the others are hidden, unknown kinds are left out");
     core::json::Value bad;
     check(core::json::parse(R"({"aspect":9,"resolution":1e99,"framesPerSecond":12,"accentColor":"x","lyricTrack":-7,"pianoRollSeconds":1e999,
         "lyricEdits":[{"track":-1,"tick":0,"key":60},{"track":0,"tick":1e99,"key":60},3]})", bad, error), "showcase: bad values");

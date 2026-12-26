@@ -39,9 +39,9 @@ namespace utau::ui {
 
 namespace {
 
-// Address of the service in services/bug-report, once it is published. While it is empty the window
-// has no Send button: a report goes through GitHub or a saved file.
-constexpr const char* kService = "";
+// Address of the service in services/bug-report. If it is empty the window has no Send button: a report
+// goes through GitHub or a saved file.
+constexpr const char* kService = "https://utau-floss-report.dorayakito.workers.dev";
 constexpr const char* kNewIssue = "https://github.com/dorayakito/utau-floss/issues/new";
 
 constexpr int kMaxPictures = 4;

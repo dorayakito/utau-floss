@@ -22,11 +22,14 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGroupBox>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
@@ -46,6 +49,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -87,6 +91,29 @@ void paintSwatch(QPushButton* button, const QColor& color) {
     button->setToolTip(color.name().toUpper());
 }
 
+QString kindLabel(LayerKind kind) {
+    switch (kind) {
+    case LayerKind::Background: return T("Background");
+    case LayerKind::Particles: return T("Particles");
+    case LayerKind::Vignette: return T("Dark corners");
+    case LayerKind::Visualizer: return T("Visualizer");
+    case LayerKind::Singer: return T("Singer");
+    case LayerKind::PianoRoll: return T("Piano Roll");
+    case LayerKind::Lyrics: return T("Lyrics");
+    case LayerKind::Title: return T("Title");
+    case LayerKind::Progress: return T("Progress bar");
+    case LayerKind::Image: return T("Picture");
+    case LayerKind::Text: return T("Text");
+    }
+    return {};
+}
+
+QString layerLabel(const ShowcaseLayer& layer) { return layer.name.isEmpty() ? kindLabel(layer.kind) : layer.name; }
+
+constexpr int kNameWidth = 150; ///< Of the timeline's names, with the dot that shows the layer
+constexpr int kRuler = 22;
+constexpr int kRowHeight = 24;
+
 QString encoderOf(const QString& ffmpeg) {
     QProcess p;
     hideConsole(p);
@@ -117,9 +144,236 @@ void ShowcasePreview::paintEvent(QPaintEvent*) {
     const double scale = std::min(width() / frame.width(), height() / frame.height());
     const QSizeF size(frame.width() * scale, frame.height() * scale);
     const QPointF at((width() - size.width()) / 2, (height() - size.height()) / 2);
+    m_origin = at;
+    m_scale = scale;
     p.translate(at);
     p.setClipRect(QRectF(QPointF(0, 0), size));
     m_scene.paint(p, size, m_time);
+}
+
+QPointF ShowcasePreview::toFrame(const QPointF& widget) const { return (widget - m_origin) / std::max(m_scale, 1e-6); }
+
+int ShowcasePreview::layerAt(const QPointF& frame) const {
+    const ShowcaseStyle& style = m_scene.style();
+    const QSizeF size(style.frameSize());
+    for (int i = static_cast<int>(style.layers.size()) - 1; i >= 0; --i) {
+        const ShowcaseLayer& layer = style.layers[static_cast<size_t>(i)];
+        if (layer.activeAt(m_time) && m_scene.hitRect(i, size).contains(frame)) return i;
+    }
+    return -1;
+}
+
+void ShowcasePreview::mousePressEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) return;
+    const QPointF frame = toFrame(event->position());
+    const int hit = layerAt(frame);
+    if (hit < 0) return;
+    emit layerPicked(hit);
+    const ShowcaseLayer& layer = m_scene.style().layers[static_cast<size_t>(hit)];
+    if (layer.locked) return;
+    m_drag = hit;
+    m_grab = frame;
+    m_grabStart = QPointF(layer.offsetX, layer.offsetY);
+    setCursor(Qt::ClosedHandCursor);
+}
+
+void ShowcasePreview::mouseMoveEvent(QMouseEvent* event) {
+    const QPointF frame = toFrame(event->position());
+    if (m_drag < 0) {
+        const int hit = layerAt(frame);
+        const bool movable = hit >= 0 && !m_scene.style().layers[static_cast<size_t>(hit)].locked;
+        setCursor(movable ? Qt::OpenHandCursor : Qt::ArrowCursor);
+        return;
+    }
+    const QSizeF size(m_scene.style().frameSize());
+    const QPointF moved = frame - m_grab;
+    emit layerMoved(m_drag, m_grabStart.x() + moved.x() * 100.0 / size.width(), m_grabStart.y() + moved.y() * 100.0 / size.height());
+}
+
+void ShowcasePreview::mouseReleaseEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) return;
+    m_drag = -1;
+    setCursor(Qt::ArrowCursor);
+}
+
+ShowcaseTimeline::ShowcaseTimeline(QWidget* parent) : QWidget(parent) {
+    setMouseTracking(true);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setFixedHeight(kRuler + kRowHeight);
+}
+
+void ShowcaseTimeline::setLayers(const std::vector<ShowcaseLayer>& layers, double duration, int selected) {
+    m_layers = layers;
+    m_duration = std::max(1.0, duration);
+    m_selected = selected;
+    setFixedHeight(kRuler + kRowHeight * std::max(1, static_cast<int>(m_layers.size())));
+    update();
+}
+
+void ShowcaseTimeline::setTime(double seconds) {
+    if (seconds == m_time) return;
+    m_time = seconds;
+    update();
+}
+
+double ShowcaseTimeline::xAt(double seconds) const {
+    const double x0 = kNameWidth + 6.0, x1 = std::max(x0 + 1.0, width() - 12.0);
+    return x0 + (x1 - x0) * seconds / m_duration;
+}
+
+double ShowcaseTimeline::secondsAt(double x) const {
+    const double x0 = kNameWidth + 6.0, x1 = std::max(x0 + 1.0, width() - 12.0);
+    return std::clamp((x - x0) / (x1 - x0), 0.0, 1.0) * m_duration;
+}
+
+int ShowcaseTimeline::stackIndexAt(double y) const {
+    if (y < kRuler) return -1;
+    const int row = static_cast<int>((y - kRuler) / kRowHeight);
+    const int count = static_cast<int>(m_layers.size());
+    return row < count ? count - 1 - row : -1; // the front one is the first row
+}
+
+QRectF ShowcaseTimeline::barOf(const ShowcaseLayer& layer, int row) const {
+    const double end = layer.end > layer.start ? std::min(layer.end, m_duration) : m_duration;
+    const double left = xAt(layer.start), right = std::max(left + 3.0, xAt(end));
+    return QRectF(left, kRuler + row * kRowHeight + 5.0, right - left, kRowHeight - 10.0);
+}
+
+void ShowcaseTimeline::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    const QPalette& pal = palette();
+    const QColor accent = pal.color(QPalette::Highlight), muted = pal.color(QPalette::Mid), text = pal.color(QPalette::Text);
+    p.fillRect(rect(), pal.color(QPalette::Base));
+
+    // The ruler: a tick every step that gives about ten of them.
+    double step = 300.0;
+    for (double candidate : {1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0}) {
+        if (m_duration / candidate <= 10.0) {
+            step = candidate;
+            break;
+        }
+    }
+    p.setPen(pal.color(QPalette::PlaceholderText));
+    for (double sec = 0.0; sec <= m_duration; sec += step) {
+        const double x = xAt(sec);
+        p.drawLine(QPointF(x, kRuler - 6), QPointF(x, kRuler));
+        p.drawText(QPointF(x + 3, kRuler - 7), timeText(sec));
+    }
+
+    const int count = static_cast<int>(m_layers.size());
+    for (int row = 0; row < count; ++row) {
+        const int index = count - 1 - row;
+        const ShowcaseLayer& layer = m_layers[static_cast<size_t>(index)];
+        const QRectF line(0, kRuler + row * kRowHeight, width(), kRowHeight);
+        if (index == m_selected) {
+            QColor c = accent;
+            c.setAlphaF(0.14);
+            p.fillRect(line, c);
+        }
+        // The dot: filled when the layer shows.
+        const QPointF dot(11.0, line.center().y());
+        p.setPen(QPen(layer.visible ? accent : muted, 1.5));
+        p.setBrush(layer.visible ? accent : Qt::NoBrush);
+        p.drawEllipse(dot, 4.0, 4.0);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(layer.visible ? text : muted);
+        p.drawText(QRectF(22, line.top(), kNameWidth - 26, kRowHeight), Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(layerLabel(layer), Qt::ElideRight, kNameWidth - 30));
+
+        // The bar: where the layer shows. Dashed when locked, outlined when selected.
+        QColor fill = layer.visible ? accent : muted;
+        fill.setAlphaF(layer.visible ? 0.7 : 0.3);
+        QPen edge(Qt::NoPen);
+        if (index == m_selected) edge = QPen(text, 1.5);
+        if (layer.locked) edge = QPen(text, 1.0, Qt::DashLine);
+        p.setPen(edge);
+        p.setBrush(fill);
+        p.drawRoundedRect(barOf(layer, row), 4, 4);
+    }
+    p.setPen(QPen(QColor(255, 80, 80), 1.5));
+    p.drawLine(QPointF(xAt(m_time), kRuler), QPointF(xAt(m_time), height()));
+}
+
+void ShowcaseTimeline::mousePressEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) return;
+    const QPointF pos = event->position();
+    if (pos.y() < kRuler) {
+        emit seekRequested(secondsAt(pos.x()));
+        return;
+    }
+    const int index = stackIndexAt(pos.y());
+    if (index < 0) return;
+    if (pos.x() < 22) {
+        emit shownToggled(index);
+        return;
+    }
+    emit selected(index);
+    if (pos.x() < kNameWidth) return;
+
+    const ShowcaseLayer& layer = m_layers[static_cast<size_t>(index)];
+    const QRectF bar = barOf(layer, static_cast<int>(m_layers.size()) - 1 - index);
+    constexpr double edge = 6.0;
+    if (std::abs(pos.x() - bar.left()) <= edge) m_drag = Drag::Start;
+    else if (std::abs(pos.x() - bar.right()) <= edge) m_drag = Drag::End;
+    else if (bar.contains(pos)) m_drag = Drag::Move;
+    else {
+        emit seekRequested(secondsAt(pos.x()));
+        return;
+    }
+    if (layer.locked) {
+        m_drag = Drag::None;
+        return;
+    }
+    m_dragIndex = index;
+    m_grabSeconds = secondsAt(pos.x());
+    m_origStart = layer.start;
+    m_origEnd = layer.end;
+}
+
+void ShowcaseTimeline::mouseMoveEvent(QMouseEvent* event) {
+    const QPointF pos = event->position();
+    if (m_drag == Drag::None) {
+        Qt::CursorShape shape = Qt::ArrowCursor;
+        const int index = stackIndexAt(pos.y());
+        if (index >= 0 && pos.x() >= kNameWidth && !m_layers[static_cast<size_t>(index)].locked) {
+            const QRectF bar = barOf(m_layers[static_cast<size_t>(index)], static_cast<int>(m_layers.size()) - 1 - index);
+            if (std::abs(pos.x() - bar.left()) <= 6.0 || std::abs(pos.x() - bar.right()) <= 6.0) shape = Qt::SizeHorCursor;
+            else if (bar.contains(pos)) shape = Qt::SizeAllCursor;
+        }
+        setCursor(shape);
+        return;
+    }
+    // Every step is worked out from where the drag began, so that it never drifts.
+    const double now = secondsAt(pos.x());
+    const bool unbounded = m_origEnd <= m_origStart;
+    switch (m_drag) {
+    case Drag::Move: {
+        if (unbounded) {
+            emit timingChanged(m_dragIndex, std::clamp(m_origStart + now - m_grabSeconds, 0.0, m_duration), 0.0);
+        } else {
+            const double len = m_origEnd - m_origStart;
+            const double start = std::clamp(m_origStart + now - m_grabSeconds, 0.0, std::max(0.0, m_duration - len));
+            emit timingChanged(m_dragIndex, start, start + len);
+        }
+        break;
+    }
+    case Drag::Start: {
+        const double end = unbounded ? m_duration : m_origEnd;
+        emit timingChanged(m_dragIndex, std::clamp(now, 0.0, end - 0.1), m_origEnd);
+        break;
+    }
+    case Drag::End:
+        emit timingChanged(m_dragIndex, m_origStart, std::clamp(now, m_origStart + 0.1, m_duration));
+        break;
+    case Drag::None: break;
+    }
+}
+
+void ShowcaseTimeline::mouseReleaseEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) return;
+    m_drag = Drag::None;
+    m_dragIndex = -1;
 }
 
 ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, audio::AudioPlayer& player, QString ffmpeg,
@@ -128,7 +382,7 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
       m_scene(m_src) {
     setWindowTitle(T("Showcase - UTAU FLOSS"));
     setWindowFlag(Qt::WindowMaximizeButtonHint, true);
-    resize(1180, 800);
+    resize(1180, 900);
 
     ShowcaseStyle style = saved ? *saved : ShowcaseStyle::load();
     if (!style.ownTitle) style.title = m_src->projectName;
@@ -157,6 +411,7 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
     transport->addWidget(m_slider, 1);
     transport->addWidget(m_timeLabel);
     left->addLayout(transport);
+    left->addWidget(buildLayers(), 0);
     root->addLayout(left, 1);
 
     auto* right = new QVBoxLayout();
@@ -182,6 +437,7 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
     double first = 0.0;
     if (!m_src->notes.empty()) first = std::max(0.0, m_src->notes.front().start - 0.5);
     seek(first);
+    refreshLayers();
 }
 
 ShowcaseDialog::~ShowcaseDialog() { m_player.stop(); }
@@ -192,6 +448,162 @@ QString ShowcaseDialog::defaultSubtitle() const {
         if (!l.singer.isEmpty() && !singers.contains(l.singer)) singers << l.singer;
     }
     return singers.join(QStringLiteral(" · "));
+}
+
+QWidget* ShowcaseDialog::buildLayers() {
+    auto* box = new QWidget(this);
+    auto* col = new QVBoxLayout(box);
+    col->setContentsMargins(0, 0, 0, 0);
+
+    auto* bar = new QHBoxLayout();
+    m_addText = new QPushButton(T("Add Text"), box);
+    m_addText->setToolTip(T("A text on the video, from the time shown, for 4 seconds"));
+    m_addImage = new QPushButton(T("Add Picture..."), box);
+    m_addImage->setToolTip(T("A picture on the video, from the time shown, to the end"));
+    m_backward = new QPushButton(T("Backward"), box);
+    m_backward->setToolTip(T("Send the selected layer behind the one below it"));
+    m_forward = new QPushButton(T("Forward"), box);
+    m_forward->setToolTip(T("Bring the selected layer in front of the one above it"));
+    m_removeLayer = new QPushButton(T("Remove"), box);
+    m_removeLayer->setToolTip(T("Remove the selected text or picture; the other layers are hidden, not removed"));
+    for (QPushButton* b : {m_addText, m_addImage, m_backward, m_forward, m_removeLayer}) bar->addWidget(b);
+    bar->addStretch(1);
+    col->addLayout(bar);
+
+    m_timeline = new ShowcaseTimeline(box);
+    auto* scroll = new QScrollArea(box);
+    scroll->setWidget(m_timeline);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setMinimumHeight(kRuler + kRowHeight * 4 + 4);
+    scroll->setMaximumHeight(kRuler + kRowHeight * 9 + 4);
+    col->addWidget(scroll);
+
+    m_layerBox = new QGroupBox(T("Selected Layer"), box);
+    auto* grid = new QGridLayout(m_layerBox);
+    m_layerName = new QLineEdit(m_layerBox);
+    m_layerLocked = new QCheckBox(T("Locked"), m_layerBox);
+    m_layerLocked->setToolTip(T("A locked layer is not moved, trimmed or removed"));
+    m_layerStart = new QDoubleSpinBox(m_layerBox);
+    m_layerEnd = new QDoubleSpinBox(m_layerBox);
+    for (QDoubleSpinBox* box2 : {m_layerStart, m_layerEnd}) {
+        box2->setRange(0.0, std::max(0.5, m_src->duration));
+        box2->setDecimals(1);
+        box2->setSingleStep(0.5);
+        box2->setSuffix(QStringLiteral(" s"));
+    }
+    m_layerEnd->setSpecialValueText(T("End"));
+    m_layerOpacity = percentSlider(0, 100, 100, m_layerBox);
+    m_layerScale = new QSpinBox(m_layerBox);
+    m_layerScale->setRange(20, 300);
+    m_layerScale->setSuffix(QStringLiteral(" %"));
+    m_layerX = new QDoubleSpinBox(m_layerBox);
+    m_layerY = new QDoubleSpinBox(m_layerBox);
+    for (QDoubleSpinBox* box2 : {m_layerX, m_layerY}) {
+        box2->setRange(-100.0, 100.0);
+        box2->setDecimals(1);
+        box2->setSuffix(QStringLiteral(" %"));
+    }
+    m_layerText = new QLineEdit(m_layerBox);
+    m_layerImage = new QPushButton(T("Choose Picture..."), m_layerBox);
+    m_layerReset = new QPushButton(T("Reset Position"), m_layerBox);
+    m_layerReset->setToolTip(T("Back to where the layer is in the picture, at its own size"));
+    grid->addWidget(new QLabel(T("Name:"), m_layerBox), 0, 0);
+    grid->addWidget(m_layerName, 0, 1, 1, 3);
+    grid->addWidget(new QLabel(T("From:"), m_layerBox), 1, 0);
+    grid->addWidget(m_layerStart, 1, 1);
+    grid->addWidget(new QLabel(T("To:"), m_layerBox), 1, 2);
+    grid->addWidget(m_layerEnd, 1, 3);
+    grid->addWidget(new QLabel(T("Opacity:"), m_layerBox), 2, 0);
+    grid->addWidget(m_layerOpacity, 2, 1, 1, 3);
+    grid->addWidget(new QLabel(T("Size:"), m_layerBox), 3, 0);
+    grid->addWidget(m_layerScale, 3, 1);
+    grid->addWidget(m_layerLocked, 3, 2, 1, 2);
+    grid->addWidget(new QLabel(T("Move:"), m_layerBox), 4, 0);
+    grid->addWidget(m_layerX, 4, 1);
+    grid->addWidget(m_layerY, 4, 2);
+    grid->addWidget(new QLabel(T("Text:"), m_layerBox), 5, 0);
+    grid->addWidget(m_layerText, 5, 1, 1, 3);
+    grid->addWidget(m_layerImage, 6, 0, 1, 2);
+    grid->addWidget(m_layerReset, 6, 2, 1, 2);
+    col->addWidget(m_layerBox);
+
+    connect(m_addText, &QPushButton::clicked, this, [this]() {
+        ShowcaseLayer layer;
+        layer.kind = LayerKind::Text;
+        layer.text = T("Text");
+        layer.start = m_time;
+        layer.end = m_time + 4.0 < m_src->duration ? m_time + 4.0 : 0.0;
+        addLayer(layer);
+    });
+    connect(m_addImage, &QPushButton::clicked, this, [this]() {
+        const QString path = utau::ui::getOpenFileName(this, T("Picture"), QString(),
+                                                          T("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.webp *.bmp)"));
+        if (path.isEmpty()) return;
+        ShowcaseLayer layer;
+        layer.kind = LayerKind::Image;
+        layer.path = path;
+        layer.start = m_time;
+        addLayer(layer);
+    });
+    connect(m_removeLayer, &QPushButton::clicked, this, &ShowcaseDialog::removeLayer);
+    connect(m_forward, &QPushButton::clicked, this, [this]() { moveLayer(1); });
+    connect(m_backward, &QPushButton::clicked, this, [this]() { moveLayer(-1); });
+
+    // Every choice of the selected layer goes through here.
+    const auto edit = [this](std::function<void(ShowcaseLayer&)> change) {
+        if (m_selected >= 0) changeLayer(m_selected, change);
+    };
+    connect(m_timeline, &ShowcaseTimeline::selected, this, &ShowcaseDialog::selectLayer);
+    connect(m_timeline, &ShowcaseTimeline::shownToggled, this, [this](int index) {
+        changeLayer(index, [](ShowcaseLayer& l) { l.visible = !l.visible; });
+    });
+    connect(m_timeline, &ShowcaseTimeline::timingChanged, this, [this](int index, double start, double end) {
+        changeLayer(index, [start, end](ShowcaseLayer& l) {
+            l.start = start;
+            l.end = end;
+        });
+    });
+    connect(m_timeline, &ShowcaseTimeline::seekRequested, this, [this](double seconds) {
+        stopPlay();
+        seek(seconds);
+    });
+    connect(m_preview, &ShowcasePreview::layerPicked, this, &ShowcaseDialog::selectLayer);
+    connect(m_preview, &ShowcasePreview::layerMoved, this, [this](int index, double x, double y) {
+        changeLayer(index, [x, y](ShowcaseLayer& l) {
+            l.offsetX = x;
+            l.offsetY = y;
+        });
+    });
+
+    connect(m_layerName, &QLineEdit::textEdited, this, [edit](const QString& t) { edit([&t](ShowcaseLayer& l) { l.name = t; }); });
+    connect(m_layerText, &QLineEdit::textEdited, this, [edit](const QString& t) { edit([&t](ShowcaseLayer& l) { l.text = t; }); });
+    connect(m_layerLocked, &QCheckBox::toggled, this, [edit](bool on) { edit([on](ShowcaseLayer& l) { l.locked = on; }); });
+    connect(m_layerStart, &QDoubleSpinBox::valueChanged, this, [edit](double v) {
+        edit([v](ShowcaseLayer& l) {
+            l.start = v;
+            if (l.end > 0.0 && l.end <= v) l.end = v + 0.1; // a layer cannot end before it starts
+        });
+    });
+    connect(m_layerEnd, &QDoubleSpinBox::valueChanged, this, [edit](double v) {
+        edit([v](ShowcaseLayer& l) { l.end = v > 0.0 && v <= l.start ? l.start + 0.1 : v; });
+    });
+    connect(m_layerOpacity, &QSlider::valueChanged, this, [edit](int v) { edit([v](ShowcaseLayer& l) { l.opacity = v; }); });
+    connect(m_layerScale, &QSpinBox::valueChanged, this, [edit](int v) { edit([v](ShowcaseLayer& l) { l.scale = v; }); });
+    connect(m_layerX, &QDoubleSpinBox::valueChanged, this, [edit](double v) { edit([v](ShowcaseLayer& l) { l.offsetX = v; }); });
+    connect(m_layerY, &QDoubleSpinBox::valueChanged, this, [edit](double v) { edit([v](ShowcaseLayer& l) { l.offsetY = v; }); });
+    connect(m_layerImage, &QPushButton::clicked, this, [this, edit]() {
+        const QString path = utau::ui::getOpenFileName(this, T("Picture"), QString(),
+                                                          T("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.webp *.bmp)"));
+        if (!path.isEmpty()) edit([&path](ShowcaseLayer& l) { l.path = path; });
+    });
+    connect(m_layerReset, &QPushButton::clicked, this, [edit]() {
+        edit([](ShowcaseLayer& l) {
+            l.offsetX = l.offsetY = 0.0;
+            l.scale = 100;
+        });
+    });
+    return box;
 }
 
 void ShowcaseDialog::applyStyle(const ShowcaseStyle& s) {
@@ -328,9 +740,6 @@ QWidget* ShowcaseDialog::buildControls() {
 
     auto* singer = new QGroupBox(T("Singer"), page);
     auto* sf = new QFormLayout(singer);
-    m_portrait = new QCheckBox(T("Show the singer's picture"), singer);
-    m_portrait->setChecked(s.portrait);
-    sf->addRow(m_portrait);
     m_portraitLabel = new QLabel(singer);
     m_portraitLabel->setWordWrap(true);
     sf->addRow(m_portraitLabel);
@@ -367,9 +776,6 @@ QWidget* ShowcaseDialog::buildControls() {
 
     auto* roll = new QGroupBox(T("Piano Roll"), page);
     auto* rf = new QFormLayout(roll);
-    m_roll = new QCheckBox(T("Show the notes"), roll);
-    m_roll->setChecked(s.roll);
-    rf->addRow(m_roll);
     m_rollSeconds = new QDoubleSpinBox(roll);
     m_rollSeconds->setRange(2.0, 20.0);
     m_rollSeconds->setSingleStep(0.5);
@@ -385,9 +791,6 @@ QWidget* ShowcaseDialog::buildControls() {
 
     auto* lyrics = new QGroupBox(T("Lyrics"), page);
     auto* lf = new QFormLayout(lyrics);
-    m_lyrics = new QCheckBox(T("Show the lyrics, karaoke style"), lyrics);
-    m_lyrics->setChecked(s.lyrics);
-    lf->addRow(m_lyrics);
     m_lyricSize = percentSlider(50, 200, s.lyricSize, lyrics);
     lf->addRow(T("Size:"), m_lyricSize);
     m_lyricLayer = new QComboBox(lyrics);
@@ -409,7 +812,6 @@ QWidget* ShowcaseDialog::buildControls() {
     auto* viz = new QGroupBox(T("Audio Visualizer"), page);
     auto* vf = new QFormLayout(viz);
     m_visualizer = new QComboBox(viz);
-    m_visualizer->addItem(T("Off"), static_cast<int>(ShowcaseStyle::Visualizer::Off));
     m_visualizer->addItem(T("Spectrum bars"), static_cast<int>(ShowcaseStyle::Visualizer::Bars));
     m_visualizer->addItem(T("Wave"), static_cast<int>(ShowcaseStyle::Visualizer::Wave));
     m_visualizer->addItem(T("Ring around the singer"), static_cast<int>(ShowcaseStyle::Visualizer::Ring));
@@ -423,13 +825,8 @@ QWidget* ShowcaseDialog::buildControls() {
 
     auto* fx = new QGroupBox(T("Effects"), page);
     auto* xf = new QVBoxLayout(fx);
-    m_particles = new QCheckBox(T("Particles (sparks on each note, floating lights)"), fx);
-    m_particles->setChecked(s.particles);
     m_glow = new QCheckBox(T("Glow (notes being sung, pulse with the music)"), fx);
     m_glow->setChecked(s.glow);
-    m_progress = new QCheckBox(T("Progress bar"), fx);
-    m_progress->setChecked(s.progress);
-    xf->addWidget(m_particles);
     auto* pf = new QFormLayout();
     m_particleShape = new QComboBox(fx);
     m_particleShape->addItem(T("Lights"), static_cast<int>(ShowcaseStyle::Particles::Lights));
@@ -444,7 +841,6 @@ QWidget* ShowcaseDialog::buildControls() {
     pf->addRow(T("Dark corners:"), m_vignette);
     xf->addLayout(pf);
     xf->addWidget(m_glow);
-    xf->addWidget(m_progress);
     col->addWidget(fx);
     col->addStretch(1);
 
@@ -452,7 +848,9 @@ QWidget* ShowcaseDialog::buildControls() {
     connect(m_theme, &QComboBox::currentIndexChanged, this, [this]() {
         const QString id = m_theme->currentData().toString();
         if (id == QStringLiteral("custom")) return; // keeps the choices as they are
-        showLook(withShowcaseTheme(m_scene.style(), id));
+        // A theme can also show or hide layers: they are changed first, then the controls follow them.
+        applyStyle(withShowcaseTheme(m_scene.style(), id));
+        showLook(m_scene.style());
         readStyle();
     });
     for (QComboBox* c : {m_aspect, m_resolution, m_fps, m_portraitSide, m_lyricLayer, m_visualizer, m_font, m_lyricEffect,
@@ -463,8 +861,7 @@ QWidget* ShowcaseDialog::buildControls() {
                         m_noteRound}) {
         connect(sl, &QSlider::valueChanged, this, changed);
     }
-    for (QCheckBox* cb : {m_portrait, m_portraitReact, m_roll, m_lyrics, m_particles, m_glow, m_progress, m_customColors,
-                          m_outline}) {
+    for (QCheckBox* cb : {m_portraitReact, m_glow, m_customColors, m_outline}) {
         connect(cb, &QCheckBox::toggled, this, changed);
     }
     for (QDoubleSpinBox* d : {m_from, m_to, m_rollSeconds}) connect(d, &QDoubleSpinBox::valueChanged, this, changed);
@@ -475,7 +872,7 @@ QWidget* ShowcaseDialog::buildControls() {
 }
 
 void ShowcaseDialog::readStyle() {
-    if (!m_progress) return; // still being built
+    if (!m_glow) return; // still being built
     ShowcaseStyle s = m_scene.style();
     s.aspect = static_cast<ShowcaseStyle::Aspect>(m_aspect->currentData().toInt());
     s.resolution = m_resolution->currentData().toInt();
@@ -490,21 +887,16 @@ void ShowcaseDialog::readStyle() {
     s.backgroundPath = m_backgroundPath;
     s.blur = m_blur->value();
     s.dim = m_dim->value();
-    s.portrait = m_portrait->isChecked();
     s.portraitPath = m_portraitPath;
     s.portraitSize = m_portraitSize->value();
     s.portraitSide = static_cast<ShowcaseStyle::Side>(m_portraitSide->currentData().toInt());
     s.portraitReact = m_portraitReact->isChecked();
-    s.roll = m_roll->isChecked();
     s.rollSeconds = m_rollSeconds->value();
-    s.lyrics = m_lyrics->isChecked();
     s.lyricSize = m_lyricSize->value();
     s.lyricLayer = m_lyricLayer->currentData().toInt();
     s.visualizer = static_cast<ShowcaseStyle::Visualizer>(m_visualizer->currentData().toInt());
     s.bars = m_bars->value();
-    s.particles = m_particles->isChecked();
     s.glow = m_glow->isChecked();
-    s.progress = m_progress->isChecked();
     s.customColors = m_customColors->isChecked();
     s.accentColor = m_accentColor;
     s.secondColor = m_secondColor;
@@ -518,19 +910,13 @@ void ShowcaseDialog::readStyle() {
     s.vignette = m_vignette->value();
     s.rollOpacity = m_rollOpacity->value();
     s.noteRound = m_noteRound->value();
-    // The theme stays chosen while its choices do; a change of any of them makes it the user's own.
-    const QString theme = m_theme->currentData().toString();
-    s.theme = matchesShowcaseTheme(s, theme) ? theme : QStringLiteral("custom");
-    if (s.theme != theme) {
-        const QSignalBlocker block(m_theme);
-        m_theme->setCurrentIndex(m_theme->findData(s.theme));
-    }
+    keepTheme(s);
     applyStyle(s);
 
     m_accentBtn->setEnabled(s.customColors);
     m_secondBtn->setEnabled(s.customColors);
-    m_particleShape->setEnabled(s.particles);
-    m_particleAmount->setEnabled(s.particles);
+    m_particleShape->setEnabled(s.shows(LayerKind::Particles));
+    m_particleAmount->setEnabled(s.shows(LayerKind::Particles));
 
     m_backgroundLabel->setText(m_backgroundPath.isEmpty() ? T("No image: a gradient in the color of the layer")
                                                           : QFileInfo(m_backgroundPath).fileName());
@@ -538,13 +924,102 @@ void ShowcaseDialog::readStyle() {
                                                       : QFileInfo(m_portraitPath).fileName());
     m_bars->setEnabled(s.visualizer == ShowcaseStyle::Visualizer::Bars || s.visualizer == ShowcaseStyle::Visualizer::Ring);
     m_preview->update();
+    refreshLayers();
+}
+
+void ShowcaseDialog::keepTheme(ShowcaseStyle& s) {
+    // The theme stays chosen while its choices do; a change of any of them makes it the user's own.
+    const QString theme = m_theme->currentData().toString();
+    s.theme = matchesShowcaseTheme(s, theme) ? theme : QStringLiteral("custom");
+    if (s.theme != theme) {
+        const QSignalBlocker block(m_theme);
+        m_theme->setCurrentIndex(m_theme->findData(s.theme));
+    }
+}
+
+void ShowcaseDialog::changeLayer(int index, const std::function<void(ShowcaseLayer&)>& edit) {
+    ShowcaseStyle s = m_scene.style();
+    if (index < 0 || index >= static_cast<int>(s.layers.size())) return;
+    edit(s.layers[static_cast<size_t>(index)]);
+    s.limit();
+    keepTheme(s); // a theme can turn layers off: its name stays only while its choices do
+    applyStyle(s);
+    refreshLayers();
+}
+
+void ShowcaseDialog::selectLayer(int index) {
+    const int count = static_cast<int>(m_scene.style().layers.size());
+    m_selected = index >= 0 && index < count ? index : -1;
+    refreshLayers();
+}
+
+void ShowcaseDialog::refreshLayers() {
+    if (!m_timeline) return;
+    m_timeline->setLayers(m_scene.style().layers, m_src->duration, m_selected);
+    m_preview->update();
+    showLayer();
+}
+
+void ShowcaseDialog::showLayer() {
+    const auto& layers = m_scene.style().layers;
+    const int count = static_cast<int>(layers.size());
+    const bool has = m_selected >= 0 && m_selected < count;
+    const ShowcaseLayer l = has ? layers[static_cast<size_t>(m_selected)] : ShowcaseLayer();
+    m_layerBox->setEnabled(has);
+    const QList<QWidget*> all{m_layerName, m_layerLocked, m_layerStart, m_layerEnd, m_layerOpacity, m_layerScale, m_layerX,
+                              m_layerY,    m_layerText,  m_layerImage, m_layerReset};
+    for (QWidget* w : all) w->blockSignals(true);
+    m_layerName->setText(l.name);
+    m_layerName->setPlaceholderText(kindLabel(l.kind));
+    m_layerLocked->setChecked(l.locked);
+    m_layerStart->setValue(l.start);
+    m_layerEnd->setValue(l.end);
+    m_layerOpacity->setValue(l.opacity);
+    m_layerScale->setValue(l.scale);
+    m_layerX->setValue(l.offsetX);
+    m_layerY->setValue(l.offsetY);
+    m_layerText->setText(l.text);
+    m_layerText->setEnabled(l.kind == LayerKind::Text);
+    m_layerImage->setEnabled(l.kind == LayerKind::Image);
+    m_layerImage->setText(l.kind == LayerKind::Image && !l.path.isEmpty() ? QFileInfo(l.path).fileName() : T("Choose Picture..."));
+    for (QWidget* w : all) w->blockSignals(false);
+    m_layerReset->setEnabled(has);
+    m_removeLayer->setEnabled(has && !l.builtIn());
+    m_forward->setEnabled(has && m_selected < count - 1);
+    m_backward->setEnabled(has && m_selected > 0);
+}
+
+void ShowcaseDialog::addLayer(ShowcaseLayer layer) {
+    ShowcaseStyle s = m_scene.style();
+    if (s.layers.size() >= ShowcaseStyle::kMaxLayers) return;
+    s.layers.push_back(std::move(layer)); // on top, where it is seen
+    applyStyle(s);
+    selectLayer(static_cast<int>(s.layers.size()) - 1);
+}
+
+void ShowcaseDialog::moveLayer(int delta) {
+    ShowcaseStyle s = m_scene.style();
+    const int to = m_selected + delta;
+    if (m_selected < 0 || to < 0 || to >= static_cast<int>(s.layers.size())) return;
+    std::swap(s.layers[static_cast<size_t>(m_selected)], s.layers[static_cast<size_t>(to)]);
+    applyStyle(s);
+    selectLayer(to);
+}
+
+void ShowcaseDialog::removeLayer() {
+    ShowcaseStyle s = m_scene.style();
+    if (m_selected < 0 || m_selected >= static_cast<int>(s.layers.size())) return;
+    if (s.layers[static_cast<size_t>(m_selected)].builtIn()) return; // the built-in ones are hidden instead
+    s.layers.erase(s.layers.begin() + m_selected);
+    applyStyle(s);
+    selectLayer(-1);
 }
 
 void ShowcaseDialog::showLook(const ShowcaseStyle& s) {
     // Blocked, so that the theme is read once, after all of them are set.
     const QSignalBlocker b1(m_customColors), b2(m_font), b3(m_titleSize), b4(m_outline), b5(m_lyricEffect),
-        b6(m_particleShape), b7(m_particleAmount), b8(m_vignette), b9(m_rollOpacity), b10(m_noteRound), b11(m_particles),
-        b12(m_glow), b13(m_visualizer);
+        b6(m_particleShape), b7(m_particleAmount), b8(m_vignette), b9(m_rollOpacity), b10(m_noteRound), b12(m_glow),
+        b13(m_visualizer);
     m_customColors->setChecked(s.customColors);
     m_accentColor = s.accentColor;
     m_secondColor = s.secondColor;
@@ -566,7 +1041,6 @@ void ShowcaseDialog::showLook(const ShowcaseStyle& s) {
     m_vignette->setValue(s.vignette);
     m_rollOpacity->setValue(s.rollOpacity);
     m_noteRound->setValue(s.noteRound);
-    m_particles->setChecked(s.particles);
     m_glow->setChecked(s.glow);
     m_visualizer->setCurrentIndex(std::max(0, m_visualizer->findData(static_cast<int>(s.visualizer))));
 }
@@ -696,6 +1170,7 @@ double ShowcaseDialog::rangeEnd() const {
 void ShowcaseDialog::seek(double seconds) {
     m_time = std::clamp(seconds, 0.0, m_src->duration);
     m_preview->setTime(m_time);
+    if (m_timeline) m_timeline->setTime(m_time);
     m_timeLabel->setText(timeText(m_time) + QStringLiteral(" / ") + timeText(m_src->duration));
     const QSignalBlocker block(m_slider);
     m_slider->setValue(static_cast<int>(m_time * 1000));

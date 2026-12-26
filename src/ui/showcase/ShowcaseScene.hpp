@@ -29,6 +29,30 @@ struct ShowcaseLyricEdit {
 };
 using ShowcaseLyricEdits = QHash<QString, ShowcaseLyricEdit>; ///< By ShowcaseSource::noteId
 
+/// What a layer draws. The built-in kinds are once each in the picture; images and texts can be many.
+enum class LayerKind { Background, Particles, Vignette, Visualizer, Singer, PianoRoll, Lyrics, Title, Progress, Image, Text };
+
+/// A layer of the video, as in an editor: its place in the stack (the list, the first one at the back), when
+/// it shows and where. The look of each kind (colors, sizes, lyrics...) stays in ShowcaseStyle.
+struct ShowcaseLayer {
+    LayerKind kind = LayerKind::Background;
+    QString name;         ///< Empty: the name of the kind
+    bool visible = true;
+    bool locked = false;  ///< Not moved, trimmed or removed in the window
+    int opacity = 100;    ///< 0..100 %
+    double start = 0.0;   ///< Second of the song it starts
+    double end = 0.0;     ///< Second it ends; not after start: until the end of the video
+    double offsetX = 0.0; ///< Moved by this much of the frame, -100..100 %
+    double offsetY = 0.0;
+    int scale = 100;      ///< 20..300 %
+    QString path;         ///< Image: the picture
+    QString text;         ///< Text: what it says
+    bool operator==(const ShowcaseLayer&) const = default;
+
+    bool builtIn() const { return kind != LayerKind::Image && kind != LayerKind::Text; }
+    bool activeAt(double t) const { return visible && t >= start && (end <= start || t < end); }
+};
+
 /// Where the program keeps its preferences: always this name, for a QSettings without one keeps
 /// nothing on Windows and Linux.
 QSettings showcaseSettings();
@@ -38,7 +62,7 @@ QSettings showcaseSettings();
 struct ShowcaseStyle {
     enum class Aspect { Vertical, Horizontal, Square }; ///< 9:16 (TikTok, Shorts), 16:9 (YouTube), 1:1
     enum class Side { Left, Center, Right };
-    enum class Visualizer { Off, Bars, Wave, Ring };
+    enum class Visualizer { Bars, Wave, Ring }; ///< Off: the layer is hidden
     enum class LyricEffect { Wipe, Fade, Bounce }; ///< Karaoke fill, each syllable lights up, each one jumps
     enum class Particles { Lights, Stars, Hearts, Snow, Petals };
 
@@ -50,25 +74,20 @@ struct ShowcaseStyle {
     int blur = 30;          ///< 0..100
     int dim = 40;           ///< 0..100
 
-    bool portrait = true;
     QString portraitPath; ///< Empty: the singer's (character.yaml portrait, else the bank's picture)
     int portraitSize = 80; ///< 20..150 %
     Side portraitSide = Side::Center;
     bool portraitReact = true; ///< Bounces when a note starts
 
-    bool roll = true;
     double rollSeconds = 6.0; ///< Seconds the piano roll shows
 
-    bool lyrics = true;
     int lyricSize = 100; ///< 50..200 %
     int lyricLayer = -1; ///< -1: the layer with the most notes
 
     Visualizer visualizer = Visualizer::Bars;
     int bars = 48;
 
-    bool particles = true;
     bool glow = true;
-    bool progress = true;
 
     // The look, which a theme sets all at once (ShowcaseTheme).
     QString theme = QStringLiteral("default"); ///< Id of the theme, "custom" once a choice of it is changed
@@ -95,7 +114,19 @@ struct ShowcaseStyle {
     double rangeEnd = 0.0;   ///< Where it ends; not after rangeStart: the end of the song
     ShowcaseLyricEdits lyricEdits;
 
+    /// The stack of layers, the first at the back. Each built-in kind is in it once.
+    std::vector<ShowcaseLayer> layers = defaultLayers();
+    static constexpr size_t kMaxLayers = 64;
+
     bool operator==(const ShowcaseStyle&) const = default;
+
+    static std::vector<ShowcaseLayer> defaultLayers();
+    /// The layer of `kind` (the first one), or null.
+    const ShowcaseLayer* find(LayerKind kind) const;
+    /// Whether a layer of `kind` is in the picture (visible). Built-in kinds are always in the list.
+    bool shows(LayerKind kind) const;
+    /// Shows or hides the built-in layer of `kind`.
+    void setShown(LayerKind kind, bool on);
 
     /// The colors of the background gradient: the custom ones, or worked out from `accent`.
     QColor gradientTop(const QColor& accent) const;
@@ -156,6 +187,8 @@ public:
     /// Takes new choices; pictures are loaded again only when their paths change.
     void setStyle(const ShowcaseStyle& style);
     const ShowcaseStyle& style() const { return m_style; }
+    /// Where layer `index` is on a frame of `frame` size, for the window to point at; empty when it has no place of its own.
+    QRectF hitRect(int index, const QSizeF& frame) const;
     /// The layer whose notes give the lyrics.
     int lyricLayer() const;
 
@@ -168,6 +201,12 @@ private:
         double unit = 1.0; ///< 1 at 1080 pixels on the short side
     };
     Layout layoutFor(const QSizeF& size) const;
+    /// The place a layer's own rectangle has before it is moved and scaled; empty for the ones on the whole frame.
+    QRectF basePlace(const ShowcaseLayer& layer, const Layout& l, const QSizeF& size) const;
+    void drawLayer(QPainter& p, const ShowcaseLayer& layer, const Layout& l, const QSizeF& size, double t, double level);
+    void paintImage(QPainter& p, const QRectF& place, const ShowcaseLayer& layer);
+    void paintFreeText(QPainter& p, const QRectF& place, const ShowcaseLayer& layer, double unit);
+    void loadImages();
     QColor accent() const;
     QColor noteColor(int layer) const; ///< Of the notes of `layer` in the piano roll
     void rebuildPhrases();
@@ -195,6 +234,7 @@ private:
     QSize m_backgroundSize;
     int m_backgroundBlur = -1;
     QImage m_portrait;
+    QHash<QString, QImage> m_images; ///< The pictures of the image layers, as loaded (reduced to what a frame can show)
 };
 
 } // namespace utau::ui
