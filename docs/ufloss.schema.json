@@ -693,7 +693,9 @@
         },
         "singer": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "deprecated": true,
+          "description": "Only read from files without \"layers\": see the layers. Not written."
         },
         "singerPicture": {
           "type": "string",
@@ -719,7 +721,9 @@
         },
         "pianoRoll": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "deprecated": true,
+          "description": "Only read from files without \"layers\": see the layers. Not written."
         },
         "pianoRollSeconds": {
           "type": "number",
@@ -741,7 +745,9 @@
         },
         "lyrics": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "deprecated": true,
+          "description": "Only read from files without \"layers\": see the layers. Not written."
         },
         "lyricTrack": {
           "type": "integer",
@@ -808,7 +814,8 @@
             "wave",
             "ring"
           ],
-          "default": "bars"
+          "default": "bars",
+          "description": "\"off\" only in files without \"layers\" (read only); the layer is hidden then."
         },
         "visualizerBars": {
           "type": "integer",
@@ -818,7 +825,9 @@
         },
         "particles": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "deprecated": true,
+          "description": "Only read from files without \"layers\": see the layers. Not written."
         },
         "glow": {
           "type": "boolean",
@@ -826,7 +835,9 @@
         },
         "progressBar": {
           "type": "boolean",
-          "default": true
+          "default": true,
+          "deprecated": true,
+          "description": "Only read from files without \"layers\": see the layers. Not written."
         },
         "particleShape": {
           "enum": [
@@ -883,6 +894,88 @@
         "textOutline": {
           "type": "boolean",
           "default": false
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 64,
+          "description": "The stack of the video, the first at the back. A built-in kind not listed is hidden.",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "background",
+                  "particles",
+                  "vignette",
+                  "visualizer",
+                  "singer",
+                  "pianoRoll",
+                  "lyrics",
+                  "title",
+                  "progress",
+                  "image",
+                  "text"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "visible": {
+                "type": "boolean",
+                "default": true
+              },
+              "locked": {
+                "type": "boolean",
+                "default": false
+              },
+              "opacityPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "default": 100
+              },
+              "startSeconds": {
+                "type": "number",
+                "minimum": 0,
+                "default": 0
+              },
+              "endSeconds": {
+                "type": "number",
+                "minimum": 0,
+                "default": 0,
+                "description": "0: until the end of the video."
+              },
+              "offsetXPercent": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100,
+                "default": 0
+              },
+              "offsetYPercent": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100,
+                "default": 0
+              },
+              "scalePercent": {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 300,
+                "default": 100
+              },
+              "path": {
+                "type": "string",
+                "description": "Picture of an image layer."
+              },
+              "text": {
+                "type": "string",
+                "description": "What a text layer says."
+              }
+            }
+          }
         }
       }
     }

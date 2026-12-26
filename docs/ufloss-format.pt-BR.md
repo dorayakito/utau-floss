@@ -198,23 +198,20 @@ Uma curva é uma lista de pares `[milissegundos desde o início da nota, valor]`
 | `rangeStartSeconds`, `rangeEndSeconds` | número | `0`, `0` | Trecho da música no vídeo. Fim 0 é o fim da música. |
 | `background` | caminho | um degradê | Imagem de fundo. |
 | `backgroundBlur`, `backgroundDim` | inteiro | `30`, `40` | De 0 a 100. |
-| `singer` | booleano | `true` | Mostra o cantor. |
 | `singerPicture` | caminho | a do cantor | Imagem do cantor. |
 | `singerSizePercent` | inteiro | `80` | De 20 a 150. |
 | `singerSide` | texto | `"center"` | `"left"`, `"center"` ou `"right"`. |
 | `singerReacts` | booleano | `true` | A imagem se move quando uma nota começa. |
-| `pianoRoll` | booleano | `true` | Mostra o piano roll. |
 | `pianoRollSeconds` | número | `6` | Tempo que ele mostra, de 2 a 20. |
 | `pianoRollDim` | inteiro | `45` | Escurecimento atrás dele, de 0 a 90. |
 | `noteRoundness` | inteiro | `100` | De 0 (quadradas) a 100 (redondas). |
-| `lyrics` | booleano | `true` | Mostra a letra. |
 | `lyricTrack` | inteiro | automático | Trilha que dá a letra, a partir de 0. Sem ele, a que tem mais notas. |
 | `lyricSizePercent` | inteiro | `100` | De 50 a 200. |
 | `lyricEffect` | texto | `"wipe"` | `"wipe"`, `"fade"` ou `"bounce"`. |
 | `lyricEdits` | lista | vazio | Letra mudada só no vídeo: `{ "track", "tick", "key", "text", "line" }`. Os três primeiros acham a nota. `text` vazio junta a nota à sílaba anterior. `line` é `"new"` (começa uma linha), `"same"` (continua nela) ou ausente. |
-| `visualizer` | texto | `"bars"` | `"off"`, `"bars"`, `"wave"` ou `"ring"`. |
+| `visualizer` | texto | `"bars"` | `"bars"`, `"wave"` ou `"ring"`. Mostrado ou escondido nas [camadas](#camadas). |
 | `visualizerBars` | inteiro | `48` | De 8 a 128. |
-| `particles`, `glow`, `progressBar` | booleano | `true` | Ligam partículas, brilho e barra de progresso. |
+| `glow` | booleano | `true` | Brilho que pulsa com a música. |
 | `particleShape` | texto | `"lights"` | `"lights"`, `"stars"`, `"hearts"`, `"snow"` ou `"petals"`. |
 | `particleAmountPercent` | inteiro | `100` | De 0 a 300. |
 | `vignette` | inteiro | `0` | Cantos escuros, de 0 a 100. |
@@ -224,6 +221,31 @@ Uma curva é uma lista de pares `[milissegundos desde o início da nota, valor]`
 | `font` | texto | a do sistema | Família da fonte. |
 | `titleSizePercent` | inteiro | `100` | De 50 a 200. |
 | `textOutline` | booleano | `false` | Contorno em volta do texto em vez de sombra. |
+| `layers` | lista | a pilha padrão | [Camadas](#camadas), do fundo para a frente. |
+
+### Camadas
+
+A imagem do vídeo é uma pilha de camadas, como num editor de vídeo. A primeira fica no fundo. Cada item:
+
+| Campo | Tipo | Padrão | O que é |
+| --- | --- | --- | --- |
+| `kind` | texto | obrigatório | `"background"`, `"particles"`, `"vignette"`, `"visualizer"`, `"singer"`, `"pianoRoll"`, `"lyrics"`, `"title"`, `"progress"`, `"image"` ou `"text"`. Cada uma das nove primeiras está na lista uma vez. |
+| `name` | texto | o do tipo | Nome mostrado na janela. |
+| `visible` | booleano | `true` | Aparece no vídeo. |
+| `locked` | booleano | `false` | Não é movida, cortada nem removida na janela. |
+| `opacityPercent` | inteiro | `100` | De 0 a 100. |
+| `startSeconds` | número | `0` | Segundo da música em que começa. |
+| `endSeconds` | número | `0` | Segundo em que termina. 0: até o fim do vídeo. |
+| `offsetXPercent`, `offsetYPercent` | número | `0` | Move, em % do quadro, de -100 a 100. Só para as camadas com lugar próprio: cantor, visualizador, piano roll, letra, título, imagem e texto. |
+| `scalePercent` | inteiro | `100` | De 20 a 300, em volta do centro. |
+| `path` | caminho | obrigatório em `image` | A imagem. |
+| `text` | texto | vazio | O que uma camada `text` diz. |
+
+- A ordem da lista é a ordem da pilha. Um tipo embutido que a lista não cita fica escondido.
+- As cores, os tamanhos e a letra de cada tipo são os campos acima, não da camada.
+- Um tipo que este leitor não conhece é ignorado. No máximo 64 camadas.
+- Arquivos sem `layers` têm a pilha padrão, e as chaves das versões antigas são lidas: `singer`, `pianoRoll`, `lyrics`, `particles` e `progressBar` (booleanos) e `visualizer: "off"`. O UTAU FLOSS não as grava.
+- `layers` fica de fora quando é a pilha padrão.
 
 ## Exemplo completo
 
