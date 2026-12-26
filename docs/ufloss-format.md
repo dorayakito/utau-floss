@@ -198,23 +198,20 @@ A curve is a list of pairs `[milliseconds from the start of the note, value]`, i
 | `rangeStartSeconds`, `rangeEndSeconds` | number | `0`, `0` | Part of the song in the video. An end of 0 is the end of the song. |
 | `background` | path | a gradient | Background picture. |
 | `backgroundBlur`, `backgroundDim` | integer | `30`, `40` | 0 to 100. |
-| `singer` | boolean | `true` | Shows the singer. |
 | `singerPicture` | path | the singer's own | Picture of the singer. |
 | `singerSizePercent` | integer | `80` | 20 to 150. |
 | `singerSide` | text | `"center"` | `"left"`, `"center"` or `"right"`. |
 | `singerReacts` | boolean | `true` | The picture moves when a note starts. |
-| `pianoRoll` | boolean | `true` | Shows the piano roll. |
 | `pianoRollSeconds` | number | `6` | Time it shows, 2 to 20. |
 | `pianoRollDim` | integer | `45` | Darkness behind it, 0 to 90. |
 | `noteRoundness` | integer | `100` | 0 (square) to 100 (round). |
-| `lyrics` | boolean | `true` | Shows the lyrics. |
 | `lyricTrack` | integer | automatic | Track that gives the lyrics, from 0. Without it, the one with the most notes. |
 | `lyricSizePercent` | integer | `100` | 50 to 200. |
 | `lyricEffect` | text | `"wipe"` | `"wipe"`, `"fade"` or `"bounce"`. |
 | `lyricEdits` | list | empty | Lyrics changed only in the video: `{ "track", "tick", "key", "text", "line" }`. The first three find the note. An empty `text` joins the note to the syllable before. `line` is `"new"` (starts a line), `"same"` (stays on it) or absent. |
-| `visualizer` | text | `"bars"` | `"off"`, `"bars"`, `"wave"` or `"ring"`. |
+| `visualizer` | text | `"bars"` | `"bars"`, `"wave"` or `"ring"`. Shown or hidden in [layers](#layers). |
 | `visualizerBars` | integer | `48` | 8 to 128. |
-| `particles`, `glow`, `progressBar` | boolean | `true` | Turn on the particles, the glow and the progress bar. |
+| `glow` | boolean | `true` | Glow that pulses with the music. |
 | `particleShape` | text | `"lights"` | `"lights"`, `"stars"`, `"hearts"`, `"snow"` or `"petals"`. |
 | `particleAmountPercent` | integer | `100` | 0 to 300. |
 | `vignette` | integer | `0` | Dark corners, 0 to 100. |
@@ -224,6 +221,31 @@ A curve is a list of pairs `[milliseconds from the start of the note, value]`, i
 | `font` | text | the system's | Font family. |
 | `titleSizePercent` | integer | `100` | 50 to 200. |
 | `textOutline` | boolean | `false` | Outline around the text instead of a shadow. |
+| `layers` | list | the default stack | [Layers](#layers), from the back to the front. |
+
+### Layers
+
+The picture of the video is a stack of layers, as in a video editor. The first one is at the back. Each item:
+
+| Field | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `kind` | text | required | `"background"`, `"particles"`, `"vignette"`, `"visualizer"`, `"singer"`, `"pianoRoll"`, `"lyrics"`, `"title"`, `"progress"`, `"image"` or `"text"`. Each of the first nine is in the list once. |
+| `name` | text | the kind's | Name shown in the window. |
+| `visible` | boolean | `true` | Shown in the video. |
+| `locked` | boolean | `false` | Not moved, trimmed or removed in the window. |
+| `opacityPercent` | integer | `100` | 0 to 100. |
+| `startSeconds` | number | `0` | Second of the song when it starts. |
+| `endSeconds` | number | `0` | Second when it ends. 0: until the end of the video. |
+| `offsetXPercent`, `offsetYPercent` | number | `0` | Moves it, in % of the frame, from -100 to 100. Only for the layers with a place of their own: singer, visualizer, piano roll, lyrics, title, picture and text. |
+| `scalePercent` | integer | `100` | 20 to 300, around its center. |
+| `path` | path | required for `image` | The picture. |
+| `text` | text | empty | What a `text` layer says. |
+
+- The order of the list is the order of the stack. A built-in kind that the list does not name is hidden.
+- The colors, sizes and lyrics of each kind are the fields above, not in the layer.
+- A kind this reader does not know is left out. At most 64 layers.
+- Files without `layers` have the default stack, and the switches of the older versions are read: `singer`, `pianoRoll`, `lyrics`, `particles` and `progressBar` (booleans) and `visualizer: "off"`. UTAU FLOSS does not write them.
+- `layers` is left out when it is the default stack.
 
 ## Complete example
 
