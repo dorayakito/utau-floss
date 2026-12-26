@@ -164,6 +164,8 @@ void parseUstNoteProperty(const std::string& key, const std::string& val,
         readCurve(val, currentNote.intensityCurve);
     } else if (key == "UtauRtModulationCurve") {
         readCurve(val, currentNote.modulationCurve);
+    } else if (key == "UtauRtVibratoCurve") {
+        readCurve(val, currentNote.vibratoCurve, 0.0, 100.0);
     } else if (key == "UtauRtTensionCurve") {
         readCurve(val, currentNote.tensionCurve, -100.0, 100.0);
     } else if (key == "UtauRtNasalityCurve") {

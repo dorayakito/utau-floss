@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PianoRollWidget: mouse, wheel and keyboard input.
+#include "core/model/Vibrato.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
 #include <QScrollBar>
@@ -681,7 +682,9 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
     }
     // Curve stroke: the pointer's value is interpolated tick by tick and written into the note
     // that owns each tick, so the drawn line continues across notes (as in the lane's curve).
-    const double val = laneYToValue(pos.y(), 0.0, 200.0);
+    const bool vibrato = m_paramMode == ParamMode::Vibrato;
+    const double top = vibrato ? 100.0 : 200.0;
+    const double val = laneYToValue(pos.y(), 0.0, top);
     if (m_lastParamTick < 0) {
         m_lastParamTick = clickTick;
         m_lastParamVal = val;
@@ -689,18 +692,37 @@ void PianoRollWidget::dragParamLane(const QPoint& pos) {
     const int from = m_lastParamTick;
     const int span = std::abs(clickTick - from);
     const int step = (clickTick >= from) ? 1 : -1;
-    const bool automated = (m_paramMode == ParamMode::Intensity || m_paramMode == ParamMode::Modulation);
+    const bool automated = vibrato || m_paramMode == ParamMode::Intensity || m_paramMode == ParamMode::Modulation;
     const int stride = std::max(1, span / 48);
     for (int k = 0; k <= span; k += stride) {
         const int cur = from + step * k;
         const double t = span > 0 ? static_cast<double>(k) / span : 1.0;
-        const double vStroke = std::clamp(m_lastParamVal + (val - m_lastParamVal) * t, 0.0, 200.0);
+        const double vStroke = std::clamp(m_lastParamVal + (val - m_lastParamVal) * t, 0.0, top);
         const int v = static_cast<int>(std::round(vStroke));
         core::Note* owner = pitchBendOwnerAt(cur);
         if (!owner) continue;
         if (automated) {
-            auto& curve = (m_paramMode == ParamMode::Intensity) ? owner->intensityCurve : owner->modulationCurve;
+            auto& curve = vibrato ? owner->vibratoCurve
+                : m_paramMode == ParamMode::Intensity ? owner->intensityCurve : owner->modulationCurve;
             const double offset = spanMs(owner->startTick, cur);
+            if (vibrato) {
+                // A new curve starts as what the note already does, so only the drawn stretch changes.
+                if (curve.empty()) {
+                    const double durMs = noteDurMs(*owner);
+                    std::vector<core::ValuePoint> seed;
+                    for (double ms = 0.0; ms < durMs; ms += 20.0) {
+                        seed.push_back({ms, core::vibratoDepthAt(*owner, ms / 1000.0, durMs / 1000.0)});
+                    }
+                    seed.push_back({durMs, core::vibratoDepthAt(*owner, durMs / 1000.0, durMs / 1000.0)});
+                    curve = std::move(seed);
+                }
+                // The stroke overwrites everything it passed over since its last sample.
+                const double before = spanMs(owner->startTick, k > 0 ? cur - step * stride : from);
+                const double lo = std::min(before, offset), hi = std::max(before, offset);
+                curve.erase(std::remove_if(curve.begin(), curve.end(), [&](const core::ValuePoint& pt) {
+                    return pt.offsetMs > lo && pt.offsetMs < hi;
+                }), curve.end());
+            }
             // Replace a point at (almost) the same time, then keep the curve sorted by time.
             curve.erase(std::remove_if(curve.begin(), curve.end(), [&](const core::ValuePoint& pt) {
                 return std::abs(pt.offsetMs - offset) < 1.0;

@@ -282,6 +282,56 @@ void playheadCamera() {
     roll.setPlaybackActive(false);
 }
 
+// ---- Vibrato lane --------------------------------------------------------------------------------
+
+void vibratoStroke() {
+    ui::PianoRollWidget roll;
+    roll.resize(1200, 500);
+    core::Note note;
+    note.id = 1;
+    note.startTick = 480;
+    note.lengthTicks = 1920;
+    note.lyric = "a";
+    roll.setNotes({note});
+    ui::PianoRollWidget::Lane lane;
+    lane.tag = "vibrato";
+    lane.mode = ui::PianoRollWidget::ParamMode::Vibrato;
+    roll.setLanes({lane});
+    const auto mouse = [&roll](QEvent::Type type, QPoint at) {
+        const bool move = type == QEvent::MouseMove;
+        QMouseEvent e(type, QPointF(at), QPointF(at), move ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&roll, &e);
+    };
+    const double start = roll.viewRange().startTick;
+    const double perTick = 1200.0 / (roll.viewRange().endTick - start);
+    const auto x = [&](int tick) { return static_cast<int>((tick - start) * perTick) + 40; };
+    const int y = roll.height() - 40;
+    mouse(QEvent::MouseButtonPress, {x(1500), y});
+    mouse(QEvent::MouseMove, {x(1900), y});
+    mouse(QEvent::MouseButtonRelease, {x(1900), y});
+    const core::Note* drawn = roll.findNoteById(1);
+    check(drawn && !drawn->vibratoCurve.empty(), "vibrato lane: a stroke made no curve");
+    if (!drawn || drawn->vibratoCurve.empty()) return;
+    const auto& curve = drawn->vibratoCurve;
+    check(curve.front().value == 0.0 && curve.back().value == 0.0, "vibrato lane: the stroke spread over the whole note");
+    int deep = 0, gaps = 0;
+    bool inside = false;
+    double first = 0.0, last = 0.0;
+    for (const auto& p : curve) {
+        check(p.value >= 0.0 && p.value <= 100.0, "vibrato lane: depth out of range");
+        if (p.value > 0.0) {
+            if (!deep++) first = p.offsetMs;
+            last = p.offsetMs;
+        }
+    }
+    for (const auto& p : curve) {
+        inside = p.offsetMs >= first && p.offsetMs <= last;
+        if (inside && p.value <= 0.0) ++gaps;
+    }
+    check(deep > 1 && gaps == 0, "vibrato lane: old points left inside the stroke");
+}
+
 // ---- Resizing notes ------------------------------------------------------------------------------
 
 void detachedResize() {
@@ -650,6 +700,7 @@ int main(int argc, char** argv) {
     phonemizerBuilder();
     playheadCamera();
     midiKeyboard();
+    vibratoStroke();
     detachedResize();
     discordFrames();
     recoveryCopies();

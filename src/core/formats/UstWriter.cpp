@@ -176,6 +176,7 @@ bool writeTrackNotes(std::ostream& os, const std::vector<Note>& notes, int& sect
         if (!note.phonemizer.empty()) os << "UtauRtPhonemizer=" << note.phonemizer << "\n";
         writeCurve(os, "UtauRtIntensityCurve", note.intensityCurve);
         writeCurve(os, "UtauRtModulationCurve", note.modulationCurve);
+        writeCurve(os, "UtauRtVibratoCurve", note.vibratoCurve);
         writeCurve(os, "UtauRtTensionCurve", note.tensionCurve);
         writeCurve(os, "UtauRtNasalityCurve", note.nasalityCurve);
         writeCurve(os, "UtauRtGrowlCurve", note.growlCurve);

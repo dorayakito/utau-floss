@@ -38,7 +38,7 @@ class PianoRollWidget : public QOpenGLWidget {
 
 public:
     enum class EditTool { Select, DrawNote, DrawPitch, Erase, Vibrato, Slice };
-    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, PhonemesVc, Voice };
+    enum class ParamMode { Intensity, Velocity, Modulation, Envelope, PitchBend, Flag, Crossfade, Phonemes, PhonemesVc, Voice, Vibrato };
 
     struct GhostTrack {
         std::vector<core::Note> notes;

@@ -130,6 +130,9 @@ struct Note {
     /// sorted by offset and linearly interpolated. Empty = the scalar above is used everywhere.
     std::vector<ValuePoint> intensityCurve;
     std::vector<ValuePoint> modulationCurve;
+    /// Vibrato depth in cents (0..100) along the note. When present it says where the note has
+    /// vibrato and how deep, in place of the vibrato's length, depth and fades.
+    std::vector<ValuePoint> vibratoCurve;
     /// Tainah's voice flags as curves, in the flags' own units: tension (T, -100..100), nasality
     /// (N, 0..100) and growl (G, 0..100). Empty = the flag's single value.
     std::vector<ValuePoint> tensionCurve;

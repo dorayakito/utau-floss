@@ -99,7 +99,7 @@ protected:
 
 QString number(int v) { return v < 0 ? QStringLiteral("−%1").arg(-v) : QString::number(v); }
 
-const QStringList kDefaultFavorites = {"phonemes", "crossfade", "envelope", "FLAG:g", "FLAG:B", "FLAG:G", "FLAG:N"};
+const QStringList kDefaultFavorites = {"phonemes", "crossfade", "envelope", "vibrato", "FLAG:g", "FLAG:B", "FLAG:G", "FLAG:N"};
 const QStringList kDefaultLanes[] = {{"intensity"}, {"pitchbend", "modulation"}, {"phonemes", "crossfade", "FLAG:T"},
                                      {"FLAG:g", "FLAG:B", "FLAG:T", "FLAG:F"}};
 
@@ -125,6 +125,7 @@ std::vector<PianoRollWidget::Lane> MainWindow::laneCatalog() const {
         lane("velocity", T("Velocity"), QStringLiteral("0…200"), Mode::Velocity),
         lane("modulation", T("Modulation"), QStringLiteral("0…200"), Mode::Modulation),
         lane("pitchbend", T("PitchBend"), QStringLiteral("±300 ct"), Mode::PitchBend),
+        lane("vibrato", T("Vibrato"), QStringLiteral("0…100 ct"), Mode::Vibrato),
         lane("voice", T("Voice"), T("color · tone"), Mode::Voice)};
     const std::span<const FlagLane> flags = m_settings.resamplerMode == 3 ? std::span<const FlagLane>(kW4uLanes)
         : m_settings.resamplerMode == 4                                   ? std::span<const FlagLane>(kMacresLanes)

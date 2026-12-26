@@ -633,7 +633,7 @@ RenderResult SynthEngine::renderTrack(
         // cached render stays valid when only the vibrato settings change.
         for (size_t j = 0; j <= s.tied.size(); ++j) {
             const core::Note& part = j == 0 ? note : sorted[s.tied[j - 1].origIdx];
-            if (part.vibratoLengthPct <= 0.0 || part.vibratoVolLinkPct == 0.0) continue;
+            if (!core::hasVibrato(part) || part.vibratoVolLinkPct == 0.0) continue;
             // Of the note, which may have other samples before this one.
             const double partStartSec = tempo.secondsAt(part.startTick) - originSec;
             const double noteDurSec = tempo.secondsBetween(part.startTick, part.lengthTicks);

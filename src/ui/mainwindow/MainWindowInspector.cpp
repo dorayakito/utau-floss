@@ -284,6 +284,7 @@ QWidget* MainWindow::buildSidePanel() {
             n.vbrPhasePct = from.vbrPhasePct;
             n.vbrPitchOffsetPct = from.vbrPitchOffsetPct;
             n.vibratoVolLinkPct = from.vibratoVolLinkPct;
+            n.vibratoCurve = from.vibratoCurve;
         });
     });
     connect(resetNote, &QPushButton::clicked, this, [this]() {
@@ -301,6 +302,7 @@ QWidget* MainWindow::buildSidePanel() {
             n.voiceOverlapOverrideMs.reset();
             n.intensityCurve.clear();
             n.modulationCurve.clear();
+            n.vibratoCurve.clear();
             n.tensionCurve.clear();
             n.nasalityCurve.clear();
             n.growlCurve.clear();
@@ -370,6 +372,7 @@ QWidget* MainWindow::buildSidePanel() {
             n.vbrPhasePct = from.vbrPhasePct;
             n.vbrPitchOffsetPct = from.vbrPitchOffsetPct;
             n.vibratoVolLinkPct = from.vibratoVolLinkPct;
+            n.vibratoCurve.clear(); // the pasted vibrato takes over from a drawn one
         };
     };
     connect(copyVib, &QPushButton::clicked, this, [this]() {

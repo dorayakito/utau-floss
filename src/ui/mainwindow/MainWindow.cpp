@@ -1090,7 +1090,7 @@ void MainWindow::toggleVibratoOnSelection() {
     }
     std::vector<core::Note> notes = m_pianoRoll->notes();
     const bool allOn = std::all_of(notes.begin(), notes.end(), [&selected](const core::Note& n) {
-        return selected.count(n.id) == 0 || n.vibratoLengthPct > 0.0;
+        return selected.count(n.id) == 0 || core::hasVibrato(n);
     });
     for (auto& n : notes) {
         if (selected.count(n.id)) core::setVibrato(n, !allOn);

@@ -338,8 +338,7 @@ QPixmap PianoRollWidget::portraitOnScreen() const {
 }
 
 void PianoRollWidget::drawPortrait(QPainter& p, const QRect& area) {
-    if (m_portrait.isNull() || m_portraitOpacity <= 0.0 || area.width() < 80 || area.height() < 60) return;
-    // At its own size, smaller when the grid is: never taller than the grid nor wider than half of it.
+    if (area.width() < 80 || area.height() < 60) return;
     const qreal dpr = devicePixelRatioF();
     const double e = m_portraitProgress;
     const PortraitTransition how = e < 1.0 ? m_portraitTransition : PortraitTransition::None;
@@ -695,7 +694,7 @@ void PianoRollWidget::drawVibratoBox(QPainter& p, const QRect& area) {
     for (const auto& n : m_notes) {
         if (n.id == m_selectedNoteId) note = &n;
     }
-    if (!note || note->vibratoLengthPct <= 0.0) return;
+    if (!note || !note->vibratoCurve.empty() || note->vibratoLengthPct <= 0.0) return;
 
     const double tailTicks = note->lengthTicks * std::clamp(note->vibratoLengthPct, 0.0, 100.0) / 100.0;
     const int x1 = tickToX(static_cast<int>(std::lround(note->startTick + note->lengthTicks - tailTicks)));
@@ -1035,7 +1034,7 @@ void PianoRollWidget::drawAutomationLane(QPainter& p, const QRect& area) {
         return static_cast<double>(m_paramMode == ParamMode::Modulation ? n.modulation : n.intensity);
     };
     auto yOf = [&](double v) {
-        return laneValueToY(v, 0.0, 200.0);
+        return laneValueToY(v, 0.0, m_paramMode == ParamMode::Vibrato ? 100.0 : 200.0);
     };
     std::vector<const core::Note*> ordered;
     for (const auto& note : m_notes) {
@@ -1051,6 +1050,9 @@ void PianoRollWidget::drawAutomationLane(QPainter& p, const QRect& area) {
     };
     // Value of the note at `offsetMs` from its start: its curve, or the scalar when it has none.
     auto valueAt = [&](const core::Note& n, double offsetMs) {
+        if (m_paramMode == ParamMode::Vibrato) {
+            return core::vibratoDepthAt(n, offsetMs / 1000.0, noteDurMs(n) / 1000.0);
+        }
         const auto& pts = curveOf(n);
         const double base = valueOf(n);
         if (!automated || pts.empty()) return base;

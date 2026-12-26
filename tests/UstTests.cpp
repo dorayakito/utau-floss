@@ -65,6 +65,7 @@ void rtProperties() {
     first.id = 1;
     first.intensityCurve = {{-10.5, 0}, {14.375, 173.44567}};
     first.modulationCurve = {{12.125, 63.456}};
+    first.vibratoCurve = {{0, 0}, {20, 47.5}, {480, 12.25}};
     first.portamentoMs = 112.5;
     first.vibratoVolLinkPct = -34.23;
     first.vibratoLengthPct = 56.789;

@@ -143,6 +143,7 @@ void MainWindow::showNoteContextMenu(const QList<int>& ids, const QPoint& global
             n.modulation = d.modulation;
             n.intensityCurve.clear();
             n.modulationCurve.clear();
+            n.vibratoCurve.clear();
             n.tensionCurve.clear();
             n.nasalityCurve.clear();
             n.growlCurve.clear();

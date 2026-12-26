@@ -99,6 +99,21 @@ void testVibrato() {
     check(evaluateVibrato(n, 1.250, 1.0).gain, 1.0, "no volume link leaking past end");
 }
 
+/// A drawn vibrato curve says where the note vibrates and how deep.
+void testVibratoCurve() {
+    Note n;
+    n.vibratoPeriodMs = 1000.0;
+    n.vibratoCurve = {{0.0, 0.0}, {400.0, 0.0}, {401.0, 50.0}, {1000.0, 50.0}};
+    check(evaluateVibrato(n, 0.250, 1.0).pitchCents, 0.0, "no vibrato where the curve is at zero");
+    check(evaluateVibrato(n, 0.750, 1.0).pitchCents, -50.0, "the curve gives the depth, without the button");
+    n.vibratoLengthPct = 100.0;
+    n.vibratoDepthCents = 80.0;
+    check(evaluateVibrato(n, 0.250, 1.0).pitchCents, 0.0, "the curve replaces the vibrato of the note");
+    check(hasVibrato(n) ? 1.0 : 0.0, 1.0, "a drawn curve counts as vibrato");
+    setVibrato(n, true);
+    check(n.vibratoCurve.empty() ? 1.0 : 0.0, 1.0, "the button goes back to the plain vibrato");
+}
+
 void testLongPhrase() {
     // The overlapping glides used to recurse through the entire prefix.
     std::vector<Note> notes(32000);
@@ -128,6 +143,7 @@ void testFlags() {
 int main() {
     testFlags();
     testTakeover();
+    testVibratoCurve();
     testSegmentsAndSeeks();
     testVibrato();
     testLongPhrase();
