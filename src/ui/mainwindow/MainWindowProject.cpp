@@ -453,24 +453,42 @@ bool MainWindow::saveUstToPath(const QString& path) {
 
 namespace {
 
-/// The samples as the file gets them: the channels asked for, the range plus its tail, normalized.
-std::vector<float> finishExport(const audio::RenderResult& rendered, double startSec, double endSec, const ExportRequest& req) {
+/// An instrumental that goes into the mix.
+struct ExportBacking {
+    std::shared_ptr<const audio::BackingAudio> audio;
+    double offsetSec = 0.0;
+    float gain = 1.0f;
+};
+
+/// The samples as the file gets them: the channels asked for, the range plus its tail, the instrumentals
+/// added where they play, normalized.
+std::vector<float> finishExport(const audio::RenderResult& rendered, double startSec, double endSec, const ExportRequest& req,
+                                const std::vector<ExportBacking>& backings) {
     const int rate = rendered.sampleRate;
     const size_t srcCh = static_cast<size_t>(std::max(1, rendered.channels));
     const size_t outCh = req.stereo ? 2 : 1;
     const size_t frames = rendered.samples.size() / srcCh;
     const auto want = static_cast<size_t>(std::llround((endSec - startSec + req.tailMs / 1000.0) * rate));
-    std::vector<float> out(want * outCh, 0.0f);
+    std::vector<float> out(want * 2, 0.0f);
     for (size_t f = 0; f < std::min(frames, want); ++f) {
         const float* in = &rendered.samples[f * srcCh];
-        if (outCh == 2) {
-            out[f * 2] = in[0];
-            out[f * 2 + 1] = srcCh == 2 ? in[1] : in[0];
-        } else {
-            float sum = 0.0f;
-            for (size_t c = 0; c < srcCh; ++c) sum += in[c];
-            out[f] = sum / static_cast<float>(srcCh);
+        out[f * 2] = in[0];
+        out[f * 2 + 1] = srcCh >= 2 ? in[1] : in[0];
+    }
+    if (!backings.empty() && rate == audio::BackingAudio::kRate) {
+        for (const ExportBacking& b : backings) {
+            audio::mixBacking(out.data(), want, *b.audio->stereo, std::llround((startSec - b.offsetSec) * rate), b.gain);
         }
+        // A safety limit, not a normalizer: the sum of voices and instrumental can pass full scale.
+        float peak = 0.0f;
+        for (float v : out) peak = std::max(peak, std::abs(v));
+        if (peak > 0.99f) {
+            for (float& v : out) v *= 0.99f / peak;
+        }
+    }
+    if (outCh == 1) {
+        for (size_t f = 0; f < want; ++f) out[f] = 0.5f * (out[f * 2] + out[f * 2 + 1]);
+        out.resize(want);
     }
     if (req.normalize) {
         float peak = 0.0f;
@@ -499,6 +517,11 @@ void MainWindow::onExportWav() {
         for (const auto& n : t.notes) lastEnd = std::max(lastEnd, n.startTick + n.lengthTicks);
     }
     info.wholeSec = info.tempo.secondsAt(lastEnd);
+    // An instrumental that goes on after the last note makes the song that long.
+    for (const core::BackingTrack& b : m_project.backings) {
+        const auto decoded = m_backings.find(b.path);
+        if (!b.muted && decoded) info.wholeSec = std::max(info.wholeSec, b.offsetMs / 1000.0 + decoded->durationSec());
+    }
     const auto& selected = m_pianoRoll->selectedNoteIds();
     if (!selected.empty()) {
         int from = std::numeric_limits<int>::max(), to = 0;
@@ -557,6 +580,27 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             for (auto& t : project.tracks) { t.muted = false; t.solo = false; }
         }
     };
+    // The instrumentals belong to the mix; a stem is one layer alone.
+    std::vector<ExportBacking> backings;
+    int missingBackings = 0;
+    if (req.scope == ExportRequest::Scope::Mix) {
+        for (const core::BackingTrack& b : m_project.backings) {
+            if (b.muted && req.respectMuteSolo) continue;
+            auto decoded = m_backings.find(b.path);
+            if (!decoded || !decoded->stereo) {
+                ++missingBackings;
+                continue;
+            }
+            backings.push_back({std::move(decoded), b.offsetMs / 1000.0, static_cast<float>(std::pow(10.0, b.gainDb / 20.0))});
+        }
+    }
+    if (missingBackings > 0 &&
+        QMessageBox::warning(this, T("Export"),
+                             T("%1 instrumental(s) are missing or still loading and will be left out of the mix. Export anyway?")
+                                 .arg(missingBackings),
+                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
     const QString folder = req.folder;
     QDir().mkpath(folder);
     const QString ext = exportExtension(req.format);
@@ -624,7 +668,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
                                       [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); }, effects);
             if (progress.cancel.load()) break;
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
-            const std::vector<float> samples = finishExport(rendered, startSec, endSec, req);
+            const std::vector<float> samples = finishExport(rendered, startSec, endSec, req, backings);
             jobs[i].frames = samples.size() / static_cast<size_t>(outCh);
             jobs[i].rate = rendered.sampleRate;
             progress.stage.store(static_cast<int>(mp3 || viaFfmpeg ? ExportProgress::Stage::Encoding : ExportProgress::Stage::Writing));
