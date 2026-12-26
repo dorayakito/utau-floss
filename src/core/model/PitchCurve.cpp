@@ -81,17 +81,19 @@ size_t flagNameLength(const std::string& flags, size_t at) {
 } // namespace
 
 double getFlagValue(const std::string& flags, std::string_view key, double fallback) {
+    // The last one counts: a note's flags come after the track's and override them.
+    double found = fallback;
     for (size_t i = 0; i < flags.size();) {
         const size_t length = flagNameLength(flags, i);
         if (std::string_view(flags).substr(i, length) == key) {
             const char* number = flags.c_str() + i + length;
             char* end = nullptr;
             const double val = std::strtod(number, &end);
-            return end != number ? val : fallback;
+            found = end != number ? val : fallback;
         }
         i += length;
     }
-    return fallback;
+    return found;
 }
 
 std::string setFlagValue(const std::string& flags, std::string_view key, int value, int absent) {

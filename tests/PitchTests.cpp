@@ -128,6 +128,7 @@ void testLongPhrase() {
 void testFlags() {
     const std::string flags = "g-10Hb80b5Ht-20t3P0";
     check(getFlagValue(flags, 'g', 0.0), -10.0, "one letter");
+    check(getFlagValue("T10g5T50", 'T', 0.0), 50.0, "a note's flag, written after the track's, wins");
     check(getFlagValue(flags, "Hb", 100.0), 80.0, "two letters");
     check(getFlagValue(flags, 'b', 0.0), 5.0, "b is not Hb");
     check(getFlagValue(flags, 't', 0.0), 3.0, "t is not Ht");

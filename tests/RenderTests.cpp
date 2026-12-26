@@ -676,6 +676,45 @@ void externalProtocol(const char* self) {
     check(core::encodeUtauPitchBend({0, 0, 0, 1}) == "AA#2#AB", "repeat count excludes the first point");
 }
 
+
+/// Tension tilts the spectrum: brighter when pressed, darker when lax, at about the same volume.
+void tension() {
+    const std::string name = core::uniqueTempPath("tension-", "").string();
+    check(fs::create_directory(name), "temporary folder");
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
+    std::vector<float> vowel(44100);
+    for (size_t i = 0; i < vowel.size(); ++i) {
+        double v = 0.0;
+        for (int k = 1; k <= 20; ++k) v += std::sin(2.0 * 3.14159265358979 * 220.0 * k * static_cast<double>(i) / 44100.0) / (k * k);
+        vowel[i] = static_cast<float>(0.3 * v);
+    }
+    check(core::saveWavFile16((cleanup.dir / "a.wav").string(), 44100, vowel), "sample");
+    std::ofstream(cleanup.dir / "oto.ini") << "a.wav=a,0,100,-900,50,20\n";
+    VoicebankCache cache;
+    core::Voicebank vb;
+    check(cache.loadDirectory(cleanup.dir.string(), vb), "voicebank");
+    SynthEngine engine;
+    struct Sound { double level, brightness; };
+    const auto sing = [&](const char* flags) {
+        core::Project project;
+        core::Note n;
+        n.id = 1; n.lyric = "a"; n.noteNum = 57; n.lengthTicks = 1920; n.flags = flags;
+        project.tracks.front().notes = {n};
+        const auto out = engine.renderProject(project, cache);
+        double power = 0.0, change = 0.0;
+        for (size_t i = out.samples.size() / 4; i < out.samples.size() / 2; ++i) {
+            const double v = out.samples[i], d = v - out.samples[i - 1];
+            power += v * v;
+            change += d * d;
+        }
+        return Sound{std::sqrt(power), change / std::max(1e-12, power)};
+    };
+    const Sound plain = sing(""), pressed = sing("T100"), lax = sing("T-100");
+    check(pressed.brightness > 2.0 * plain.brightness, "positive tension is clearly brighter");
+    check(lax.brightness < 0.8 * plain.brightness, "negative tension is clearly darker");
+    for (const Sound& s : {pressed, lax}) check(std::abs(20.0 * std::log10(s.level / plain.level)) < 3.0, "tension is not a volume knob");
+}
+
 } // namespace
 
 /// A recording whose upper band is digital silence (here: harmonics only below 5 kHz, as in a
@@ -735,4 +774,5 @@ int main(int argc, char** argv) {
     phonemeLengths();
     phonemeSchedule();
     envelopeOverSamples();
+    tension();
 }

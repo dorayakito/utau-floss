@@ -66,24 +66,6 @@ struct StaticShaping {
     std::vector<double> air_weight; // extra aperiodicity per bin
 };
 
-double tension_db(double tension, double hz) {
-    if (std::abs(tension) <= 1e-6) return 0.0;
-    const double t = tension / 100.0;
-    double db = 0.0;
-    if (t > 0) {
-        db += 3.5 * t * std::exp(-0.5 * sqr((hz - 1400.0) / 700.0));
-        db += 1.8 * t * std::clamp((hz - 2800.0) / 2000.0, 0.0, 1.0);
-        db -= 1.5 * t * std::exp(-0.5 * sqr(hz / 160.0));
-    } else {
-        const double nt = -t;
-        db += 2.0 * nt * std::exp(-0.5 * sqr(hz / 220.0));
-        db -= 3.8 * nt * std::clamp((hz - 1000.0) / 2500.0, 0.0, 1.0);
-    }
-    return db;
-}
-
-double tension_gain(double tension, double hz) { return std::abs(tension) <= 1e-6 ? 1.0 : db_to_power(tension_db(tension, hz)); }
-
 double warmth_gain(double warmth, double hz) {
     if (std::abs(warmth) <= 1e-6) return 1.0;
     const double w = warmth / 100.0;
@@ -108,9 +90,44 @@ StaticShaping build_static_shaping(const RenderParams &p, int bins, int fft_size
             const double shelf_db = 2.5 * a * std::clamp((hz - 4500.0) / 4000.0, 0.0, 1.0);
             air_boost = db_to_power(shelf_db);
         }
-        s.filter[bin] = tilt * high_cut * tension_gain(p.tension, hz) * warmth_gain(p.warmth, hz) * air_boost;
+        s.filter[bin] = tilt * high_cut * warmth_gain(p.warmth, hz) * air_boost;
     }
     return s;
+}
+
+// ---- Vocal tension -----------------------------------------------------------
+
+// Tension is how hard the vocal folds close. Pressed: a weak fundamental, strong upper harmonics,
+// little breath. Lax: the opposite. So it tilts the voiced spectrum around the note being sung, which
+// reaches every vowel, and keeps the frame's power so that it does not work as a volume control.
+void apply_tension(double tension, double f0, double bin_hz, std::vector<double> &envelope,
+                   std::vector<double> &aperiodicity) {
+    const double t = std::clamp(tension / 100.0, -1.0, 1.0);
+    if (std::abs(t) < 0.0025 || f0 <= 0.0) return; // unvoiced frames have no folds to tense
+    constexpr double kTop = 3000.0;
+    const double low_db = t > 0 ? -8.0 * t : -3.0 * t;
+    const double high_db = t > 0 ? 10.0 * t : 14.0 * t;
+    const double span = std::log(std::max(2.0, kTop / f0));
+    const auto tilt = [&](double hz) {
+        const double x = std::clamp(std::log(std::max(hz, f0) / f0) / span, 0.0, 1.0);
+        return db_to_power(low_db + (high_db - low_db) * x);
+    };
+    // Only the harmonics sound: the level before and after is read there, not between them.
+    double before = 0.0, after = 0.0;
+    for (double hz = f0; hz < bin_hz * double(envelope.size() - 1); hz += f0) {
+        const size_t bin = static_cast<size_t>(std::lround(hz / bin_hz));
+        before += envelope[bin];
+        after += envelope[bin] * tilt(hz);
+    }
+    if (after <= 0.0) return;
+    const double gain = before / after;
+    for (size_t bin = 0; bin < envelope.size(); ++bin) {
+        const double hz = double(bin) * bin_hz;
+        envelope[bin] *= tilt(hz) * gain;
+        const double ap = aperiodicity[bin];
+        aperiodicity[bin] = t > 0 ? ap * (1.0 - 0.5 * t)
+                                  : ap - 0.35 * t * std::clamp((hz - 1000.0) / 3000.0, 0.0, 1.0) * (1.0 - ap);
+    }
 }
 
 // ---- Vowel formant warp ------------------------------------------------------
@@ -357,20 +374,9 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
     }
     const double formant_ratio = std::pow(2.0, p.formant_shift / 400.0) * larynx_ratio;
 
-    RenderParams shaping_params = p;
-    if (p.tension_curve_count) shaping_params.tension = 0.0; // applied frame by frame below
-    const StaticShaping shaping = build_static_shaping(shaping_params, bins, fft_size);
+    const StaticShaping shaping = build_static_shaping(p, bins, fft_size);
     // Curves: per-bin gains at full amount, scaled to the curve's value at each frame.
-    CurveGain tension_pos, tension_neg, nasal;
-    if (p.tension_curve_count) {
-        tension_pos.db_full.resize(bins);
-        tension_neg.db_full.resize(bins);
-        for (int bin = 0; bin < bins; ++bin) {
-            const double hz = double(bin) * o->sample_rate / fft_size;
-            tension_pos.db_full[bin] = tension_db(100.0, hz) / 100.0;
-            tension_neg.db_full[bin] = tension_db(-100.0, hz) / 100.0;
-        }
-    }
+    CurveGain nasal;
     VowelPlan vowel;
     std::vector<BinSource> bin_map(bins);
     if (p.vowel_active) {
@@ -412,11 +418,6 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
         const Humanize human = humanize_at(p.humanize, time);
         const double growl_amount = p.growl_curve_count ? curve_at(p.growl_curve, p.growl_curve_count, time) : p.growl;
         const Growl growl = growl_at(growl_amount, source_f0, time, i);
-        const std::vector<double> *tension_mult = nullptr;
-        if (p.tension_curve_count) {
-            const double t = curve_at(p.tension_curve, p.tension_curve_count, time);
-            tension_mult = std::abs(t) < 0.25 ? nullptr : t > 0 ? &tension_pos.at(t) : &tension_neg.at(-t);
-        }
         const double target_f0 = o->pitch_hz *
             std::pow(2.0, (pitch_cents(o, time) + o->pitch_cents + human.jitter_cents) / 1200.0) *
             modulation_multiplier(modulation_depth_at(p, time), source_f0, source_f0_median);
@@ -453,12 +454,13 @@ int32_t render(const RenderParams &p, lt_pcm *out, lt_error *error) {
             const double spectrum = spectrum_left * (1.0 - f) + spectrum_right * f;
             const double hz = double(bin) * o->sample_rate / fft_size;
             const double deess_mult = in_sibilance_band(hz) ? deess : 1.0;
-            const double tension_gain_bin = tension_mult ? (*tension_mult)[bin] : 1.0;
-            envelope[bin] = std::max(0.0, spectrum * eq_gain[bin] * shaping.filter[bin] * tension_gain_bin * frame_gain * deess_mult);
+            envelope[bin] = std::max(0.0, spectrum * eq_gain[bin] * shaping.filter[bin] * frame_gain * deess_mult);
             const double ap = ap_source[bin];
             const double combined_breath = std::clamp(breath + shaping.air_weight[bin] + growl.breath, 0.0, 0.98);
             aperiodicity[bin] = std::clamp(ap + combined_breath * (1.0 - ap), 0.0, 1.0);
         }
+        const double tension = p.tension_curve_count ? curve_at(p.tension_curve, p.tension_curve_count, time) : p.tension;
+        apply_tension(tension, target.f0.back(), double(o->sample_rate) / fft_size, envelope, aperiodicity);
     }
     if (cancelled(o)) { set_error(error, kCancelled, "render cancelled"); return kCancelled; }
 
