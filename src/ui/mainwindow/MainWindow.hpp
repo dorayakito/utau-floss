@@ -4,6 +4,7 @@
 
 #include <unordered_set>
 #include <unordered_map>
+#include "core/system/ThreadGroup.hpp"
 #include "audio/engine/CrossfadeTools.hpp"
 #include "audio/playback/AudioPlayer.hpp"
 #include "audio/playback/BackingLibrary.hpp"
@@ -139,6 +140,8 @@ private slots:
     void onSaveUstAs();
     void onAutosave();
     void offerRecovery(); ///< At startup: the autosave copy a crash left behind
+    void offerCrashReport(); ///< At startup, when the last run crashed
+    void copyProblemReport();
     void onExportWav();
     void onShowcase(); ///< The song as a video (MainWindowShowcase.cpp)
     void runExport(const ExportRequest& req, const ExportInfo& info);
@@ -500,6 +503,7 @@ private:
     QVariantAnimation* m_iconAnimation = nullptr;
     QString m_layerIconShown;                 ///< The active layer's face in the list
     std::unordered_map<int, std::pair<std::string, std::string>> m_sungAliases; ///< Note id -> alias, wav
+    core::ThreadGroup m_background; ///< Analyses running off the UI thread; waited for on close
     RecoveryStore m_recovery{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/autosave")};
     AppSettings m_settings;
 

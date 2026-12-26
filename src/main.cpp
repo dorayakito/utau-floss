@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/fx/Vst3Host.hpp"
+#include "core/system/CrashLog.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/mainwindow/MainWindow.hpp"
@@ -8,13 +9,28 @@
 #include "update/UpdateChecker.hpp"
 
 #include <QApplication>
+#include <QDir>
 #include <QObject>
 #include <QSettings>
+#include <QStandardPaths>
+#include <QSysInfo>
 #include <QStatusBar>
 #include <QSurfaceFormat>
 #include <QVector>
 
 #include <string_view>
+
+namespace {
+
+QtMessageHandler g_qtHandler = nullptr;
+
+/// Qt's warnings and errors also go to this run's log.
+void logQtMessage(QtMsgType type, const QMessageLogContext& context, const QString& message) {
+    if (type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg) utau::core::logLine(message.toStdString());
+    if (g_qtHandler) g_qtHandler(type, context, message);
+}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
     // The VST3 scanner: opens one plugin bundle and prints its effects (see ui/fx/Vst3Catalog). A
@@ -40,6 +56,13 @@ int main(int argc, char* argv[]) {
     app.setApplicationVersion(UTAU_VERSION);
     // Matches utau-rt.desktop so the taskbar groups the window under its launcher/icon
     app.setDesktopFileName("utau-rt");
+    const QString logs = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/logs");
+    utau::core::startCrashLog(QDir::toNativeSeparators(logs).toStdString(),
+                              QStringLiteral("UTAU FLOSS %1 | %2 | %3 | Qt %4")
+                                  .arg(UTAU_VERSION, QSysInfo::prettyProductName(), QSysInfo::currentCpuArchitecture(),
+                                       QString::fromLatin1(qVersion()))
+                                  .toStdString());
+    g_qtHandler = qInstallMessageHandler(logQtMessage);
     utau::ui::applyAppStyle(app);
     // The language is read before any window exists, so every label is created translated.
     utau::ui::installTranslator(app, QSettings("utau-rt", "utau-rt").value("ui/language").toString());
@@ -64,5 +87,7 @@ int main(int argc, char* argv[]) {
         updates->check(experimental ? utau::update::Channel::Experimental : utau::update::Channel::Stable);
     }
 
-    return app.exec();
+    const int result = app.exec();
+    utau::core::closeCrashLog();
+    return result;
 }

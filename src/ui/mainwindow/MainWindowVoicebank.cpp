@@ -306,8 +306,8 @@ void MainWindow::generateAllFrq(int method, const std::vector<std::string>& only
     const int workers = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, 8);
     job->running = workers;
     for (int t = 0; t < workers; ++t) {
-        std::thread([job, chosen]() {
-            for (size_t i; !job->cancel && (i = job->next++) < job->rel.size();) {
+        m_background.run([job, chosen](const std::atomic<bool>& stop) {
+            for (size_t i; !stop && !job->cancel && (i = job->next++) < job->rel.size();) {
                 core::WavData wav;
                 if (!core::loadWavFile(job->full[i], wav) || wav.samples.empty()) {
                     ++job->failed;
@@ -323,7 +323,7 @@ void MainWindow::generateAllFrq(int method, const std::vector<std::string>& only
                 ++job->done;
             }
             --job->running;
-        }).detach();
+        });
     }
     // The workers only count; a timer shows the count and, at the end, hands the tables to the renders.
     auto* poll = new QTimer(this);

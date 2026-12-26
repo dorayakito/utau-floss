@@ -2003,3 +2003,8 @@ Rule %1	Regra %1
 Could not copy %1 into the voicebank.	Não foi possível copiar %1 para o voicebank.
 Could not save portraits.yaml to the voicebank folder.	Não foi possível gravar portraits.yaml na pasta do voicebank.
 Save and set pictures...	Salvar e definir retratos...
+The program closed unexpectedly	O programa fechou inesperadamente
+The last run ended with an error. You can copy a report to send to whoever looks after the program. Nothing is sent by itself.	A última execução terminou com um erro. Você pode copiar um relatório para enviar a quem cuida do programa. Nada é enviado sozinho.
+Copy report	Copiar relatório
+Report copied to the clipboard.	Relatório copiado para a área de transferência.
+Copy Problem Report	Copiar relatório de problema

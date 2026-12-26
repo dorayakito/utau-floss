@@ -766,7 +766,7 @@ void OtoEditorWidget::generateFrq() {
     const int spf = m_waveform->hasFrq() ? m_waveform->frq().samplesPerFrq : 256;
     const QString name = m_frqMethod->currentText();
     QPointer<OtoEditorWidget> self(this);
-    std::thread([self, wav, method, spf, name]() {
+    m_background.run([self, wav, method, spf, name](const std::atomic<bool>&) {
         auto frq = audio::analyzeFrq(*wav, method, spf);
         QMetaObject::invokeMethod(qApp, [self, wav, frq = std::move(frq), name]() {
             if (!self) return;
@@ -779,7 +779,7 @@ void OtoEditorWidget::generateFrq() {
             self->m_frqState->setText(T("%1: %2 of %3 frames voiced, average %4 Hz (not saved yet)")
                                           .arg(name).arg(voiced).arg(frq.f0.size()).arg(frq.averageF0, 0, 'f', 1));
         });
-    }).detach();
+    });
 }
 
 void OtoEditorWidget::syncControls() {

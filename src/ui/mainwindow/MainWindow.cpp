@@ -133,6 +133,7 @@ void MainWindow::finishStartup() {
     QTimer::singleShot(600, this, [this]() { if (!m_playing) m_player.prepareDevice(audio::SynthEngine::kDefaultSampleRate, 2); });
     m_pianoRoll->setFocus(Qt::OtherFocusReason);
     const QStringList args = QApplication::arguments();
+    offerCrashReport();
     offerRecovery();
     // A recovered project is not replaced by the file given to open.
     if (!m_isDirty && args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());

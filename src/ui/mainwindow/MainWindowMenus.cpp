@@ -474,6 +474,7 @@ void MainWindow::buildHelpMenu() {
         dialog.resize(640, 640);
         dialog.exec();
     });
+    helpMenu->addAction(T("Copy Problem Report"), this, &MainWindow::copyProblemReport);
     helpMenu->addAction(T("About UTAU FLOSS"), [this]() {
         QMessageBox::about(
             this, T("About UTAU FLOSS"),

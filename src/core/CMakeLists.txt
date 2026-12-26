@@ -80,6 +80,9 @@ add_library(utau_core STATIC
     model/Vibrato.hpp
     system/AtomicFile.cpp
     system/AtomicFile.hpp
+    system/CrashLog.cpp
+    system/CrashLog.hpp
+    system/ThreadGroup.hpp
     system/Gpus.cpp
     system/Gpus.hpp
     system/Process.cpp

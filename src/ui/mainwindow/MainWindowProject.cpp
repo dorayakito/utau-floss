@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "core/system/CrashLog.hpp"
 #include "ui/mainwindow/MainWindow.hpp"
 #include "ui/app/Translator.hpp"
 #include "core/formats/ReaperProject.hpp"
@@ -45,6 +46,8 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QLocale>
 #include <QPushButton>
 #include <QStatusBar>
@@ -394,6 +397,31 @@ void MainWindow::onAutosave() {
     } else {
         statusBar()->showMessage(T("Could not write the .ust file.") + " " + m_recovery.file(), 6000);
     }
+}
+
+namespace {
+QString logFolder() {
+    return QDir::toNativeSeparators(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/logs"));
+}
+} // namespace
+
+void MainWindow::offerCrashReport() {
+    if (core::takeCrashLog(logFolder().toStdString()).empty()) return;
+    QMessageBox box(QMessageBox::Warning, T("The program closed unexpectedly"),
+                    T("The last run ended with an error. You can copy a report to send to whoever looks after the program. "
+                      "Nothing is sent by itself."),
+                    QMessageBox::NoButton, this);
+    QPushButton* copy = box.addButton(T("Copy report"), QMessageBox::AcceptRole);
+    box.addButton(T("Close"), QMessageBox::RejectRole);
+    box.exec();
+    if (box.clickedButton() == copy) copyProblemReport();
+}
+
+void MainWindow::copyProblemReport() {
+    const std::string report = core::problemReport(logFolder().toStdString(), QDir::toNativeSeparators(QDir::homePath()).toStdString());
+    if (report.empty()) return;
+    QGuiApplication::clipboard()->setText(QString::fromStdString(report));
+    statusBar()->showMessage(T("Report copied to the clipboard."), 5000);
 }
 
 void MainWindow::offerRecovery() {

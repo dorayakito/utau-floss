@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/system/ThreadGroup.hpp"
 #include "audio/analysis/FrqAnalysis.hpp"
 #include "core/formats/FrqFile.hpp"
 #include "core/model/Models.hpp"
@@ -84,6 +85,7 @@ private:
     QComboBox* m_frqMethod = nullptr;
     QPushButton* m_frqGenBtn = nullptr;
     QPushButton* m_frqAllBtn = nullptr;
+    core::ThreadGroup m_background; ///< Analyses running off the UI thread; waited for on close
     bool m_frqBusy = false;
     QBoxLayout* m_bottomRow = nullptr;
 
