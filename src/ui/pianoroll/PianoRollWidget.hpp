@@ -212,6 +212,13 @@ public:
     void setPortrait(const QPixmap& picture, double opacity);
     /// How a picture takes another's place.
     enum class PortraitTransition { None, Fade, Slide, Zoom, Wipe };
+    /// The stretch the ruler shows as looped; `on` false draws it faded.
+    void setLoopRegion(int fromTick, int toTick, bool on) {
+        m_loopFrom = fromTick;
+        m_loopTo = toTick;
+        m_loopOn = on;
+        update();
+    }
     void setPortraitTransition(PortraitTransition transition) { m_portraitTransition = transition; }
     /// Only the picture, as a repaint would draw it in `area`: the tests have no OpenGL to repaint with.
     void paintPortrait(QPainter& p, const QRect& area) {
@@ -302,6 +309,7 @@ signals:
     void keyAuditionRequested(int midiNote);
     void auditionReleased(); ///< The mouse button that started a note or key preview was let go
     void playheadMoved(int tick);
+    void loopMarked(int fromTick, int toTick); ///< Shift-drag on the ruler
     void crossfadeMenuRequested(int nextNoteId, const QPoint& globalPos); ///< Right click in the Crossfade lane
     void voiceMenuRequested(int noteId, const QPoint& globalPos); ///< Click on a note in the Voice lane
     void phonemesDragged(); ///< A sound is being stretched: its new place can be shown
@@ -323,10 +331,13 @@ protected:
 private:
     enum class DragMode { None, Move, ResizeLeft, ResizeRight, RubberBand, PitchPoint, DrawPitch, DrawNewNote, ParamEdit,
                           Crossfade, EnvelopePoint, Phoneme, LaneResize, Backing, Brush, Pan,
-                          Pending }; ///< Pending: a pencil was pressed; a drag draws, a click only moves the playhead
+                          LoopMark, Pending }; ///< Pending: a pencil was pressed; a drag draws, a click only moves the playhead
 
     static constexpr int kKeyWidth = 68;
     static constexpr int kRulerHeight = 24;
+    int m_loopFrom = 0, m_loopTo = 0; ///< The stretch that repeats, in ticks; none when to <= from
+    bool m_loopOn = false;
+    int m_loopAnchor = 0;             ///< Where the Shift-drag that marks it began
     /// Height of each instrumental's band under the ruler: lower when there are several.
     int backingBandHeight() const {
         const int n = static_cast<int>(m_backings.size());

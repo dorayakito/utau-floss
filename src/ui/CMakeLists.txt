@@ -73,6 +73,7 @@ set(UTAU_RT_SOURCES
     mainwindow/MainWindowPhone.cpp
     mainwindow/MainWindowPhonemizer.cpp
     mainwindow/MainWindowPortraits.cpp
+    mainwindow/MainWindowTransport.cpp
     mainwindow/MainWindowPlugins.cpp
     mainwindow/MainWindowProject.cpp
     mainwindow/MainWindowSetup.cpp

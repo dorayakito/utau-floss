@@ -75,6 +75,11 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         if (leftButton) return; // the name column
     }
     if (leftButton && pos.x() >= kKeyWidth && pos.y() < kRulerHeight) {
+        if (event->modifiers() & Qt::ShiftModifier) {
+            m_dragMode = DragMode::LoopMark;
+            m_loopAnchor = snapTick(xToTick(pos.x()));
+            return;
+        }
         pressRuler(pos);
         return;
     }
@@ -421,6 +426,11 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
         return;
     }
 
+    if (m_dragMode == DragMode::LoopMark) {
+        const int tick = std::max(0, snapTick(xToTick(pos.x())));
+        setLoopRegion(std::min(m_loopAnchor, tick), std::max(m_loopAnchor, tick), true);
+        return;
+    }
     if (m_dragMode == DragMode::Backing) {
         // Shift: a tenth of the distance, for the last milliseconds.
         const double scale = (event->modifiers() & Qt::ShiftModifier) ? 0.1 : 1.0;
@@ -779,6 +789,11 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
     if (m_dragMode == DragMode::Pending) { // a pencil clicked without a drag
         m_dragMode = DragMode::None;
         movePlayheadTo(m_dragStartPos.x());
+        return;
+    }
+    if (m_dragMode == DragMode::LoopMark) {
+        m_dragMode = DragMode::None;
+        if (m_loopTo > m_loopFrom) emit loopMarked(m_loopFrom, m_loopTo);
         return;
     }
     if (m_dragMode == DragMode::Backing) {

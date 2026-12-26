@@ -191,8 +191,9 @@ void MainWindow::buildPlaybackMenu() {
     // Playing, and how the view keeps up with the playhead.
     auto* playMenu = menuBar()->addMenu(T("&Playback"));
     // Their keys (Space) are bound in the piano roll.
-    playMenu->addAction(T("Play / Pause"), this, &MainWindow::onPlayToggle);
+    playMenu->addAction(T("Play / Pause"), this, &MainWindow::onPlayPressed);
     playMenu->addAction(T("Stop"), this, &MainWindow::onStop);
+    addTransportActions(playMenu);
     playMenu->addSeparator();
     auto* followAct = playMenu->addAction(T("Follow Playhead"));
     followAct->setCheckable(true);
@@ -227,6 +228,7 @@ void MainWindow::buildPlaybackMenu() {
     // How fast the camera glides after the playhead, in the order of the settings.
     auto* smoothMenu = playMenu->addMenu(T("Camera smoothness"));
     auto* smoothGroup = new QActionGroup(smoothMenu);
+    m_followActs = {followAct, continuousAct, verticalAct, smoothMenu->menuAction()};
     smoothGroup->setExclusive(true);
     const QStringList names = {T("Instant"), T("Smooth"), T("Very smooth"), T("Slow")};
     for (int i = 0; i < names.size(); ++i) {

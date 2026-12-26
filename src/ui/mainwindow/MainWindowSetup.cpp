@@ -52,8 +52,16 @@ void MainWindow::setupCentralUi() {
     connect(m_pianoRoll, &PianoRollWidget::keyAuditionRequested, this, &MainWindow::onKeyAuditionRequested);
     connect(m_pianoRoll, &PianoRollWidget::auditionReleased, this, &MainWindow::releaseHeldAudition);
     connect(m_pianoRoll, &PianoRollWidget::playheadMoved, this, [this](int tick) {
-        m_playStartTick = tick;
+        if (!m_playing) {
+            m_playStartTick = tick;
+            return;
+        }
+        // While playing, moving the playhead moves the sound with it.
+        haltPlayback();
+        m_pianoRoll->setPlayheadTick(tick);
+        onPlayToggle();
     });
+    connect(m_pianoRoll, &PianoRollWidget::loopMarked, this, &MainWindow::setLoopRegion);
 
     m_otoEditor = new OtoEditorWidget(this);
     connect(m_otoEditor, &OtoEditorWidget::entryChanged, this, &MainWindow::onOtoEntryEdited);
@@ -162,7 +170,7 @@ void MainWindow::setupShortcuts() {
             m_otoEditor->audition();
             return;
         }
-        onPlayToggle();
+        onPlayPressed();
     });
     bindPr(QKeySequence(Qt::Key_1), [this]() { m_toolCombo->setCurrentIndex(0); });
     bindPr(QKeySequence(Qt::Key_2), [this]() { m_toolCombo->setCurrentIndex(1); });

@@ -63,6 +63,30 @@ void IconKey::paintEvent(QPaintEvent*) {
         p.drawPolygon(QPolygonF({{mx(6), 12}, {mx(14), 12}, {mx(10), 18}}));
         break;
     }
+    case Icon::Loop: {
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap));
+        p.drawArc(QRectF(10, 7, 12, 12), 90 * 16, 180 * 16);
+        p.drawArc(QRectF(13, 7, 12, 12), -90 * 16, 180 * 16);
+        p.drawLine(QPointF(16, 7), QPointF(18, 7));
+        p.drawLine(QPointF(17, 19), QPointF(19, 19));
+        p.setPen(Qt::NoPen);
+        p.setBrush(ink);
+        p.drawPolygon(QPolygonF({{17.5, 4}, {22, 7}, {17.5, 10}}));
+        p.drawPolygon(QPolygonF({{17.5, 16}, {13, 19}, {17.5, 22}}));
+        break;
+    }
+    case Icon::Metronome:
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(ink, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPolygon(QPolygonF({{15, 6}, {20, 6}, {24, 20}, {11, 20}}));
+        p.drawLine(QPointF(17.5, 17), QPointF(24, 8));
+        break;
+    case Icon::Follow: // the playhead with the view going after it
+        p.drawRect(QRectF(16, 6, 2.4, 14));
+        p.drawPolygon(QPolygonF({{9, 9}, {14, 13}, {9, 17}}));
+        p.drawPolygon(QPolygonF({{21, 9}, {26, 13}, {21, 17}}));
+        break;
     case Icon::Play:
         p.drawPolygon(QPolygonF({{12, 7}, {24, 13}, {12, 19}}));
         break;

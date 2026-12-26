@@ -11,6 +11,14 @@
 
 namespace utau::audio {
 
+/// How a stream is played. Positions are frames of the stream.
+struct StreamSetup {
+    size_t cursor = 0;                   ///< Where it starts
+    size_t loopStart = 0, loopEnd = 0;   ///< Repeats this stretch; none when loopEnd <= loopStart
+    size_t countInBeat = 0;              ///< Frames of a beat of the count-in before it starts
+    int countInBeats = 0;
+};
+
 /// Low-latency Linux audio playback device using miniaudio (PulseAudio/PipeWire/ALSA).
 class AudioPlayer {
 public:
@@ -41,8 +49,21 @@ public:
     /// until the last of them ends too.
     void setBackings(std::vector<BackingSource> sources);
 
+    using StreamSetup = audio::StreamSetup;
+    /// A tick of the metronome.
+    struct Click {
+        size_t frame = 0;
+        bool accent = false; ///< The first beat of a bar
+    };
+    /// The ticks mixed into the stream, sorted by frame (empty: none). May change while it plays.
+    void setClicks(std::vector<Click> clicks);
+
     bool playBuffer(std::vector<float> samples, int sampleRate, int channels = 1);
-    bool startStream(int sampleRate, int channels = 1);
+    bool startStream(int sampleRate, int channels = 1, const StreamSetup& setup = {});
+    /// The state of a new stream without the device: startStream uses it, and so do the tests.
+    void beginStream(int sampleRate, int channels, const StreamSetup& setup);
+    /// The next `frames` of the stream, as the device takes them.
+    void readStream(float* out, size_t frames);
     void pushStreamSamples(const std::vector<float>& samples);
     void finishStream();
     void stop();
@@ -58,7 +79,9 @@ public:
 
 private:
     bool ensureDevice(int sampleRate, int channels);
-    void advance(size_t from, size_t to); ///< The device took the frames from..to
+    /// The device took the frames from..to (counted on through a loop); `next` is read next.
+    void advance(size_t from, size_t to, size_t next);
+    void addClicks(float* out, size_t frames, size_t at, size_t ch) const;
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;
@@ -67,7 +90,11 @@ private:
     std::shared_ptr<const std::vector<float>> m_buffer;
     std::vector<float> m_streamBuffer;
     std::vector<BackingSource> m_backings; ///< Guarded by m_mutex
+    std::vector<Click> m_clicks;           ///< Guarded by m_mutex
     std::atomic<size_t> m_cursor{0};
+    std::atomic<size_t> m_blockEnd{0};
+    std::atomic<size_t> m_loopStart{0}, m_loopEnd{0};
+    size_t m_countInBeat = 0, m_countInLeft = 0, m_countInTotal = 0; ///< Guarded by m_mutex
     std::atomic<int> m_fadeTotal{0};
     std::atomic<int> m_fadeLeft{-1}; ///< Frames until a fadeOutBuffer ends; -1: none
     std::atomic<size_t> m_blockStart{0};    ///< Last block given to the device, and when

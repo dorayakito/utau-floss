@@ -134,7 +134,7 @@ void MainWindow::setupPhoneChrome() {
     auto* playKey = new IconKey(IconKey::Icon::Play, false, content);
     playKey->setFixedSize(52, kPhoneKeyHeight);
     playKey->setToolTip(T("Play / Pause"));
-    connect(playKey, &QAbstractButton::clicked, this, &MainWindow::onPlayToggle);
+    connect(playKey, &QAbstractButton::clicked, this, &MainWindow::onPlayPressed);
     row1.append(playKey);
 
     auto* stopKey = new IconKey(IconKey::Icon::Stop, false, content);

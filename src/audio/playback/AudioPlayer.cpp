@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 
 namespace utau::audio {
@@ -17,6 +18,17 @@ struct AudioPlayer::Impl {
 };
 
 namespace {
+
+/// A short decaying tone, higher on the first beat of the bar; `from` is where in it `out` begins.
+void addTick(float* out, size_t frames, size_t from, bool accent, size_t ch, int sampleRate) {
+    const size_t length = static_cast<size_t>(sampleRate * 0.03);
+    const double hz = accent ? 1760.0 : 1175.0;
+    for (size_t i = 0; i < frames && from + i < length; ++i) {
+        const double t = static_cast<double>(from + i) / sampleRate;
+        const auto v = static_cast<float>(0.35 * std::sin(2.0 * 3.14159265358979 * hz * t) * std::exp(-t / 0.006));
+        for (size_t c = 0; c < ch; ++c) out[i * ch + c] += v;
+    }
+}
 
 int64_t nowNs() {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -71,65 +83,7 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
     }
 
     if (self->m_streaming.load(std::memory_order_acquire)) {
-        std::lock_guard<std::mutex> lock(self->m_mutex);
-        const bool open = self->m_streamOpen.load(std::memory_order_acquire);
-        size_t cursor = self->m_cursor.load(std::memory_order_acquire);
-        const size_t totalFrames = self->m_streamBuffer.size() / ch;
-        const size_t remaining = (cursor < totalFrames) ? (totalFrames - cursor) : 0;
-
-        // Pre-roll (and re-roll after an underrun): wait for a cushion of rendered audio.
-        if (!self->m_primed.load(std::memory_order_acquire)) {
-            if (remaining >= self->m_primeFrames || !open) {
-                self->m_primed.store(true, std::memory_order_release);
-            } else {
-                std::memset(out, 0, frameCount * ch * sizeof(float));
-                return;
-            }
-        }
-
-        const size_t toCopy = std::min<size_t>(frameCount, remaining);
-        if (toCopy > 0) {
-            std::memcpy(out, self->m_streamBuffer.data() + cursor * ch, toCopy * ch * sizeof(float));
-        }
-        // The instrumentals are added by frame number, so that they stop and go on with the stream.
-        const bool backing = !self->m_backings.empty() && ch == 2;
-        const auto addBacking = [&](size_t frames) {
-            if (!backing) return;
-            for (const auto& b : self->m_backings) {
-                if (b.stereo) mixBacking(out, frames, *b.stereo, b.originFrame + static_cast<long long>(cursor), b.gain);
-            }
-        };
-        const auto backingPlaysAt = [&](size_t frame) {
-            if (!backing) return false;
-            for (const auto& b : self->m_backings) {
-                if (b.stereo && b.originFrame + static_cast<long long>(frame) < static_cast<long long>(b.stereo->size() / 2)) return true;
-            }
-            return false;
-        };
-        if (toCopy < frameCount) {
-            std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
-            if (!open) {
-                // Stream finished: the instrumental may still have its ending to play.
-                if (backingPlaysAt(cursor + toCopy)) {
-                    addBacking(frameCount);
-                    self->advance(cursor, cursor + frameCount);
-                    return;
-                }
-                // Play out what is left, then stop.
-                addBacking(toCopy);
-                self->advance(cursor, cursor + toCopy);
-                self->m_playing.store(false, std::memory_order_release);
-                return;
-            }
-            // Underrun: the renderer is behind. Keep the cursor at the last sample played and
-            // re-prime, so the audio pauses in sync instead of skipping ahead.
-            addBacking(toCopy);
-            self->advance(cursor, cursor + toCopy);
-            self->m_primed.store(false, std::memory_order_release);
-            return;
-        }
-        addBacking(toCopy);
-        self->advance(cursor, cursor + toCopy);
+        self->readStream(out, frameCount);
         return;
     }
 
@@ -172,7 +126,7 @@ void audioCallback(void* pDeviceRaw, void* pOutput, const void* /*pInput*/, unsi
         std::memset(out + toCopy * ch, 0, (frameCount - toCopy) * ch * sizeof(float));
         self->m_playing.store(false, std::memory_order_release);
     }
-    self->advance(cursor, cursor + toCopy);
+    self->advance(cursor, cursor + toCopy, cursor + toCopy);
 }
 
 AudioPlayer::AudioPlayer() : m_impl(std::make_unique<Impl>()) {}
@@ -216,22 +170,127 @@ bool AudioPlayer::ensureDevice(int sampleRate, int channels) {
     return true;
 }
 
-void AudioPlayer::advance(size_t from, size_t to) {
+void AudioPlayer::advance(size_t from, size_t to, size_t next) {
     m_blockTimeNs.store(0);
     m_blockStart.store(from);
-    m_cursor.store(to);
+    m_blockEnd.store(to);
+    m_cursor.store(next);
     m_blockTimeNs.store(nowNs());
 }
 
 double AudioPlayer::currentFrame() const {
+    double frame = static_cast<double>(m_cursor.load());
     for (int attempt = 0; attempt < 16; ++attempt) {
         const int64_t time = m_blockTimeNs.load();
         const double from = static_cast<double>(m_blockStart.load());
-        const double to = static_cast<double>(m_cursor.load());
+        const double to = static_cast<double>(m_blockEnd.load());
         if (time == 0 || time != m_blockTimeNs.load()) continue; // being written right now
-        return std::min(to, from + static_cast<double>(nowNs() - time) * 1e-9 * m_sampleRate);
+        frame = std::min(to, from + static_cast<double>(nowNs() - time) * 1e-9 * m_sampleRate);
+        break;
     }
-    return static_cast<double>(m_cursor.load());
+    const double start = static_cast<double>(m_loopStart.load()), end = static_cast<double>(m_loopEnd.load());
+    if (end > start && frame >= end) frame = start + std::fmod(frame - start, end - start);
+    return frame;
+}
+
+void AudioPlayer::addClicks(float* out, size_t frames, size_t at, size_t ch) const {
+    const size_t length = static_cast<size_t>(m_sampleRate * 0.03);
+    auto it = std::lower_bound(m_clicks.begin(), m_clicks.end(), at > length ? at - length : 0,
+                               [](const Click& c, size_t frame) { return c.frame < frame; });
+    for (; it != m_clicks.end() && it->frame < at + frames; ++it) {
+        const size_t skip = it->frame < at ? at - it->frame : 0;  // the tick began before this block
+        const size_t delay = it->frame > at ? it->frame - at : 0; // or begins inside it
+        addTick(out + delay * ch, frames - delay, skip, it->accent, ch, m_sampleRate);
+    }
+}
+
+void AudioPlayer::setClicks(std::vector<Click> clicks) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_clicks = std::move(clicks);
+}
+
+void AudioPlayer::readStream(float* out, size_t frames) {
+    const size_t ch = static_cast<size_t>(std::clamp(m_channels, 1, 2));
+    std::memset(out, 0, frames * ch * sizeof(float));
+    std::lock_guard<std::mutex> lock(m_mutex);
+    size_t cursor = m_cursor.load(std::memory_order_acquire);
+    size_t done = 0;
+    // The count-in: ticks alone, with the stream held where it starts.
+    while (done < frames && m_countInLeft > 0) {
+        const size_t at = m_countInTotal - m_countInLeft;
+        const size_t beat = at / m_countInBeat, offset = at % m_countInBeat;
+        const size_t n = std::min({frames - done, m_countInBeat - offset, m_countInLeft});
+        addTick(out + done * ch, n, offset, beat % 4 == 0, ch, m_sampleRate);
+        done += n;
+        m_countInLeft -= n;
+    }
+    if (done == frames) {
+        advance(cursor, cursor, cursor);
+        return;
+    }
+
+    const bool open = m_streamOpen.load(std::memory_order_acquire);
+    const size_t buffered = m_streamBuffer.size() / ch;
+    // Pre-roll (and re-roll after an underrun): wait for a cushion of rendered audio.
+    if (!m_primed.load(std::memory_order_acquire)) {
+        if ((buffered > cursor && buffered - cursor >= m_primeFrames) || !open) {
+            m_primed.store(true, std::memory_order_release);
+        } else {
+            return;
+        }
+    }
+
+    const size_t loopStart = m_loopStart.load(), loopEnd = m_loopEnd.load();
+    // The instrumentals are added by frame number, so that they stop and go on with the stream.
+    const bool backing = !m_backings.empty() && ch == 2;
+    const auto addOver = [&](size_t count) {
+        if (backing) {
+            for (const auto& b : m_backings) {
+                if (b.stereo) mixBacking(out + done * ch, count, *b.stereo, b.originFrame + static_cast<long long>(cursor), b.gain);
+            }
+        }
+        addClicks(out + done * ch, count, cursor, ch);
+    };
+    const size_t from = cursor;
+    size_t taken = 0;
+    bool looping = false;
+    while (done < frames) {
+        looping = loopEnd > loopStart && cursor < loopEnd;
+        // A song that ends inside the loop leaves silence up to the loop's end.
+        const size_t available = looping && !open ? std::max(buffered, loopEnd) : buffered;
+        const size_t limit = looping ? std::min(available, loopEnd) : available;
+        if (cursor >= limit) break;
+        const size_t n = std::min(frames - done, limit - cursor);
+        if (cursor < buffered) {
+            std::memcpy(out + done * ch, m_streamBuffer.data() + cursor * ch, std::min(n, buffered - cursor) * ch * sizeof(float));
+        }
+        addOver(n);
+        cursor += n;
+        done += n;
+        taken += n;
+        if (looping && cursor >= loopEnd) cursor = loopStart;
+    }
+    if (done < frames) {
+        if (open) {
+            // Underrun: the renderer is behind. Keep the cursor at the last sample played and
+            // re-prime, so the audio pauses in sync instead of skipping ahead.
+            m_primed.store(false, std::memory_order_release);
+        } else {
+            // Stream finished: the instrumental may still have its ending to play.
+            const bool more = backing && std::any_of(m_backings.begin(), m_backings.end(), [&](const BackingSource& b) {
+                return b.stereo && b.originFrame + static_cast<long long>(cursor) < static_cast<long long>(b.stereo->size() / 2);
+            });
+            if (more) {
+                const size_t n = frames - done;
+                addOver(n);
+                cursor += n;
+                taken += n;
+            } else {
+                m_playing.store(false, std::memory_order_release);
+            }
+        }
+    }
+    advance(from, from + taken, cursor);
 }
 
 bool AudioPlayer::playBuffer(std::vector<float> samples, int sampleRate, int channels) {
@@ -245,6 +304,10 @@ bool AudioPlayer::playBuffer(std::vector<float> samples, int sampleRate, int cha
         m_buffer = std::make_shared<const std::vector<float>>(std::move(samples));
     }
     m_fadeLeft.store(-1, std::memory_order_release);
+    m_loopStart.store(0);
+    m_loopEnd.store(0);
+    m_blockEnd.store(0);
+    m_blockTimeNs.store(0);
     m_cursor.store(0, std::memory_order_release);
     m_playing.store(true, std::memory_order_release);
 
@@ -257,19 +320,34 @@ bool AudioPlayer::playBuffer(std::vector<float> samples, int sampleRate, int cha
     return true;
 }
 
-bool AudioPlayer::startStream(int sampleRate, int channels) {
-    if (!ensureDevice(sampleRate, channels)) return false;
-
+void AudioPlayer::beginStream(int sampleRate, int channels, const StreamSetup& setup) {
+    m_playing.store(false, std::memory_order_release);
+    m_sampleRate = sampleRate;
+    m_channels = std::clamp(channels, 1, 2);
+    const bool loop = setup.loopEnd > setup.loopStart;
+    const size_t cursor = loop && setup.cursor >= setup.loopEnd ? setup.loopStart : setup.cursor;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_streamBuffer.clear();
+        m_countInBeat = setup.countInBeat;
+        m_countInTotal = m_countInLeft = setup.countInBeat * static_cast<size_t>(std::max(0, setup.countInBeats));
     }
+    m_loopStart.store(loop ? setup.loopStart : 0);
+    m_loopEnd.store(loop ? setup.loopEnd : 0);
     m_primeFrames = static_cast<size_t>(m_streamPrimeSec * sampleRate);
     m_primed.store(false, std::memory_order_release);
     m_streaming.store(true, std::memory_order_release);
     m_streamOpen.store(true, std::memory_order_release);
-    m_cursor.store(0, std::memory_order_release);
+    m_blockTimeNs.store(0);
+    m_blockStart.store(cursor);
+    m_blockEnd.store(cursor);
+    m_cursor.store(cursor, std::memory_order_release);
     m_playing.store(true, std::memory_order_release);
+}
+
+bool AudioPlayer::startStream(int sampleRate, int channels, const StreamSetup& setup) {
+    if (!ensureDevice(sampleRate, channels)) return false;
+    beginStream(sampleRate, channels, setup);
 
     if (ma_device_is_started(&m_impl->device) == MA_FALSE) {
         if (ma_device_start(&m_impl->device) != MA_SUCCESS) {
@@ -307,6 +385,10 @@ void AudioPlayer::fadeOutBuffer(double ms) {
 void AudioPlayer::stop() {
     m_playing.store(false, std::memory_order_release);
     m_streamOpen.store(false, std::memory_order_release);
+    m_loopStart.store(0);
+    m_loopEnd.store(0);
+    m_blockTimeNs.store(0);
+    m_blockEnd.store(0);
     m_cursor.store(0, std::memory_order_release);
 }
 

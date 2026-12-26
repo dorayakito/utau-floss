@@ -813,8 +813,17 @@ void MainWindow::onPlayToggle() {
     stopRenderThread();
     syncLayerVoices(); // the singers and phonemizers the layers name, before the render reads them
     syncTrackEffects(true);
-    m_playStartTick = m_pianoRoll->playheadTick();
-    if (!m_player.startStream(audio::SynthEngine::kDefaultSampleRate, 2)) {
+    // A loop is rendered from its start, and played from the playhead when that is inside it.
+    const int head = m_pianoRoll->playheadTick();
+    const bool looping = m_loopOn && m_loopTo > m_loopFrom;
+    const int resume = looping && (head < m_loopFrom || head >= m_loopTo) ? m_loopFrom : head;
+    m_playStartTick = looping ? m_loopFrom : head;
+    m_pianoRoll->setPlayheadTick(resume);
+    m_lastPlaybackTick = resume;
+    pushClicksToPlayer();
+    const audio::StreamSetup setup = playbackSetup(resume, looping ? m_loopFrom : 0, looping ? m_loopTo : 0,
+                                                   std::exchange(m_countInNext, false) && m_settings.countIn);
+    if (!m_player.startStream(audio::SynthEngine::kDefaultSampleRate, 2, setup)) {
         QMessageBox::warning(this, T("Audio Error"), T("Failed to initialize audio device (PulseAudio/PipeWire/ALSA)."));
         return;
     }
@@ -947,8 +956,11 @@ void MainWindow::onPlaybackTick() {
         return;
     }
     updateRenderProgress();
-    m_pianoRoll->setPlayheadTick(currentPlaybackTick());
-    if (m_settings.followPlayhead && !m_minimap->isDragging() && !m_arrangement->isDragging()) m_pianoRoll->followPlayhead();
+    const int tick = currentPlaybackTick();
+    m_pianoRoll->setPlayheadTick(tick);
+    // Back at the loop's start the view has to jump there, not only follow on.
+    const bool wrapped = tick < std::exchange(m_lastPlaybackTick, tick);
+    if (m_settings.followPlayhead && !m_minimap->isDragging() && !m_arrangement->isDragging()) m_pianoRoll->followPlayhead(wrapped);
     m_arrangement->syncWithRoll();
     m_minimap->syncWithRoll(); // now, so that both are drawn in the same frame
     updateSingerLook();

@@ -203,13 +203,15 @@ void MainWindow::setupToolBar() {
 void MainWindow::buildToolBarRow1(QWidget* headerWidget, QHBoxLayout* row1) {
     m_playKey = new IconKey(IconKey::Icon::Play, false, headerWidget);
     m_playKey->setToolTip(T("Play / Pause"));
-    connect(m_playKey, &QAbstractButton::clicked, this, &MainWindow::onPlayToggle);
+    connect(m_playKey, &QAbstractButton::clicked, this, &MainWindow::onPlayPressed);
     row1->addWidget(m_playKey);
     row1->addSpacing(4);
     auto* stopKey = new IconKey(IconKey::Icon::Stop, false, headerWidget);
     stopKey->setToolTip(T("Stop"));
     connect(stopKey, &QAbstractButton::clicked, this, &MainWindow::onStop);
     row1->addWidget(stopKey);
+    row1->addSpacing(8);
+    addTransportKeys(headerWidget, row1);
     row1->addSpacing(16);
 
     row1->addWidget(dimLabel(T("Tempo"), 44, headerWidget));

@@ -66,6 +66,8 @@ AppSettings AppSettings::load() {
     s.defaultFlags = qs.value("general/defaultFlags").toString();
     s.auditionOnClick = qs.value("general/auditionOnClick", true).toBool();
     s.followPlayhead = qs.value("view/followPlayhead", true).toBool();
+    s.metronome = qs.value("audio/metronome", false).toBool();
+    s.countIn = qs.value("audio/countIn", false).toBool();
     s.showMinimap = qs.value("view/minimap", true).toBool();
     s.showArrangement = qs.value("view/arrangement", true).toBool();
     s.showPortrait = qs.value("view/portrait", true).toBool();
@@ -136,6 +138,8 @@ void AppSettings::save() const {
     qs.setValue("general/defaultFlags", defaultFlags);
     qs.setValue("general/auditionOnClick", auditionOnClick);
     qs.setValue("view/followPlayhead", followPlayhead);
+    qs.setValue("audio/metronome", metronome);
+    qs.setValue("audio/countIn", countIn);
     qs.setValue("view/minimap", showMinimap);
     qs.setValue("view/arrangement", showArrangement);
     qs.setValue("view/portrait", showPortrait);

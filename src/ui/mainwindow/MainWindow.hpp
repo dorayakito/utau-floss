@@ -23,6 +23,7 @@
 #include "ui/dialogs/SettingsDialog.hpp"
 #include "ui/widgets/StartPage.hpp"
 
+class QBoxLayout;
 class QDialog;
 class QFrame;
 class QSplitter;
@@ -142,6 +143,7 @@ private slots:
     void offerRecovery(); ///< At startup: the autosave copy a crash left behind
     void offerCrashReport(); ///< At startup, when the last run crashed
     void copyProblemReport();
+    void onPlayPressed(); ///< Play / Pause as the person asked for it: with the count-in, if on
     void onExportWav();
     void onShowcase(); ///< The song as a video (MainWindowShowcase.cpp)
     void runExport(const ExportRequest& req, const ExportInfo& info);
@@ -504,6 +506,23 @@ private:
     QString m_layerIconShown;                 ///< The active layer's face in the list
     std::unordered_map<int, std::pair<std::string, std::string>> m_sungAliases; ///< Note id -> alias, wav
     core::ThreadGroup m_background; ///< Analyses running off the UI thread; waited for on close
+    // Loop, metronome and count-in (MainWindowTransport.cpp).
+    void addTransportActions(QMenu* playMenu);
+    void addTransportKeys(QWidget* parent, QBoxLayout* row);
+    void setLoopOn(bool on);
+    void setLoopRegion(int fromTick, int toTick);
+    void clearLoop();
+    void showLoop();
+    void restartPlayback(); ///< Goes on from the playhead, after what is played changed
+    audio::StreamSetup playbackSetup(int fromTick, int loopFrom, int loopTo, bool countIn) const;
+    void pushClicksToPlayer();
+    int m_loopFrom = 0, m_loopTo = 0;
+    bool m_loopOn = false;
+    bool m_countInNext = false;
+    int m_lastPlaybackTick = 0;
+    QAction* m_loopAct = nullptr;
+    QAction* m_metroAct = nullptr;
+    QList<QAction*> m_followActs; ///< The follow options of the Playback menu, for the key's menu
     RecoveryStore m_recovery{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/autosave")};
     AppSettings m_settings;
 

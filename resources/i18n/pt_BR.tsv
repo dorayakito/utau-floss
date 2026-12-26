@@ -2008,3 +2008,10 @@ The last run ended with an error. You can copy a report to send to whoever looks
 Copy report	Copiar relatório
 Report copied to the clipboard.	Relatório copiado para a área de transferência.
 Copy Problem Report	Copiar relatório de problema
+Loop a Stretch	Repetir um trecho
+Repeats the marked stretch (Shift-drag on the ruler)	Repete o trecho marcado (Shift e arrastar na régua)
+Metronome	Metrônomo
+Count-in Before Playing	Contagem antes de tocar
+Follow options	Opções de acompanhamento
+Loop: bars %1 to %2	Loop: compassos %1 a %2
+Loop: off	Loop: desligado

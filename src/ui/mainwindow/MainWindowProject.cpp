@@ -155,6 +155,7 @@ void MainWindow::pushUndoSnapshot() {
 
 void MainWindow::resetHistory() {
     // Called when another project is opened.
+    clearLoop();
     m_ignoredJunctions.clear();
     m_analysis.reset();
     m_fix.reset();

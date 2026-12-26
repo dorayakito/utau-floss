@@ -332,6 +332,34 @@ void vibratoStroke() {
     check(deep > 1 && gaps == 0, "vibrato lane: old points left inside the stroke");
 }
 
+// ---- Loop ----------------------------------------------------------------------------------------
+
+/// Shift-drag on the ruler marks the stretch to repeat; a plain click there only moves the playhead.
+void loopMarking() {
+    ui::PianoRollWidget roll;
+    roll.resize(1200, 500);
+    int from = -1, to = -1, marks = 0, moves = 0;
+    QObject::connect(&roll, &ui::PianoRollWidget::loopMarked, [&](int a, int b) { from = a; to = b; ++marks; });
+    QObject::connect(&roll, &ui::PianoRollWidget::playheadMoved, [&](int) { ++moves; });
+    const auto drag = [&roll](int x1, int x2, Qt::KeyboardModifiers mods) {
+        const auto send = [&](QEvent::Type type, int x) {
+            const bool move = type == QEvent::MouseMove;
+            QMouseEvent e(type, QPointF(x, 10), QPointF(x, 10), move ? Qt::NoButton : Qt::LeftButton,
+                          type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, mods);
+            QApplication::sendEvent(&roll, &e);
+        };
+        send(QEvent::MouseButtonPress, x1);
+        send(QEvent::MouseMove, x2);
+        send(QEvent::MouseButtonRelease, x2);
+    };
+    drag(600, 300, Qt::ShiftModifier); // from right to left as well
+    check(marks == 1 && moves == 0 && from >= 0 && to > from, "loop: the ruler did not mark the stretch");
+    drag(400, 400, Qt::ShiftModifier);
+    check(marks == 1, "loop: a click without a drag is not a stretch");
+    drag(400, 400, Qt::NoModifier);
+    check(marks == 1 && moves == 1, "loop: a plain click moves the playhead");
+}
+
 // ---- Resizing notes ------------------------------------------------------------------------------
 
 void detachedResize() {
@@ -701,6 +729,7 @@ int main(int argc, char** argv) {
     playheadCamera();
     midiKeyboard();
     vibratoStroke();
+    loopMarking();
     detachedResize();
     discordFrames();
     recoveryCopies();

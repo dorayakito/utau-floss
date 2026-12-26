@@ -54,6 +54,8 @@ struct AppSettings {
     QString defaultFlags;
     bool auditionOnClick = true;
     bool followPlayhead = true;
+    bool metronome = false;   ///< Ticks on the beats while playing
+    bool countIn = false;     ///< One bar of ticks before playing
     bool followContinuous = true; ///< Smooth scrolling instead of page flips
     bool followVertical = true;   ///< The camera also follows the sounding note up and down
     int followSmoothing = 1; ///< Camera glide: 0 instant, 1 smooth, 2 very smooth, 3 slow

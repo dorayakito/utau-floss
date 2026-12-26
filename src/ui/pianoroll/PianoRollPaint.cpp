@@ -284,6 +284,15 @@ void PianoRollWidget::drawRuler(QPainter& p, const QRect& area) {
         p.setPen(m_palette.text);
         p.drawText(QPointF(x + 5, 14), QString::number(tick / (kBeat * 4)));
     }
+    if (m_loopTo > m_loopFrom) {
+        const int left = tickToX(m_loopFrom), right = tickToX(m_loopTo);
+        QColor ink = m_loopOn ? look().accent : m_palette.beatLine;
+        p.fillRect(left, area.bottom() - 4, right - left, 5, ink);
+        p.fillRect(left, area.top(), 2, area.height(), ink);
+        p.fillRect(right - 2, area.top(), 2, area.height(), ink);
+        ink.setAlphaF(0.18f);
+        p.fillRect(left, area.top(), right - left, area.height(), ink);
+    }
     p.restore();
 }
 
