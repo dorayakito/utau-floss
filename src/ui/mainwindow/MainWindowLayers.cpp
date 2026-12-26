@@ -375,7 +375,7 @@ QWidget* MainWindow::makeLayerRow(int index) {
         const QString folder = layerSingerFolder(index);
         auto* face = new QLabel(row);
         face->setAttribute(Qt::WA_TransparentForMouseEvents);
-        const QPixmap picture = folder.isEmpty() ? QPixmap() : singerIcon(folder).pixmap(QSize(16, 16), devicePixelRatioF());
+        const QPixmap picture = folder.isEmpty() ? QPixmap() : layerFace(index, folder, 16);
         if (!picture.isNull()) {
             face->setPixmap(picture);
             face->setFixedSize(16, 16);
@@ -647,7 +647,7 @@ void MainWindow::syncArrangement() {
             l.effects = static_cast<int>(std::count_if(t.effects.begin(), t.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; }));
             if (const QString folder = layerSingerFolder(static_cast<int>(i)); !folder.isEmpty()) {
                 l.singer = singerName(folder);
-                l.face = singerIcon(folder).pixmap(QSize(24, 24), devicePixelRatioF());
+                l.face = layerFace(static_cast<int>(i), folder, 24);
                 voice << T("Singer: %1").arg(l.singer);
             }
             if (!t.phonemizer.empty()) voice << T("Phonemizer: %1").arg(phonemizerLabel(t.phonemizer));

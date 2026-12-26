@@ -17,9 +17,11 @@ void showVoicebankProfileDialog(QWidget* parent,
 
 /// Opens the Voice Color Map: the voice colors (character.yaml) and their prefixes and suffixes per pitch
 /// (prefix.map for the default one); saves them if accepted.
-/// Returns true if the prefix map was saved/updated.
+/// Returns true if the prefix map was saved/updated. `openPictures` is set when the person asked for
+/// the pictures window, which opens after this one closes.
 bool showPrefixMapDialog(QWidget* parent,
                          const core::Voicebank& voicebank,
-                         audio::VoicebankCache& vbCache);
+                         audio::VoicebankCache& vbCache,
+                         bool* openPictures = nullptr);
 
 } // namespace utau::ui

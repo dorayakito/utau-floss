@@ -3,6 +3,7 @@
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
 
+#include <QVariantAnimation>
 #include <QTimer>
 
 #include <QLineEdit>
@@ -162,11 +163,46 @@ void PianoRollWidget::setVoicebankName(const QString& name) {
 }
 
 void PianoRollWidget::setPortrait(const QPixmap& picture, double opacity) {
+    opacity = std::clamp(opacity, 0.0, 1.0);
     if (picture.cacheKey() == m_portrait.cacheKey() && opacity == m_portraitOpacity) return;
-    if (picture.cacheKey() != m_portrait.cacheKey()) m_portraitScaled = QPixmap();
+    if (picture.cacheKey() == m_portrait.cacheKey()) { // only the opacity: no transition
+        m_portraitOpacity = opacity;
+        update();
+        return;
+    }
+    const bool animate = m_portraitTransition != PortraitTransition::None && isVisible();
+    if (animate) {
+        // Leaving from what is on screen, so a change in the middle of another does not jump.
+        const bool moving = m_portraitProgress < 1.0;
+        m_portraitOld = moving ? portraitOnScreen() : m_portraitScaled;
+        m_portraitOldOpacity = moving ? 1.0 : m_portraitOpacity;
+        if (!m_portraitAnimation) {
+            m_portraitAnimation = new QVariantAnimation(this);
+            m_portraitAnimation->setStartValue(0.0);
+            m_portraitAnimation->setEndValue(1.0);
+            m_portraitAnimation->setDuration(260);
+            m_portraitAnimation->setEasingCurve(QEasingCurve::InOutCubic);
+            // Only the right half, where the pictures are.
+            connect(m_portraitAnimation, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+                m_portraitProgress = v.toDouble();
+                update(width() / 2 - 1, 0, width() - width() / 2 + 1, height());
+            });
+            connect(m_portraitAnimation, &QVariantAnimation::finished, this, [this]() { m_portraitOld = QPixmap(); });
+        }
+        m_portraitAnimation->stop();
+    } else if (m_portraitAnimation) {
+        m_portraitAnimation->stop();
+    }
+    m_portraitScaled = QPixmap();
     m_portrait = picture;
-    m_portraitOpacity = std::clamp(opacity, 0.0, 1.0);
-    update();
+    m_portraitOpacity = opacity;
+    m_portraitProgress = animate ? 0.0 : 1.0;
+    if (animate) {
+        m_portraitAnimation->start();
+    } else {
+        m_portraitOld = QPixmap();
+        update();
+    }
 }
 
 void PianoRollWidget::setBackings(std::vector<BackingBand> bands) {

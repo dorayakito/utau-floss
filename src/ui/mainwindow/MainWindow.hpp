@@ -50,6 +50,7 @@ class QLineEdit;
 
 class QButtonGroup;
 class QCheckBox;
+class QVariantAnimation;
 class QCloseEvent;
 class QDragEnterEvent;
 class QDropEvent;
@@ -377,6 +378,15 @@ private:
     void syncSingerDisplay();
     static QPixmap defaultSingerIcon(qreal dpr);
     void addPortraitMenu(QMenu* viewMenu);
+    // Pictures that change with what is sung (MainWindowPortraits.cpp).
+    void updateSingerLook();                  ///< Shows the pictures of the current note
+    const core::Note* portraitNote() const;   ///< Playing: under the playhead; else the selected one
+    QPixmap singerPicture(const QString& path, bool cut);
+    void showSingerIcon(const QPixmap& icon); ///< The toolbar's, fading
+    QString layerIconPath(int index);         ///< The icon of the rule the layer uses most
+    QPixmap layerFace(int index, const QString& folder, int size);
+    void addPortraitChoices(QMenu* menu);
+    void openPortraitMapDialog();
     void deleteLayer(int idx);
     void setLayerSinger(int idx, const QString& dir);  ///< Empty: the project's voicebank
     void setLayerPhonemizer(int idx, const QString& name);
@@ -483,6 +493,13 @@ private:
     std::string m_otoFilePath;
     QString m_currentUstPath;
     bool m_isDirty = false;
+    QHash<QString, QPixmap> m_lookPictures;   ///< Singer pictures already read
+    QString m_lookKey;                        ///< What is shown now
+    QPixmap m_iconShown;
+    QString m_iconPath;                       ///< The file m_iconShown came from
+    QVariantAnimation* m_iconAnimation = nullptr;
+    QString m_layerIconShown;                 ///< The active layer's face in the list
+    std::unordered_map<int, std::pair<std::string, std::string>> m_sungAliases; ///< Note id -> alias, wav
     RecoveryStore m_recovery{QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/autosave")};
     AppSettings m_settings;
 

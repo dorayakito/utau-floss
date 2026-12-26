@@ -25,6 +25,9 @@ class QLineEdit;
 class QScrollBar;
 class QTreeWidget;
 
+class QPainter;
+class QVariantAnimation;
+
 namespace utau::ui {
 
 /// A dashed pen of `dash` and `gap` pixels, for lines that must be told apart from solid ones.
@@ -207,6 +210,14 @@ public:
     /// The singer's picture behind the notes, at the bottom right (OpenUtau's character.yaml portrait).
     /// A null pixmap or opacity 0 shows none.
     void setPortrait(const QPixmap& picture, double opacity);
+    /// How a picture takes another's place.
+    enum class PortraitTransition { None, Fade, Slide, Zoom, Wipe };
+    void setPortraitTransition(PortraitTransition transition) { m_portraitTransition = transition; }
+    /// Only the picture, as a repaint would draw it in `area`: the tests have no OpenGL to repaint with.
+    void paintPortrait(QPainter& p, const QRect& area) {
+        m_dirtyRect = area;
+        drawPortrait(p, area);
+    }
 
     void setPlayheadTick(int tick);
     /// While playing, the note under the playhead is drawn in the system accent color.
@@ -592,6 +603,13 @@ private:
     QPixmap m_portraitScaled; ///< m_portrait at the size it was last drawn
     double m_portraitOpacity = 0.0;
     void drawPortrait(QPainter& p, const QRect& area);
+    PortraitTransition m_portraitTransition = PortraitTransition::None;
+    QVariantAnimation* m_portraitAnimation = nullptr;
+    QPixmap m_portraitOld;       ///< What was on screen, fading out: already at its drawn size
+    double m_portraitOldOpacity = 0.0;
+    double m_portraitProgress = 1.0; ///< 0..1 of the transition
+    QRect portraitTarget(const QRect& area, const QSize& logical) const;
+    QPixmap portraitOnScreen() const; ///< Both pictures as they are now, to leave from
 
     double m_pixelsPerBeat = 86.0;
     int m_rowHeight = 24;

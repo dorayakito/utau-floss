@@ -70,6 +70,8 @@ AppSettings AppSettings::load() {
     s.showArrangement = qs.value("view/arrangement", true).toBool();
     s.showPortrait = qs.value("view/portrait", true).toBool();
     s.portraitOpacity = std::clamp(qs.value("view/portraitOpacity", -1).toInt(), -1, 100);
+    s.portraitFollowsColor = qs.value("view/portraitFollowsColor", true).toBool();
+    s.portraitTransition = std::clamp(qs.value("view/portraitTransition", 1).toInt(), 0, 4);
     s.arrangementHeight = std::clamp(qs.value("view/arrangementHeight", 0).toInt(), 0, 2000);
     s.minimapHeight = std::clamp(qs.value("view/minimapHeight", 34).toInt(), 34, 160);
     s.showWaves = qs.value("view/waves", true).toBool();
@@ -138,6 +140,8 @@ void AppSettings::save() const {
     qs.setValue("view/arrangement", showArrangement);
     qs.setValue("view/portrait", showPortrait);
     qs.setValue("view/portraitOpacity", portraitOpacity);
+    qs.setValue("view/portraitFollowsColor", portraitFollowsColor);
+    qs.setValue("view/portraitTransition", portraitTransition);
     qs.setValue("view/arrangementHeight", arrangementHeight);
     qs.setValue("view/minimapHeight", minimapHeight);
     qs.setValue("view/waves", showWaves);

@@ -18,6 +18,8 @@ set(UTAU_RT_SOURCES
     app/MidiKeyboard.hpp
     app/Recovery.cpp
     app/Recovery.hpp
+    app/Portraits.cpp
+    app/Portraits.hpp
     app/Translator.cpp
     app/Translator.hpp
     dialogs/AutoPitchDialog.cpp
@@ -33,6 +35,8 @@ set(UTAU_RT_SOURCES
     dialogs/ExportProgressDialog.cpp
     dialogs/ExportProgressDialog.hpp
     dialogs/FeaturesDialog.cpp
+    dialogs/PortraitMapDialog.cpp
+    dialogs/PortraitMapDialog.hpp
     dialogs/FeaturesDialog.hpp
     dialogs/ResamplersDialog.cpp
     dialogs/ResamplersDialog.hpp
@@ -68,6 +72,7 @@ set(UTAU_RT_SOURCES
     mainwindow/MainWindowNoteMenu.cpp
     mainwindow/MainWindowPhone.cpp
     mainwindow/MainWindowPhonemizer.cpp
+    mainwindow/MainWindowPortraits.cpp
     mainwindow/MainWindowPlugins.cpp
     mainwindow/MainWindowProject.cpp
     mainwindow/MainWindowSetup.cpp

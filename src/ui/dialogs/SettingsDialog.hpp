@@ -60,6 +60,8 @@ struct AppSettings {
     bool showMinimap = true;
     bool showPortrait = true;   ///< The singer's picture behind the notes
     int portraitOpacity = -1;   ///< Percent; -1: what the voicebank's character.yaml says
+    bool portraitFollowsColor = true; ///< The pictures of portraits.yaml change with what is sung
+    int portraitTransition = 1;       ///< PianoRollWidget::PortraitTransition
     int arrangementHeight = 0;  ///< Pixels of the layers above the piano roll; 0: as many rows as fit (up to 5)
     bool showArrangement = true; ///< One row per layer above the piano roll, with more than one layer
     int minimapHeight = 34;

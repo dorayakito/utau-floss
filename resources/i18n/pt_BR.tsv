@@ -1975,3 +1975,31 @@ The program was closed with unsaved changes to %1 (copy of %2). Recover them?	O 
 Recover	Recuperar
 Discard	Descartar
 Later	Depois
+Change with the Voice Color	Mudar com a cor de voz
+Transition	Transição
+Smooth Fade	Fade suave
+Slide from the Right	Deslizar da direita
+Soft Zoom	Zoom suave
+Curtain	Cortina
+No transition	Nenhuma
+Pictures by Voice Color...	Retratos por cor de voz...
+Pictures by Voice Color	Retratos por cor de voz
+Pictures by Voice Color - %1	Retratos por cor de voz - %1
+Load a voicebank first.	Carregue um voicebank primeiro.
+portraits.yaml saved.	portraits.yaml gravado.
+Saved as portraits.yaml in the voicebank. The first rule that matches a note wins; what it leaves empty comes from the default.	Gravado como portraits.yaml no voicebank. Vale a primeira regra que combinar com a nota; o que ela deixar vazio vem do padrão.
+One rule per color	Uma regra por cor
+Voice colors:	Cores de voz:
+Prefixes:	Prefixos:
+Suffixes:	Sufixos:
+Separated by commas	Separados por vírgulas
+Separated by commas, e.g. _EN	Separados por vírgulas, ex.: _EN
+Make the flat background transparent (BMP)	Deixar transparente o fundo liso (BMP)
+(default)	(padrão)
+Choose a picture	Escolher uma imagem
+Icon:	Ícone:
+Standing picture:	Meio corpo:
+Rule %1	Regra %1
+Could not copy %1 into the voicebank.	Não foi possível copiar %1 para o voicebank.
+Could not save portraits.yaml to the voicebank folder.	Não foi possível gravar portraits.yaml na pasta do voicebank.
+Save and set pictures...	Salvar e definir retratos...

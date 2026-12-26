@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/formats/PortraitMap.hpp"
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -169,6 +170,7 @@ struct Voicebank {
     std::string portraitPath;     ///< character.yaml "portrait", relative to rootDir
     double portraitOpacity = 0.67; ///< character.yaml "portrait_opacity" (OpenUtau's default when absent)
     std::string web;
+    PortraitMap portraits; ///< portraits.yaml: other pictures for some colors and aliases
     std::string sampleWav;
     std::vector<std::string> characterLines;
     std::string readmeText;

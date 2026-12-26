@@ -3,10 +3,12 @@
 // A layer's own singer and phonemizer, and a note's own phonemizer: saved in the project, and the
 // note's choice winning over the layer's.
 #include "core/model/Models.hpp"
+#include "core/formats/PortraitMap.hpp"
 #include "core/formats/UstParser.hpp"
 #include "core/formats/UstWriter.hpp"
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 
 using namespace utau;
@@ -17,9 +19,39 @@ void check(bool pass, const char* label) {
     std::cerr << "LayerVoice test failed: " << label << '\n';
     std::exit(1);
 }
+
+void portraitMap() {
+    core::PortraitMap map;
+    check(core::parsePortraitMap("version: 1\n"
+                                 "transparent_background: true\n"
+                                 "default: {icon: a.bmp, portrait: stand.bmp}\n"
+                                 "rules:\n"
+                                 "  - {name: Power English, colors: [Power], suffixes: [_EN], portrait: 'art\\pe.png'}\n"
+                                 "  - {name: Power, colors: [Power], icon: p.bmp, portrait: ../outside.bmp}\n"
+                                 "  - {name: English, suffixes: [_EN], prefixes: [en_], icon: /etc/e.bmp}\n"
+                                 "  - {name: Nothing}\n", map), "portraits.yaml is read");
+    check(map.transparentBackground && map.rules.size() == 4 && map.fallback.icon == "a.bmp", "its default and rules");
+    check(map.rules[0].look.portrait == "art/pe.png", "Windows separators");
+    check(map.rules[1].look.portrait.empty() && map.rules[2].look.icon.empty(), "paths outside the voicebank are refused");
+    check(map.match("Power", {"a_EN"}) == 0, "color and suffix");
+    check(map.match("Power", {"a"}) == 1, "color alone");
+    check(map.match("", {"a_EN"}) == 2 && map.match("", {"en_a"}) == 2, "suffix or prefix");
+    check(map.match("", {"a_C4", "a_EN"}) == 2, "a form without the pitch suffix counts");
+    check(map.match("", {"a"}) == -1, "a rule with no condition matches nothing");
+    check(map.lookOf(1).icon == "p.bmp" && map.lookOf(1).portrait == "stand.bmp", "what a rule leaves empty is the default's");
+    check(map.lookOf(-1) == map.fallback, "no rule: the default");
+
+    const auto file = std::filesystem::temp_directory_path() / "utau-portraits-test.yaml";
+    core::PortraitMap back;
+    check(core::savePortraitMapFile(file.string(), map) && core::loadPortraitMapFile(file.string(), back) && back == map,
+          "written and read back");
+    std::filesystem::remove(file);
+    check(!core::parsePortraitMap("[1, 2", back) && back.empty(), "a broken file is ignored");
+}
 } // namespace
 
 int main() {
+    portraitMap();
     core::Project project;
     project.tracks.resize(2);
     project.tracks[0].name = "Lead";

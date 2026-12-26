@@ -873,6 +873,7 @@ void MainWindow::haltPlayback() {
     m_renderOverlay->hide();
     m_renderProgress.reset();
     resumeWork();
+    updateSingerLook(); // back to the selected note
 }
 
 void MainWindow::onPause() {
@@ -949,10 +950,12 @@ void MainWindow::onPlaybackTick() {
     if (m_settings.followPlayhead && !m_minimap->isDragging() && !m_arrangement->isDragging()) m_pianoRoll->followPlayhead();
     m_arrangement->syncWithRoll();
     m_minimap->syncWithRoll(); // now, so that both are drawn in the same frame
+    updateSingerLook();
 }
 
 void MainWindow::onNoteSelected(int noteId) {
     syncInspectorFromNote(noteId);
+    updateSingerLook();
 }
 
 void MainWindow::refreshCrossfades() {
@@ -966,6 +969,11 @@ void MainWindow::refreshCrossfades() {
     if (!hasVoice) m_pianoRoll->setPhonemes({}, {});
     const auto timings = m_synth.computeNoteTimings(m_project, activeNotesForEngine(), activeCache(), phonemes);
     if (phonemes) showPhonemes(timings);
+    m_sungAliases.clear();
+    // A note with a transition comes twice: its own sound is the last one.
+    if (hasVoice) {
+        for (const auto& t : timings) m_sungAliases[t.noteId] = {t.alias, t.wavFile};
+    }
     for (const auto& t : timings) {
         if (hasVoice) {
             // A note with a VC transition comes twice: the transition, then the note itself.
@@ -994,6 +1002,7 @@ void MainWindow::refreshCrossfades() {
     syncAliasLabel();
     syncTimingFields();
     scheduleAnalysis();
+    updateSingerLook(); // a lyric or a color may have changed
 }
 
 void MainWindow::showCrossfades(const std::vector<audio::NoteTiming>& timings) {

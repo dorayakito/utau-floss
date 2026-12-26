@@ -267,35 +267,13 @@ void MainWindow::syncSingerDisplay() {
     updateDiscord();
     const core::Voicebank& vb = voicebankForTrack(m_project.activeTrack());
     const bool own = &vb != &m_voicebank;
-    const auto load = [&vb](const std::string& relative) {
-        QPixmap pm;
-        if (relative.empty()) return pm;
-        const QString path = QString::fromStdString((std::filesystem::path(vb.rootDir) / relative).string());
-        if (!QPixmapCache::find(path, &pm) && pm.load(path)) QPixmapCache::insert(path, pm);
-        return pm;
-    };
     if (m_vbIconLabel) {
-        const QPixmap icon = load(vb.imagePath);
-        m_vbIconLabel->setPixmap(icon.isNull() ? defaultSingerIcon(devicePixelRatioF())
-                                               : icon.scaled(56 * 2, 56 * 2, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
         m_vbIconLabel->setToolTip(own ? T("%1 (singer of the layer %2)").arg(QString::fromStdString(vb.name), QString::fromStdString(m_project.activeTrack().name))
                                       : T("Click to view Voicebank Profile (character.txt / readme.txt)"));
     }
     m_pianoRoll->setVoicebankName(vb.entries.empty() && !own ? QString() : QString::fromStdString(vb.name));
-
-    // The portrait: character.yaml's, else the bank's picture, more faintly.
-    QPixmap portrait;
-    double opacity = 0.0;
-    if (m_settings.showPortrait) {
-        portrait = load(vb.portraitPath);
-        opacity = vb.portraitOpacity;
-        if (portrait.isNull()) {
-            portrait = load(vb.imagePath);
-            opacity = 0.3;
-        }
-        if (m_settings.portraitOpacity >= 0) opacity = m_settings.portraitOpacity / 100.0;
-    }
-    m_pianoRoll->setPortrait(portrait, opacity);
+    m_lookKey.clear();
+    updateSingerLook();
 }
 
 void MainWindow::addPortraitMenu(QMenu* viewMenu) {
@@ -350,6 +328,7 @@ void MainWindow::addPortraitMenu(QMenu* viewMenu) {
         slider->setValue(current());
         value->setText(QStringLiteral("%1%").arg(slider->value()));
     });
+    addPortraitChoices(menu);
 }
 
 // ---------------------------------------------------------------------------

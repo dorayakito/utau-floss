@@ -283,6 +283,9 @@ bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& 
             outVb.voiceColors = std::move(yaml.voiceColors);
         }
     }
+    if (const fs::path portraits = findFileCaseInsensitive(dirPath, "portraits.yaml"); !portraits.empty()) {
+        core::loadPortraitMapFile(portraits.string(), outVb.portraits);
+    }
     loadReadmeTxt(dirPath, outVb);
 
     for (const auto& it : fs::recursive_directory_iterator(dirPath)) {

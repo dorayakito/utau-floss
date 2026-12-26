@@ -94,7 +94,8 @@ void showVoicebankProfileDialog(QWidget* parent,
 
 bool showPrefixMapDialog(QWidget* parent,
                          const core::Voicebank& voicebank,
-                         audio::VoicebankCache& vbCache) {
+                         audio::VoicebankCache& vbCache,
+                         bool* openPictures) {
     QDialog dlg(parent);
     dlg.setWindowTitle(T("Voice Color Map - %1").arg(QString::fromStdString(voicebank.name)));
     dlg.resize(640, 600);
@@ -266,6 +267,15 @@ bool showPrefixMapDialog(QWidget* parent,
         saved = true;
         dlg.accept();
     });
+    if (openPictures) {
+        // Saving first, so the pictures window offers the colors just made.
+        auto* pictures = btns->addButton(T("Save and set pictures..."), QDialogButtonBox::ActionRole);
+        QObject::connect(pictures, &QPushButton::clicked, &dlg, [&dlg, btns, openPictures]() {
+            *openPictures = true;
+            emit btns->accepted();
+            if (dlg.result() != QDialog::Accepted) *openPictures = false; // it could not be saved
+        });
+    }
     root->addWidget(btns);
     dlg.exec();
     return saved;

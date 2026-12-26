@@ -7,6 +7,8 @@
 #include "ui/app/AppStyle.hpp"
 #include "ui/app/DiscordPresence.hpp"
 #include "ui/app/MidiKeyboard.hpp"
+#include "ui/app/Portraits.hpp"
+#include "ui/dialogs/PortraitMapDialog.hpp"
 #include "ui/app/Recovery.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/PhonemizerBuilder.hpp"
@@ -23,6 +25,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QProxyStyle>
 #include <QPushButton>
@@ -550,6 +553,80 @@ void recoveryCopies() {
     check(next.orphans().empty(), "nothing after a proper close");
 }
 
+/// A BMP's flat background goes, but the same color closed inside the figure stays.
+void portraitBackground() {
+    QImage picture(9, 9, QImage::Format_RGB32);
+    picture.fill(Qt::white);
+    for (int i = 2; i <= 6; ++i) {
+        for (int j = 2; j <= 6; ++j) picture.setPixel(i, j, qRgb(200, 0, 0));
+    }
+    picture.setPixel(4, 4, qRgb(255, 255, 255));
+    const QImage cut = ui::cutBackground(picture);
+    check(qAlpha(cut.pixel(0, 0)) == 0 && qAlpha(cut.pixel(8, 8)) == 0, "the background is cut");
+    check(cut.pixel(4, 4) == qRgb(255, 255, 255) && cut.pixel(2, 2) == qRgb(200, 0, 0), "the figure stays whole");
+}
+
+/// The pictures window: one rule per color, saved as portraits.yaml with a chosen file copied in.
+void portraitDialog() {
+    QTemporaryDir bankDir, outside;
+    QImage picture(120, 200, QImage::Format_RGB32);
+    picture.fill(Qt::darkGreen);
+    const QString source = outside.filePath("stand.bmp");
+    check(picture.save(source), "a picture to choose");
+    core::Voicebank bank;
+    bank.name = "Test";
+    bank.rootDir = bankDir.path().toStdString();
+    bank.portraits.fallback.portrait = source.toStdString(); // as just chosen in the window
+    const QString shot = qEnvironmentVariable("UTAU_PORTRAIT_SHOT");
+    QTimer::singleShot(300, [&]() {
+        QWidget* dialog = QApplication::activeModalWidget();
+        check(dialog != nullptr, "the pictures window opens");
+        if (!dialog) return;
+        for (auto* b : dialog->findChildren<QPushButton*>()) {
+            if (b->text() == "One rule per color") b->click();
+        }
+        if (!shot.isEmpty()) dialog->grab().save(shot);
+        for (auto* b : dialog->findChildren<QPushButton*>()) {
+            if (b->text().contains("Save")) b->click();
+        }
+    });
+    check(ui::showPortraitMapDialog(nullptr, bank, {"Power", "Soft"}), "saved");
+    check(bank.portraits.rules.size() == 2 && bank.portraits.fallback.portrait == "portraits/stand.bmp", "rules and the copy");
+    check(QFile::exists(bankDir.filePath("portraits/stand.bmp")) && QFile::exists(bankDir.filePath("portraits.yaml")),
+          "the files are in the voicebank");
+}
+
+/// Every transition ends on the new picture, and a change in the middle of one is taken.
+void portraitTransitions() {
+    ui::PianoRollWidget roll;
+    roll.resize(900, 500);
+    roll.show();
+    const auto solid = [](QColor c) { QPixmap p(160, 300); p.fill(c); return p; };
+    const auto painted = [&roll]() {
+        QImage image(600, 400, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::black);
+        QPainter p(&image);
+        roll.paintPortrait(p, image.rect());
+        p.end();
+        return image;
+    };
+    const QPoint inside(590, 390); // the pictures sit at the bottom right
+    for (int t = 0; t <= 4; ++t) {
+        const std::string which = "transition " + std::to_string(t);
+        roll.setPortraitTransition(static_cast<ui::PianoRollWidget::PortraitTransition>(t));
+        roll.setPortrait(solid(Qt::red), 1.0);
+        wait(400);
+        check(painted().pixelColor(inside) == QColor(Qt::red), which + " starts");
+        roll.setPortrait(solid(Qt::blue), 1.0);
+        wait(120);
+        const QColor half = painted().pixelColor(inside);
+        check(t == 0 ? half == QColor(Qt::blue) : half != QColor(Qt::black), which + " is never empty");
+        roll.setPortrait(solid(Qt::green), 1.0); // in the middle of the other one
+        wait(400);
+        check(painted().pixelColor(inside) == QColor(Qt::green), which + " ends on the new picture");
+    }
+}
+
 /// The offscreen platform warns about what it cannot do (window size hints); that is not a failure.
 void quietOffscreen(QtMsgType type, const QMessageLogContext&, const QString& message) {
     if (message.contains("propagateSizeHints") || message.contains("font family") || message.contains("QOpenGLWidget")) return;
@@ -576,6 +653,9 @@ int main(int argc, char** argv) {
     detachedResize();
     discordFrames();
     recoveryCopies();
+    portraitBackground();
+    portraitDialog();
+    portraitTransitions();
 
     if (failures > 0) {
         std::cerr << failures << " UI test(s) failed\n";

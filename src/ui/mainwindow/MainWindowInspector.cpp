@@ -498,6 +498,10 @@ void MainWindow::onNotesChanged() {
     refreshCrossfades();
     syncInspectorFromNote(m_pianoRoll->selectedNoteId());
     syncLayerInfo();
+    if (const QString icon = layerIconPath(m_project.activeTrackIndex); icon != m_layerIconShown) {
+        m_layerIconShown = icon;
+        refreshLayersList();
+    }
 }
 
 void MainWindow::syncInspectorFromNote(int noteId) {

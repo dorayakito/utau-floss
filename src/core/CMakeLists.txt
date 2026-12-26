@@ -18,6 +18,8 @@ add_library(utau_core STATIC
     formats/OtoParser.hpp
     formats/PrefixMap.cpp
     formats/PrefixMap.hpp
+    formats/PortraitMap.cpp
+    formats/PortraitMap.hpp
     formats/ProjectExport.cpp
     formats/ProjectExport.hpp
     formats/export/CevioExport.cpp

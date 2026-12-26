@@ -217,6 +217,8 @@ void MainWindow::loadVoicebankDirectory(const QString& dir) {
     refreshOtoList();
     refreshVoiceColors();
     loadPhonemizer(); // the voicebank may bring one
+    m_lookPictures.clear();
+    m_iconPath.clear();
     syncSingerDisplay();
     refreshCrossfades();
     syncInspectorFromNote(m_pianoRoll->selectedNoteId());
@@ -557,13 +559,16 @@ void MainWindow::onOtoSaveRequested() {
 
 void MainWindow::openPrefixMapDialog() {
     stopAudioWork();
-    if (showPrefixMapDialog(this, m_voicebank, m_vbCache)) {
+    bool pictures = false;
+    const bool saved = showPrefixMapDialog(this, m_voicebank, m_vbCache, &pictures);
+    if (saved) {
         m_synth.clearCache();
         refreshVoiceColors();
         refreshCrossfades();
         syncInspectorFromNote(m_pianoRoll->selectedNoteId());
         statusBar()->showMessage(T("Voice color map saved and applied."));
     }
+    if (pictures) openPortraitMapDialog();
 }
 
 QWidget* MainWindow::buildBankPage() {

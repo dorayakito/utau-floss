@@ -315,24 +315,78 @@ void PianoRollWidget::drawKeyboard(QPainter& p, const QRect& area) {
     p.restore();
 }
 
+QRect PianoRollWidget::portraitTarget(const QRect& area, const QSize& logical) const {
+    return {area.right() - logical.width() + 1, area.bottom() - logical.height() + 1, logical.width(), logical.height()};
+}
+
+QPixmap PianoRollWidget::portraitOnScreen() const {
+    const qreal dpr = devicePixelRatioF();
+    const double e = m_portraitProgress;
+    const QSizeF old = m_portraitOld.isNull() ? QSizeF() : m_portraitOld.deviceIndependentSize();
+    const QSizeF next = m_portraitScaled.isNull() ? QSizeF() : m_portraitScaled.deviceIndependentSize();
+    const QSizeF both = old.expandedTo(next);
+    if (both.isEmpty()) return {};
+    QPixmap out((both * dpr).toSize());
+    out.setDevicePixelRatio(dpr);
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.setOpacity(m_portraitOldOpacity * (1.0 - e));
+    if (!m_portraitOld.isNull()) p.drawPixmap(QPointF(both.width() - old.width(), both.height() - old.height()), m_portraitOld);
+    p.setOpacity(m_portraitOpacity * e);
+    if (!m_portraitScaled.isNull()) p.drawPixmap(QPointF(both.width() - next.width(), both.height() - next.height()), m_portraitScaled);
+    return out;
+}
+
 void PianoRollWidget::drawPortrait(QPainter& p, const QRect& area) {
     if (m_portrait.isNull() || m_portraitOpacity <= 0.0 || area.width() < 80 || area.height() < 60) return;
     // At its own size, smaller when the grid is: never taller than the grid nor wider than half of it.
     const qreal dpr = devicePixelRatioF();
-    const QSizeF natural = QSizeF(m_portrait.size()) / m_portrait.devicePixelRatio();
-    const double scale = std::min({1.0, area.height() / natural.height(), area.width() * 0.5 / natural.width()});
-    const QSize logical(std::max(1, static_cast<int>(natural.width() * scale)), std::max(1, static_cast<int>(natural.height() * scale)));
-    // Scaled once per size, so that a repaint only copies it.
-    if (m_portraitScaled.isNull() || m_portraitScaled.size() != logical * dpr) {
-        m_portraitScaled = m_portrait.scaled(logical * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        m_portraitScaled.setDevicePixelRatio(dpr);
-    }
-    const QRect target(area.right() - logical.width() + 1, area.bottom() - logical.height() + 1, logical.width(), logical.height());
-    if (!target.intersects(m_dirtyRect)) return;
+    const double e = m_portraitProgress;
+    const PortraitTransition how = e < 1.0 ? m_portraitTransition : PortraitTransition::None;
     p.save();
     p.setClipRect(area);
-    p.setOpacity(m_portraitOpacity);
-    p.drawPixmap(target.topLeft(), m_portraitScaled);
+
+    // The one leaving.
+    if (e < 1.0 && !m_portraitOld.isNull()) {
+        const QRect target = portraitTarget(area, m_portraitOld.deviceIndependentSize().toSize());
+        p.save();
+        if (how == PortraitTransition::Wipe) { // only above the line the new one has reached
+            const int line = area.bottom() - static_cast<int>(e * std::min(area.height(), target.height()));
+            p.setClipRect(QRect(area.left(), area.top(), area.width(), line - area.top()), Qt::IntersectClip);
+            p.setOpacity(m_portraitOldOpacity);
+        } else {
+            p.setOpacity(m_portraitOldOpacity * (1.0 - e));
+        }
+        p.drawPixmap(target.topLeft(), m_portraitOld);
+        p.restore();
+    }
+
+    if (!m_portrait.isNull() && m_portraitOpacity > 0.0) {
+        // At its own size, smaller when the grid is: never taller than the grid nor wider than half of it.
+        const QSizeF natural = QSizeF(m_portrait.size()) / m_portrait.devicePixelRatio();
+        const double scale = std::min({1.0, area.height() / natural.height(), area.width() * 0.5 / natural.width()});
+        const QSize logical(std::max(1, static_cast<int>(natural.width() * scale)), std::max(1, static_cast<int>(natural.height() * scale)));
+        // Scaled once per size, so that a repaint only copies it.
+        if (m_portraitScaled.isNull() || m_portraitScaled.size() != logical * dpr) {
+            m_portraitScaled = m_portrait.scaled(logical * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            m_portraitScaled.setDevicePixelRatio(dpr);
+        }
+        QRect target = portraitTarget(area, logical);
+        double opacity = m_portraitOpacity;
+        if (how == PortraitTransition::Slide) target.translate(static_cast<int>((1.0 - e) * target.width()), 0);
+        if (how == PortraitTransition::Zoom) target = portraitTarget(area, logical * (0.88 + 0.12 * e));
+        if (how == PortraitTransition::Wipe) { // revealed from the bottom up
+            const int shown = static_cast<int>(e * target.height());
+            p.setClipRect(QRect(target.left(), target.bottom() - shown + 1, target.width(), shown), Qt::IntersectClip);
+        } else if (how != PortraitTransition::None) {
+            opacity *= e;
+        }
+        if (target.intersects(m_dirtyRect)) {
+            p.setOpacity(opacity);
+            p.setRenderHint(QPainter::SmoothPixmapTransform, how == PortraitTransition::Zoom);
+            p.drawPixmap(target, m_portraitScaled);
+        }
+    }
     p.restore();
 }
 
