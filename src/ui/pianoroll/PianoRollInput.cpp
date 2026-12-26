@@ -4,6 +4,7 @@
 #include "core/model/Vibrato.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
+#include <QApplication>
 #include <QScrollBar>
 
 #include <QKeyEvent>
@@ -75,9 +76,13 @@ void PianoRollWidget::mousePressEvent(QMouseEvent* event) {
         if (leftButton) return; // the name column
     }
     if (leftButton && pos.x() >= kKeyWidth && pos.y() < kRulerHeight) {
-        if (event->modifiers() & Qt::ShiftModifier) {
+        const bool shift = event->modifiers() & Qt::ShiftModifier;
+        if (shift || m_rulerDragMarks) {
             m_dragMode = DragMode::LoopMark;
             m_loopAnchor = snapTick(xToTick(pos.x()));
+            m_dragStartPos = pos;
+            m_loopDragged = false;
+            m_loopTapMoves = !shift;
             return;
         }
         pressRuler(pos);
@@ -427,6 +432,8 @@ void PianoRollWidget::mouseMoveEvent(QMouseEvent* event) {
     }
 
     if (m_dragMode == DragMode::LoopMark) {
+        if (!m_loopDragged && std::abs(pos.x() - m_dragStartPos.x()) < QApplication::startDragDistance()) return;
+        m_loopDragged = true;
         const int tick = std::max(0, snapTick(xToTick(pos.x())));
         setLoopRegion(std::min(m_loopAnchor, tick), std::max(m_loopAnchor, tick), true);
         return;
@@ -801,7 +808,11 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     if (m_dragMode == DragMode::LoopMark) {
         m_dragMode = DragMode::None;
-        if (m_loopTo > m_loopFrom) emit loopMarked(m_loopFrom, m_loopTo);
+        if (m_loopDragged) {
+            if (m_loopTo > m_loopFrom) emit loopMarked(m_loopFrom, m_loopTo);
+        } else if (m_loopTapMoves) {
+            movePlayheadTo(m_dragStartPos.x());
+        }
         return;
     }
     if (m_dragMode == DragMode::Backing) {

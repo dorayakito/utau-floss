@@ -198,6 +198,9 @@ public:
     int defaultNoteLengthTicks() const { return m_defaultLengthTicks; }
 
     void setEditTool(EditTool tool);
+    /// A plain drag on the ruler marks the loop, and a tap moves the playhead: for touch screens,
+    /// which have no Shift.
+    void setRulerDragMarks(bool on) { m_rulerDragMarks = on; }
     EditTool editTool() const { return m_tool; }
     /// What the pointer looks like over the grid with the current tool.
     QCursor toolCursor() const;
@@ -340,6 +343,9 @@ private:
     int m_loopFrom = 0, m_loopTo = 0; ///< The stretch that repeats, in ticks; none when to <= from
     bool m_loopOn = false;
     int m_loopAnchor = 0;             ///< Where the Shift-drag that marks it began
+    bool m_loopDragged = false;       ///< The drag went far enough to mark something
+    bool m_loopTapMoves = false;      ///< Without a drag, the press moves the playhead (touch)
+    bool m_rulerDragMarks = false;
     /// Height of each instrumental's band under the ruler: lower when there are several.
     int backingBandHeight() const {
         const int n = static_cast<int>(m_backings.size());

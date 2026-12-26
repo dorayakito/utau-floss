@@ -4,6 +4,7 @@
 
 #include "core/model/Models.hpp"
 
+#include <utility>
 #include <vector>
 
 namespace utau::core {
@@ -28,6 +29,12 @@ public:
         return secondsAt(startTick + lengthTicks) - secondsAt(startTick);
     }
     double initialBpm() const { return m_segs.front().bpm; }
+    /// The later tempos: where each starts (ticks) and its bpm.
+    std::vector<std::pair<double, double>> changes() const {
+        std::vector<std::pair<double, double>> out;
+        for (size_t i = 1; i < m_segs.size(); ++i) out.emplace_back(m_segs[i].tick, m_segs[i].bpm);
+        return out;
+    }
     bool constant() const { return m_segs.size() == 1; }
 
     /// 20..1000 bpm (NaN: 20). A tempo from a damaged file must not put every note at the same instant.

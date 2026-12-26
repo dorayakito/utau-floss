@@ -34,6 +34,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QFile>
+#include <QRegularExpression>
+#include <QHash>
+#include <QDirIterator>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QThread>
@@ -333,6 +336,60 @@ void vibratoStroke() {
     check(deep > 1 && gaps == 0, "vibrato lane: old points left inside the stroke");
 }
 
+// ---- Translations --------------------------------------------------------------------------------
+
+/// Every text of the interface has its line in the Portuguese table (proper names included, as
+/// themselves), with the same %1, %2... in both.
+void translations() {
+    const auto unescape = [](const QString& s) {
+        QString out;
+        for (int i = 0; i < s.size(); ++i) {
+            if (s[i] == u'\\' && i + 1 < s.size()) {
+                const QChar n = s[++i];
+                out += n == u'n' ? QChar(u'\n') : n == u't' ? QChar(u'\t') : n;
+            } else {
+                out += s[i];
+            }
+        }
+        return out;
+    };
+    const auto placeholders = [](const QString& s) {
+        QStringList out;
+        static const QRegularExpression number(QStringLiteral("%\\d"));
+        for (auto it = number.globalMatch(s); it.hasNext();) out << it.next().captured();
+        out.sort();
+        return out;
+    };
+    QFile table(QStringLiteral(UTAU_SOURCE_DIR "/resources/i18n/pt_BR.tsv"));
+    check(table.open(QIODevice::ReadOnly), "translations: cannot read the table");
+    QHash<QString, QString> entries;
+    for (const QString& line : QString::fromUtf8(table.readAll()).split(u'\n')) {
+        const int tab = line.indexOf(u'\t');
+        if (tab > 0 && !line.startsWith(u'#')) entries.insert(unescape(line.left(tab)), unescape(line.mid(tab + 1).trimmed()));
+    }
+    // T("..." "...") with one or more literals.
+    static const QRegularExpression call(QStringLiteral(R"re(\bT\(\s*((?:"(?:[^"\\\n]|\\.)*"\s*)+)\))re"));
+    static const QRegularExpression literal(QStringLiteral(R"re("((?:[^"\\\n]|\\.)*)")re"));
+    QStringList wrong;
+    int found = 0;
+    QDirIterator files(QStringLiteral(UTAU_SOURCE_DIR "/src"), {"*.cpp", "*.hpp"}, QDir::Files, QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        QFile f(files.next());
+        check(f.open(QIODevice::ReadOnly), "translations: cannot read a source");
+        for (auto it = call.globalMatch(QString::fromUtf8(f.readAll())); it.hasNext();) {
+            QString key;
+            const QString literals = it.next().captured(1);
+            for (auto part = literal.globalMatch(literals); part.hasNext();) key += unescape(part.next().captured(1));
+            ++found;
+            if (!entries.contains(key) || placeholders(entries.value(key)) != placeholders(key)) wrong << key;
+        }
+    }
+    check(found > 500, "translations: the sources were not read");
+    wrong.removeDuplicates();
+    if (!wrong.isEmpty()) std::cerr << wrong.join(u'\n').toStdString() << '\n';
+    check(wrong.isEmpty(), "translations: texts without a Portuguese line, or with other %n");
+}
+
 // ---- Settings ------------------------------------------------------------------------------------
 
 /// The options that are also in the menus and the toolbar come back from the settings window as chosen.
@@ -378,6 +435,12 @@ void loopMarking() {
     check(marks == 1, "loop: a click without a drag is not a stretch");
     drag(400, 400, Qt::NoModifier);
     check(marks == 1 && moves == 1, "loop: a plain click moves the playhead");
+    // A touch screen has no Shift: a drag marks, a tap still moves the playhead.
+    roll.setRulerDragMarks(true);
+    drag(300, 600, Qt::NoModifier);
+    check(marks == 2 && moves == 1 && to > from, "loop: a finger drag did not mark the stretch");
+    drag(400, 402, Qt::NoModifier);
+    check(marks == 2 && moves == 2, "loop: a tap moves the playhead");
 }
 
 // ---- Resizing notes ------------------------------------------------------------------------------
@@ -751,6 +814,7 @@ int main(int argc, char** argv) {
     vibratoStroke();
     loopMarking();
     settingsDialog();
+    translations();
     detachedResize();
     discordFrames();
     recoveryCopies();

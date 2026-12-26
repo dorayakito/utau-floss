@@ -782,7 +782,8 @@ Duplicate alias	Alias duplicado
 Overlap above preutterance	Overlap maior que a preutterance
 %1: overlap of %2 ms and preutterance of %3 ms	%1: overlap de %2 ms e preutterance de %3 ms
 No .frq file	Sem .frq
-%1: the analysis is made when rendering	Sample rate	Taxa de amostragem
+%1: the analysis is made when rendering	%1: a análise roda ao renderizar
+Sample rate	Taxa de amostragem
 %1 is %2 Hz; it is converted to 44.1 kHz	%1 está em %2 Hz; é convertido para 44,1 kHz
 No problems found.	Nenhum problema encontrado.
 %1 aliases in %2 files, %3 with problems	%1 aliases em %2 arquivos, %3 com problemas
@@ -2035,3 +2036,60 @@ Updates	Atualizações
 VST3 folders	Pastas VST3
 Video card	Placa de vídeo
 While Playing	Durante a reprodução
+Version %1 is available. See Settings > Updates.	A versão %1 está disponível. Veja em Configurações > Atualizações.
+Flags:	Flags:
+Mode2	Mode2
+Curve: %1	Curva: %1
+Curve	Curva
+Resampler	Resampler
+Project flags	Flags do projeto
+A: the current resampler and project flags. B: %1, %2. Plays the song again with the other one.	A: o resampler e as flags do projeto atuais. B: %1, %2. Toca a música de novo com o outro.
+Volume: %1%	Volume: %1%
+M	M
+S	S
+Wavtool: %1	Wavtool: %1
+Tainah (WORLD)	Tainah (WORLD)
+TD-PSOLA	TD-PSOLA
+neural-resampler	neural-resampler
+%1%2 - UTAU FLOSS	%1%2 - UTAU FLOSS
+Cannot open %1. Check the file format, size and permissions.	Não foi possível abrir %1. Confira o formato, o tamanho e as permissões do arquivo.
+Could not load the automation curves from %1.	Não foi possível carregar as curvas de automação de %1.
+%1 files exported to %2	%1 arquivos exportados para %2
+Choose the resampler that renders the notes	Escolha o resampler que renderiza as notas
+VST3	VST3
+%1 ct, %2 ms	%1 ct, %2 ms
+Resampler:	Resampler:
+Wavtool:	Wavtool:
+Windows runs .exe tools directly.	O Windows executa ferramentas .exe diretamente.
+Shows the name of the open project, the singer and whether it is playing. Needs the Discord app open on this computer. Nothing is sent over the internet by UTAU FLOSS.	Mostra o nome do projeto aberto, o cantor e se está tocando. Precisa do aplicativo do Discord aberto neste computador. O UTAU FLOSS não envia nada pela internet.
+Tempo (BPM):	Tempo (BPM):
+Resamplers	Resamplers
+Wavtools	Wavtools
+setting.ini (*.ini)	setting.ini (*.ini)
+This build has no MP3 encoder	Esta versão não tem codificador MP3
+32 float	32 float
+Installed version:	Versão instalada:
+Stable: the latest release	Estável: a última versão lançada
+Experimental: pre-releases	Experimental: versões de teste
+Version to follow:	Versões a acompanhar:
+Check for updates when the program starts	Procurar atualizações ao abrir o programa
+Check now	Verificar agora
+Download and install	Baixar e instalar
+Could not check for updates: %1	Não foi possível procurar atualizações: %1
+Checking for updates...	Procurando atualizações...
+No release is published in this channel yet. You have version %1.	Ainda não há versão publicada neste canal. Você tem a versão %1.
+You have the latest version: %1.	Você tem a versão mais recente: %1.
+Version %1 is available (you have %2).	A versão %1 está disponível (você tem a %2).
+Pre-release	Versão de teste
+No notes were written for this release.	Esta versão não tem notas de lançamento.
+Estimates the pitch again with the chosen method: of this WAV (Save FRQ writes it), or, with several aliases selected, of their WAVs (written at once)	Estima o pitch de novo com o método escolhido: deste WAV (Salvar FRQ grava o arquivo) ou, com vários aliases selecionados, dos WAVs deles (gravados na hora)
+GitHub gave an unexpected answer.	O GitHub deu uma resposta inesperada.
+Checking the release...	Conferindo a versão...
+Could not read the checksums: %1	Não foi possível ler os checksums: %1
+This release does not publish a checksum for its package. Nothing was installed.	Esta versão não publica um checksum do pacote. Nada foi instalado.
+Could not write the download to %1.	Não foi possível gravar o download em %1.
+The download failed: %1	O download falhou: %1
+The downloaded file does not match its published checksum. Nothing was installed.	O arquivo baixado não confere com o checksum publicado. Nada foi instalado.
+Starting the installer...	Abrindo o instalador...
+Drag UTAU FLOSS to Applications to finish the update.	Arraste o UTAU FLOSS para Aplicativos para concluir a atualização.
+Could not copy the new version next to %1.	Não foi possível copiar a nova versão para junto de %1.

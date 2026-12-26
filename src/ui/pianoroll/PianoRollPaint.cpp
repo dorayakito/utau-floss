@@ -273,7 +273,7 @@ void PianoRollWidget::drawRuler(QPainter& p, const QRect& area) {
     p.save();
     p.setClipRect(area);
     // Its own colour and a line under it: a strip to click, apart from the grid and the layers above.
-    p.fillRect(area, mix(look().accent, m_palette.panel, look().dark ? 0.28 : 0.18));
+    p.fillRect(area, mix(look().accent, m_palette.rulerBack, look().dark ? 0.28 : 0.18));
     p.fillRect(area.left(), area.top(), area.width(), 1, look().accent);
     p.fillRect(area.left(), area.bottom() - 1, area.width(), 2, look().accent);
     p.setFont(uiFont(12, true));
@@ -288,6 +288,17 @@ void PianoRollWidget::drawRuler(QPainter& p, const QRect& area) {
         if (!isBar) continue;
         p.setPen(m_palette.text);
         p.drawText(QPointF(x + 5, 18), QString::number(tick / (kBeat * 4)));
+    }
+    // Where the tempo changes, its new value, after the bar number when both fall on the same spot.
+    p.setFont(uiFont(10, true));
+    p.setPen(m_palette.tempoChange);
+    for (const auto& [at, bpm] : m_tempo.changes()) {
+        const int tick = static_cast<int>(std::lround(at));
+        const int x = tickToX(tick);
+        if (x > area.right() || x + 60 < area.left()) continue;
+        const int past = tick % (kBeat * 4) == 0 ? p.fontMetrics().horizontalAdvance(QString::number(tick / (kBeat * 4))) + 10 : 0;
+        p.fillRect(x, 0, 2, area.height(), m_palette.tempoChange);
+        p.drawText(QPointF(x + 5 + past, 18), QString::number(bpm, 'g', 5));
     }
     if (m_loopTo > m_loopFrom) {
         const int left = tickToX(m_loopFrom), right = tickToX(m_loopTo);

@@ -62,6 +62,7 @@ void MainWindow::setupCentralUi() {
         onPlayToggle();
     });
     connect(m_pianoRoll, &PianoRollWidget::loopMarked, this, &MainWindow::setLoopRegion);
+    m_pianoRoll->setRulerDragMarks(phoneLayout());
 
     m_otoEditor = new OtoEditorWidget(this);
     connect(m_otoEditor, &OtoEditorWidget::entryChanged, this, &MainWindow::onOtoEntryEdited);
