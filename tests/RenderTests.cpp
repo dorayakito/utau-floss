@@ -3,6 +3,7 @@
 #include "audio/engine/CrossfadeTools.hpp"
 #include "audio/engine/SynthEngine.hpp"
 #include "audio/engine/SynthInternal.hpp"
+#include "core/lyrics/Phonemizer.hpp"
 #include "core/system/TempFiles.hpp"
 #include "core/model/UtauPitchCodec.hpp"
 #include "core/formats/WavFile.hpp"
@@ -599,6 +600,60 @@ void phonemeSchedule() {
     check(near(accepted.preutterSec, longer.preutterSec, 1e-9) && near(accepted.actualStartSec, longer.actualStartSec, 1e-9), "ACPT keeps the sound");
 }
 
+/// A note sung by two samples ("a" then the release "a -") has one envelope, over the whole note: what
+/// is drawn at its end reaches the release too, and nowhere does a sample get its own copy of it.
+void envelopeOverSamples() {
+    const std::string name = core::uniqueTempPath("render-tests-", "").string();
+    check(fs::create_directory(name), "temporary folder");
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{name};
+    check(core::saveWavFile16((cleanup.dir / "a.wav").string(), 44100, vowelHissVowel().samples), "sample");
+    std::ofstream(cleanup.dir / "oto.ini") << "a.wav=a,50,100,-800,80,40\na.wav=a -,50,100,-300,80,40\n";
+    VoicebankCache cache;
+    core::Voicebank vb;
+    check(cache.loadDirectory(cleanup.dir.string(), vb), "voicebank");
+    std::vector<core::PhonemizerError> errors;
+    cache.setPhonemizer(core::Phonemizer::parse("[vowels]\na\n[note]\n{v}\n[end]\n{v} -\n", errors));
+    SynthEngine engine;
+    core::Note n;
+    n.id = 1; n.lyric = "a"; n.lengthTicks = 1920; // two seconds at 120 bpm
+    const auto level = [](const NoteTiming& t, double sec) {
+        const double ms = (sec - t.actualStartSec) * 1000.0;
+        for (size_t i = 0; i + 1 < t.envelope.size(); ++i) {
+            const auto& a = t.envelope[i];
+            const auto& b = t.envelope[i + 1];
+            if (ms >= a.timeMs && ms <= b.timeMs && b.timeMs > a.timeMs) {
+                return a.value + (b.value - a.value) * (ms - a.timeMs) / (b.timeMs - a.timeMs);
+            }
+        }
+        return 0.0;
+    };
+    const auto plain = engine.computeNoteTimings({}, {n}, cache);
+    check(plain.size() == 2, "the note and its release");
+    const NoteTiming& tail = plain.back();
+    const double middle = 0.5 * (tail.actualStartSec + tail.actualEndSec);
+    check(level(tail, middle) > 0.9, "a default envelope leaves the release as loud");
+
+    // Faded to silence 700 ms before the end, long before the release starts.
+    n.envelope.v3 = n.envelope.v4 = 0.0;
+    n.envelope.p3 = 700.0;
+    n.envelope.p4 = 0.0;
+    const auto faded = engine.computeNoteTimings({}, {n}, cache);
+    const double end = faded.back().actualEndSec;
+    check(faded.back().actualStartSec > end - 0.69, "the release starts inside the silent stretch");
+    for (const NoteTiming& t : faded) {
+        for (double sec = end - 0.69; sec < t.actualEndSec; sec += 0.01) {
+            if (sec > t.actualStartSec) check(level(t, sec) < 0.01, "no sample sounds after the envelope closed");
+        }
+    }
+
+    // Turned down, not off: the release follows the same line.
+    n.envelope = {};
+    n.envelope.v2 = n.envelope.v3 = n.envelope.v5 = 30.0;
+    const auto quiet = engine.computeNoteTimings({}, {n}, cache);
+    check(std::abs(level(quiet.back(), 0.5 * (quiet.back().actualStartSec + quiet.back().actualEndSec)) - 0.3) < 0.02,
+          "the release is as quiet as the note");
+}
+
 // This executable re-entered as a classic resampler: checks the 13 arguments of the CLI.
 int mockResampler(char** argv) {
     const auto bend = core::decodeUtauPitchBend(argv[13]);
@@ -679,4 +734,5 @@ int main(int argc, char** argv) {
     aliasSounds();
     phonemeLengths();
     phonemeSchedule();
+    envelopeOverSamples();
 }

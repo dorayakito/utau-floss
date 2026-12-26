@@ -8,6 +8,8 @@
 #include "core/model/PitchCurve.hpp"
 
 #include <algorithm>
+#include <limits>
+#include <array>
 #include <cmath>
 #include <condition_variable>
 #include <cstddef>
@@ -98,15 +100,117 @@ std::vector<core::ValuePoint> itemFlagCurve(const std::vector<core::Note>& sorte
     return out;
 }
 
-/// Envelope of an item: the attack of its first note and the release of its last one.
-core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const ScheduledNote& s, double nextOverlapSec) {
+/// A point of an envelope: milliseconds from the start and the level in percent.
+struct Level { double ms = 0.0, value = 0.0; };
+
+/// The five free points of an envelope, `length` long, as the struct keeps them.
+core::Envelope envelopeOf(const std::array<Level, 5>& p, double length) {
+    core::Envelope e;
+    e.p1 = p[0].ms;            e.v1 = p[0].value;
+    e.p2 = p[1].ms - p[0].ms;  e.v2 = p[1].value;
+    e.p5 = p[2].ms - p[1].ms;  e.v5 = p[2].value;
+    e.p3 = p[4].ms - p[3].ms;  e.v3 = p[3].value;
+    e.p4 = length - p[4].ms;   e.v4 = p[4].value;
+    return e;
+}
+
+/// The stretch `from`..`from + length` of a note's envelope, `noteLength` long, for one of the samples
+/// that sing the note. A side that joins another sample of the note gets the crossfade there; an outer
+/// side keeps what the note's envelope does.
+core::Envelope sliceEnvelope(const core::Envelope& note, double noteLength, double from, double length,
+                             bool joinsBefore, double fadeIn, bool joinsAfter, double fadeOut) {
+    const auto drawn = core::envelopePoints(note, noteLength);
+    std::vector<Level> line; // in order: in a short note the points of an envelope cross
+    double last = 0.0;
+    for (const auto& pt : drawn) {
+        last = std::clamp(pt.timeMs, last, std::max(last, noteLength));
+        line.push_back({last, pt.value * 100.0});
+    }
+    const auto at = [&line](double ms) {
+        for (size_t i = 0; i + 1 < line.size(); ++i) {
+            const Level& a = line[i];
+            const Level& b = line[i + 1];
+            if (ms <= b.ms && b.ms > a.ms) return a.value + (b.value - a.value) * std::clamp((ms - a.ms) / (b.ms - a.ms), 0.0, 1.0);
+        }
+        return line[line.size() - 2].value;
+    };
+    const double in = joinsBefore ? std::clamp(fadeIn, 0.0, length) : 0.0;
+    const double out = joinsAfter ? std::clamp(length - fadeOut, in, length) : length;
+    std::vector<Level> points;
+    if (joinsBefore) points = {{0.0, 0.0}, {in, at(from + in)}};
+    // Where the note's envelope turns, within this sample (its own two ends are the silence).
+    for (size_t i = 1; i + 1 < line.size(); ++i) {
+        const double ms = line[i].ms - from;
+        if (ms >= (joinsBefore ? in : 0.0) && ms <= out) points.push_back({ms, line[i].value});
+    }
+    if (joinsAfter) {
+        points.push_back({out, at(from + out)});
+        points.push_back({length, 0.0});
+    }
+    // Five points: the ones that bend the line least go, or the longest stretch is split.
+    const size_t head = joinsBefore ? 2 : 0, tail = joinsAfter ? 2 : 0;
+    while (points.size() > 5) {
+        size_t drop = head;
+        double least = std::numeric_limits<double>::max();
+        for (size_t i = head; i + tail < points.size(); ++i) {
+            const Level before = i > 0 ? points[i - 1] : Level{0.0, 0.0};
+            const Level after = i + 1 < points.size() ? points[i + 1] : Level{length, 0.0};
+            const double span = after.ms - before.ms;
+            const double straight = span > 0 ? before.value + (after.value - before.value) * (points[i].ms - before.ms) / span : before.value;
+            if (std::abs(points[i].value - straight) < least) { least = std::abs(points[i].value - straight); drop = i; }
+        }
+        points.erase(points.begin() + static_cast<std::ptrdiff_t>(drop));
+    }
+    while (points.size() < 5) {
+        size_t widest = 0;
+        double width = -1.0;
+        for (size_t i = 0; i + 1 < points.size(); ++i) {
+            if (points[i + 1].ms - points[i].ms > width) { width = points[i + 1].ms - points[i].ms; widest = i; }
+        }
+        if (points.size() < 2) points.push_back(points.empty() ? Level{length, at(from + length)} : points.back());
+        else {
+            points.insert(points.begin() + static_cast<std::ptrdiff_t>(widest + 1),
+                          {0.5 * (points[widest].ms + points[widest + 1].ms), 0.5 * (points[widest].value + points[widest + 1].value)});
+        }
+    }
+    return envelopeOf({points[0], points[1], points[2], points[3], points[4]}, length);
+}
+
+/// Envelope of the item `k`: the attack of its first note and the release of its last one. A note sung
+/// by several samples (a lead consonant, a release) has one envelope over all of them.
+core::Envelope itemEnvelope(const std::vector<core::Note>& sorted, const std::vector<ScheduledNote>& sched, size_t k) {
+    const ScheduledNote& s = sched[k];
+    const double nextOverlapSec = k + 1 < sched.size() ? sched[k + 1].effOverlapSec : 0.0;
+    size_t first = k, last = k;
+    while (first > 0 && sched[first].joinsPrevious && sched[first - 1].origIdx == s.origIdx) --first;
+    while (last + 1 < sched.size() && sched[last].joinsNext && sched[last + 1].origIdx == s.origIdx) ++last;
+
     core::Envelope env = sorted[s.origIdx].envelope;
-    if (!s.tied.empty()) {
-        const core::Envelope& last = sorted[s.tied.back().origIdx].envelope;
-        env.p3 = last.p3;
-        env.v3 = last.v3;
-        env.p4 = last.p4;
-        env.v4 = last.v4;
+    const std::vector<TiedPart>& tied = sched[last].tied.empty() ? s.tied : sched[last].tied;
+    if (!tied.empty()) {
+        const core::Envelope& end = sorted[tied.back().origIdx].envelope;
+        env.p3 = end.p3;
+        env.v3 = end.v3;
+        env.p4 = end.p4;
+        env.v4 = end.v4;
+    }
+    if (first != last) {
+        const double start = sched[first].actualStartSec;
+        const double noteMs = (sched[last].actualEndSec - start) * 1000.0;
+        const double from = (s.actualStartSec - start) * 1000.0;
+        const double length = (s.actualEndSec - s.actualStartSec) * 1000.0;
+        // The note's own ends may still join the notes around it.
+        core::Envelope whole = env;
+        if (sched[first].joinsPrevious) {
+            whole.p1 = whole.v1 = 0.0;
+            whole.p2 = sched[first].effOverlapSec * 1000.0;
+        }
+        if (sched[last].joinsNext) {
+            whole.p4 = whole.v4 = 0.0;
+            whole.p3 = last + 1 < sched.size() ? sched[last + 1].effOverlapSec * 1000.0 : 0.0;
+        }
+        return sliceEnvelope(whole, noteMs, from, length, k != first, s.effOverlapSec * 1000.0,
+                             k != last || s.joinsNext, nextOverlapSec * 1000.0);
     }
     // Between the samples of one note the crossfade is the whole envelope: the note's own attack
     // and release are for its outer ends.
@@ -583,7 +687,7 @@ RenderResult SynthEngine::renderTrack(
         seg.overlapSec = s.effOverlapSec;
         seg.targetF0Hz = midiToFreq(note.noteNum);
         seg.overlapF0Hz = midiToFreq(overlapPitch);
-        seg.envelope = itemEnvelope(sorted, s, k + 1 < sched.size() ? sched[k + 1].effOverlapSec : 0.0);
+        seg.envelope = itemEnvelope(sorted, sched, k);
         seg.fadeOutTail = !s.hasNextOverlap;
 
         m_wavtool->appendSegment(res.samples, prevEndSample, res.sampleRate, seg);
@@ -691,7 +795,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         }
         const double nextFade = s.hasNextOverlap && k + 1 < sched.size() ? sched[k + 1].effOverlapSec : 0.0;
         const bool fades = m_wavtool->needsPhaseMargin();
-        t.envelope = audibleEnvelope(itemEnvelope(sorted, s, nextFade), (s.actualEndSec - s.actualStartSec) * 1000.0,
+        t.envelope = audibleEnvelope(itemEnvelope(sorted, sched, k), (s.actualEndSec - s.actualStartSec) * 1000.0,
                                      fades ? t.crossfadeInSec * 1000.0 : 0.0, fades ? nextFade * 1000.0 : 0.0);
         if (withPhonemes && t.sampled) addPhonemes(t, sorted[s.origIdx], s, cache);
         out.push_back(std::move(t));
