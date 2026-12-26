@@ -527,6 +527,12 @@ void PianoRollWidget::updateHoverCursor(const QPoint& pos) {
             needsRepaint = true;
         }
     };
+    if (pos.y() < kRulerHeight && pos.x() >= kKeyWidth) { // a click here moves the playhead
+        setHoverNote(-1);
+        setCursor(Qt::PointingHandCursor);
+        if (needsRepaint) update();
+        return;
+    }
     if (inBackingBand(pos)) {
         setHoverNote(-1);
         setCursor(Qt::SizeHorCursor);

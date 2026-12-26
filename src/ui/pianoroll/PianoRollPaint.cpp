@@ -272,21 +272,26 @@ void PianoRollWidget::drawBacking(QPainter& p, const QRect& band, const BackingB
 void PianoRollWidget::drawRuler(QPainter& p, const QRect& area) {
     p.save();
     p.setClipRect(area);
-    p.fillRect(area, m_palette.panel);
-    p.setFont(uiFont(11));
+    // Its own colour and a line under it: a strip to click, apart from the grid and the layers above.
+    p.fillRect(area, mix(look().accent, m_palette.panel, look().dark ? 0.28 : 0.18));
+    p.fillRect(area.left(), area.top(), area.width(), 1, look().accent);
+    p.fillRect(area.left(), area.bottom() - 1, area.width(), 2, look().accent);
+    p.setFont(uiFont(12, true));
     constexpr int kBeat = core::kTicksPerBeat;
     const int endTick = xToTick(area.right()) + kBeat;
     for (int tick = std::max(0, xToTick(area.left()) / kBeat - 4) * kBeat; tick <= endTick; tick += kBeat) {
         const int x = tickToX(tick);
         const bool isBar = tick % (kBeat * 4) == 0;
-        p.fillRect(x, isBar ? 0 : 13, 1, area.height(), isBar ? m_palette.barLine : m_palette.beatLine);
+        QColor mark = m_palette.text;
+        mark.setAlphaF(isBar ? 0.8f : 0.4f);
+        p.fillRect(x, isBar ? 0 : area.height() - 9, 1, area.height(), mark);
         if (!isBar) continue;
         p.setPen(m_palette.text);
-        p.drawText(QPointF(x + 5, 14), QString::number(tick / (kBeat * 4)));
+        p.drawText(QPointF(x + 5, 18), QString::number(tick / (kBeat * 4)));
     }
     if (m_loopTo > m_loopFrom) {
         const int left = tickToX(m_loopFrom), right = tickToX(m_loopTo);
-        QColor ink = m_loopOn ? look().accent : m_palette.beatLine;
+        QColor ink = m_loopOn ? m_palette.text : m_palette.beatLine; // the accent is the strip itself
         p.fillRect(left, area.bottom() - 4, right - left, 5, ink);
         p.fillRect(left, area.top(), 2, area.height(), ink);
         p.fillRect(right - 2, area.top(), 2, area.height(), ink);
@@ -1153,6 +1158,11 @@ void PianoRollWidget::drawPlayhead(QPainter& p, const QRect& gridArea, const QRe
 
     p.setPen(QPen(QColor(218, 56, 56), 1.0));
     p.drawLine(x, rulerArea.top(), x, viewportHeight());
+    // A head on the ruler: where to click to move it.
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(218, 56, 56));
+    p.drawPolygon(QPolygonF({{x - 6.0, rulerArea.bottom() - 10.0}, {x + 7.0, rulerArea.bottom() - 10.0}, {x + 0.5, rulerArea.bottom() - 1.0}}));
 }
 
 } // namespace utau::ui

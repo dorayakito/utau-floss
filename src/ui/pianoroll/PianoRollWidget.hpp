@@ -336,7 +336,7 @@ private:
                           LoopMark, Pending }; ///< Pending: a pencil was pressed; a drag draws, a click only moves the playhead
 
     static constexpr int kKeyWidth = 68;
-    static constexpr int kRulerHeight = 24;
+    static constexpr int kRulerHeight = 30; // tall enough to hit without landing on the layers above
     int m_loopFrom = 0, m_loopTo = 0; ///< The stretch that repeats, in ticks; none when to <= from
     bool m_loopOn = false;
     int m_loopAnchor = 0;             ///< Where the Shift-drag that marks it began
