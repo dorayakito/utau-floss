@@ -91,10 +91,17 @@ def structured_data(page, en):
     """What a search engine shows about the program. Version and files come from the download section."""
     downloads = re.findall(r'href="(https://github\.com/[^"]+/releases/download/v([^/"]+)/[^"]+)"', page)
     description = re.search(r'<meta name="description" content="([^"]*)"', page)[1]
-    data = {
-        "@context": "https://schema.org",
+    website = {
+        "@type": "WebSite",
+        "name": "UTAU FLOSS",
+        "alternateName": ["utau-floss"],
+        "url": URL,
+        "inLanguage": ["pt-BR", "en"],
+    }
+    program = {
         "@type": "SoftwareApplication",
         "name": "UTAU FLOSS",
+        "alternateName": ["utau-floss"],
         "description": html.unescape(description),
         "url": address("index.html", en),
         "image": URL + "img/preview.png",
@@ -105,8 +112,9 @@ def structured_data(page, en):
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-        "sameAs": ["https://github.com/dorayakito/utau-floss"],
+        "sameAs": ["https://github.com/dorayakito/utau-floss", "https://vocalsynth.fandom.com/wiki/UTAU_FLOSS"],
     }
+    data = {"@context": "https://schema.org", "@graph": [website, program]}
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script type="application/ld+json">{text}</script>'
 
