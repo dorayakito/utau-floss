@@ -23,34 +23,17 @@
 
 namespace utau::ui {
 
-IconKey::IconKey(Icon icon, bool joined, QWidget* parent) : QAbstractButton(parent), m_icon(icon), m_joined(joined) {
-    setFixedSize(joined ? 35 : 34, 26); // joined keys share a border
-    setFocusPolicy(Qt::NoFocus);
-}
+namespace {
 
-void IconKey::setIconKind(Icon icon) {
-    m_icon = icon;
-    update();
-}
-
-void IconKey::paintEvent(QPaintEvent*) {
-    QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
-    const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    p.setPen(isChecked() ? look().accent : look().border);
-    p.setBrush(isChecked() || isDown() ? look().tint : underMouse() ? look().hover : look().control);
-    if (m_joined) p.drawRect(box);
-    else p.drawRoundedRect(box, 4, 4);
-
-    const QColor ink = isChecked() ? look().onTint : look().ink;
-    // The art is drawn for a 35 x 26 key; a bigger key (on a phone) centres it.
-    p.translate(width() > 35 ? (width() - 35) / 2.0 : 0.0, height() > 26 ? (height() - 26) / 2.0 : 0.0);
+/// The drawing of an icon, in the 35 x 26 space of a key. `curve` is the colour of the pitch line.
+void drawGlyph(QPainter& p, IconKey::Icon icon, const QColor& ink, const QColor& curveInk) {
+    using Icon = IconKey::Icon;
     p.setPen(Qt::NoPen);
     p.setBrush(ink);
-    switch (m_icon) {
+    switch (icon) {
     case Icon::Undo:
     case Icon::Redo: {
-        const bool redo = m_icon == Icon::Redo;
+        const bool redo = icon == Icon::Redo;
         const auto mx = [redo](qreal x) { return redo ? 35.0 - x : x; };
         QPainterPath arc;
         arc.moveTo(mx(22), 19);
@@ -109,7 +92,7 @@ void IconKey::paintEvent(QPaintEvent*) {
         QPainterPath curve(QPointF(7, 17));
         curve.cubicTo(12, 5, 15, 21, 25, 9);
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(markColors(look().dark).missing, 1.8));
+        p.setPen(QPen(curveInk, 1.8));
         p.drawPath(curve);
         break;
     }
@@ -143,6 +126,71 @@ void IconKey::paintEvent(QPaintEvent*) {
         break;
     }
     }
+}
+
+} // namespace
+
+IconKey::IconKey(Icon icon, bool joined, QWidget* parent) : QAbstractButton(parent), m_icon(icon), m_joined(joined) {
+    setFixedSize(joined ? 35 : 34, 26); // joined keys share a border
+    setFocusPolicy(Qt::NoFocus);
+}
+
+void IconKey::setIconKind(Icon icon) {
+    m_icon = icon;
+    update();
+}
+
+void IconKey::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    p.setPen(isChecked() ? look().accent : look().border);
+    p.setBrush(isChecked() || isDown() ? look().tint : underMouse() ? look().hover : look().control);
+    if (m_joined) p.drawRect(box);
+    else p.drawRoundedRect(box, 4, 4);
+
+    const QColor ink = isChecked() ? look().onTint : look().ink;
+    // The art is drawn for a 35 x 26 key; a bigger key (on a phone) centres it.
+    p.translate(width() > 35 ? (width() - 35) / 2.0 : 0.0, height() > 26 ? (height() - 26) / 2.0 : 0.0);
+    drawGlyph(p, m_icon, ink, markColors(look().dark).missing);
+}
+
+QCursor iconCursor(IconKey::Icon icon) {
+    // Where each drawing acts, in key space: the tip of the pencils and of the knife.
+    QPointF hot(17.5, 13);
+    if (icon == IconKey::Icon::Pencil || icon == IconKey::Icon::PitchCurve) hot = {11, 19};
+    else if (icon == IconKey::Icon::Eraser) hot = {12.5, 18.5};
+    else if (icon == IconKey::Icon::Knife) hot = {15.5, 23};
+
+    constexpr int kSide = 32;
+    const QPointF shift(-1.5, 2); // centres the drawings of the 35 x 26 key in the square
+    const auto layer = [&](const QColor& ink) {
+        QPixmap map(kSide * 2, kSide * 2);
+        map.setDevicePixelRatio(2);
+        map.fill(Qt::transparent);
+        QPainter p(&map);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.translate(shift);
+        // The pitch line alone does not say where it draws: it goes beside a pencil.
+        if (icon == IconKey::Icon::PitchCurve) {
+            drawGlyph(p, IconKey::Icon::Pencil, ink, ink);
+            p.translate(12, 11);
+            p.scale(0.6, 0.6);
+        }
+        drawGlyph(p, icon, ink, ink);
+        return map;
+    };
+    // A white rim keeps the cursor visible on dark and light grids.
+    const QPixmap rim = layer(Qt::white);
+    QPixmap cursor = layer(Qt::black);
+    QPainter p(&cursor);
+    p.setCompositionMode(QPainter::CompositionMode_DestinationOver);
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy)
+            if (dx || dy) p.drawPixmap(QPointF(dx, dy), rim);
+    p.end();
+    const QPointF at = hot + shift;
+    return QCursor(cursor, qRound(at.x()), qRound(at.y()));
 }
 
 void ShortCombo::paintEvent(QPaintEvent*) {

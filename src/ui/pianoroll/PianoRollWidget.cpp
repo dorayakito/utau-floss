@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/widgets/ToolBarControls.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/app/Translator.hpp"
 
@@ -89,7 +90,20 @@ void PianoRollWidget::replaceNotes(std::vector<core::Note> notes) {
 
 void PianoRollWidget::setEditTool(EditTool tool) {
     m_tool = tool;
-    setCursor(tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
+    setCursor(toolCursor());
+}
+
+QCursor PianoRollWidget::toolCursor() const {
+    IconKey::Icon icon = IconKey::Icon::Arrow;
+    switch (m_tool) {
+    case EditTool::Select: return Qt::ArrowCursor;
+    case EditTool::DrawNote: icon = IconKey::Icon::Pencil; break;
+    case EditTool::DrawPitch: icon = IconKey::Icon::PitchCurve; break;
+    case EditTool::Erase: icon = IconKey::Icon::Eraser; break;
+    case EditTool::Vibrato: icon = IconKey::Icon::Vibrato; break;
+    case EditTool::Slice: icon = IconKey::Icon::Knife; break;
+    }
+    return iconCursor(icon);
 }
 
 

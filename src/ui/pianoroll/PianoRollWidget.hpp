@@ -199,6 +199,8 @@ public:
 
     void setEditTool(EditTool tool);
     EditTool editTool() const { return m_tool; }
+    /// What the pointer looks like over the grid with the current tool.
+    QCursor toolCursor() const;
 
     void setSnapTicks(int ticks);
     int snapTicks() const { return m_snapTicks; }

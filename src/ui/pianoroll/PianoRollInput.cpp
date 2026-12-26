@@ -509,7 +509,7 @@ void PianoRollWidget::endStaleDrag() {
     m_dragCrossfadeIdx = -1;
     m_lastPitchTick = -1.0;
     m_dragModified = false;
-    setCursor(m_tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
+    setCursor(toolCursor());
     if (wasModified) emit notesChanged();
     update();
 }
@@ -574,8 +574,10 @@ void PianoRollWidget::updateHoverCursor(const QPoint& pos) {
     } else if (lane >= 0 && m_paramMode == ParamMode::Envelope &&
                hitTestEnvelopePoint(pos, envId, envIdx)) {
         setCursor(Qt::SizeAllCursor);
-    } else if (lane >= 0) {
+    } else if (lane >= 0 || pos.x() < kKeyWidth || pos.y() < headerHeight()) {
         setCursor(Qt::ArrowCursor);
+    } else if (m_tool != EditTool::Select && m_tool != EditTool::DrawNote) {
+        setCursor(toolCursor()); // these act the same over a note and beside it
     } else if (hitTestPitchPoint(pos, ptId, ptIdx)) {
         setCursor(Qt::PointingHandCursor);
     } else if (hitId >= 0 && edge != NoteEdge::None) {
@@ -583,7 +585,7 @@ void PianoRollWidget::updateHoverCursor(const QPoint& pos) {
     } else if (hitId >= 0) {
         setCursor(Qt::OpenHandCursor);
     } else {
-        setCursor(m_tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
+        setCursor(toolCursor());
     }
     if (needsRepaint) update();
 }
@@ -824,7 +826,7 @@ void PianoRollWidget::mouseReleaseEvent(QMouseEvent* event) {
             syncAutoMode2Connections();
         }
         updateScrollBars();
-        setCursor(m_tool == EditTool::Select ? Qt::ArrowCursor : Qt::CrossCursor);
+        setCursor(toolCursor());
         if (wasModified) {
             emit notesChanged();
         }

@@ -40,6 +40,9 @@ private:
     bool m_joined;
 };
 
+/// The drawing of an edit tool as a mouse cursor.
+QCursor iconCursor(IconKey::Icon icon);
+
 /// Combo box that shows only the first word of its text ("1/16" of "1/16 16th (120)").
 class ShortCombo : public QComboBox {
 public:
