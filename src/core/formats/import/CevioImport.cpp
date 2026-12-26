@@ -25,19 +25,28 @@ double numberAt(const xml::Element& e, const char* attribute, double fallback) {
 
 /// LogF0 as runs of absolute pitch. Its frames are 5 ms of real time from the start of the file, so they
 /// need the tempos of the file, the measure before the song included.
-std::vector<PitchRun> logF0Runs(const xml::Element& logF0, const std::vector<std::pair<double, double>>& tempos) {
+std::vector<PitchRun> logF0Runs(const xml::Element& logF0, const std::vector<std::pair<double, double>>& tempos,
+                                const std::vector<Note>& notes) {
     std::vector<TempoChange> changes;
     for (size_t i = 1; i < tempos.size(); ++i) changes.push_back({tickOf(tempos[i].first), tempos[i].second});
     const TempoMap timeline(tempos.empty() ? 120.0 : tempos.front().second, changes);
-    // A frame is the pitch at its instant, held here over the 5 ms up to it: held after it, a note's
-    // first instant would sing the last frame of the note before.
-    const auto tickOfFrame = [&](double frame) { return timeline.ticksAt(std::max(0.0, (frame - 1.0) * 0.005)); };
+    std::vector<double> starts;
+    for (const Note& n : notes) starts.push_back(n.startTick);
+    std::sort(starts.begin(), starts.end());
+    // Each frame holds until the next. A note that starts between two takes the second from its start, not
+    // the last frame of the note before.
+    const auto tickOfFrame = [&](double frame) {
+        const double tick = timeline.ticksAt(frame * 0.005);
+        const auto after = std::upper_bound(starts.begin(), starts.end(), tick);
+        if (after == starts.begin() || *std::prev(after) < timeline.ticksAt((frame - 1.001) * 0.005)) return tick;
+        return *std::prev(after);
+    };
     std::vector<PitchRun> runs;
     PitchRun run;
     double next = 0.0;
     const auto close = [&] {
         if (run.empty()) return;
-        run.emplace_back(tickOfFrame(next + 1.0), run.back().second);
+        run.emplace_back(timeline.ticksAt(next * 0.005), run.back().second);
         runs.push_back(std::move(run));
         run.clear();
     };
@@ -116,7 +125,7 @@ bool importCcs(const std::string& filePath, ProjectImport& out, std::string& err
         }
         const auto* parameters = song->child("Parameter");
         const auto* logF0 = parameters ? parameters->child("LogF0") : nullptr;
-        if (logF0) layer.runs = logF0Runs(*logF0, own);
+        if (logF0) layer.runs = logF0Runs(*logF0, own, layer.notes);
         layers.push_back(std::move(layer));
     }
     dropLeadIn(layers, tempos, prefix);

@@ -86,6 +86,8 @@ std::vector<double> bendFromRuns(const std::vector<PitchRun>& runs, bool steps, 
         bend[i] = relative ? value * 100.0 : (value - n.noteNum) * 100.0;
         any = any || std::abs(bend[i]) >= 0.5;
     }
+    // The last sample is at the end of the note or past it, where a held line is already the next note's.
+    if (steps) bend[count] = bend[count - 1];
     if (!any) bend.clear();
     return bend;
 }

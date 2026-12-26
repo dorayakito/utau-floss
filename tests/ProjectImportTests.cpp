@@ -142,6 +142,99 @@ void testVsq() {
     }
 }
 
+void testVsqPreMeasure() {
+    // Two measures of 3/4 before the song (2880 ticks); a bend of a semitone over the note.
+    std::string master = metaEvent(0x58, std::string("\x03\x02\x18\x08", 4)) + metaEvent(0x51, std::string("\x07\xA1\x20", 3)) +
+                         vlq(0) + std::string("\xFF\x2F\x00", 3);
+    std::string events = metaEvent(0x03, "Voice") +
+                         metaEvent(0x01, "DM:0000:[Master]\nPreMeasure=2\n[Mixer]\nMute0=1\nPanpot0=32\n[EventList]\n2880=ID#0001\n3360=EOS\n"
+                                         "[ID#0001]\nType=Anote\nLength=480\nNote#=60\nLyricHandle=h#0001\n") +
+                         metaEvent(0x01, "DM:0001:[h#0001]\nL0=\"la\",\"4 a\",0.0,64,0\n[PitchBendBPList]\n2880=2048\n"
+                                         "[PitchBendSensBPList]\n0=4") +
+                         vlq(0) + std::string("\xFF\x2F\x00", 3);
+    std::string file = smf(480, midiTrack(master) + midiTrack(events));
+    file[9] = 1;  // format 1
+    file[11] = 2; // two tracks
+    ProjectImport out;
+    std::string error;
+    check(importVsq(writeFile("pre.vsq", file), out, error), "vsq pre-measure: reads " + error);
+    if (out.project.tracks.empty()) return;
+    const Track& t = out.project.tracks[0];
+    check(t.notes[0].startTick == 0 && t.notes[0].lyric == "la", "vsq pre-measure: left out");
+    check(t.muted && t.pan == 0.5, "vsq: mixer");
+    const auto& bend = t.notes[0].pitchBend;
+    check(bend.size() > 50 && std::abs(bend[40] - 100.0) < 0.1, "vsq: PIT times PBS as the bend");
+    check(out.warnings.size() == 1, "vsq: says 3/4 is not kept");
+}
+
+void testVsqx3() {
+    const auto path = writeFile("three.vsqx", R"(<?xml version="1.0" encoding="UTF-8"?>
+<vsq3 xmlns="http://www.yamaha.co.jp/vocaloid/schema/vsq3/">
+  <mixer><vsUnit><vsTrackNo>0</vsTrackNo><mute>0</mute><solo>1</solo><pan>96</pan><vol>-60</vol></vsUnit></mixer>
+  <masterTrack><resolution>480</resolution><preMeasure>4</preMeasure>
+    <timeSig><posMes>0</posMes><nume>4</nume><denomi>4</denomi></timeSig>
+    <tempo><posTick>0</posTick><bpm>9000</bpm></tempo><tempo><posTick>7680</posTick><bpm>14000</bpm></tempo></masterTrack>
+  <vsTrack><vsTrackNo>0</vsTrackNo><trackName><![CDATA[Miku]]></trackName>
+    <musicalPart><posTick>7680</posTick><playTime>1920</playTime>
+      <mCtrl><posTick>0</posTick><attr id="PIT">4096</attr></mCtrl>
+      <note><posTick>480</posTick><durTick>240</durTick><noteNum>62</noteNum><velocity>127</velocity><lyric><![CDATA[ら]]></lyric>
+        <noteStyle><attr id="vibLen">50</attr></noteStyle></note>
+    </musicalPart></vsTrack>
+</vsq3>)");
+    ProjectImport out;
+    std::string error;
+    check(importProjectFile(path, out, error), "vsqx 3: reads " + error);
+    if (out.project.tracks.empty()) return;
+    const Track& t = out.project.tracks[0];
+    const Note& n = t.notes[0];
+    check(t.name == "Miku" && t.solo && !t.muted && t.pan == 0.5 && std::abs(t.volume - 0.501) < 0.001, "vsqx 3: layer");
+    check(n.startTick == 480 && n.lengthTicks == 240 && n.noteNum == 62 && n.lyric == "ら" && n.velocity > 190, "vsqx 3: note");
+    check(!n.pitchBend.empty() && std::abs(n.pitchBend[10] - 100.0) < 0.1, "vsqx 3: PIT with the default sensitivity");
+    check(out.project.tempo == 140.0 && out.project.tempoChanges.empty(), "vsqx 3: the tempo where the song starts");
+    check(out.warnings.size() == 1, "vsqx 3: says the vibrato is not kept");
+}
+
+void testLyricFiles() {
+    ProjectImport out;
+    std::string error;
+    const auto lrc = writeFile("a.lrc", "\xEF\xBB\xBF[ar:Someone]\r\n[offset:+500]\r\n[00:01.50]Olá, mundo!\r\n[00:03.50]\r\n[00:10.50][00:20.50]きゃー\r\n"
+                                        "[00:10.50]translation\r\n");
+    check(importProjectFile(lrc, out, error), "lrc: reads " + error);
+    if (!out.project.tracks.empty()) {
+        const auto& n = out.project.tracks[0].notes; // 960 ticks a second
+        check(n.size() == 6, "lrc: six notes, got " + std::to_string(n.size()));
+        if (n.size() == 6) {
+            check(n[0].lyric == "Olá" && n[0].startTick == 960 && n[0].lengthTicks == 960 && n[1].lyric == "mundo", "lrc: words, offset");
+            check(n[2].lyric == "きゃ" && n[3].lyric == "+" && n[2].startTick == 9600 && n[4].startTick == 19200, "lrc: kana, repeated line");
+        }
+        check(out.warnings.size() == 2, "lrc: warnings");
+    }
+    out = {};
+    check(importProjectFile(writeFile("b.lrc", "[00:01.00]<00:01.00>one <00:01.50>two <00:02.50>\n"), out, error), "lrc words: reads");
+    if (!out.project.tracks.empty()) {
+        const auto& n = out.project.tracks[0].notes;
+        check(n.size() == 2 && n[0].lengthTicks == 480 && n[1].startTick == 1440 && n[1].lengthTicks == 960, "lrc words: their own times");
+    }
+    out = {};
+    check(importProjectFile(writeFile("a.srt", "1\n00:00:01,000 --> 00:00:02,000 X1:0\n<i>la</i>\n{\\an8}li\n\n2\n01:00:00,000 --> bad\nno\n"), out, error),
+          "srt: reads " + error);
+    if (!out.project.tracks.empty()) {
+        const auto& n = out.project.tracks[0].notes;
+        check(n.size() == 2 && n[0].lyric == "la" && n[1].lyric == "li" && n[1].startTick == 1440 && n[1].lengthTicks == 480, "srt: cue");
+    }
+    check(!importProjectFile(writeFile("c.lrc", "no times here"), out, error) && !error.empty(), "lrc: no times is an error");
+}
+
+void testDamagedNewFormats() {
+    for (const char* name : {"bad.vsqx", "bad.vpr", "bad.ccs", "bad.vsq", "bad.srt"}) {
+        for (const char* text : {"", "PK\x03\x04", "<vsq4><vsTrack/></vsq4>", "<Scenario><Sequence/></Scenario>"}) {
+            ProjectImport out;
+            std::string error;
+            check(!importProjectFile(writeFile(name, text), out, error) && !error.empty(), std::string(name) + ": refused");
+        }
+    }
+}
+
 void testSvp() {
     // 120 bpm; the note starts one quarter in (705600000 blicks) and lasts an eighth.
     const std::string text = R"({"version":197,"time":{"tempo":[{"position":0,"bpm":120.0}]},
@@ -223,14 +316,14 @@ void testMusicXml() {
 }
 
 void testUnknownFormat() {
-    const auto path = writeFile("project.vpr", "whatever");
+    const auto path = writeFile("project.s5p", "whatever");
     ProjectImport out;
     std::string error;
     check(!importProjectFile(path, out, error), "unknown: refused");
     check(error.find(".svp") != std::string::npos && error.find("not supported") != std::string::npos,
           "unknown: message lists the supported formats");
     check(isImportableFile("A.SVP"), "importable: extension is case-insensitive");
-    check(!isImportableFile("a.vpr"), "importable: vpr is not read yet");
+    check(isImportableFile("a.vpr") && !isImportableFile("a.s5p"), "importable: only what is read");
 }
 
 void testJson() {
@@ -342,6 +435,10 @@ int main() {
     testMidiDivision();
     testMidiRefusesSmpte();
     testVsq();
+    testVsqPreMeasure();
+    testVsqx3();
+    testLyricFiles();
+    testDamagedNewFormats();
     testSvp();
     testSvpOldFormatWithMainGroup();
     testMusicXml();

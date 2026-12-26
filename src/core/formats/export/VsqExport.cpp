@@ -130,7 +130,7 @@ std::string writeVsq(const Project& project, ExportReport& report) {
                       "\",0.000000,64,0\n";
         }
         text += "[h#0000]\nIconID=$07010000\nIDS=Miku\nOriginal=0\nCaption=\nLength=1\nLanguage=0\nProgram=0\n" + lyrics;
-        const VocaloidPitch pitch = vocaloidPitch(thinned(relativePitch(t, project, 5)));
+        const VocaloidPitch pitch = vocaloidPitch(relativePitch(t, project, 5));
         const auto list = [&text](const char* section, const std::vector<std::pair<int, int>>& points) {
             if (points.empty()) return;
             text += std::string("[") + section + "]\n";

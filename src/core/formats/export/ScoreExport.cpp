@@ -81,7 +81,8 @@ std::string writeMidi(const Project& project, ExportReport& report) {
             evs.push_back({n.start, 4, std::string{static_cast<char>(0x90 | ch), static_cast<char>(n.key), static_cast<char>(vocaloidVelocity(n.source->velocity) * 100 / 64 > 127 ? 127 : std::max(1, vocaloidVelocity(n.source->velocity) * 100 / 64))}});
             evs.push_back({n.start + n.length, 2, std::string{static_cast<char>(0x80 | ch), static_cast<char>(n.key), 0}});
         }
-        const auto pitch = thinned(relativePitch(t, project, 10), 2.0);
+        // Not thinned: a bend holds until the next event, it does not go in a line to it.
+        const auto pitch = relativePitch(t, project, 10);
         int last = 8192;
         for (const auto& p : pitch) {
             const int v = std::clamp(static_cast<int>(std::lround(8192 + p.cents / 100.0 / kSensitivity * 8192)), 0, 16383);

@@ -56,7 +56,8 @@ struct VocaloidPitch {
     std::vector<std::pair<int, int>> pit; ///< (tick, -8191..8191)
     std::vector<std::pair<int, int>> pbs; ///< (tick, semitones)
 };
-/// The relative pitch as PIT with the smallest sensitivity that holds it, per phrase.
+/// The relative pitch as PIT with the smallest sensitivity that holds it, per phrase. Every sample is needed
+/// (not thinned): VOCALOID holds a value until the next.
 VocaloidPitch vocaloidPitch(const std::vector<PitchSample>& samples);
 /// A MIDI variable-length number, and a chunk with its id and size.
 void midiVarLen(std::string& out, uint32_t v);

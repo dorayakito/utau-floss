@@ -208,6 +208,74 @@ void musicXml() {
     }
 }
 
+/// The project a file gives when it is opened, with the notes and the bend of sample().
+Project readBack(const std::string& path, const std::string& what) {
+    ProjectImport r;
+    std::string error;
+    check(importProjectFile(path, r, error), what + ": read " + error);
+    sameNotes(r.project, what);
+    keepsBend(r.project, what);
+    check(r.project.tracks.front().name == "Lead", what + ": layer name");
+    return r.project;
+}
+
+void vsq() {
+    const auto path = write("vsq");
+    const std::string bytes = slurp(path);
+    check(bytes.rfind("MThd", 0) == 0 && bytes.find("DM:0000:[Common]") != std::string::npos, "vsq: a MIDI file with the text of the track");
+    readBack(path, "vsq");
+
+    // What Shift-JIS does not have, quotes, notes together, the mixer, and a bend past two semitones.
+    Project p = sample();
+    p.tracks.push_back(p.tracks.front());
+    Track& t = p.tracks.back();
+    t.name = "Coração";
+    t.muted = true;
+    t.pan = -0.5;
+    t.notes[0].lyric = "maçã";
+    t.notes[1].lyric = "か";
+    t.notes[1].pitchBend.assign(200, 700.0);
+    t.notes[4].lyric = "x\"y";
+    Note chord = t.notes[4];
+    chord.noteNum = 69;
+    t.notes.push_back(chord);
+    ExportReport report;
+    std::string error;
+    ProjectImport r;
+    const std::string two = (dir() / "two.vsq").string();
+    check(exportProject(p, "vsq", two, report, error) && importProjectFile(two, r, error), "vsq: two layers " + error);
+    check(r.project.tracks.size() == 2 && !r.project.tracks[0].muted, "vsq: both layers");
+    const Track& b = r.project.tracks[1];
+    check(b.name == "Coracao" && b.muted && b.pan == -0.5, "vsq: name without accents, mute and pan: " + b.name);
+    check(b.notes.size() == 5 && b.notes[0].lyric == "maca" && b.notes[1].lyric == "か" && b.notes[3].lyric == "x\"y", "vsq: lyrics");
+    check(b.notes[3].startTick == 2400 && b.notes[4].startTick == 2400, "vsq: notes together");
+    const TempoMap tempo = tempoMapOf(r.project);
+    check(std::abs(pitchLineAtTime(b.notes, 1, tempo.secondsAt(1200), tempo, r.project.mode2) - 71.0) < 0.1, "vsq: a wide bend");
+    bool said = false;
+    for (const auto& n : report.notes) said = said || n.rfind("VSQ text is Shift-JIS", 0) == 0;
+    check(said, "vsq: says the accents went");
+}
+
+/// A slow glide keeps its middle in the formats that hold a value until the next.
+void slowGlide() {
+    Project p = sample();
+    auto& bend = p.tracks.front().notes[1].pitchBend;
+    for (size_t i = 0; i < bend.size(); ++i) bend[i] = std::min(200.0, 2.5 * static_cast<double>(i));
+    for (const char* id : {"vsq", "vsqx", "vpr", "ccs"}) {
+        const std::string path = (dir() / (std::string("glide.") + id)).string();
+        ExportReport report;
+        std::string error;
+        ProjectImport r;
+        check(exportProject(p, id, path, report, error) && importProjectFile(path, r, error), std::string("glide: ") + id + " " + error);
+        const TempoMap tempo = tempoMapOf(r.project);
+        for (const int tick : {1000, 1200, 1400}) {
+            const double want = 64.0 + (tempo.secondsAt(tick) - tempo.secondsAt(960)) * 5.0;
+            const double got = pitchLineAtTime(r.project.tracks.front().notes, 1, tempo.secondsAt(tick), tempo, r.project.mode2);
+            check(std::abs(got - want) < 0.06, std::string("glide: ") + id + " at " + std::to_string(tick) + ": " + std::to_string(got));
+        }
+    }
+}
+
 void vsqx() {
     ExportReport report;
     const auto path = write("vsqx", &report);
@@ -230,6 +298,7 @@ void vsqx() {
     }
     check(half, "vsqx: the bend as PIT");
     check(!report.notes.empty(), "vsqx: says what was adapted");
+    readBack(path, "vsqx");
 }
 
 void vpr() {
@@ -249,6 +318,7 @@ void vpr() {
     bool bend = false;
     for (const auto& c : doc["tracks"].at(0)["parts"].at(0)["controllers"].array) bend = bend || c["name"].stringOr("") == "pitchBend";
     check(bend, "vpr: the bend as pitchBend");
+    readBack(path, "vpr");
 }
 
 void ccs() {
@@ -281,12 +351,29 @@ void ccs() {
     check(std::abs(valueAt(440) - lnHz(60)) < 0.01, "ccs: middle of the first note (0.6 s) at its key");
     check(std::abs(valueAt(520) - lnHz(65)) < 0.01, "ccs: the +100 cent bend of the second note (1.0 s)");
     check(valueAt(10) < 0.0, "ccs: nothing in the measure before the song");
+    const Project back = readBack(path, "ccs");
+    // The first note ends as it starts, on its own key.
+    const TempoMap tempo = tempoMapOf(back);
+    const auto& first = back.tracks.front().notes;
+    check(std::abs(pitchLineAtTime(first, 0, tempo.secondsAt(481), tempo, back.mode2) - 60.0) < 0.1 &&
+              std::abs(pitchLineAtTime(first, 0, tempo.secondsAt(940), tempo, back.mode2) - 60.0) < 0.1,
+          "ccs: the first note stays on its key");
 }
 
 void lyrics() {
     const std::string lrc = slurp(write("lrc"));
     check(lrc.find("]a ka") != std::string::npos || lrc.find("]aka") != std::string::npos, "lrc: a line of lyrics");
     const std::string srt = slurp(write("srt"));
+    for (const char* id : {"lrc", "srt"}) {
+        ProjectImport r;
+        std::string error;
+        check(importProjectFile((dir() / (std::string("song.") + id)).string(), r, error), std::string(id) + ": read " + error);
+        const auto& n = r.project.tracks.front().notes;
+        const TempoMap tempo = tempoMapOf(r.project);
+        // The first line starts with the first note: 480 ticks at 150 bpm.
+        check(n.size() == 3 && n[0].lyric == "a" && n[1].lyric == "ka" && std::abs(tempo.secondsAt(n[0].startTick) - 0.4) < 0.011,
+              std::string(id) + ": the words at their time");
+    }
     check(srt.rfind("1\n00:00:00,", 0) == 0 && srt.find(" --> ") != std::string::npos, "srt: numbered cues");
 }
 
@@ -410,10 +497,12 @@ int main() {
         dspx();
         midi();
         musicXml();
+        vsq();
         vsqx();
         vpr();
         ccs();
         lyrics();
+        slowGlide();
         reaper();
         extensibleWav();
         stemNames();

@@ -89,7 +89,7 @@ std::string writeVsqx(const Project& project, ExportReport& report) {
                  "        <v id=\"bendLen\">0</v>\n        <v id=\"decay\">50</v>\n        <v id=\"fallPort\">0</v>\n"
                  "        <v id=\"opening\">127</v>\n        <v id=\"risePort\">0</v>\n      </pStyle>\n      <singer>\n        <t>0</t>\n"
                  "        <bs>0</bs>\n        <pc>0</pc>\n      </singer>\n";
-            const auto pitch = vocaloidPitch(thinned(relativePitch(t, project, 5)));
+            const auto pitch = vocaloidPitch(relativePitch(t, project, 5));
             bent = bent || !pitch.pit.empty();
             // Controller events in time order: the sensitivity before the pitch at the same tick.
             std::vector<std::tuple<int, int, char>> cc;
@@ -160,7 +160,7 @@ std::string writeVprJson(const Project& project, ExportReport& report) {
                      "\"vibrato\":{\"type\":0,\"duration\":0}}";
             }
             o << "]";
-            const auto pitch = vocaloidPitch(thinned(relativePitch(t, project, 5)));
+            const auto pitch = vocaloidPitch(relativePitch(t, project, 5));
             if (!pitch.pit.empty()) {
                 bent = true;
                 o << ",\"controllers\":[{\"name\":\"pitchBendSens\",\"events\":[{\"pos\":0,\"value\":2}";
