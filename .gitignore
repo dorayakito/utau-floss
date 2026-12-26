@@ -12,6 +12,8 @@ compile_commands.json
 # Song projects (local work; tracked files stay tracked)
 *.ust
 *.ustx
+*.ufloss
+!/docs/example.ufloss
 
 # Third-party voicebanks (no redistribution license; keep local only)
 /cantores/

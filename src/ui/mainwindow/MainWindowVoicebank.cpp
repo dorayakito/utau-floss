@@ -212,6 +212,7 @@ void MainWindow::loadVoicebankDirectory(const QString& dir) {
     m_synth.clearCache();
     m_phonemesReady = false;
 
+    m_missingSinger.clear(); // another singer was chosen for the project
     m_settings.lastVoicebankDir = dir;
     m_settings.save();
     refreshOtoList();

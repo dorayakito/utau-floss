@@ -141,9 +141,9 @@ void MainWindow::setupCentralUi() {
     connect(m_startPage, &StartPage::openBank, this, &MainWindow::openStartBank);
     connect(m_startPage, &StartPage::validateBank, this, &MainWindow::validateStartBank);
     connect(m_startPage, &StartPage::chooseBankFolder, this, &MainWindow::chooseBankFolder);
-    connect(m_startPage, &StartPage::openFile, this, &MainWindow::onOpenUst);
+    connect(m_startPage, &StartPage::openFile, this, &MainWindow::onOpenProject);
     connect(m_startPage, &StartPage::importOpenUtau, this, &MainWindow::onImportUstx);
-    connect(m_startPage, &StartPage::openRecent, this, &MainWindow::openUstPath);
+    connect(m_startPage, &StartPage::openRecent, this, &MainWindow::openProjectPath);
     m_pages = new QStackedWidget(this);
     // Page 0, the start page, scrolls on a short window: even hidden, its height would count.
     m_pages->addWidget(thinVerticalScroll(m_startPage, m_pages));

@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QImage>
 #include <QRectF>
+#include <QSettings>
 #include <QSize>
 #include <QString>
 
@@ -28,7 +29,12 @@ struct ShowcaseLyricEdit {
 };
 using ShowcaseLyricEdits = QHash<QString, ShowcaseLyricEdit>; ///< By ShowcaseSource::noteId
 
-/// The choices of the showcase window. Kept between sessions (QSettings, "showcase/").
+/// Where the program keeps its preferences: always this name, for a QSettings without one keeps
+/// nothing on Windows and Linux.
+QSettings showcaseSettings();
+
+/// The choices of the showcase window. The project keeps them (ShowcaseFile.hpp); the last ones used,
+/// which a new project starts with, are kept between sessions too (QSettings, "showcase/").
 struct ShowcaseStyle {
     enum class Aspect { Vertical, Horizontal, Square }; ///< 9:16 (TikTok, Shorts), 16:9 (YouTube), 1:1
     enum class Side { Left, Center, Right };
@@ -80,17 +86,22 @@ struct ShowcaseStyle {
     int noteRound = 100;      ///< Roundness of the notes, 0 (square) .. 100 (round)
     int vignette = 0;         ///< Dark corners, 0..100
 
-    // Of this song only: not kept between sessions.
+    // Of this song only: in the project, never in the preferences.
     QString title;
     QString subtitle;
+    bool ownTitle = false;    ///< Written by hand; off: the title is the name of the project
+    bool ownSubtitle = false; ///< The same; off: the singers
     double rangeStart = 0.0; ///< Seconds of the song the video starts at
     double rangeEnd = 0.0;   ///< Where it ends; not after rangeStart: the end of the song
-    ShowcaseLyricEdits lyricEdits; ///< Kept per project by the window (saveLyricEdits)
+    ShowcaseLyricEdits lyricEdits;
+
+    bool operator==(const ShowcaseStyle&) const = default;
 
     /// The colors of the background gradient: the custom ones, or worked out from `accent`.
     QColor gradientTop(const QColor& accent) const;
 
     QSize frameSize() const;
+    void limit(); ///< Brings every number within what the window offers
     void save() const;
     static ShowcaseStyle load();
 };
@@ -116,6 +127,7 @@ struct ShowcaseSource {
         int key = 60;
         QString lyric; ///< As shown (core::showcaseLyric); empty for rests and held notes
         int layer = 0;
+        int tick = 0;
     };
     struct Layer {
         QString name;
@@ -130,16 +142,12 @@ struct ShowcaseSource {
     int sampleRate = 44100;
     double duration = 0.0; ///< Seconds of audio
     QString projectName;
-    QString projectPath; ///< Empty for a project not saved yet
     int mainLayer = 0; ///< The layer with the most notes
 
-    /// Names a note by its layer, time and key, so an edit stays on it when other notes change.
-    static QString noteId(const Note& n);
+    /// Names a note by its layer, tick and key, so an edit stays on it when other notes, or the tempo, change.
+    static QString noteId(int layer, int tick, int key);
+    static QString noteId(const Note& n) { return noteId(n.layer, n.tick, n.key); }
 };
-
-/// The lyric edits of a project, as saved by saveLyricEdits; none for a project with no path.
-ShowcaseLyricEdits loadLyricEdits(const QString& projectPath);
-void saveLyricEdits(const QString& projectPath, const ShowcaseLyricEdits& edits);
 
 class ShowcaseScene {
 public:

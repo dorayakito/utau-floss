@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "update/UpdateChecker.hpp"
 
+#include "UtauVersion.hpp"
 #include "ui/app/Translator.hpp"
 
 #include <QCoreApplication>

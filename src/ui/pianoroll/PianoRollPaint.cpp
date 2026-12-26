@@ -1167,6 +1167,7 @@ void PianoRollWidget::drawPlayhead(QPainter& p, const QRect& gridArea, const QRe
     const int x = tickToX(m_playheadTick);
     if (x < gridArea.left() || x > gridArea.right()) return;
 
+    p.save(); // the selection box is outlined next: the red brush must not reach it
     p.setPen(QPen(QColor(218, 56, 56), 1.0));
     p.drawLine(x, rulerArea.top(), x, viewportHeight());
     // A head on the ruler: where to click to move it.
@@ -1174,6 +1175,7 @@ void PianoRollWidget::drawPlayhead(QPainter& p, const QRect& gridArea, const QRe
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(218, 56, 56));
     p.drawPolygon(QPolygonF({{x - 6.0, rulerArea.bottom() - 10.0}, {x + 7.0, rulerArea.bottom() - 10.0}, {x + 0.5, rulerArea.bottom() - 1.0}}));
+    p.restore();
 }
 
 } // namespace utau::ui

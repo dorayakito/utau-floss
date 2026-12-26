@@ -9,8 +9,6 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
-#include <QCryptographicHash>
-#include <QSettings>
 #include <QTransform>
 
 #include <algorithm>
@@ -196,8 +194,29 @@ QSize ShowcaseStyle::frameSize() const {
     return {s, s};
 }
 
+QSettings showcaseSettings() { return QSettings(QStringLiteral("utau-rt"), QStringLiteral("utau-rt")); }
+
+void ShowcaseStyle::limit() {
+    resolution = std::clamp(resolution, 360, 2160);
+    fps = fps == 60 ? 60 : 30;
+    blur = std::clamp(blur, 0, 100);
+    dim = std::clamp(dim, 0, 100);
+    portraitSize = std::clamp(portraitSize, 20, 150);
+    rollSeconds = std::clamp(rollSeconds, 2.0, 20.0);
+    lyricSize = std::clamp(lyricSize, 50, 200);
+    lyricLayer = std::max(lyricLayer, -1);
+    bars = std::clamp(bars, 8, 128);
+    titleSize = std::clamp(titleSize, 50, 200);
+    particleAmount = std::clamp(particleAmount, 0, 300);
+    rollOpacity = std::clamp(rollOpacity, 0, 90);
+    noteRound = std::clamp(noteRound, 0, 100);
+    vignette = std::clamp(vignette, 0, 100);
+    rangeStart = std::max(rangeStart, 0.0);
+    rangeEnd = std::max(rangeEnd, 0.0);
+}
+
 void ShowcaseStyle::save() const {
-    QSettings qs;
+    QSettings qs = showcaseSettings();
     qs.beginGroup(QStringLiteral("showcase"));
     qs.setValue("aspect", static_cast<int>(aspect));
     qs.setValue("resolution", resolution);
@@ -238,47 +257,49 @@ void ShowcaseStyle::save() const {
 
 ShowcaseStyle ShowcaseStyle::load() {
     ShowcaseStyle s;
-    QSettings qs;
-    qs.beginGroup(QStringLiteral("showcase"));
-    s.aspect = static_cast<Aspect>(std::clamp(qs.value("aspect", static_cast<int>(s.aspect)).toInt(), 0, 2));
-    s.resolution = std::clamp(qs.value("resolution", s.resolution).toInt(), 360, 2160);
-    s.fps = qs.value("fps", s.fps).toInt() == 60 ? 60 : 30;
-    s.backgroundPath = qs.value("background", s.backgroundPath).toString();
-    s.blur = std::clamp(qs.value("blur", s.blur).toInt(), 0, 100);
-    s.dim = std::clamp(qs.value("dim", s.dim).toInt(), 0, 100);
-    s.portrait = qs.value("portrait", s.portrait).toBool();
-    s.portraitPath = qs.value("portraitPath", s.portraitPath).toString();
-    s.portraitSize = std::clamp(qs.value("portraitSize", s.portraitSize).toInt(), 20, 150);
-    s.portraitSide = static_cast<Side>(std::clamp(qs.value("portraitSide", static_cast<int>(s.portraitSide)).toInt(), 0, 2));
-    s.portraitReact = qs.value("portraitReact", s.portraitReact).toBool();
-    s.roll = qs.value("roll", s.roll).toBool();
-    s.rollSeconds = std::clamp(qs.value("rollSeconds", s.rollSeconds).toDouble(), 2.0, 20.0);
-    s.lyrics = qs.value("lyrics", s.lyrics).toBool();
-    s.lyricSize = std::clamp(qs.value("lyricSize", s.lyricSize).toInt(), 50, 200);
-    s.visualizer = static_cast<Visualizer>(std::clamp(qs.value("visualizer", static_cast<int>(s.visualizer)).toInt(), 0, 3));
-    s.bars = std::clamp(qs.value("bars", s.bars).toInt(), 8, 128);
-    s.particles = qs.value("particles", s.particles).toBool();
-    s.glow = qs.value("glow", s.glow).toBool();
-    s.progress = qs.value("progress", s.progress).toBool();
-    s.theme = qs.value("theme", s.theme).toString();
-    s.customColors = qs.value("customColors", s.customColors).toBool();
+    const QSettings store = showcaseSettings();
+    const auto read = [&store](const char* key, const QVariant& fallback = {}) {
+        return store.value(QLatin1String("showcase/") + QLatin1String(key), fallback);
+    };
+    s.aspect = static_cast<Aspect>(std::clamp(read("aspect", static_cast<int>(s.aspect)).toInt(), 0, 2));
+    s.resolution = read("resolution", s.resolution).toInt();
+    s.fps = read("fps", s.fps).toInt();
+    s.backgroundPath = read("background", s.backgroundPath).toString();
+    s.blur = read("blur", s.blur).toInt();
+    s.dim = read("dim", s.dim).toInt();
+    s.portrait = read("portrait", s.portrait).toBool();
+    s.portraitPath = read("portraitPath", s.portraitPath).toString();
+    s.portraitSize = read("portraitSize", s.portraitSize).toInt();
+    s.portraitSide = static_cast<Side>(std::clamp(read("portraitSide", static_cast<int>(s.portraitSide)).toInt(), 0, 2));
+    s.portraitReact = read("portraitReact", s.portraitReact).toBool();
+    s.roll = read("roll", s.roll).toBool();
+    s.rollSeconds = read("rollSeconds", s.rollSeconds).toDouble();
+    s.lyrics = read("lyrics", s.lyrics).toBool();
+    s.lyricSize = read("lyricSize", s.lyricSize).toInt();
+    s.visualizer = static_cast<Visualizer>(std::clamp(read("visualizer", static_cast<int>(s.visualizer)).toInt(), 0, 3));
+    s.bars = read("bars", s.bars).toInt();
+    s.particles = read("particles", s.particles).toBool();
+    s.glow = read("glow", s.glow).toBool();
+    s.progress = read("progress", s.progress).toBool();
+    s.theme = read("theme", s.theme).toString();
+    s.customColors = read("customColors", s.customColors).toBool();
     const auto color = [&](const char* key, const QColor& fallback) {
-        const QColor c(qs.value(key).toString());
+        const QColor c(read(key).toString());
         return c.isValid() ? c : fallback;
     };
     s.accentColor = color("accentColor", s.accentColor);
     s.secondColor = color("secondColor", s.secondColor);
     s.textColor = color("textColor", s.textColor);
-    s.font = qs.value("font", s.font).toString();
-    s.titleSize = std::clamp(qs.value("titleSize", s.titleSize).toInt(), 50, 200);
-    s.lyricEffect = static_cast<LyricEffect>(std::clamp(qs.value("lyricEffect", static_cast<int>(s.lyricEffect)).toInt(), 0, 2));
-    s.outline = qs.value("outline", s.outline).toBool();
-    s.particleShape = static_cast<Particles>(std::clamp(qs.value("particleShape", static_cast<int>(s.particleShape)).toInt(), 0, 4));
-    s.particleAmount = std::clamp(qs.value("particleAmount", s.particleAmount).toInt(), 0, 300);
-    s.rollOpacity = std::clamp(qs.value("rollOpacity", s.rollOpacity).toInt(), 0, 90);
-    s.noteRound = std::clamp(qs.value("noteRound", s.noteRound).toInt(), 0, 100);
-    s.vignette = std::clamp(qs.value("vignette", s.vignette).toInt(), 0, 100);
-    qs.endGroup();
+    s.font = read("font", s.font).toString();
+    s.titleSize = read("titleSize", s.titleSize).toInt();
+    s.lyricEffect = static_cast<LyricEffect>(std::clamp(read("lyricEffect", static_cast<int>(s.lyricEffect)).toInt(), 0, 2));
+    s.outline = read("outline", s.outline).toBool();
+    s.particleShape = static_cast<Particles>(std::clamp(read("particleShape", static_cast<int>(s.particleShape)).toInt(), 0, 4));
+    s.particleAmount = read("particleAmount", s.particleAmount).toInt();
+    s.rollOpacity = read("rollOpacity", s.rollOpacity).toInt();
+    s.noteRound = read("noteRound", s.noteRound).toInt();
+    s.vignette = read("vignette", s.vignette).toInt();
+    s.limit();
     return s;
 }
 
@@ -352,41 +373,8 @@ void ShowcaseScene::rebuildPhrases() {
     m_phrases = core::groupShowcasePhrases(syllables, 0.6, maxChars);
 }
 
-QString ShowcaseSource::noteId(const Note& n) {
-    return QStringLiteral("%1:%2:%3").arg(n.layer).arg(std::llround(n.start * 1000.0)).arg(n.key);
-}
-
-namespace {
-QString editsKey(const QString& projectPath) {
-    return QStringLiteral("showcaseLyrics/") +
-           QString::fromLatin1(QCryptographicHash::hash(projectPath.toUtf8(), QCryptographicHash::Sha1).toHex());
-}
-} // namespace
-
-ShowcaseLyricEdits loadLyricEdits(const QString& projectPath) {
-    ShowcaseLyricEdits edits;
-    if (projectPath.isEmpty()) return edits;
-    const QVariantMap map = QSettings().value(editsKey(projectPath)).toMap();
-    for (auto it = map.cbegin(); it != map.cend(); ++it) {
-        const QStringList v = it.value().toStringList(); // line break, text
-        if (v.size() != 2) continue;
-        edits.insert(it.key(), {v[1], static_cast<core::ShowcaseSyllable::Break>(std::clamp(v[0].toInt(), 0, 2))});
-    }
-    return edits;
-}
-
-void saveLyricEdits(const QString& projectPath, const ShowcaseLyricEdits& edits) {
-    if (projectPath.isEmpty()) return;
-    QSettings qs;
-    if (edits.isEmpty()) {
-        qs.remove(editsKey(projectPath));
-        return;
-    }
-    QVariantMap map;
-    for (auto it = edits.cbegin(); it != edits.cend(); ++it) {
-        map.insert(it.key(), QStringList{QString::number(static_cast<int>(it->lineBreak)), it->text});
-    }
-    qs.setValue(editsKey(projectPath), map);
+QString ShowcaseSource::noteId(int layer, int tick, int key) {
+    return QStringLiteral("%1:%2:%3").arg(layer).arg(tick).arg(key);
 }
 
 QColor ShowcaseScene::accent() const {

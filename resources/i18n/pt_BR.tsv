@@ -86,7 +86,7 @@ Save .ust File	Salvar arquivo .ust
 UTAU Sequence (*.ust)	Sequência UTAU (*.ust)
 Project saved to %1	Projeto salvo em %1
 Save Error	Erro ao salvar
-Could not write the .ust file.	Não foi possível gravar o arquivo .ust.
+Could not write the project file.	Não foi possível gravar o arquivo do projeto.
 Export Audio	Exportar áudio
 WAV Audio (*.wav)	Áudio WAV (*.wav)
 Exporting WAV...	Exportando WAV...
@@ -97,10 +97,10 @@ Redo.	Refeito.
 Cache cleared (%1 MB freed). Notes will be re-analyzed on the next render.	Cache limpo (%1 MB liberados). As notas serão analisadas de novo no próximo render.
 &File	&Arquivo
 &New Project	&Novo projeto
-&Open .ust...	&Abrir .ust...
+&Open Project...	&Abrir projeto...
 Import .&ustx (OpenUtau)...	Importar .&ustx (OpenUtau)...
 &Recent Projects	Projetos &recentes
-&Save .ust	&Salvar .ust
+&Save Project	&Salvar projeto
 Save .ust &As...	Salvar .ust &como...
 &Export Audio...	&Exportar áudio...
 Load &oto.ini...	Carregar &oto.ini...
@@ -301,7 +301,7 @@ Consonant Boost (b: 0..100)	Reforço de consoantes (b: 0..100)
 Pitch Volume (A: 0..100)	Volume pelo pitch (A: 0..100)
 High Cut (Q: 0..99)	Corte de agudos (Q: 0..99)
 Vib Mod Blend (M: 0..100)	Mistura de vibrato (M: 0..100)
-<p><b>UTAU FLOSS 0.1.0</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS 0.1.0</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
+<p><b>UTAU FLOSS %1</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS %1</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
 Automatic (light/dark from system)	Automático (claro/escuro do sistema)
 %1 harmony layer(s) added (key: %2 %3).	%1 layer(s) de harmonia adicionado(s) (tom: %2 %3).
 %1 is still needed by %2.	%2 ainda precisa de %1.
@@ -755,7 +755,7 @@ Auto VCV (Romaji / Hiragana): the sounds of a VCV bank are used when the lyric i
 Show aliases	Mostrar aliases
 Start	Início
 New project	Novo projeto
-Open .ust...	Abrir .ust...
+Open project...	Abrir projeto...
 Import .ustx from OpenUtau...	Importar .ustx do OpenUtau...
 Recent	Recentes
 No recent projects	Nenhum projeto recente
@@ -1538,7 +1538,6 @@ Edit Lyrics...	Editar letra...
 Fix what the video shows, note by note, without changing the project	Corrija o que o vídeo mostra, nota por nota, sem mudar o projeto
 Edit Lyrics - Showcase	Editar letra - Showcase
 Only the video changes: the notes keep their lyrics. Leave a note empty to join it to the syllable before it ("ka" + "ze" → "kaze" + empty).	Só o vídeo muda: as notas continuam com a letra delas. Deixe uma nota vazia para juntá-la à sílaba anterior ("ka" + "ze" → "kaze" + vazia).
-The project is not saved yet: the changes last while this window is open.	O projeto ainda não foi salvo: as mudanças valem enquanto esta janela estiver aberta.
 Shown	Mostrado
 Line	Linha
 (held)	(sustentada)
@@ -1620,7 +1619,7 @@ Save &As...	Salvar &como...
 Save As	Salvar como
 Saved as %1: %2	Salvo como %1: %2
 Saved as %1	Salvo como %1
-The project was written to %1. It stays open as .ust; what the format keeps differently:	O projeto foi gravado em %1. Ele continua aberto como .ust; o que esse formato guarda de outro jeito:
+The project was written to %1. The open project is still the one you had. What this format keeps differently:	O projeto foi gravado em %1. O projeto aberto continua sendo o que você já tinha. O que esse formato guarda de outro jeito:
 LRC lyrics	Letras LRC
 SRT subtitles	Legendas SRT
 This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
@@ -2004,8 +2003,6 @@ Could not copy %1 into the voicebank.	Não foi possível copiar %1 para o voiceb
 Could not save portraits.yaml to the voicebank folder.	Não foi possível gravar portraits.yaml na pasta do voicebank.
 Save and set pictures...	Salvar e definir retratos...
 The program closed unexpectedly	O programa fechou inesperadamente
-The last run ended with an error. You can copy a report to send to whoever looks after the program. Nothing is sent by itself.	A última execução terminou com um erro. Você pode copiar um relatório para enviar a quem cuida do programa. Nada é enviado sozinho.
-Copy report	Copiar relatório
 Report copied to the clipboard.	Relatório copiado para a área de transferência.
 Copy Problem Report	Copiar relatório de problema
 Loop a Stretch	Repetir um trecho
@@ -2093,3 +2090,43 @@ The downloaded file does not match its published checksum. Nothing was installed
 Starting the installer...	Abrindo o instalador...
 Drag UTAU FLOSS to Applications to finish the update.	Arraste o UTAU FLOSS para Aplicativos para concluir a atualização.
 Could not copy the new version next to %1.	Não foi possível copiar a nova versão para junto de %1.
+The last run ended with an error. You can report it to whoever looks after the program. Nothing is sent by itself.	A última execução terminou com um erro. Você pode relatar a quem cuida do programa. Nada é enviado sozinho.
+Report a Bug...	Relatar um problema...
+Report a Bug	Relatar um problema
+What happened? Say what you did, what you expected and what happened instead.	O que aconteceu? Conte o que você fez, o que esperava e o que aconteceu.
+What happened	O que aconteceu
+Pictures (up to 4). You can also drag them here.	Imagens (até 4). Você também pode arrastá-las para cá.
+Choose pictures	Escolher imagens
+Picture of the program	Imagem do programa
+Optional, only to answer you	Opcional, só para responder a você
+Your e-mail:	Seu e-mail:
+Your e-mail	Seu e-mail
+Log	Registro
+Include the log of the program	Incluir o registro do programa
+This goes along with the report:	Isto vai junto com o relato:
+Save to a File...	Salvar num arquivo...
+Open on GitHub	Abrir no GitHub
+The form opened in the browser. It needs a GitHub account. Drag the pictures into it.	O formulário abriu no navegador. Ele precisa de uma conta no GitHub. Arraste as imagens para lá.
+Needs a GitHub account. The issue is public.	Precisa de uma conta no GitHub. O relato fica público.
+Send	Enviar
+Goes by e-mail to whoever looks after the program. No account is needed.	Vai por e-mail para quem cuida do programa. Não precisa de conta.
+Without a GitHub account, save the report to a file and send it to whoever looks after the program.	Sem conta no GitHub, salve o relato num arquivo e mande para quem cuida do programa.
+A report takes up to 4 pictures.	Um relato leva até 4 imagens.
+Could not open the picture %1.	Não foi possível abrir a imagem %1.
+There is no picture on the clipboard.	Não há imagem na área de transferência.
+Sending...	Enviando...
+Report sent. Thank you!	Relato enviado. Obrigado!
+Too many reports at once. Wait a minute and try again.	Muitos relatos de uma vez. Espere um minuto e tente de novo.
+The report was not sent. Try again, or save it to a file.	O relato não foi enviado. Tente de novo ou salve num arquivo.
+Save the report	Salvar o relato
+Saved to %1.	Salvo em %1.
+UTAU FLOSS Project	Projeto do UTAU FLOSS
+Save as .ust	Salvar como .ust
+Save as .ufloss...	Salvar como .ufloss...
+Continue in .ust	Continuar em .ust
+A .ust file does not keep the showcase of this project: title, range, pictures and look.	Um arquivo .ust não guarda o Showcase deste projeto: título, trecho, imagens e visual.
+The .ufloss format keeps the whole project. A .ust opens in UTAU and other programs.	O formato .ufloss guarda o projeto inteiro. A .ust abre no UTAU e em outros programas.
+The project's singer is not on this computer: %1	O cantor do projeto não está neste computador: %1
+This project was saved by a newer version of the program. Update UTAU FLOSS to open it.	Este projeto foi salvo por uma versão mais nova do programa. Atualize o UTAU FLOSS para abri-lo.
+The project is too large to open.	O projeto é grande demais para abrir.
+Notes with a time or length that is not valid were left out.	Notas com tempo ou duração inválidos ficaram de fora.

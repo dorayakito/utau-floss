@@ -10,6 +10,7 @@
 #include <QWidget>
 
 #include <memory>
+#include <optional>
 
 class QCheckBox;
 class QComboBox;
@@ -47,9 +48,15 @@ class ShowcaseDialog : public QDialog {
     Q_OBJECT
 public:
     /// `ffmpeg`: the program, empty if it is not installed. `folder`: where the video is offered to go.
+    /// `saved`: the project's choices; none: the last ones used.
     ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, audio::AudioPlayer& player, QString ffmpeg,
-                   QString folder, QWidget* parent = nullptr);
+                   QString folder, const std::optional<ShowcaseStyle>& saved, QWidget* parent = nullptr);
     ~ShowcaseDialog() override;
+
+    const ShowcaseStyle& style() const { return m_scene.style(); }
+
+signals:
+    void styleChanged(); ///< A choice, or a lyric, changed: the project is to be saved
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
@@ -66,6 +73,9 @@ private:
     void stopPlay();
     void onTick();
     void exportVideo();
+    /// Puts `s` in the scene. When it is a change made here, keeps it for new projects and says so.
+    void applyStyle(const ShowcaseStyle& s);
+    QString defaultSubtitle() const; ///< The singers
     double rangeStart() const;
     double rangeEnd() const;
 

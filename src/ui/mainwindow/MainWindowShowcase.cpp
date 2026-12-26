@@ -36,8 +36,7 @@ void MainWindow::onShowcase() {
     const auto audible = [anySolo](const core::Track& t) { return !t.muted && (!anySolo || t.solo); };
 
     auto source = std::make_shared<ShowcaseSource>();
-    source->projectName = m_currentUstPath.isEmpty() ? T("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
-    source->projectPath = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).absoluteFilePath();
+    source->projectName = m_projectPath.isEmpty() ? T("Untitled") : QFileInfo(m_projectPath).completeBaseName();
     int lastEnd = 0;
     std::vector<int> sung(m_project.tracks.size(), 0);
     for (size_t i = 0; i < m_project.tracks.size(); ++i) {
@@ -64,6 +63,7 @@ void MainWindow::onShowcase() {
             note.key = n.noteNum;
             note.lyric = QString::fromStdString(text);
             note.layer = static_cast<int>(i);
+            note.tick = n.startTick;
             source->notes.push_back(std::move(note));
             lastEnd = std::max(lastEnd, n.startTick + n.lengthTicks);
             if (!text.empty()) ++sung[i];
@@ -148,7 +148,13 @@ void MainWindow::onShowcase() {
     source->duration = static_cast<double>(frames) / rate;
 
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + QLatin1Char('/') + source->projectName;
-    ShowcaseDialog showcase(source, m_player, m_features->executablePath(QStringLiteral("ffmpeg")), folder, this);
+    ShowcaseDialog showcase(source, m_player, m_features->executablePath(QStringLiteral("ffmpeg")), folder, m_showcase, this);
+    connect(&showcase, &ShowcaseDialog::styleChanged, this, [this, &showcase]() {
+        // Part of the project, but not of its undo: Ctrl+Z on a note must not change the video.
+        m_showcase = showcase.style();
+        m_showcaseOwn = true;
+        setDirty(true);
+    });
     showcase.exec();
     m_player.stop();
 }

@@ -136,7 +136,7 @@ void MainWindow::finishStartup() {
     offerCrashReport();
     offerRecovery();
     // A recovered project is not replaced by the file given to open.
-    if (!m_isDirty && args.size() > 1 && core::isImportableFile(args.back().toStdString())) openUstPath(args.back());
+    if (!m_isDirty && args.size() > 1 && core::isImportableFile(args.back().toStdString())) openProjectPath(args.back());
 }
 
 void MainWindow::setupRenderProgressBar() {
@@ -929,9 +929,9 @@ void MainWindow::updateDiscord() {
     else if (m_playing) info.activity = PresenceActivity::Playing;
     else info.activity = PresenceActivity::Editing;
 
-    info.project = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).fileName();
-    if (m_discordProjectPath != m_currentUstPath) { // another project: its own "since"
-        m_discordProjectPath = m_currentUstPath;
+    info.project = m_projectPath.isEmpty() ? QString() : QFileInfo(m_projectPath).fileName();
+    if (m_discordProjectPath != m_projectPath) { // another project: its own "since"
+        m_discordProjectPath = m_projectPath;
         m_discordProjectSince = QDateTime::currentSecsSinceEpoch();
     }
     info.projectSinceSecs = m_discordProjectSince;

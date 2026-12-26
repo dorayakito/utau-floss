@@ -1,10 +1,12 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "UtauVersion.hpp"
 #include "audio/fx/Vst3Host.hpp"
 #include "core/system/CrashLog.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/mainwindow/MainWindow.hpp"
+#include "ui/showcase/ShowcaseFile.hpp"
 #include "ui/app/Translator.hpp"
 #include "update/UpdateChecker.hpp"
 
@@ -64,6 +66,9 @@ int main(int argc, char* argv[]) {
                                   .toStdString());
     g_qtHandler = qInstallMessageHandler(logQtMessage);
     utau::ui::applyAppStyle(app);
+#if defined(Q_OS_MACOS)
+    utau::ui::moveOldPreferences(QSettings());
+#endif
     // The language is read before any window exists, so every label is created translated.
     utau::ui::installTranslator(app, QSettings("utau-rt", "utau-rt").value("ui/language").toString());
     utau::ui::installAccessibleNames(app);

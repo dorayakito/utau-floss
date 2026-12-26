@@ -150,7 +150,7 @@ O próprio programa desenhou estas imagens, com o voicebank EDDIE PRIZMA V3 e a 
 ## Primeiros passos
 
 1. Abra um voicebank em `Voz -> Carregar pasta do voicebank...`. Se você tem vários, aponte a pasta deles em `Ferramentas -> Configurações...`, na aba `Caminhos`.
-2. Abra uma `.ust`, importe uma `.ustx` do OpenUtau ou desenhe as notas no piano roll.
+2. Abra um projeto `.ufloss` ou `.ust`, importe uma `.ustx` do OpenUtau ou desenhe as notas no piano roll.
 3. Selecione uma nota e aperte `Enter` para escrever a letra.
 4. Exporte a música pelo menu Arquivo. WAV já vem embutido; FLAC, OGG e M4A precisam do FFmpeg, que você instala pelo menu `Features`.
 
@@ -227,7 +227,7 @@ Na lane Fonemas, os fades de cada transição aparecem por cima dos sons. Se hou
 
 Um projeto pode ter várias camadas, cada uma com Mute, Solo, volume, pan, cor e opacidade. O botão Fantasma mostra as notas de uma camada enquanto você edita outra. Arraste para reordenar, clique no quadrado de cor para trocar a cor e use o botão direito para volume e pan.
 
-Todas as camadas são salvas na `.ust`. Desfazer e refazer valem para o projeto inteiro, incluindo tempo, flags e configurações das camadas.
+Todas as camadas são salvas no projeto. Desfazer e refazer valem para o projeto inteiro, incluindo tempo, flags e configurações das camadas.
 
 <p align="center">
   <img src="docs/interface/pt/camadas.svg" alt="Camadas na lista lateral e acima do piano roll" width="100%">
@@ -343,6 +343,10 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | `src/update/` | A verificação de atualizações |
 
 `MainWindow` e `PianoRollWidget` são divididos em vários arquivos por assunto, como `MainWindowLayers.cpp` e `PianoRollInput.cpp`. O `Vibrato.hpp` é usado pelo renderizador e pelo piano roll, para que som e desenho coincidam.
+
+### O formato de projeto `.ufloss`
+
+Projetos novos são salvos em `.ufloss`: JSON com tudo o que o projeto tem, inclusive o Showcase. O formato é público e está em domínio público (CC0), para que outros programas possam ler e gravar. Veja [o formato](docs/ufloss-format.pt-BR.md), o [schema](docs/ufloss.schema.json) e um [exemplo](docs/example.ufloss). Uma `.ust` continua abrindo e sendo salva como `.ust`, com os mesmos campos de antes.
 
 ### Formato da `.ust` com várias camadas
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The menu bar, and the commands it gives to the command palette.
 #include "ui/mainwindow/MainWindow.hpp"
+#include "UtauVersion.hpp"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/CommandPalette.hpp"
 #include "ui/app/Translator.hpp"
@@ -59,12 +60,12 @@ void MainWindow::buildFileMenu() {
     // Projects first, then what comes in and goes out, so the files a song is made of sit together.
     auto* fileMenu = menuBar()->addMenu(T("&File"));
     fileMenu->addAction(T("&New Project"), QKeySequence::New, this, &MainWindow::onNewProject);
-    fileMenu->addAction(T("&Open .ust..."), QKeySequence::Open, this, &MainWindow::onOpenUst);
+    fileMenu->addAction(T("&Open Project..."), QKeySequence::Open, this, &MainWindow::onOpenProject);
     m_recentMenu = fileMenu->addMenu(T("&Recent Projects"));
     refreshRecentMenu();
     fileMenu->addSeparator();
-    fileMenu->addAction(T("&Save .ust"), QKeySequence::Save, this, &MainWindow::onSaveUst);
-    fileMenu->addAction(T("Save &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveUstAs);
+    fileMenu->addAction(T("&Save Project"), QKeySequence::Save, this, &MainWindow::onSaveProject);
+    fileMenu->addAction(T("Save &As..."), QKeySequence::SaveAs, this, &MainWindow::onSaveProjectAs);
     fileMenu->addSeparator();
     fileMenu->addAction(T("&Import Project (UtaFormatix formats)..."), this, &MainWindow::onImportUstx);
     fileMenu->addAction(T("Import &Instrumental..."), this, &MainWindow::onImportBacking);
@@ -496,11 +497,12 @@ void MainWindow::buildHelpMenu() {
         dialog.resize(640, 640);
         dialog.exec();
     });
+    helpMenu->addAction(T("Report a Bug..."), this, &MainWindow::reportBug);
     helpMenu->addAction(T("Copy Problem Report"), this, &MainWindow::copyProblemReport);
     helpMenu->addAction(T("About UTAU FLOSS"), [this]() {
         QMessageBox::about(
             this, T("About UTAU FLOSS"),
-            T("<p><b>UTAU FLOSS 0.1.0</b></p>"
+            T("<p><b>UTAU FLOSS %1</b></p>"
             "<p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, "
             "faithful to the classic legacy UTAU workflow and interface.</p>"
             "<p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the "
@@ -535,7 +537,7 @@ void MainWindow::buildHelpMenu() {
             "• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: "
             "<a href=\"https://github.com/microsoft/onnxruntime\">github.com/microsoft/onnxruntime</a><br>"
             "• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): "
-            "<a href=\"https://utau2008.xrea.jp/\">utau2008.xrea.jp</a></p>"));
+            "<a href=\"https://utau2008.xrea.jp/\">utau2008.xrea.jp</a></p>").arg(QStringLiteral(UTAU_VERSION)));
     });
 }
 

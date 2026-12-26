@@ -2,6 +2,7 @@
 // What the export writers share: the notes as other programs see them, the pitch line, text escapes.
 #include "core/formats/export/ExportCommon.hpp"
 
+#include "core/formats/JsonLite.hpp"
 #include "core/model/PitchCurve.hpp"
 #include "core/model/TempoMap.hpp"
 #include "core/tools/Showcase.hpp"
@@ -110,27 +111,7 @@ int lastTick(const std::vector<OutTrack>& tracks) {
 }
 
 /// JSON string literal.
-std::string js(const std::string& s) {
-    std::string out = "\"";
-    for (unsigned char c : s) {
-        switch (c) {
-        case '"': out += "\\\""; break;
-        case '\\': out += "\\\\"; break;
-        case '\n': out += "\\n"; break;
-        case '\r': out += "\\r"; break;
-        case '\t': out += "\\t"; break;
-        default:
-            if (c < 0x20) {
-                char buf[8];
-                std::snprintf(buf, sizeof buf, "\\u%04x", c);
-                out += buf;
-            } else {
-                out += static_cast<char>(c);
-            }
-        }
-    }
-    return out + "\"";
-}
+std::string js(const std::string& s) { return json::quoted(s); }
 
 std::string num(double v, int decimals) {
     if (std::abs(v - std::round(v)) < 1e-9) return std::to_string(static_cast<long long>(std::llround(v)));

@@ -198,6 +198,8 @@ public:
     int defaultNoteLengthTicks() const { return m_defaultLengthTicks; }
 
     void setEditTool(EditTool tool);
+    /// Draws the playhead over the grid and the ruler; leaves the painter as it was.
+    void drawPlayhead(QPainter& p, const QRect& gridArea, const QRect& rulerArea);
     /// A plain drag on the ruler marks the loop, and a tap moves the playhead: for touch screens,
     /// which have no Shift.
     void setRulerDragMarks(bool on) { m_rulerDragMarks = on; }
@@ -508,7 +510,6 @@ private:
     /// What a crossfade shows in its lane, in pixels: long enough to be read, around the note start.
     struct CrossfadeSpan { double left = 0.0, right = 0.0, pxPerMs = 1.0; };
     CrossfadeSpan crossfadeSpan(const Crossfade& xf) const;
-    void drawPlayhead(QPainter& p, const QRect& gridArea, const QRect& rulerArea);
     void drawCrossfadeLane(QPainter& p, const QRect& area);
     QColor noteBaseColor(const core::Note& note, bool selected) const;
     QColor noteFill(const QColor& base, bool sounding) const;

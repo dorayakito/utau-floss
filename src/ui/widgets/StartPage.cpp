@@ -84,7 +84,7 @@ StartPage::StartPage(QWidget* parent) : QWidget(parent) {
     connect(newBtn, &QPushButton::clicked, this, &StartPage::newProject);
     left->addWidget(newBtn);
 
-    auto* openBtn = new QPushButton(T("Open .ust..."), this);
+    auto* openBtn = new QPushButton(T("Open project..."), this);
     openBtn->setToolTip(QStringLiteral("Ctrl+O"));
     connect(openBtn, &QPushButton::clicked, this, &StartPage::openFile);
     left->addWidget(openBtn);

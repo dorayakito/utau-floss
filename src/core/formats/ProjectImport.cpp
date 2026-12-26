@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/ProjectImport.hpp"
 
+#include "core/formats/UflossFile.hpp"
 #include "core/formats/UstParser.hpp"
 #include "core/formats/UstxParser.hpp"
 #include "core/formats/import/ImportCommon.hpp"
@@ -18,7 +19,7 @@ namespace utau::core {
 using namespace importdetail;
 
 const std::vector<std::string>& importableExtensions() {
-    static const std::vector<std::string> list = {"ust", "ustx", "mid", "midi", "vsq", "svp", "ufdata", "tlp", "ds", "dspx", "musicxml", "xml"};
+    static const std::vector<std::string> list = {"ufloss", "ust", "ustx", "mid", "midi", "vsq", "svp", "ufdata", "tlp", "ds", "dspx", "musicxml", "xml"};
     return list;
 }
 
@@ -38,6 +39,13 @@ bool importByExtension(const std::string& filePath, ProjectImport& out, std::str
             error = "Could not read the file.";
             return false;
         }
+        return true;
+    }
+    if (ext == "ufloss") {
+        UflossDocument doc;
+        if (!loadUflossFile(filePath, doc, error)) return false;
+        out.project = std::move(doc.project);
+        out.warnings = std::move(doc.warnings);
         return true;
     }
     if (ext == "ustx") {

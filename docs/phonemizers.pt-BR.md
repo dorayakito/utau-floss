@@ -368,7 +368,7 @@ Se o voicebank tem `a ka`, canta VCV. Se não tem, usa `a k` + `ka`. Se também 
 - Os seus: `Voz → Fonemizador → Abrir pasta de fonemizadores`. Para compartilhar, mande o `.txt`; para instalar o de alguém, coloque o arquivo nessa pasta.
 - Do voicebank: se você faz voicebanks, ponha um `phonemizer.txt` na pasta principal dele. Ele aparece no menu como `Do voicebank`.
 
-A escolha fica salva no projeto `.ust`, só com o nome do arquivo. O arquivo em si não vai junto. Em `Automático`, nada muda em relação ao comportamento de sempre.
+A escolha fica salva no projeto, só com o nome do arquivo. O arquivo em si não vai junto. Em `Automático`, nada muda em relação ao comportamento de sempre.
 
 ## Detalhes do arquivo
 

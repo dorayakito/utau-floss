@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "core/model/Models.hpp"
+#include "core/formats/UflossFile.hpp"
 
 #include <QDateTime>
 #include <QLockFile>
@@ -18,14 +18,14 @@ namespace utau::ui {
 class RecoveryStore {
 public:
     struct Copy {
-        QString file;         ///< The .ust written by the autosave
+        QString file;         ///< Written by the autosave: .ufloss, or .ust by versions up to rc.4
         QString originalPath; ///< The project it was a copy of; empty when it had never been saved
         QDateTime saved;
     };
 
     explicit RecoveryStore(QString folder);
 
-    bool write(const core::Project& project, const QString& originalPath);
+    bool write(const core::UflossDocument& project, const QString& originalPath);
     /// Removes this program's copy: the project was saved, closed or given up.
     void clear();
     /// Copies left by programs that are gone, newest first. One older than its project is removed.

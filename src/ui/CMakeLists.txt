@@ -38,6 +38,8 @@ set(UTAU_RT_SOURCES
     dialogs/PortraitMapDialog.cpp
     dialogs/PortraitMapDialog.hpp
     dialogs/FeaturesDialog.hpp
+    dialogs/ReportDialog.cpp
+    dialogs/ReportDialog.hpp
     dialogs/ResamplersDialog.cpp
     dialogs/ResamplersDialog.hpp
     dialogs/HarmonyDialog.cpp
@@ -103,6 +105,8 @@ set(UTAU_RT_SOURCES
     pianoroll/SidePreviews.hpp
     showcase/ShowcaseDialog.cpp
     showcase/ShowcaseDialog.hpp
+    showcase/ShowcaseFile.cpp
+    showcase/ShowcaseFile.hpp
     showcase/ShowcaseScene.cpp
     showcase/ShowcaseScene.hpp
     widgets/ButtonWidth.hpp
@@ -176,7 +180,8 @@ target_link_libraries(utau_ui PUBLIC
     Qt6::Widgets
 )
 # The full version (with any pre-release tag) is what the updater compares with GitHub's releases.
-target_compile_definitions(utau_ui PUBLIC UTAU_VERSION="${UTAU_VERSION_STRING}")
+configure_file(UtauVersion.hpp.in ${PROJECT_BINARY_DIR}/generated/UtauVersion.hpp @ONLY)
+target_include_directories(utau_ui PUBLIC ${PROJECT_BINARY_DIR}/generated)
 if(TARGET rtmidi)
     target_link_libraries(utau_ui PRIVATE rtmidi)
     target_compile_definitions(utau_ui PRIVATE UTAU_HAS_MIDI=1)

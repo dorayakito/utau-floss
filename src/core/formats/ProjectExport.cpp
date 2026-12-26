@@ -2,6 +2,7 @@
 #include "core/formats/ProjectExport.hpp"
 #include "core/system/AtomicFile.hpp"
 
+#include "core/formats/UflossFile.hpp"
 #include "core/formats/UstWriter.hpp"
 #include "core/formats/export/ExportCommon.hpp"
 
@@ -14,6 +15,7 @@ using namespace exportdetail;
 
 const std::vector<ExportFormat>& exportFormats() {
     static const std::vector<ExportFormat> kFormats = {
+        {"ufloss", "UTAU FLOSS", "ufloss"},
         {"ust", "UTAU", "ust"},
         {"ustx", "OpenUtau", "ustx"},
         {"svp", "Synthesizer V Studio", "svp"},
@@ -45,6 +47,7 @@ const ExportFormat* exportFormatForExtension(const std::string& extension) {
 }
 
 std::string exportProjectText(const Project& project, const std::string& formatId, ExportReport& report) {
+    if (formatId == "ufloss") return serializeUfloss({.project = project}, {});
     if (formatId == "ust") return serializeUst(project);
     if (formatId == "ustx") return writeUstx(project, report);
     if (formatId == "svp") return writeSvp(project, report);
@@ -64,6 +67,11 @@ std::string exportProjectText(const Project& project, const std::string& formatI
 
 bool exportProject(const Project& project, const std::string& formatId, const std::string& filePath,
                    ExportReport& report, std::string& error) {
+    if (formatId == "ufloss") {
+        if (saveUflossFile(filePath, {.project = project})) return true;
+        error = "Could not write the file.";
+        return false;
+    }
     if (formatId == "ust") {
         if (saveUstFile(filePath, project)) return true;
         error = "Could not write the file.";

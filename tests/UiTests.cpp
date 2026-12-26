@@ -3,6 +3,7 @@
 // preview, the playhead camera, the flow layout and the screen reader names. They use only what the
 // widgets show (object names, signals, public calls), so they keep working when the code inside changes.
 #include "core/lyrics/PhonemizerDraft.hpp"
+#include "ui/dialogs/ReportDialog.hpp"
 #include "ui/dialogs/SettingsDialog.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
@@ -14,8 +15,14 @@
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "ui/dialogs/PhonemizerBuilder.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
+#include "ui/showcase/ShowcaseDialog.hpp"
+#include "ui/showcase/ShowcaseFile.hpp"
+#include "audio/playback/AudioPlayer.hpp"
+#include "core/formats/UstWriter.hpp"
+#include "core/system/AtomicFile.hpp"
 #include "ui/widgets/FlowLayout.hpp"
 
+#include <QUrlQuery>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -30,6 +37,7 @@
 #include <QPlainTextEdit>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QSettings>
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -445,6 +453,55 @@ void loopMarking() {
 
 // ---- Resizing notes ------------------------------------------------------------------------------
 
+/// What is drawn after the playhead does not get its red brush: the selection box was once filled with it.
+void playheadBrush() {
+    ui::PianoRollWidget roll;
+    roll.resize(900, 500);
+    QImage image(900, 500, QImage::Format_RGB32);
+    QPainter p(&image);
+    roll.setPlayheadTick(480);
+    image.fill(Qt::white);
+    roll.drawPlayhead(p, QRect(100, 40, 800, 400), QRect(100, 0, 800, 30));
+    bool drawn = false;
+    for (int x = 100; x < 900; ++x) drawn = drawn || image.pixelColor(x, 200) != QColor(Qt::white);
+    check(drawn, "playhead: not drawn");
+    check(p.brush().style() == Qt::NoBrush && !p.testRenderHint(QPainter::Antialiasing), "playhead: its brush stays on");
+}
+
+/// Reports carry what the person wrote and nothing that breaks the page or the address they go in.
+void bugReports() {
+    ui::BugReport report;
+    report.what = QStringLiteral("<script>a</script> & 100% \u00e7#1");
+    report.version = QStringLiteral("0.1.1-rc.4+30.gabc");
+    report.system = QStringLiteral("Test");
+    report.log = QString(200000, u'x') + QStringLiteral("END");
+    QImage big(4000, 1000, QImage::Format_ARGB32);
+    big.fill(Qt::transparent);
+    report.pictures << big;
+    const QJsonObject json = QJsonDocument::fromJson(ui::reportJson(report)).object();
+    check(json.value("what").toString() == report.what && json.value("version").toString() == report.version, "report: text lost");
+    check(json.value("log").toString().size() <= 60000 && json.value("log").toString().endsWith(QLatin1String("END")), "report: log not cut");
+    const QImage sent = QImage::fromData(QByteArray::fromBase64(json.value("pictures").toArray().at(0).toString().toLatin1()));
+    check(sent.width() == 1920 && sent.height() == 480 && sent.pixelColor(5, 5).lightness() > 250, "report: picture");
+    check(!ui::reportHtml(report).contains(QLatin1String("<script>")), "report: text not escaped");
+    const QUrlQuery query(ui::reportIssueUrl(report));
+    check(query.queryItemValue("what", QUrl::FullyDecoded) == report.what, "report: address loses text");
+    check(query.queryItemValue("version", QUrl::FullyDecoded).startsWith(report.version), "report: address loses the version");
+    const QByteArray raw = ui::reportIssueUrl(report).toEncoded();
+    check(raw.contains("rc.4%2B30"), "report: a bare + is read as a space");
+
+    ui::ReportDialog without(QStringLiteral("log"), QUrl());
+    check(!without.findChild<QPushButton*>("reportSend"), "report: Send with nowhere to send");
+    ui::ReportDialog dialog(QStringLiteral("log"), QUrl(QStringLiteral("https://example.invalid/")));
+    auto* send = dialog.findChild<QPushButton*>("reportSend");
+    check(send && !send->isEnabled(), "report: an empty report can be sent");
+    dialog.findChild<QPlainTextEdit*>("reportWhat")->setPlainText(QStringLiteral("It broke"));
+    check(send && send->isEnabled(), "report: cannot be sent");
+    for (int i = 0; i < 6; ++i) dialog.addPicture(big);
+    check(dialog.report().pictures.size() == 4, "report: more pictures than the service takes");
+    if (const QString shot = qEnvironmentVariable("UTAU_REPORT_SHOT"); !shot.isEmpty()) dialog.grab().save(shot);
+}
+
 void detachedResize() {
     ui::PianoRollWidget roll;
     roll.resize(1200, 500);
@@ -689,11 +746,65 @@ void discordFrames() {
 
 } // namespace
 
+/// The showcase comes back from the project as it was, and the preferences go where the others are.
+void showcaseInProject() {
+    ui::ShowcaseStyle s;
+    using S = ui::ShowcaseStyle;
+    check(ui::showcaseToJson(s, {}).object.empty(), "showcase: the defaults take no space");
+    check(ui::showcaseFromJson({}, {}) == s, "showcase: nothing saved gives the defaults");
+    s.aspect = S::Aspect::Square; s.resolution = 1440; s.fps = 60;
+    s.backgroundPath = "/songs/pictures/sky.png"; s.blur = 1; s.dim = 2;
+    s.portrait = false; s.portraitPath = "/other/me.png"; s.portraitSize = 99; s.portraitSide = S::Side::Right; s.portraitReact = false;
+    s.roll = false; s.rollSeconds = 7.3; s.lyrics = false; s.lyricSize = 120; s.lyricLayer = 1;
+    s.visualizer = S::Visualizer::Ring; s.bars = 31; s.particles = s.glow = s.progress = false;
+    s.theme = "custom"; s.customColors = true;
+    s.accentColor = QColor(1, 2, 3); s.secondColor = QColor(4, 5, 6); s.textColor = QColor(7, 8, 9);
+    s.font = "Example"; s.titleSize = 77; s.lyricEffect = S::LyricEffect::Bounce; s.outline = true;
+    s.particleShape = S::Particles::Petals; s.particleAmount = 12; s.rollOpacity = 13; s.noteRound = 14; s.vignette = 15;
+    s.title = "Título"; s.subtitle = ""; s.ownTitle = s.ownSubtitle = true; // a subtitle erased by hand stays erased
+    s.rangeStart = 1.5; s.rangeEnd = 20.1;
+    s.lyricEdits.insert(ui::ShowcaseSource::noteId(1, 480, 60), {"zé", core::ShowcaseSyllable::Break::SameLine});
+    s.lyricEdits.insert(ui::ShowcaseSource::noteId(0, 5, 61), {"", core::ShowcaseSyllable::Break::Auto});
+
+    core::UflossDocument doc, back;
+    std::string error;
+    doc.showcase = ui::showcaseToJson(s, "/songs");
+    check(core::parseUfloss(core::serializeUfloss(doc, "/songs"), "/songs", back, error), "showcase: the project opens");
+    check(ui::showcaseFromJson(back.showcase, "/songs") == s, "showcase: every choice comes back");
+    check(ui::showcaseFromJson(back.showcase, "/new").backgroundPath == "/new/pictures/sky.png", "showcase: pictures move with the project");
+    core::json::Value bad;
+    check(core::json::parse(R"({"aspect":9,"resolution":1e99,"framesPerSecond":12,"accentColor":"x","lyricTrack":-7,"pianoRollSeconds":1e999,
+        "lyricEdits":[{"track":-1,"tick":0,"key":60},{"track":0,"tick":1e99,"key":60},3]})", bad, error), "showcase: bad values");
+    check(ui::showcaseFromJson(bad, {}) == ui::ShowcaseStyle{}, "showcase: bad values give the defaults");
+
+    // The window opens with what was saved, does not call it a change, and says when there is one.
+    auto source = std::make_shared<ui::ShowcaseSource>();
+    source->projectName = "song";
+    source->duration = 30.0;
+    source->layers.resize(2);
+    source->layers[0].singer = "EDDIE";
+    source->notes.push_back({0.0, 1.0, 60, "a", 0, 0});
+    audio::AudioPlayer player;
+    int changes = 0;
+    ui::ShowcaseDialog dialog(source, player, {}, {}, s);
+    QObject::connect(&dialog, &ui::ShowcaseDialog::styleChanged, [&changes]() { ++changes; });
+    check(dialog.style() == s, "showcase: the window shows the project's choices");
+    check(changes == 0, "showcase: opening it changes nothing");
+    ui::ShowcaseStyle kept;
+    kept.lyricEdits = s.lyricEdits;
+    ui::ShowcaseDialog fresh(source, player, {}, {}, kept);
+    check(fresh.style().title == "song" && fresh.style().subtitle == "EDDIE" && !fresh.style().ownTitle && fresh.style().rangeEnd == 0.0,
+          "showcase: the title follows the project until it is written");
+
+    // The preferences: the same place as the rest of the program's, which exists on every system.
+    check(ui::showcaseSettings().fileName() == QSettings("utau-rt", "utau-rt").fileName(), "showcase: preferences in the program's file");
+}
+
 /// A recovery copy is offered only once its program is gone, and never after it closed properly.
 void recoveryCopies() {
     QTemporaryDir folder;
-    core::Project project;
-    project.tracks.front().name = "Recovered";
+    core::UflossDocument project;
+    project.project.tracks.front().name = "Recovered";
     ui::RecoveryStore next(folder.path());
     QString left;
     {
@@ -712,6 +823,11 @@ void recoveryCopies() {
         closed.clear();
     }
     check(next.orphans().empty(), "nothing after a proper close");
+    // A copy left by a version that wrote .ust is still offered.
+    const QString old = folder.filePath("1-old.recovery.ust");
+    check(core::saveUstFile(old.toStdString(), project.project) && core::writeFileAtomically((old + ".origin").toStdString(), ""),
+          "an old copy");
+    check(next.orphans().size() == 1 && next.orphans().front().file == old, "an old .ust copy is offered");
 }
 
 /// A BMP's flat background goes, but the same color closed inside the figure stays.
@@ -813,10 +929,13 @@ int main(int argc, char** argv) {
     midiKeyboard();
     vibratoStroke();
     loopMarking();
+    playheadBrush();
+    bugReports();
     settingsDialog();
     translations();
     detachedResize();
     discordFrames();
+    showcaseInProject();
     recoveryCopies();
     portraitBackground();
     portraitDialog();

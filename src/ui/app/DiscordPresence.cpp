@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/app/DiscordPresence.hpp"
 
+#include "UtauVersion.hpp"
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>

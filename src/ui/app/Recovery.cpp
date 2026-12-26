@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/app/Recovery.hpp"
 
-#include "core/formats/UstWriter.hpp"
 #include "core/system/AtomicFile.hpp"
 
 #include <QCoreApplication>
@@ -19,13 +18,13 @@ QString lockOf(const QString& file) { return file + QStringLiteral(".lock"); }
 } // namespace
 
 RecoveryStore::RecoveryStore(QString folder) : m_folder(std::move(folder)) {
-    m_file = QStringLiteral("%1/%2-%3.recovery.ust")
+    m_file = QStringLiteral("%1/%2-%3.recovery.ufloss")
                  .arg(m_folder)
                  .arg(QCoreApplication::applicationPid())
                  .arg(QUuid::createUuid().toString(QUuid::Id128).left(8));
 }
 
-bool RecoveryStore::write(const core::Project& project, const QString& originalPath) {
+bool RecoveryStore::write(const core::UflossDocument& project, const QString& originalPath) {
     QDir().mkpath(m_folder);
     if (!m_lock) {
         auto lock = std::make_unique<QLockFile>(lockOf(m_file));
@@ -33,8 +32,10 @@ bool RecoveryStore::write(const core::Project& project, const QString& originalP
         if (!lock->tryLock(0)) return false;
         m_lock = std::move(lock);
     }
-    // The .origin goes last: only a whole copy is ever offered.
-    return core::saveUstFile(m_file.toStdString(), project) &&
+    // Whole paths: the copy is not in the project's folder. The .origin goes last: only a whole copy
+    // is ever offered.
+    const std::string text = core::serializeUfloss(project, {});
+    return !text.empty() && core::writeFileAtomically(m_file.toStdString(), text) &&
            core::writeFileAtomically(originOf(m_file).toStdString(), originalPath.toStdString());
 }
 
@@ -47,7 +48,7 @@ void RecoveryStore::clear() {
 std::vector<RecoveryStore::Copy> RecoveryStore::orphans() {
     std::vector<Copy> found;
     const QDir dir(m_folder);
-    for (const QFileInfo& info : dir.entryInfoList({QStringLiteral("*.recovery.ust")}, QDir::Files, QDir::Time)) {
+    for (const QFileInfo& info : dir.entryInfoList({QStringLiteral("*.recovery.ufloss"), QStringLiteral("*.recovery.ust")}, QDir::Files, QDir::Time)) {
         const QString file = info.absoluteFilePath();
         if (info.fileName() == QFileInfo(m_file).fileName()) continue;
         QFile origin(originOf(file));

@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Written by CMake. A file of its own, so a new commit only recompiles what shows the version.
+#pragma once
+#define UTAU_VERSION "@UTAU_VERSION_STRING@"

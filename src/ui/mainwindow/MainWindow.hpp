@@ -13,6 +13,7 @@
 #include "audio/engine/SynthEngine.hpp"
 #include "audio/fx/EffectChain.hpp"
 #include "audio/engine/VoicebankCache.hpp"
+#include "core/formats/UflossFile.hpp"
 #include "core/model/Models.hpp"
 #include "core/model/ProjectHistory.hpp"
 #include "core/system/UtauPlugin.hpp"
@@ -21,6 +22,7 @@
 #include "ui/dialogs/ExportDialog.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/dialogs/SettingsDialog.hpp"
+#include "ui/showcase/ShowcaseScene.hpp"
 #include "ui/widgets/StartPage.hpp"
 
 class QBoxLayout;
@@ -122,7 +124,7 @@ protected:
 
 private slots:
     void onNewProject();
-    void onOpenUst();
+    void onOpenProject();
     void onImportUstx();
     /// Opens a project of another format through core::importProjectFile.
     void openImportedPath(const QString& path);
@@ -137,12 +139,13 @@ private slots:
     void openStartBank(const QString& dir);
     void chooseBankFolder();
     void showStart();   ///< The start page, with the recent projects
-    void onSaveUst();
-    void onSaveUstAs();
+    void onSaveProject();
+    void onSaveProjectAs();
     void onAutosave();
     void offerRecovery(); ///< At startup: the autosave copy a crash left behind
     void offerCrashReport(); ///< At startup, when the last run crashed
     void copyProblemReport();
+    void reportBug(); ///< The report window, with the log of the last crash or of this run
     void onPlayPressed(); ///< Play / Pause as the person asked for it: with the count-in, if on
     void onExportWav();
     void onShowcase(); ///< The song as a video (MainWindowShowcase.cpp)
@@ -294,8 +297,14 @@ private:
     /// The part of startup that waits for the window's first paint: the last voicebank, the file given
     /// on the command line, the audio device.
     void finishStartup();
-    void openUstPath(const QString& path);
-    bool saveUstToPath(const QString& path);
+    void openProjectPath(const QString& path);
+    bool saveProjectTo(const QString& path);
+    void saveProjectAs(bool asUfloss); ///< `asUfloss`: offers .ufloss first, even for a .ust
+    /// The open project as a .ufloss at `path` has it; with no path, for a copy kept anywhere.
+    core::UflossDocument projectDocument(const QString& path) const;
+    /// Opens a project read from `path`, which is where it is saved from now on.
+    void showDocument(core::UflossDocument doc, const QString& path);
+    void forgetShowcase();
     bool maybeSaveChanges();
     void setDirty(bool dirty);
     void updateWindowTitle();
@@ -496,7 +505,12 @@ private:
     core::Project m_project;
     core::Voicebank m_voicebank;
     std::string m_otoFilePath;
-    QString m_currentUstPath;
+    QString m_projectPath; ///< The open file, .ufloss or .ust: saving writes it in its own format
+    std::optional<ShowcaseStyle> m_showcase; ///< The project's; none: it was never opened for it
+    bool m_showcaseOwn = false;     ///< It has choices that a .ust does not keep
+    bool m_ustNoticeShown = false;  ///< Said once per project that a .ust does not keep the showcase
+    std::string m_missingSinger;    ///< Folder of the singer the project asks for, when it is not here
+    std::string m_missingSingerName;
     bool m_isDirty = false;
     QHash<QString, QPixmap> m_lookPictures;   ///< Singer pictures already read
     QString m_lookKey;                        ///< What is shown now

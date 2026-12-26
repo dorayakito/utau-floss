@@ -43,6 +43,8 @@ add_library(utau_core STATIC
     formats/ProjectImport.hpp
     formats/ReaperProject.cpp
     formats/ReaperProject.hpp
+    formats/UflossFile.cpp
+    formats/UflossFile.hpp
     formats/UstParser.cpp
     formats/UstParser.hpp
     formats/UstWriter.cpp

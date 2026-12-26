@@ -282,7 +282,7 @@ void MainWindow::handleDroppedFiles(const QStringList& paths) {
     // A project first: the audio files dropped with it are its instrumentals.
     if (!project.isEmpty()) {
         if (!maybeSaveChanges()) return;
-        openUstPath(project);
+        openProjectPath(project);
     }
     if (!audioFiles.isEmpty()) {
         showEditor();

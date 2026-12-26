@@ -154,7 +154,7 @@ The program drew these pictures itself, with the EDDIE PRIZMA V3 voicebank and i
 ## Getting started
 
 1. Open a voicebank with `Voice -> Load Voicebank Folder...`. If you have several, set their folder in `Tools -> Settings...`, on the `Paths` tab.
-2. Open a `.ust`, import an OpenUtau `.ustx`, or draw notes on the piano roll.
+2. Open a `.ufloss` or `.ust` project, import an OpenUtau `.ustx`, or draw notes on the piano roll.
 3. Select a note and press `Enter` to type its lyric.
 4. Export the song from the File menu. WAV is built in; FLAC, OGG and M4A need FFmpeg, which you install from the `Features` menu.
 
@@ -231,7 +231,7 @@ In the Phonemes lane, the fades of each transition are drawn over the sounds. If
 
 A project can have several layers, each with Mute, Solo, volume, pan, color and opacity. The Ghost button shows the notes of one layer while you edit another. Drag to reorder, click the color square to change the color, and right-click for volume and pan.
 
-Every layer is saved in the `.ust`. Undo and redo cover the whole project, including tempo, flags and layer settings.
+Every layer is saved in the project. Undo and redo cover the whole project, including tempo, flags and layer settings.
 
 <p align="center">
   <img src="docs/interface/en/camadas.svg" alt="Layers in the side list and above the piano roll" width="100%">
@@ -347,6 +347,10 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | `src/update/` | The update check |
 
 `MainWindow` and `PianoRollWidget` are split into several files by subject, such as `MainWindowLayers.cpp` and `PianoRollInput.cpp`. `Vibrato.hpp` is shared by the renderer and the piano roll, so that sound and drawing match.
+
+### The `.ufloss` project format
+
+New projects are saved as `.ufloss`: JSON with everything a project has, the showcase included. The format is public and in the public domain (CC0), so other programs can read and write it. See [the format](docs/ufloss-format.md), its [schema](docs/ufloss.schema.json) and an [example](docs/example.ufloss). A `.ust` still opens and saves as `.ust`, with the same fields as before.
 
 ### Multi-layer `.ust` format
 

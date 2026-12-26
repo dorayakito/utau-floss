@@ -2,14 +2,55 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/JsonLite.hpp"
 
+#include "core/system/StringUtils.hpp"
+
+#include <algorithm>
 #include <cctype>
-#include <cstdlib>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <limits>
+#include <locale>
+#include <sstream>
+#include <string_view>
 
 namespace utau::core::json {
 
 namespace {
 
 const Value kNull{};
+
+/// The number in `s`, the same in every language of the system (strtod follows it: with a comma as the
+/// decimal separator it read 120.5 as 120).
+double toNumber(std::string_view s) {
+    // Up to 15 digits and a power of ten a double holds exactly: one division gives the nearest double.
+    static constexpr double kPowers[] = {1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15};
+    const bool negative = !s.empty() && s.front() == '-';
+    std::int64_t digits = 0;
+    int count = 0, decimals = -1;
+    bool plain = true;
+    for (size_t i = negative ? 1 : 0; i < s.size() && plain; ++i) {
+        if (s[i] == '.' && decimals < 0) {
+            decimals = 0;
+        } else if (s[i] >= '0' && s[i] <= '9' && count < 15) {
+            digits = digits * 10 + (s[i] - '0');
+            ++count;
+            if (decimals >= 0) ++decimals;
+        } else {
+            plain = false;
+        }
+    }
+    if (plain && count > 0) {
+        const double v = static_cast<double>(digits) / kPowers[decimals > 0 ? decimals : 0];
+        return negative ? -v : v;
+    }
+    double v = 0.0;
+    if (parseDoublePrefix(s, v)) return v;
+    // Too large or too small for a double.
+    const auto e = s.find_first_of("eE");
+    if (e == std::string_view::npos || (e + 1 < s.size() && s[e + 1] == '-')) return 0.0;
+    return negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+}
 
 class Parser {
 public:
@@ -70,7 +111,7 @@ private:
         }
         if (m_pos == start) return fail("unexpected character");
         out.kind = Value::Kind::Number;
-        out.number = std::strtod(m_text.substr(start, m_pos - start).c_str(), nullptr);
+        out.number = toNumber(std::string_view(m_text).substr(start, m_pos - start));
         return true;
     }
 
@@ -210,6 +251,85 @@ bool parse(const std::string& text, Value& out, std::string& error) {
     out = Value{};
     Parser p(text, error);
     return p.document(out);
+}
+
+std::string quoted(const std::string& s) {
+    std::string out = "\"";
+    for (const char ch : s) {
+        const auto c = static_cast<unsigned char>(ch);
+        switch (c) {
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
+        case '\n': out += "\\n"; break;
+        case '\r': out += "\\r"; break;
+        case '\t': out += "\\t"; break;
+        default:
+            if (c < 0x20) {
+                char buf[8];
+                std::snprintf(buf, sizeof buf, "\\u%04x", c);
+                out += buf;
+            } else {
+                out += ch;
+            }
+        }
+    }
+    return out + "\"";
+}
+
+std::string numberText(double v) {
+    if (!std::isfinite(v)) return "0";
+    if (v == std::trunc(v) && std::abs(v) < 1e15) return std::to_string(static_cast<long long>(v));
+    // The shortest of the two that gives the same number back: 0.1, not 0.10000000000000001.
+    std::string text;
+    for (const int digits : {15, 17}) {
+        std::ostringstream os;
+        os.imbue(std::locale::classic());
+        os.precision(digits);
+        os << v;
+        text = std::move(os).str();
+        if (toNumber(text) == v) break;
+    }
+    return text;
+}
+
+std::string dump(const Value& v, int indent) {
+    switch (v.kind) {
+    case Value::Kind::Null: return "null";
+    case Value::Kind::Bool: return v.boolean ? "true" : "false";
+    case Value::Kind::Number: return numberText(v.number);
+    case Value::Kind::String: return quoted(v.string);
+    case Value::Kind::Array:
+    case Value::Kind::Object: break;
+    }
+    const bool list = v.isArray();
+    // An object in a list, with no lists or objects of its own, takes one line.
+    const auto flat = [](const Value& item) {
+        return item.isObject() && !item.object.empty() &&
+               std::none_of(item.object.begin(), item.object.end(), [](const auto& m) { return m.second.isArray() || m.second.isObject(); });
+    };
+    if (list ? v.array.empty() : v.object.empty()) return list ? "[]" : "{}";
+    const std::string inner(static_cast<size_t>(indent) + 2, ' ');
+    std::string out = list ? "[" : "{";
+    const char* separator = "\n";
+    for (const Value& item : v.array) {
+        out += separator + inner;
+        if (flat(item)) {
+            out += "{ ";
+            for (const auto& [key, member] : item.object) {
+                if (key != item.object.begin()->first) out += ", ";
+                out += quoted(key) + ": " + dump(member);
+            }
+            out += " }";
+        } else {
+            out += dump(item, indent + 2);
+        }
+        separator = ",\n";
+    }
+    for (const auto& [key, item] : v.object) {
+        out += separator + inner + quoted(key) + ": " + dump(item, indent + 2);
+        separator = ",\n";
+    }
+    return out + "\n" + std::string(static_cast<size_t>(indent), ' ') + (list ? "]" : "}");
 }
 
 } // namespace utau::core::json

@@ -24,10 +24,14 @@
 #include "core/system/TempFiles.hpp"
 #include "ui/dialogs/ExportDialog.hpp"
 #include "ui/dialogs/ExportNames.hpp"
+#include "ui/dialogs/ReportDialog.hpp"
 #include "ui/app/FeatureManager.hpp"
 #include "ui/dialogs/ExportProgressDialog.hpp"
 #include <algorithm>
+#include "core/formats/UflossFile.hpp"
 #include "core/formats/UstParser.hpp"
+#include "ui/showcase/ShowcaseFile.hpp"
+#include "UtauVersion.hpp"
 #include "core/formats/UstWriter.hpp"
 #include "core/formats/WavFile.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
@@ -47,6 +51,8 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QClipboard>
+#include <QComboBox>
+#include <QSignalBlocker>
 #include <QGuiApplication>
 #include <QLocale>
 #include <QPushButton>
@@ -60,7 +66,8 @@
 namespace utau::ui {
 
 void MainWindow::loadDemoProject() {
-    m_currentUstPath.clear();
+    m_projectPath.clear();
+    forgetShowcase();
     m_project = core::Project{};
     m_project.name = "Demo UTAU FLOSS";
     m_project.tempo = m_settings.defaultTempo;
@@ -101,9 +108,9 @@ void MainWindow::setDirty(bool dirty) {
 }
 
 void MainWindow::updateWindowTitle() {
-    const QString fileLabel = m_currentUstPath.isEmpty()
+    const QString fileLabel = m_projectPath.isEmpty()
         ? "Untitled"
-        : QFileInfo(m_currentUstPath).fileName();
+        : QFileInfo(m_projectPath).fileName();
     setWindowTitle(T("%1%2 - UTAU FLOSS").arg(m_isDirty ? "*" : "").arg(fileLabel));
     m_fileLabel->setText((m_isDirty ? QStringLiteral("*") : QString()) + fileLabel);
     placeFileLabel();
@@ -121,7 +128,7 @@ void MainWindow::refreshRecentMenu() {
     for (const QString& path : m_settings.recentProjects) {
         m_recentMenu->addAction(path, this, [this, path]() {
             if (maybeSaveChanges()) {
-                openUstPath(path);
+                openProjectPath(path);
             }
         });
     }
@@ -141,7 +148,7 @@ bool MainWindow::maybeSaveChanges() {
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
     if (res == QMessageBox::Cancel) return false;
     if (res == QMessageBox::Save) {
-        onSaveUst();
+        onSaveProject();
         return !m_isDirty;
     }
     return true;
@@ -215,7 +222,8 @@ void MainWindow::onNewProject() {
     if (!maybeSaveChanges()) return;
     showEditor();
     onStop();
-    m_currentUstPath.clear();
+    m_projectPath.clear();
+    forgetShowcase();
     m_project = core::Project{};
     m_project.tempo = m_settings.defaultTempo;
     m_project.globalFlags = m_settings.defaultFlags.toStdString();
@@ -271,7 +279,7 @@ namespace {
 /// The file dialog filter: every format the project import reads, then each one on its own.
 QString projectFileFilter() {
     const std::pair<const char*, const char*> kinds[] = {
-        {"UTAU Sequence", "*.ust"},        {"OpenUtau Project", "*.ustx"},  {"MIDI", "*.mid *.midi"},
+        {"UTAU FLOSS Project", "*.ufloss"}, {"UTAU Sequence", "*.ust"},        {"OpenUtau Project", "*.ustx"},  {"MIDI", "*.mid *.midi"},
         {"VOCALOID 2", "*.vsq"},   {"Synthesizer V Studio", "*.svp"}, {"UtaFormatix Data", "*.ufdata"},
         {"TuneLab", "*.tlp"},              {"DiffSinger", "*.ds"},           {"DiffScope", "*.dspx"},
         {"MusicXML", "*.musicxml *.xml"},
@@ -289,11 +297,11 @@ QString projectFileFilter() {
 
 } // namespace
 
-void MainWindow::onOpenUst() {
+void MainWindow::onOpenProject() {
     if (!maybeSaveChanges()) return;
     const QString path = utau::ui::getOpenFileName(this, T("Open Project"), QString(), projectFileFilter());
     if (!path.isEmpty()) {
-        openUstPath(path);
+        openProjectPath(path);
     }
 }
 
@@ -316,8 +324,9 @@ void MainWindow::openImportedPath(const QString& path) {
     onStop();
     m_recovery.clear(); // the copy was of the project being left
     m_project = std::move(imported.project);
-    // An imported project has no .ust file yet, so the next save asks for a location.
-    m_currentUstPath.clear();
+    // An imported project has no file of its own yet, so the next save asks for a location.
+    m_projectPath.clear();
+    forgetShowcase();
     applyProjectToUi();
     resetHistory();
     setDirty(true);
@@ -334,7 +343,7 @@ void MainWindow::openImportedPath(const QString& path) {
                                  .arg(path).arg(totalNotes).arg(m_project.tracks.size()));
 }
 
-void MainWindow::openUstPath(const QString& path) {
+void MainWindow::openProjectPath(const QString& path) {
     if (!QFileInfo::exists(path)) {
         QMessageBox::warning(this, T("File Not Found"), T("Could not find '%1'.").arg(path));
         m_settings.recentProjects.removeAll(path);
@@ -343,33 +352,38 @@ void MainWindow::openUstPath(const QString& path) {
         return;
     }
     showEditor();
-    if (QFileInfo(path).suffix().compare("ust", Qt::CaseInsensitive) != 0) {
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix != "ust" && suffix != "ufloss") {
         openImportedPath(path);
         return;
     }
 
-    core::Project loaded;
-    bool embeddedCurves;
-    if (!core::loadUstFile(path.toStdString(), loaded, embeddedCurves)) {
-        QMessageBox::warning(this, T("Import Failed"),
-                             T("Cannot open %1. Check the file format, size and permissions.").arg(path));
-        return;
+    core::UflossDocument opened;
+    if (suffix == "ufloss") {
+        std::string error;
+        if (!core::loadUflossFile(QFileInfo(path).absoluteFilePath().toStdString(), opened, error)) {
+            QMessageBox::warning(this, T("Import Failed"), TCore(error));
+            return;
+        }
+    } else {
+        bool embeddedCurves;
+        if (!core::loadUstFile(path.toStdString(), opened.project, embeddedCurves)) {
+            QMessageBox::warning(this, T("Import Failed"),
+                                 T("Cannot open %1. Check the file format, size and permissions.").arg(path));
+            return;
+        }
+        const auto sidecar = path + ".curves.json";
+        if (!embeddedCurves && !readLegacyCurves(sidecar, opened.project)) {
+            QMessageBox::warning(this, T("Import Failed"),
+                                 T("Could not load the automation curves from %1.").arg(sidecar));
+        }
+        // Imported before the layers had colors of their own: every one was left with the default.
+        auto& tracks = opened.project.tracks;
+        if (std::all_of(tracks.begin(), tracks.end(), [](const core::Track& t) { return t.color == core::Track{}.color; })) {
+            core::giveLayersOwnColors(tracks);
+        }
     }
-    const auto sidecar = path + ".curves.json";
-    if (!embeddedCurves && !readLegacyCurves(sidecar, loaded)) {
-        QMessageBox::warning(this, T("Import Failed"),
-                             T("Could not load the automation curves from %1.").arg(sidecar));
-    }
-    onStop();
-    m_currentUstPath = path;
-    m_project = std::move(loaded);
-    // Imported before the layers had colors of their own: every one was left with the default.
-    if (std::all_of(m_project.tracks.begin(), m_project.tracks.end(),
-                    [](const core::Track& t) { return t.color == core::Track{}.color; })) {
-        core::giveLayersOwnColors(m_project.tracks);
-    }
-    applyProjectToUi();
-    resetHistory();
+    showDocument(std::move(opened), path);
 
     m_settings.addRecentProject(path);
     m_settings.save();
@@ -377,26 +391,101 @@ void MainWindow::openUstPath(const QString& path) {
     setDirty(false);
     size_t totalNotes = 0;
     for (const auto& t : m_project.tracks) totalNotes += t.notes.size();
-    statusBar()->showMessage(T("Loaded %1 (%2 notes, %3 layers)")
-                                 .arg(path).arg(totalNotes).arg(m_project.tracks.size()));
+    QString message = T("Loaded %1 (%2 notes, %3 layers)").arg(path).arg(totalNotes).arg(m_project.tracks.size());
+    if (!m_missingSinger.empty()) {
+        message += QStringLiteral(" ") + T("The project's singer is not on this computer: %1")
+                                             .arg(QString::fromStdString(m_missingSingerName));
+    }
+    statusBar()->showMessage(message);
 }
 
-void MainWindow::onSaveUst() {
-    if (m_currentUstPath.isEmpty()) {
-        onSaveUstAs();
+void MainWindow::forgetShowcase() {
+    m_showcase.reset();
+    m_showcaseOwn = m_ustNoticeShown = false;
+    m_missingSinger.clear();
+    m_missingSingerName.clear();
+}
+
+void MainWindow::showDocument(core::UflossDocument doc, const QString& path) {
+    onStop();
+    forgetShowcase();
+    m_projectPath = path;
+    m_project = std::move(doc.project);
+    // It follows the file's name: saved under another one, it changes too.
+    if (m_project.name == QFileInfo(path).completeBaseName().toStdString()) m_project.name = core::Project{}.name;
+    if (doc.showcase.isObject()) {
+        const QString folder = path.isEmpty() ? QString() : QFileInfo(path).absolutePath();
+        m_showcase = showcaseFromJson(doc.showcase, folder.toStdString());
+        m_showcaseOwn = true;
+    } else if (ShowcaseLyricEdits edits = loadLyricEdits(path.isEmpty() ? QString() : QFileInfo(path).absoluteFilePath(), m_project);
+               !edits.isEmpty()) {
+        m_showcase = ShowcaseStyle::load();
+        m_showcase->lyricEdits = std::move(edits);
+    }
+    applyProjectToUi();
+    resetHistory();
+
+    if (path.endsWith(QLatin1String(".ufloss"), Qt::CaseInsensitive) && !m_project.voiceDir.empty() &&
+        m_project.voiceDir != m_vbCache.rootDir()) {
+        const QString dir = QString::fromStdString(m_project.voiceDir);
+        if (audio::isUtauVoicebank(m_project.voiceDir)) {
+            loadVoicebankDirectory(dir);
+            const QSignalBlocker blocker(m_singerCombo);
+            m_singerCombo->setCurrentIndex(std::max(0, m_singerCombo->findData(dir)));
+        } else {
+            const auto name = doc.singerNames.find(m_project.voiceDir);
+            m_missingSinger = m_project.voiceDir;
+            m_missingSingerName = name != doc.singerNames.end() ? name->second : QFileInfo(dir).fileName().toStdString();
+        }
+    }
+    if (!doc.warnings.empty()) {
+        QStringList lines;
+        for (const auto& w : doc.warnings) lines << TCore(w);
+        QMessageBox::warning(this, T("Open Project"), lines.join(QLatin1Char('\n')));
+    }
+}
+
+core::UflossDocument MainWindow::projectDocument(const QString& path) const {
+    core::UflossDocument doc;
+    doc.project = m_project;
+    doc.generator = std::string("UTAU FLOSS ") + UTAU_VERSION;
+    // A project never named takes the name of its file, for the programs that show one.
+    if (doc.project.name == core::Project{}.name && !path.isEmpty()) {
+        doc.project.name = QFileInfo(path).completeBaseName().toStdString();
+    }
+    // The singer is chosen in the window, not in the project. One that is not here is still asked for.
+    if (!m_missingSinger.empty()) {
+        doc.project.voiceDir = m_missingSinger;
+        doc.singerNames[m_missingSinger] = m_missingSingerName;
+    } else if (!m_vbCache.rootDir().empty()) {
+        doc.project.voiceDir = m_vbCache.rootDir();
+        doc.singerNames[m_vbCache.rootDir()] = m_voicebank.name;
+    }
+    for (const auto& [dir, voice] : m_layerVoices) {
+        if (voice) doc.singerNames[dir] = voice->voicebank.name;
+    }
+    if (m_showcase) {
+        doc.showcase = showcaseToJson(*m_showcase, path.isEmpty() ? std::string() : QFileInfo(path).absolutePath().toStdString());
+    }
+    return doc;
+}
+
+void MainWindow::onSaveProject() {
+    if (m_projectPath.isEmpty()) {
+        onSaveProjectAs();
         return;
     }
-    saveUstToPath(m_currentUstPath);
+    saveProjectTo(m_projectPath);
 }
 
 void MainWindow::onAutosave() {
     // Recovery copy only: the project path, undo history and dirty flag are left untouched.
     if (!m_isDirty) return;
     syncActiveTrackFromRoll();
-    if (m_recovery.write(m_project, m_currentUstPath)) {
+    if (m_recovery.write(projectDocument({}), m_projectPath)) {
         statusBar()->showMessage(T("Recovery copy saved: %1").arg(m_recovery.file()), 3000);
     } else {
-        statusBar()->showMessage(T("Could not write the .ust file.") + " " + m_recovery.file(), 6000);
+        statusBar()->showMessage(T("Could not write the project file.") + " " + m_recovery.file(), 6000);
     }
 }
 
@@ -409,17 +498,27 @@ QString logFolder() {
 void MainWindow::offerCrashReport() {
     if (core::takeCrashLog(logFolder().toStdString()).empty()) return;
     QMessageBox box(QMessageBox::Warning, T("The program closed unexpectedly"),
-                    T("The last run ended with an error. You can copy a report to send to whoever looks after the program. "
+                    T("The last run ended with an error. You can report it to whoever looks after the program. "
                       "Nothing is sent by itself."),
                     QMessageBox::NoButton, this);
-    QPushButton* copy = box.addButton(T("Copy report"), QMessageBox::AcceptRole);
+    QPushButton* reportIt = box.addButton(T("Report a Bug..."), QMessageBox::AcceptRole);
     box.addButton(T("Close"), QMessageBox::RejectRole);
     box.exec();
-    if (box.clickedButton() == copy) copyProblemReport();
+    if (box.clickedButton() == reportIt) reportBug();
+}
+
+namespace {
+std::string problemReport() {
+    return core::problemReport(logFolder().toStdString(), QDir::toNativeSeparators(QDir::homePath()).toStdString());
+}
+} // namespace
+
+void MainWindow::reportBug() {
+    ReportDialog(QString::fromStdString(problemReport()), ReportDialog::defaultService(), this).exec();
 }
 
 void MainWindow::copyProblemReport() {
-    const std::string report = core::problemReport(logFolder().toStdString(), QDir::toNativeSeparators(QDir::homePath()).toStdString());
+    const std::string report = problemReport();
     if (report.empty()) return;
     QGuiApplication::clipboard()->setText(QString::fromStdString(report));
     statusBar()->showMessage(T("Report copied to the clipboard."), 5000);
@@ -443,36 +542,40 @@ void MainWindow::offerRecovery() {
         }
         if (box.clickedButton() != recover) continue;
 
-        core::Project loaded;
+        core::UflossDocument loaded;
         bool embeddedCurves = false;
-        if (!core::loadUstFile(copy.file.toStdString(), loaded, embeddedCurves)) {
+        std::string error;
+        // Copies of versions up to rc.4 are .ust files.
+        const bool read = copy.file.endsWith(QLatin1String(".ust")) ? core::loadUstFile(copy.file.toStdString(), loaded.project, embeddedCurves)
+                                                                   : core::loadUflossFile(copy.file.toStdString(), loaded, error);
+        if (!read) {
             QMessageBox::warning(this, T("Import Failed"),
                                  T("Cannot open %1. Check the file format, size and permissions.").arg(copy.file));
             continue;
         }
         showEditor();
-        onStop();
-        m_currentUstPath = copy.originalPath;
-        m_project = std::move(loaded);
-        applyProjectToUi();
-        resetHistory();
+        showDocument(std::move(loaded), copy.originalPath);
         setDirty(true); // not saved yet: the project file is as it was
         // The old copy goes only once this program holds one.
-        if (m_recovery.write(m_project, m_currentUstPath)) m_recovery.discard(copy.file);
+        if (m_recovery.write(projectDocument({}), m_projectPath)) m_recovery.discard(copy.file);
         return;
     }
 }
 
-void MainWindow::onSaveUstAs() {
-    // Every format a project can be written in; the .ust stays the project, the others are copies.
+void MainWindow::onSaveProjectAs() { saveProjectAs(false); }
+
+void MainWindow::saveProjectAs(bool asUfloss) {
+    // Every format a project can be written in: .ufloss and .ust are projects, the others copies.
     QStringList filters;
     for (const auto& f : core::exportFormats()) {
         filters << QStringLiteral("%1 (*.%2)").arg(T(f.name.c_str()), QString::fromStdString(f.extension));
     }
-    const QString base = m_currentUstPath.isEmpty() ? QStringLiteral("project") : QFileInfo(m_currentUstPath).completeBaseName();
-    const QString startDir = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).absolutePath() + "/";
-    QString chosen = filters.front();
-    QString path = utau::ui::getSaveFileName(this, T("Save As"), startDir + base + ".ust", filters.join(";;"), &chosen);
+    const QString base = m_projectPath.isEmpty() ? QStringLiteral("project") : QFileInfo(m_projectPath).completeBaseName();
+    const QString startDir = m_projectPath.isEmpty() ? QString() : QFileInfo(m_projectPath).absolutePath() + "/";
+    // A .ust stays one unless another format is chosen; anything else starts as a .ufloss.
+    const bool ust = !asUfloss && m_projectPath.endsWith(QLatin1String(".ust"), Qt::CaseInsensitive);
+    QString chosen = filters[ust ? 1 : 0];
+    QString path = utau::ui::getSaveFileName(this, T("Save As"), startDir + base + (ust ? ".ust" : ".ufloss"), filters.join(";;"), &chosen);
     if (path.isEmpty()) return;
     const int which = std::max(0, static_cast<int>(filters.indexOf(chosen)));
     const core::ExportFormat* format = core::exportFormatForExtension(QFileInfo(path).suffix().toStdString());
@@ -480,8 +583,8 @@ void MainWindow::onSaveUstAs() {
         format = &core::exportFormats()[static_cast<size_t>(which)];
         path += "." + QString::fromStdString(format->extension);
     }
-    if (format->id == "ust") {
-        saveUstToPath(path);
+    if (format->id == "ufloss" || format->id == "ust") {
+        saveProjectTo(path);
         return;
     }
     syncActiveTrackFromRoll();
@@ -496,7 +599,7 @@ void MainWindow::onSaveUstAs() {
         QStringList lines;
         for (const auto& n : report.notes) lines << QStringLiteral("• ") + T(n.c_str());
         QMessageBox box(QMessageBox::Information, T("Saved as %1").arg(T(format->name.c_str())),
-                        T("The project was written to %1. It stays open as .ust; what the format keeps differently:")
+                        T("The project was written to %1. The open project is still the one you had. What this format keeps differently:")
                             .arg(QFileInfo(path).fileName()),
                         QMessageBox::Ok, this);
         box.setInformativeText(lines.join("\n"));
@@ -504,19 +607,40 @@ void MainWindow::onSaveUstAs() {
     }
 }
 
-bool MainWindow::saveUstToPath(const QString& path) {
+bool MainWindow::saveProjectTo(const QString& path) {
     syncActiveTrackFromRoll();
-    if (core::saveUstFile(path.toStdString(), m_project)) {
-        m_currentUstPath = path;
-        m_settings.addRecentProject(path);
-        m_settings.save();
-        refreshRecentMenu();
-        setDirty(false);
-        statusBar()->showMessage(T("Project saved to %1").arg(path));
-        return true;
+    const bool ust = path.endsWith(QLatin1String(".ust"), Qt::CaseInsensitive);
+    if (ust && m_showcaseOwn && !m_ustNoticeShown) {
+        QMessageBox box(QMessageBox::Information, T("Save as .ust"),
+                        T("A .ust file does not keep the showcase of this project: title, range, pictures and look."),
+                        QMessageBox::NoButton, this);
+        box.setInformativeText(T("The .ufloss format keeps the whole project. A .ust opens in UTAU and other programs."));
+        QPushButton* whole = box.addButton(T("Save as .ufloss..."), QMessageBox::AcceptRole);
+        QPushButton* keep = box.addButton(T("Continue in .ust"), QMessageBox::DestructiveRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(whole);
+        box.exec();
+        if (box.clickedButton() == whole) {
+            saveProjectAs(true);
+            return !m_isDirty;
+        }
+        if (box.clickedButton() != keep) return false;
+        m_ustNoticeShown = true;
     }
-    QMessageBox::warning(this, T("Save Error"), T("Could not write the .ust file."));
-    return false;
+    const std::string file = QFileInfo(path).absoluteFilePath().toStdString();
+    if (!(ust ? core::saveUstFile(file, m_project) : core::saveUflossFile(file, projectDocument(path)))) {
+        QMessageBox::warning(this, T("Save Error"), T("Could not write the project file."));
+        return false;
+    }
+    // The edited lyrics of a .ust are kept on this computer.
+    if (ust && m_showcase) saveLyricEdits(QFileInfo(path).absoluteFilePath(), m_showcase->lyricEdits);
+    m_projectPath = path;
+    m_settings.addRecentProject(path);
+    m_settings.save();
+    refreshRecentMenu();
+    setDirty(false);
+    statusBar()->showMessage(T("Project saved to %1").arg(path));
+    return true;
 }
 
 namespace {
@@ -576,7 +700,7 @@ void MainWindow::onExportWav() {
     syncActiveTrackFromRoll();
 
     ExportInfo info;
-    info.projectName = m_currentUstPath.isEmpty() ? T("Untitled") : QFileInfo(m_currentUstPath).completeBaseName();
+    info.projectName = m_projectPath.isEmpty() ? T("Untitled") : QFileInfo(m_projectPath).completeBaseName();
     info.tempo = core::tempoMapOf(m_project);
     int lastEnd = 0;
     for (const auto& t : m_project.tracks) {

@@ -606,12 +606,12 @@ OtoEditorWidget::OtoEditorWidget(QWidget* parent)
     m_frqMethod->addItem(T("Autocorrelation"), static_cast<int>(audio::FrqMethod::Autocorrelation));
     m_frqMethod->setItemData(3, T("The quick built-in method, used when a render finds no .frq"), Qt::ToolTipRole);
     {
-        const auto saved = audio::frqMethodFromId(QSettings().value("oto/frqMethod", "pyin").toString().toUtf8().constData());
+        const auto saved = audio::frqMethodFromId(QSettings("utau-rt", "utau-rt").value("oto/frqMethod", "pyin").toString().toUtf8().constData());
         m_frqMethod->setCurrentIndex(std::max(0, m_frqMethod->findData(static_cast<int>(saved))));
     }
     m_frqMethod->setToolTip(T("How the pitch of the .frq is estimated"));
     connect(m_frqMethod, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
-        QSettings().setValue("oto/frqMethod", QString::fromLatin1(audio::frqMethodId(frqMethod())));
+        QSettings("utau-rt", "utau-rt").setValue("oto/frqMethod", QString::fromLatin1(audio::frqMethodId(frqMethod())));
     });
     m_frqGenBtn = new QPushButton(T("Generate FRQ"), this);
     m_frqGenBtn->setToolTip(T("Estimates the pitch again with the chosen method: of this WAV (Save FRQ writes it), or, with several aliases selected, of their WAVs (written at once)"));

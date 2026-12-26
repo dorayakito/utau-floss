@@ -123,25 +123,16 @@ void ShowcasePreview::paintEvent(QPaintEvent*) {
 }
 
 ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, audio::AudioPlayer& player, QString ffmpeg,
-                               QString folder, QWidget* parent)
+                               QString folder, const std::optional<ShowcaseStyle>& saved, QWidget* parent)
     : QDialog(parent), m_src(std::move(source)), m_player(player), m_ffmpeg(std::move(ffmpeg)), m_folder(std::move(folder)),
       m_scene(m_src) {
     setWindowTitle(T("Showcase - UTAU FLOSS"));
     setWindowFlag(Qt::WindowMaximizeButtonHint, true);
     resize(1180, 800);
 
-    ShowcaseStyle style = ShowcaseStyle::load();
-    style.title = m_src->projectName;
-    if (!m_src->layers.empty()) {
-        QStringList singers;
-        for (const auto& l : m_src->layers) {
-            if (!l.singer.isEmpty() && !singers.contains(l.singer)) singers << l.singer;
-        }
-        if (!singers.isEmpty()) style.subtitle = singers.join(QStringLiteral(" · "));
-    }
-    style.rangeStart = 0.0;
-    style.rangeEnd = m_src->duration;
-    style.lyricEdits = loadLyricEdits(m_src->projectPath);
+    ShowcaseStyle style = saved ? *saved : ShowcaseStyle::load();
+    if (!style.ownTitle) style.title = m_src->projectName;
+    if (!style.ownSubtitle) style.subtitle = defaultSubtitle();
     m_scene.setStyle(style);
     m_backgroundPath = style.backgroundPath;
     m_portraitPath = style.portraitPath;
@@ -195,6 +186,22 @@ ShowcaseDialog::ShowcaseDialog(std::shared_ptr<const ShowcaseSource> source, aud
 
 ShowcaseDialog::~ShowcaseDialog() { m_player.stop(); }
 
+QString ShowcaseDialog::defaultSubtitle() const {
+    QStringList singers;
+    for (const auto& l : m_src->layers) {
+        if (!l.singer.isEmpty() && !singers.contains(l.singer)) singers << l.singer;
+    }
+    return singers.join(QStringLiteral(" · "));
+}
+
+void ShowcaseDialog::applyStyle(const ShowcaseStyle& s) {
+    const bool changed = s != m_scene.style();
+    m_scene.setStyle(s);
+    if (!changed || !m_timer) return; // no timer yet: the window is being built from the saved choices
+    s.save();
+    emit styleChanged();
+}
+
 QWidget* ShowcaseDialog::buildControls() {
     auto* page = new QWidget(this);
     auto* col = new QVBoxLayout(page);
@@ -227,8 +234,8 @@ QWidget* ShowcaseDialog::buildControls() {
         box->setSingleStep(0.5);
         box->setSuffix(QStringLiteral(" s"));
     }
-    m_from->setValue(0.0);
-    m_to->setValue(m_src->duration);
+    m_from->setValue(s.rangeStart);
+    m_to->setValue(s.rangeEnd > s.rangeStart ? s.rangeEnd : m_src->duration);
     auto* whole = new QPushButton(T("Whole Song"), format);
     connect(whole, &QPushButton::clicked, this, [this]() {
         m_from->setValue(0.0);
@@ -386,6 +393,7 @@ QWidget* ShowcaseDialog::buildControls() {
     m_lyricLayer = new QComboBox(lyrics);
     m_lyricLayer->addItem(T("Automatic (the layer with the most notes)"), -1);
     for (int i = 0; i < static_cast<int>(m_src->layers.size()); ++i) m_lyricLayer->addItem(m_src->layers[static_cast<size_t>(i)].name, i);
+    m_lyricLayer->setCurrentIndex(std::max(0, m_lyricLayer->findData(s.lyricLayer)));
     lf->addRow(T("Layer:"), m_lyricLayer);
     m_lyricEffect = new QComboBox(lyrics);
     m_lyricEffect->addItem(T("Karaoke fill"), static_cast<int>(ShowcaseStyle::LyricEffect::Wipe));
@@ -473,9 +481,12 @@ void ShowcaseDialog::readStyle() {
     s.resolution = m_resolution->currentData().toInt();
     s.fps = m_fps->currentData().toInt();
     s.rangeStart = m_from->value();
-    s.rangeEnd = m_to->value();
+    // Up to the end is kept as such: the video still ends with the song after the song grows.
+    s.rangeEnd = m_to->value() < m_to->maximum() ? m_to->value() : 0.0;
     s.title = m_title->text();
+    s.ownTitle = s.title != m_src->projectName;
     s.subtitle = m_subtitle->text();
+    s.ownSubtitle = s.subtitle != defaultSubtitle();
     s.backgroundPath = m_backgroundPath;
     s.blur = m_blur->value();
     s.dim = m_dim->value();
@@ -514,8 +525,7 @@ void ShowcaseDialog::readStyle() {
         const QSignalBlocker block(m_theme);
         m_theme->setCurrentIndex(m_theme->findData(s.theme));
     }
-    m_scene.setStyle(s);
-    s.save();
+    applyStyle(s);
 
     m_accentBtn->setEnabled(s.customColors);
     m_secondBtn->setEnabled(s.customColors);
@@ -579,12 +589,6 @@ void ShowcaseDialog::editLyrics() {
                               "syllable before it (\"ka\" + \"ze\" → \"kaze\" + empty)."), &dlg);
     hint->setWordWrap(true);
     col->addWidget(hint);
-    if (m_src->projectPath.isEmpty()) {
-        auto* unsaved = new QLabel(T("The project is not saved yet: the changes last while this window is open."), &dlg);
-        unsaved->setObjectName("dim");
-        unsaved->setWordWrap(true);
-        col->addWidget(unsaved);
-    }
     auto* table = new QTableWidget(static_cast<int>(notes.size()), 4, &dlg);
     table->setHorizontalHeaderLabels({T("Time"), T("Note"), T("Shown"), T("Line")});
     table->verticalHeader()->setVisible(false);
@@ -598,8 +602,7 @@ void ShowcaseDialog::editLyrics() {
     const auto push = [this, &edits]() {
         ShowcaseStyle s = m_scene.style();
         s.lyricEdits = edits;
-        m_scene.setStyle(s);
-        saveLyricEdits(m_src->projectPath, edits);
+        applyStyle(s);
         m_preview->update();
     };
     bool filling = false;

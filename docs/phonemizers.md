@@ -366,7 +366,7 @@ If the voicebank has `a ka`, it sings VCV. If not, it uses `a k` + `ka`. If `a k
 - Yours: `Voice → Phonemizer → Open Phonemizers Folder`. To share one, send the `.txt`; to install someone else's, put the file in that folder.
 - The voicebank's: if you make voicebanks, put a `phonemizer.txt` in its main folder. It appears in the menu as `From the voicebank`.
 
-The choice is saved in the `.ust` project, by file name only. The file itself does not go along. With `Automatic`, everything works as it always did.
+The choice is saved in the project, by file name only. The file itself does not go along. With `Automatic`, everything works as it always did.
 
 ## File details
 
