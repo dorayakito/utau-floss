@@ -289,6 +289,8 @@ Os dois são opcionais. Ative-os no menu `Features`, que também instala o FFmpe
 
 O Showcase transforma a música num vídeo para TikTok, Reels, Shorts ou YouTube: vertical (9:16), horizontal (16:9) ou quadrado. Cada quadro mostra o piano roll e a letra no ritmo do canto, sobre uma imagem de fundo ou um degradê na cor da camada. Dá para acrescentar o retrato do cantor, que pula a cada nota, um visualizador de áudio (barras, onda ou anel), partículas, brilho e uma barra de progresso.
 
+Tudo é uma camada, como num editor de vídeo: acrescente textos e imagens, mude o que fica na frente, arraste uma camada na prévia e corte na linha do tempo quando ela aparece. Tudo isso fica salvo no `.ufloss`.
+
 A prévia toca a música com os efeitos, e o que você vê é exatamente o que vai para o vídeo. O vídeo sai em MP4 (H.264 e AAC), em até 4K e 60 fps, gravado pelo FFmpeg. Ative o Showcase no menu `Features` e instale o FFmpeg lá também para salvar os vídeos.
 
 <p align="center">

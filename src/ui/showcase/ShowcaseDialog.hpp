@@ -39,6 +39,7 @@ class ShowcasePreview : public QWidget {
 public:
     ShowcasePreview(ShowcaseScene& scene, QWidget* parent = nullptr);
     void setTime(double seconds);
+    void setSelected(int index); ///< The layer outlined, -1 for none; the outline is not in the video
     QSize sizeHint() const override { return {420, 640}; }
 
 signals:
@@ -59,6 +60,7 @@ private:
     double m_time = 0.0;
     QPointF m_origin; ///< Of the frame on the widget
     double m_scale = 1.0;
+    int m_selected = -1;
     int m_drag = -1;
     QPointF m_grab;      ///< In the frame, where the drag began
     QPointF m_grabStart; ///< The layer's offset then, in %
@@ -160,6 +162,7 @@ private:
     double m_playFrom = 0.0;
     double m_time = 0.0;
     QTimer* m_timer = nullptr;
+    QTimer* m_saveTimer = nullptr; ///< Keeps the choices for new projects once they stop changing
     QPushButton* m_playBtn = nullptr;
     QSlider* m_slider = nullptr;
     QLabel* m_timeLabel = nullptr;
@@ -200,6 +203,8 @@ private:
     QDoubleSpinBox* m_layerX = nullptr;
     QDoubleSpinBox* m_layerY = nullptr;
     QLineEdit* m_layerText = nullptr;
+    QPushButton* m_layerColor = nullptr;
+    QPushButton* m_layerVideoColor = nullptr;
     QPushButton* m_layerImage = nullptr;
     QPushButton* m_layerReset = nullptr;
     QPushButton* m_addText = nullptr;

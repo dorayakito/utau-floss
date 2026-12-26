@@ -240,12 +240,13 @@ A imagem do vídeo é uma pilha de camadas, como num editor de vídeo. A primeir
 | `scalePercent` | inteiro | `100` | De 20 a 300, em volta do centro. |
 | `path` | caminho | obrigatório em `image` | A imagem. |
 | `text` | texto | vazio | O que uma camada `text` diz. |
+| `color` | cor | `textColor` | Cor de uma camada `text`. |
 
 - A ordem da lista é a ordem da pilha. Um tipo embutido que a lista não cita fica escondido.
 - As cores, os tamanhos e a letra de cada tipo são os campos acima, não da camada.
-- Um tipo que este leitor não conhece é ignorado. No máximo 64 camadas.
+- Um tipo que este leitor não conhece é ignorado. No máximo 64 camadas, 55 delas de imagem e texto.
 - Arquivos sem `layers` têm a pilha padrão, e as chaves das versões antigas são lidas: `singer`, `pianoRoll`, `lyrics`, `particles` e `progressBar` (booleanos) e `visualizer: "off"`. O UTAU FLOSS não as grava.
-- `layers` fica de fora quando é a pilha padrão.
+- A pilha padrão, a partir do fundo: background, particles, vignette, singer, visualizer, pianoRoll, lyrics, title, progress. Com o visualizador `"ring"`, ele fica atrás do cantor. `layers` fica de fora quando é a pilha padrão.
 
 ## Exemplo completo
 

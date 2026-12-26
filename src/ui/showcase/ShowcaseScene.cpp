@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace utau::ui {
 
@@ -118,7 +119,7 @@ void themeLook(Style& s, bool custom, QColor accent, QColor second, QColor text,
     s.particleShape = shape;
     s.particleAmount = amount;
     s.glow = glow;
-    s.visualizer = viz;
+    s.setVisualizer(viz);
     s.setShown(LayerKind::Visualizer, vizShown);
     s.rollOpacity = rollOpacity;
     s.noteRound = noteRound;
@@ -210,16 +211,30 @@ QSize ShowcaseStyle::frameSize() const {
 
 QSettings showcaseSettings() { return QSettings(QStringLiteral("utau-rt"), QStringLiteral("utau-rt")); }
 
-std::vector<ShowcaseLayer> ShowcaseStyle::defaultLayers() {
-    // The order of the picture: the background at the back, the progress bar on top.
+std::vector<ShowcaseLayer> ShowcaseStyle::defaultLayers(Visualizer visualizer) {
     std::vector<ShowcaseLayer> out;
-    for (LayerKind kind : {LayerKind::Background, LayerKind::Particles, LayerKind::Vignette, LayerKind::Visualizer, LayerKind::Singer,
+    for (LayerKind kind : {LayerKind::Background, LayerKind::Particles, LayerKind::Vignette, LayerKind::Singer, LayerKind::Visualizer,
                            LayerKind::PianoRoll, LayerKind::Lyrics, LayerKind::Title, LayerKind::Progress}) {
         ShowcaseLayer layer;
         layer.kind = kind;
         out.push_back(layer);
     }
+    if (visualizer == Visualizer::Ring) std::swap(out[3], out[4]);
     return out;
+}
+
+void ShowcaseStyle::setVisualizer(Visualizer v) {
+    const bool moves = (v == Visualizer::Ring) != (visualizer == Visualizer::Ring);
+    visualizer = v;
+    if (!moves) return;
+    const auto placeOf = [this](LayerKind kind) {
+        return std::find_if(layers.begin(), layers.end(), [kind](const ShowcaseLayer& l) { return l.kind == kind; });
+    };
+    const auto from = placeOf(LayerKind::Visualizer);
+    if (from == layers.end() || placeOf(LayerKind::Singer) == layers.end()) return;
+    const ShowcaseLayer layer = *from;
+    layers.erase(from);
+    layers.insert(placeOf(LayerKind::Singer) + (v == Visualizer::Ring ? 0 : 1), layer);
 }
 
 const ShowcaseLayer* ShowcaseStyle::find(LayerKind kind) const {
@@ -288,10 +303,14 @@ void ShowcaseStyle::save() const {
     qs.setValue("portraitReact", portraitReact);
     qs.setValue("rollSeconds", rollSeconds);
     qs.setValue("lyricSize", lyricSize);
-    qs.setValue("visualizer", static_cast<int>(visualizer));
+    qs.setValue("visualizerStyle", static_cast<int>(visualizer)); // "visualizer" was the old list, with "off" first
     qs.setValue("bars", bars);
     qs.setValue("glow", glow);
-    qs.setValue("layers", QString::fromStdString(core::json::dump(layersToJson(layers, ""))));
+    // The texts, the pictures and the times are of this song: a new project starts without them.
+    std::vector<ShowcaseLayer> kept = layers;
+    std::erase_if(kept, [](const ShowcaseLayer& l) { return !l.builtIn(); });
+    for (ShowcaseLayer& l : kept) l.start = l.end = 0.0;
+    qs.setValue("layers", QString::fromStdString(json::dump(layersToJson(kept, {}))));
     qs.setValue("theme", theme);
     qs.setValue("customColors", customColors);
     qs.setValue("accentColor", accentColor.name());
@@ -327,7 +346,8 @@ ShowcaseStyle ShowcaseStyle::load() {
     s.portraitReact = read("portraitReact", s.portraitReact).toBool();
     s.rollSeconds = read("rollSeconds", s.rollSeconds).toDouble();
     s.lyricSize = read("lyricSize", s.lyricSize).toInt();
-    s.visualizer = static_cast<Visualizer>(std::clamp(read("visualizer", static_cast<int>(s.visualizer)).toInt(), 0, 2));
+    const int oldVisualizer = read("visualizer", 1).toInt(); // 0: off
+    s.visualizer = static_cast<Visualizer>(std::clamp(read("visualizerStyle", oldVisualizer - 1).toInt(), 0, 2));
     s.bars = read("bars", s.bars).toInt();
     s.glow = read("glow", s.glow).toBool();
     s.theme = read("theme", s.theme).toString();
@@ -348,19 +368,20 @@ ShowcaseStyle ShowcaseStyle::load() {
     s.rollOpacity = read("rollOpacity", s.rollOpacity).toInt();
     s.noteRound = read("noteRound", s.noteRound).toInt();
     s.vignette = read("vignette", s.vignette).toInt();
-    // Layers since rc.5; before, each of them was a flag (kept here so that they are not lost).
+    // Before layers, each of them was a switch.
     json::Value saved;
     std::string error;
     const QString layers = read("layers").toString();
     if (!layers.isEmpty() && json::parse(layers.toStdString(), saved, error)) {
-        s.layers = layersFromJson(saved, "");
+        s.layers = layersFromJson(saved, {});
     } else {
+        s.layers = defaultLayers(s.visualizer);
         s.setShown(LayerKind::Singer, read("portrait", true).toBool());
         s.setShown(LayerKind::PianoRoll, read("roll", true).toBool());
         s.setShown(LayerKind::Lyrics, read("lyrics", true).toBool());
         s.setShown(LayerKind::Particles, read("particles", true).toBool());
         s.setShown(LayerKind::Progress, read("progress", true).toBool());
-        if (read("visualizer", 1).toInt() == 0) s.setShown(LayerKind::Visualizer, false);
+        if (oldVisualizer == 0) s.setShown(LayerKind::Visualizer, false);
     }
     s.limit();
     return s;
@@ -389,7 +410,7 @@ ShowcaseScene::ShowcaseScene(std::shared_ptr<const ShowcaseSource> source) : m_s
 }
 
 void ShowcaseScene::setStyle(const ShowcaseStyle& style) {
-    const bool first = m_backgroundBlur < 0 && m_background.isNull() && m_portrait.isNull();
+    const bool first = !std::exchange(m_loaded, true);
     const bool backgroundChanged = first || style.backgroundPath != m_style.backgroundPath;
     const bool portraitChanged = first || style.portraitPath != m_style.portraitPath;
     const bool phrasesChanged = first || style.aspect != m_style.aspect || style.lyricLayer != m_style.lyricLayer ||
@@ -397,9 +418,10 @@ void ShowcaseScene::setStyle(const ShowcaseStyle& style) {
     m_style = style;
     if (backgroundChanged) {
         m_background = style.backgroundPath.isEmpty() ? QImage() : QImage(style.backgroundPath);
-        m_backgroundScaled = QImage();
+        m_backgroundStill = {};
     }
     if (portraitChanged) {
+        m_portraitScaled = QImage();
         m_portrait = style.portraitPath.isEmpty() ? QImage() : QImage(style.portraitPath);
         if (m_portrait.isNull() && !m_src->layers.empty()) {
             const auto main = static_cast<size_t>(std::clamp(m_src->mainLayer, 0, static_cast<int>(m_src->layers.size()) - 1));
@@ -546,8 +568,20 @@ QRectF ShowcaseScene::basePlace(const ShowcaseLayer& layer, const Layout& l, con
     case LayerKind::PianoRoll: return l.roll;
     case LayerKind::Lyrics: return l.lyrics;
     case LayerKind::Title: return l.title;
-    case LayerKind::Image: return {0.3 * w, 0.3 * h, 0.4 * w, 0.4 * h};
-    case LayerKind::Text: return {0.05 * w, 0.42 * h, 0.9 * w, 0.12 * h};
+    case LayerKind::Image: {
+        // As large as 40% of the frame allows, keeping its shape.
+        const QImage image = m_images.value(layer.path);
+        const QSizeF room(0.4 * w, 0.4 * h);
+        QRectF place(QPointF(0, 0), image.isNull() ? room : QSizeF(image.size()).scaled(room, Qt::KeepAspectRatio));
+        place.moveCenter(QPointF(0.5 * w, 0.5 * h));
+        return place;
+    }
+    case LayerKind::Text: {
+        const QFontMetricsF fm(textFont(64 * l.unit));
+        QRectF place(0, 0, std::clamp(fm.horizontalAdvance(layer.text), 40 * l.unit, 0.9 * w), fm.height());
+        place.moveCenter(QPointF(0.5 * w, 0.48 * h));
+        return place;
+    }
     case LayerKind::Background:
     case LayerKind::Particles:
     case LayerKind::Vignette:
@@ -589,65 +623,86 @@ void ShowcaseScene::drawLayer(QPainter& p, const ShowcaseLayer& layer, const Lay
 void ShowcaseScene::paintImage(QPainter& p, const QRectF& place, const ShowcaseLayer& layer) {
     const auto image = m_images.constFind(layer.path);
     if (image == m_images.constEnd() || image->isNull()) return;
-    // As large as the place allows, keeping its shape, and centered in it.
-    QRectF target(QPointF(0, 0), QSizeF(image->size()).scaled(place.size(), Qt::KeepAspectRatio));
-    target.moveCenter(place.center());
-    p.drawImage(target, *image);
+    p.drawImage(place, *image);
 }
 
 void ShowcaseScene::paintFreeText(QPainter& p, const QRectF& place, const ShowcaseLayer& layer, double unit) {
     if (layer.text.isEmpty()) return;
     p.setFont(textFont(64 * unit));
     const QFontMetricsF fm(p.font());
-    const QString shown = fm.elidedText(layer.text, Qt::ElideRight, place.width());
+    const QString shown = fm.elidedText(layer.text, Qt::ElideRight, place.width() + 1.0);
     const double x = place.center().x() - fm.horizontalAdvance(shown) / 2;
     const double y = place.center().y() + (fm.ascent() - fm.descent()) / 2.0;
-    drawText(p, QPointF(x, y), shown, m_style.textColor, unit);
+    drawText(p, QPointF(x, y), shown, layer.color.isValid() ? layer.color : m_style.textColor, unit);
 }
 
-void ShowcaseScene::paintBackground(QPainter& p, const QSizeF& size, double level) {
-    const QRectF all(QPointF(0, 0), size);
+QImage ShowcaseScene::stillBackground(const QSize& target) {
+    const QRectF all(QPointF(0, 0), QSizeF(target));
     const QColor a = accent();
     double dim = m_style.dim / 100.0;
+    QImage img;
     if (!m_background.isNull()) {
-        const QSize target = size.toSize();
-        if (m_backgroundScaled.isNull() || m_backgroundSize != target || m_backgroundBlur != m_style.blur) {
-            QImage img = m_background.scaled(target, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-            img = img.copy((img.width() - target.width()) / 2, (img.height() - target.height()) / 2, target.width(), target.height());
-            if (m_style.blur > 0) {
-                // Down and up again, twice: a soft blur at any size, for little work.
-                const double factor = 1.0 + m_style.blur * 0.25;
-                for (int pass = 0; pass < 2; ++pass) {
-                    const QSize small((std::max)(1, static_cast<int>(target.width() / factor)),
-                                      (std::max)(1, static_cast<int>(target.height() / factor)));
-                    img = img.scaled(small, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                              .scaled(target, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-                }
+        img = m_background.scaled(target, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        img = img.copy((img.width() - target.width()) / 2, (img.height() - target.height()) / 2, target.width(), target.height());
+        if (m_style.blur > 0) {
+            // Down and up again, twice: a soft blur at any size, for little work.
+            const double factor = 1.0 + m_style.blur * 0.25;
+            for (int pass = 0; pass < 2; ++pass) {
+                const QSize small((std::max)(1, static_cast<int>(target.width() / factor)),
+                                  (std::max)(1, static_cast<int>(target.height() / factor)));
+                img = img.scaled(small, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                          .scaled(target, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
             }
-            m_backgroundScaled = img;
-            m_backgroundSize = target;
-            m_backgroundBlur = m_style.blur;
         }
-        p.drawImage(all, m_backgroundScaled);
+        // A picture with transparency keeps it: what is behind the layer shows through.
+        img = img.convertToFormat(img.hasAlphaChannel() ? QImage::Format_ARGB32_Premultiplied : QImage::Format_RGB32);
     } else {
+        img = QImage(target, QImage::Format_RGB32);
+        QPainter p(&img);
         QLinearGradient g(all.topLeft(), all.bottomLeft());
         const QColor top = m_style.gradientTop(a);
         g.setColorAt(0.0, top);
         g.setColorAt(0.55, mix(top, QColor(8, 8, 14), 0.6));
         g.setColorAt(1.0, QColor(8, 8, 14));
         p.fillRect(all, g);
-        QRadialGradient spot(QPointF(size.width() * 0.5, size.height() * 0.32), std::max(size.width(), size.height()) * 0.55);
+        QRadialGradient spot(QPointF(all.width() * 0.5, all.height() * 0.32), std::max(all.width(), all.height()) * 0.55);
         spot.setColorAt(0.0, withAlpha(a, 0.22));
         spot.setColorAt(1.0, withAlpha(a, 0.0));
         p.fillRect(all, spot);
         dim *= 0.4;
     }
-    if (dim > 0.0) p.fillRect(all, withAlpha(Qt::black, dim));
+    if (dim > 0.0) {
+        QPainter p(&img);
+        p.fillRect(all, withAlpha(Qt::black, dim));
+    }
+    return img;
+}
+
+void ShowcaseScene::paintBackground(QPainter& p, const QSizeF& size, double level) {
+    const QRectF all(QPointF(0, 0), size);
+    const QColor a = accent();
+    const QSize target = size.toSize().expandedTo(QSize(1, 1));
+    const std::vector<QRgb> look{a.rgb(), m_style.gradientTop(a).rgb(), static_cast<QRgb>(m_style.blur), static_cast<QRgb>(m_style.dim)};
+    if (m_backgroundStill.image.isNull() || m_backgroundStill.size != target || m_backgroundStill.look != look) {
+        m_backgroundStill = {stillBackground(target), target, look};
+    }
+    p.drawImage(all, m_backgroundStill.image);
     if (m_style.glow && level > 0.0) {
-        QRadialGradient pulse(QPointF(size.width() * 0.5, size.height() * 0.5), std::max(size.width(), size.height()) * 0.7);
-        pulse.setColorAt(0.0, withAlpha(a, 0.20 * level));
-        pulse.setColorAt(1.0, withAlpha(a, 0.0));
-        p.fillRect(all, pulse);
+        // The glow at its strongest, drawn once; the music only changes how much of it shows.
+        const std::vector<QRgb> color{a.rgb()};
+        if (m_pulseStill.image.isNull() || m_pulseStill.size != target || m_pulseStill.look != color) {
+            QImage img(target, QImage::Format_ARGB32_Premultiplied);
+            img.fill(Qt::transparent);
+            QRadialGradient pulse(all.center(), std::max(size.width(), size.height()) * 0.7);
+            pulse.setColorAt(0.0, withAlpha(a, 0.20));
+            pulse.setColorAt(1.0, withAlpha(a, 0.0));
+            QPainter(&img).fillRect(all, pulse);
+            m_pulseStill = {img, target, color};
+        }
+        const double opacity = p.opacity();
+        p.setOpacity(opacity * std::min(level, 1.0));
+        p.drawImage(all, m_pulseStill.image);
+        p.setOpacity(opacity);
     }
 }
 
@@ -708,10 +763,18 @@ void ShowcaseScene::paintAmbient(QPainter& p, const QSizeF& size, const Layout& 
 
 void ShowcaseScene::paintVignette(QPainter& p, const QSizeF& size) {
     const QRectF all(QPointF(0, 0), size);
-    QRadialGradient g(all.center(), std::hypot(size.width(), size.height()) * 0.5);
-    g.setColorAt(0.45, withAlpha(Qt::black, 0.0));
-    g.setColorAt(1.0, withAlpha(Qt::black, 0.85 * m_style.vignette / 100.0));
-    p.fillRect(all, g);
+    const QSize target = size.toSize().expandedTo(QSize(1, 1));
+    const std::vector<QRgb> look{static_cast<QRgb>(m_style.vignette)};
+    if (m_vignetteStill.image.isNull() || m_vignetteStill.size != target || m_vignetteStill.look != look) {
+        QImage img(target, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QRadialGradient g(all.center(), std::hypot(size.width(), size.height()) * 0.5);
+        g.setColorAt(0.45, withAlpha(Qt::black, 0.0));
+        g.setColorAt(1.0, withAlpha(Qt::black, 0.85 * m_style.vignette / 100.0));
+        QPainter(&img).fillRect(all, g);
+        m_vignetteStill = {img, target, look};
+    }
+    p.drawImage(all, m_vignetteStill.image);
 }
 
 QFont ShowcaseScene::textFont(double pixelSize, bool bold) const {
@@ -757,6 +820,14 @@ void ShowcaseScene::paintPortrait(QPainter& p, const Layout& l, double t) {
 
     // Small pictures (the bank's icon) are shown round, as an avatar; portraits stand on the roll.
     const bool avatar = std::max(m_portrait.width(), m_portrait.height()) < 360;
+    const auto scaled = [this](const QSize& px, Qt::AspectRatioMode mode) -> const QImage& {
+        const QSize want = m_portrait.size().scaled(px, mode).expandedTo(QSize(1, 1));
+        if (m_portraitScaled.size() != want) {
+            m_portraitScaled = m_portrait.scaled(want, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                                   .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        }
+        return m_portraitScaled;
+    };
     p.save();
     if (avatar) {
         const double d = std::min(area.width(), area.height()) * 0.62 * size;
@@ -779,7 +850,7 @@ void ShowcaseScene::paintPortrait(QPainter& p, const Layout& l, double t) {
         clip.addEllipse(circle);
         p.setClipPath(clip);
         const QSize px(static_cast<int>(d * dpr), static_cast<int>(d * dpr));
-        const QImage img = m_portrait.scaled(px, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        const QImage& img = scaled(px, Qt::KeepAspectRatioByExpanding);
         const QRectF src((img.width() - px.width()) / 2.0, (img.height() - px.height()) / 2.0, px.width(), px.height());
         p.drawImage(circle, img, src);
         p.setClipping(false);
@@ -801,7 +872,7 @@ void ShowcaseScene::paintPortrait(QPainter& p, const Layout& l, double t) {
         p.scale(bounce, bounce);
         const QRectF target(-w / 2, -h, w, h);
         const QSize px(static_cast<int>(w * dpr), static_cast<int>(h * dpr));
-        p.drawImage(target, m_portrait.scaled(px, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        p.drawImage(target, scaled(px, Qt::KeepAspectRatio));
     }
     p.restore();
 }

@@ -154,6 +154,7 @@ json::Value layersToJson(const std::vector<ShowcaseLayer>& layers, const std::st
         if (layer.scale != d.scale) item.object["scalePercent"] = json::of(layer.scale);
         if (!layer.path.isEmpty()) item.object["path"] = json::of(core::pathForFile(layer.path.toStdString(), folder));
         if (!layer.text.isEmpty()) item.object["text"] = json::of(layer.text.toStdString());
+        if (layer.color.isValid()) item.object["color"] = json::of(layer.color.name().toStdString());
         list.array.push_back(std::move(item));
     }
     return list;
@@ -161,15 +162,17 @@ json::Value layersToJson(const std::vector<ShowcaseLayer>& layers, const std::st
 
 std::vector<ShowcaseLayer> layersFromJson(const json::Value& list, const std::string& folder) {
     std::vector<ShowcaseLayer> out;
+    // Room is left for the built-in ones, which are always in the stack.
+    size_t room = ShowcaseStyle::kMaxLayers - ShowcaseStyle::defaultLayers(ShowcaseStyle::Visualizer::Bars).size();
     for (const json::Value& item : list.array) {
-        if (out.size() >= ShowcaseStyle::kMaxLayers) break;
         const std::string id = item["kind"].stringOr({});
         const auto kind = std::find(kLayerKinds.begin(), kLayerKinds.end(), id);
         if (kind == kLayerKinds.end()) continue; // a kind from a newer version: not drawn
         ShowcaseLayer layer;
         layer.kind = static_cast<LayerKind>(kind - kLayerKinds.begin());
         const bool repeated = std::any_of(out.begin(), out.end(), [&layer](const ShowcaseLayer& o) { return o.kind == layer.kind; });
-        if (layer.builtIn() && repeated) continue;
+        if (layer.builtIn() ? repeated : room == 0) continue;
+        if (!layer.builtIn()) --room;
         layer.name = QString::fromStdString(item["name"].stringOr({}));
         layer.visible = item["visible"].boolOr(true);
         layer.locked = item["locked"].boolOr(false);
@@ -181,6 +184,7 @@ std::vector<ShowcaseLayer> layersFromJson(const json::Value& list, const std::st
         layer.scale = wholeOr(item["scalePercent"], layer.scale);
         layer.path = QString::fromStdString(core::pathFromFile(item["path"].stringOr({}), folder));
         layer.text = QString::fromStdString(item["text"].stringOr({}));
+        layer.color = QColor(QString::fromStdString(item["color"].stringOr({})));
         out.push_back(std::move(layer));
     }
     // A built-in kind the file does not name is in the stack, hidden: the list says what shows.
@@ -208,7 +212,7 @@ json::Value showcaseToJson(const ShowcaseStyle& style, const std::string& folder
     if (style.ownTitle) out.object["title"] = json::of(style.title.toStdString());
     if (style.ownSubtitle) out.object["subtitle"] = json::of(style.subtitle.toStdString());
     if (style.lyricLayer >= 0) out.object["lyricTrack"] = json::of(style.lyricLayer);
-    if (style.layers != ShowcaseStyle::defaultLayers()) out.object["layers"] = layersToJson(style.layers, folder);
+    if (style.layers != ShowcaseStyle::defaultLayers(style.visualizer)) out.object["layers"] = layersToJson(style.layers, folder);
 
     struct Edit {
         int layer, tick, key;
@@ -251,7 +255,8 @@ ShowcaseStyle showcaseFromJson(const json::Value& v, const std::string& folder) 
     if (v["layers"].kind == json::Value::Kind::Array) {
         s.layers = layersFromJson(v["layers"], folder);
     } else {
-        // Before layers, each of these was a switch of the look (the same meaning, for files that have no layers).
+        // Before layers, each of these was a switch.
+        s.layers = ShowcaseStyle::defaultLayers(s.visualizer);
         s.setShown(LayerKind::Singer, v["singer"].boolOr(true));
         s.setShown(LayerKind::PianoRoll, v["pianoRoll"].boolOr(true));
         s.setShown(LayerKind::Lyrics, v["lyrics"].boolOr(true));

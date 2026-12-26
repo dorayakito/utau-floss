@@ -240,12 +240,13 @@ The picture of the video is a stack of layers, as in a video editor. The first o
 | `scalePercent` | integer | `100` | 20 to 300, around its center. |
 | `path` | path | required for `image` | The picture. |
 | `text` | text | empty | What a `text` layer says. |
+| `color` | color | `textColor` | Color of a `text` layer. |
 
 - The order of the list is the order of the stack. A built-in kind that the list does not name is hidden.
 - The colors, sizes and lyrics of each kind are the fields above, not in the layer.
-- A kind this reader does not know is left out. At most 64 layers.
+- A kind this reader does not know is left out. At most 64 layers, 55 of them pictures and texts.
 - Files without `layers` have the default stack, and the switches of the older versions are read: `singer`, `pianoRoll`, `lyrics`, `particles` and `progressBar` (booleans) and `visualizer: "off"`. UTAU FLOSS does not write them.
-- `layers` is left out when it is the default stack.
+- The default stack, from the back: background, particles, vignette, singer, visualizer, piano roll, lyrics, title, progress. With the `"ring"` visualizer, the visualizer is behind the singer. `layers` is left out when it is the default stack.
 
 ## Complete example
 

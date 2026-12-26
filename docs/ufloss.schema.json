@@ -973,6 +973,11 @@
               "text": {
                 "type": "string",
                 "description": "What a text layer says."
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "description": "Color of a text layer. Without it, textColor."
               }
             }
           }

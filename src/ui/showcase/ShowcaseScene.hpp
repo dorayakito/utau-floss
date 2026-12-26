@@ -47,6 +47,7 @@ struct ShowcaseLayer {
     int scale = 100;      ///< 20..300 %
     QString path;         ///< Image: the picture
     QString text;         ///< Text: what it says
+    QColor color;         ///< Text: its own color; not valid: the text color of the video
     bool operator==(const ShowcaseLayer&) const = default;
 
     bool builtIn() const { return kind != LayerKind::Image && kind != LayerKind::Text; }
@@ -115,12 +116,15 @@ struct ShowcaseStyle {
     ShowcaseLyricEdits lyricEdits;
 
     /// The stack of layers, the first at the back. Each built-in kind is in it once.
-    std::vector<ShowcaseLayer> layers = defaultLayers();
+    std::vector<ShowcaseLayer> layers = defaultLayers(Visualizer::Bars);
     static constexpr size_t kMaxLayers = 64;
 
     bool operator==(const ShowcaseStyle&) const = default;
 
-    static std::vector<ShowcaseLayer> defaultLayers();
+    /// The visualizer is in front of the singer, except the ring, which goes around the picture from behind.
+    static std::vector<ShowcaseLayer> defaultLayers(Visualizer visualizer);
+    /// Changes the visualizer, and its place next to the singer when it becomes a ring or stops being one.
+    void setVisualizer(Visualizer v);
     /// The layer of `kind` (the first one), or null.
     const ShowcaseLayer* find(LayerKind kind) const;
     /// Whether a layer of `kind` is in the picture (visible). Built-in kinds are always in the list.
@@ -212,6 +216,8 @@ private:
     void rebuildPhrases();
 
     void paintBackground(QPainter& p, const QSizeF& size, double level);
+    /// The part of the background that is the same in every frame.
+    QImage stillBackground(const QSize& target);
     void paintAmbient(QPainter& p, const QSizeF& size, const Layout& l, double t, double level);
     void paintPortrait(QPainter& p, const Layout& l, double t);
     void paintVisualizer(QPainter& p, const QSizeF& size, const Layout& l, double t);
@@ -230,9 +236,15 @@ private:
     int m_lowKey = 48, m_highKey = 72;
 
     QImage m_background;       ///< As loaded
-    QImage m_backgroundScaled; ///< Covering the last size, blurred
-    QSize m_backgroundSize;
-    int m_backgroundBlur = -1;
+    // What is the same in every frame, drawn once for the last size and look.
+    struct Still {
+        QImage image;
+        QSize size;
+        std::vector<QRgb> look;
+    };
+    Still m_backgroundStill, m_pulseStill, m_vignetteStill;
+    QImage m_portraitScaled;
+    bool m_loaded = false; ///< The pictures of the style were read once
     QImage m_portrait;
     QHash<QString, QImage> m_images; ///< The pictures of the image layers, as loaded (reduced to what a frame can show)
 };

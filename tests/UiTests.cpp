@@ -37,6 +37,7 @@
 #include <QPlainTextEdit>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QMouseEvent>
 #include <QSettings>
 #include <QSlider>
 #include <QStandardPaths>
@@ -767,7 +768,7 @@ void showcaseInProject() {
     picture.start = 2.5; picture.end = 9.0; picture.offsetX = -12.5; picture.offsetY = 4.0; picture.scale = 150;
     picture.opacity = 60; picture.locked = true;
     ui::ShowcaseLayer words;
-    words.kind = ui::LayerKind::Text; words.text = "Olá"; words.visible = false;
+    words.kind = ui::LayerKind::Text; words.text = "Olá"; words.visible = false; words.color = QColor(10, 20, 30);
     s.layers.push_back(picture);
     s.layers.push_back(words);
     std::swap(s.layers[0], s.layers[1]); // the stack is in the order chosen, not the default one
@@ -786,7 +787,7 @@ void showcaseInProject() {
     check(core::parseUfloss(core::serializeUfloss(doc, "/songs"), "/songs", back, error), "showcase: the project opens");
     check(ui::showcaseFromJson(back.showcase, "/songs") == s, "showcase: every choice comes back");
     check(ui::showcaseFromJson(back.showcase, "/new").backgroundPath == "/new/pictures/sky.png", "showcase: pictures move with the project");
-    check(ui::showcaseFromJson(back.showcase, "/new").layers[ui::ShowcaseStyle::defaultLayers().size()].path == "/new/pictures/logo.png",
+    check(ui::showcaseFromJson(back.showcase, "/new").layers[ui::ShowcaseStyle::defaultLayers(S::Visualizer::Bars).size()].path == "/new/pictures/logo.png",
           "showcase: a layer's picture moves with the project");
     // Before layers, the switches of the look are read as layers; a built-in layer the list does not name is hidden.
     core::json::Value old;
@@ -798,13 +799,131 @@ void showcaseInProject() {
     check(core::json::parse(R"({"layers":[{"kind":"title"},{"kind":"title","visible":false},{"kind":"future"},{"kind":"text","text":"x"}]})",
                             old, error), "showcase: a short list");
     const ui::ShowcaseStyle shortList = ui::showcaseFromJson(old, {});
-    check(shortList.layers.size() == ui::ShowcaseStyle::defaultLayers().size() + 1 && shortList.shows(ui::LayerKind::Title) &&
+    check(shortList.layers.size() == ui::ShowcaseStyle::defaultLayers(S::Visualizer::Bars).size() + 1 && shortList.shows(ui::LayerKind::Title) &&
               !shortList.shows(ui::LayerKind::Singer) && shortList.layers[1].text == "x",
           "showcase: the list names what shows; the others are hidden, unknown kinds are left out");
     core::json::Value bad;
     check(core::json::parse(R"({"aspect":9,"resolution":1e99,"framesPerSecond":12,"accentColor":"x","lyricTrack":-7,"pianoRollSeconds":1e999,
         "lyricEdits":[{"track":-1,"tick":0,"key":60},{"track":0,"tick":1e99,"key":60},3]})", bad, error), "showcase: bad values");
     check(ui::showcaseFromJson(bad, {}) == ui::ShowcaseStyle{}, "showcase: bad values give the defaults");
+
+    // Where a layer is: moved and scaled around its own center, and only the ones with a place of their own have one.
+    {
+        ui::ShowcaseStyle plain;
+        auto probe = std::make_shared<ui::ShowcaseSource>();
+        probe->duration = 10.0;
+        ui::ShowcaseScene scene(probe);
+        scene.setStyle(plain);
+        const QSizeF frame(plain.frameSize());
+        const int singer = 3; // the default stack: background, particles, vignette, singer...
+        check(plain.layers[singer].kind == ui::LayerKind::Singer, "layers: the default stack");
+        const QRectF at = scene.hitRect(singer, frame);
+        check(!at.isEmpty() && std::abs(at.center().x() - frame.width() / 2) < 0.5, "layers: the singer is in the middle");
+        check(scene.hitRect(0, frame).isEmpty(), "layers: the background has no place of its own");
+        ui::ShowcaseStyle away = plain;
+        away.layers[singer].offsetX = 10.0;
+        away.layers[singer].scale = 50;
+        scene.setStyle(away);
+        const QRectF moved = scene.hitRect(singer, frame);
+        check(std::abs(moved.center().x() - (frame.width() / 2 + frame.width() * 0.1)) < 0.5 &&
+                  std::abs(moved.width() - at.width() / 2) < 0.5,
+              "layers: moved by a percent of the frame, scaled around its center");
+        // The ring goes around the singer from behind, and nothing is written for a stack in its default order.
+        ui::ShowcaseStyle ring = plain;
+        ring.setVisualizer(S::Visualizer::Ring);
+        check(ring.layers[3].kind == ui::LayerKind::Visualizer && ring.layers[4].kind == ui::LayerKind::Singer, "layers: the ring is behind the singer");
+        const core::json::Value ringFile = ui::showcaseToJson(ring, {});
+        check(!ringFile.object.contains("layers") && ui::showcaseFromJson(ringFile, {}) == ring, "layers: a ring comes back as it was");
+        ring.setVisualizer(S::Visualizer::Bars);
+        check(ring == plain, "layers: the bars go back in front");
+        // A layer is drawn only while it shows.
+        ui::ShowcaseStyle only = plain;
+        for (auto& l : only.layers) l.visible = false;
+        ui::ShowcaseLayer title;
+        title.kind = ui::LayerKind::Text; title.text = "MMMM"; title.color = Qt::red; title.start = 2.0; title.end = 5.0;
+        only.layers.push_back(title);
+        scene.setStyle(only);
+        const auto reds = [&scene](double t) {
+            QImage img(270, 480, QImage::Format_RGB32);
+            img.fill(Qt::black);
+            { QPainter p(&img); scene.paint(p, img.size(), t); }
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y) for (int x = 0; x < img.width(); ++x) n += qRed(img.pixel(x, y)) > 200;
+            return n;
+        };
+        check(reds(1.0) == 0 && reds(3.0) > 20 && reds(6.0) == 0, "layers: a text shows in its own color, in its own time");
+        ui::ShowcaseLayer timed;
+        timed.start = 2.0;
+        timed.end = 5.0;
+        check(!timed.activeAt(1.9) && timed.activeAt(2.0) && timed.activeAt(4.9) && !timed.activeAt(5.0), "layers: from, to");
+        timed.end = 0.0;
+        check(timed.activeAt(500.0), "layers: to 0 is until the end");
+        timed.visible = false;
+        check(!timed.activeAt(3.0), "layers: a hidden layer does not show");
+    }
+
+    // The gestures, on the widgets alone: the window would write the preferences.
+    {
+        const auto mouse = [](QWidget& w, QEvent::Type type, QPointF at) {
+            QMouseEvent e(type, at, w.mapToGlobal(at), Qt::LeftButton, type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton,
+                          Qt::NoModifier);
+            QCoreApplication::sendEvent(&w, &e);
+        };
+        const auto drag = [&mouse](QWidget& w, QPointF from, QPointF to) {
+            mouse(w, QEvent::MouseButtonPress, from);
+            mouse(w, QEvent::MouseMove, to);
+            mouse(w, QEvent::MouseButtonRelease, to);
+        };
+        ui::ShowcaseStyle style;
+        ui::ShowcaseLayer label;
+        label.kind = ui::LayerKind::Text; label.text = "MMMM"; label.start = 2.0; label.end = 5.0;
+        style.layers.push_back(label);
+        const int top = static_cast<int>(style.layers.size()) - 1;
+
+        // 100 pixels a second, from x = 156; the front layer is the first row, below the ruler.
+        ui::ShowcaseTimeline timeline;
+        timeline.resize(1168, 300);
+        timeline.setLayers(style.layers, 10.0, -1);
+        int layer = -1, toggled = -1;
+        double start = -1.0, end = -1.0;
+        QObject::connect(&timeline, &ui::ShowcaseTimeline::shownToggled, [&](int i) { toggled = i; });
+        QObject::connect(&timeline, &ui::ShowcaseTimeline::timingChanged, [&](int i, double a, double b) { layer = i; start = a; end = b; });
+        const auto timed = [&](double a, double b) { return layer == top && std::abs(start - a) < 0.02 && std::abs(end - b) < 0.02; };
+        drag(timeline, {456, 34}, {556, 34});
+        check(timed(3.0, 6.0), "timeline: the bar is moved");
+        drag(timeline, {456, 34}, {2000, 34});
+        check(timed(7.0, 10.0), "timeline: a layer stays inside the song");
+        drag(timeline, {356, 34}, {406, 34});
+        check(timed(2.5, 5.0), "timeline: the start is trimmed");
+        drag(timeline, {656, 34}, {100, 34});
+        check(timed(2.0, 2.1), "timeline: the end stays after the start");
+        mouse(timeline, QEvent::MouseButtonPress, {11, 34});
+        check(toggled == top, "timeline: the dot hides the layer");
+
+        auto song = std::make_shared<ui::ShowcaseSource>();
+        song->duration = 10.0;
+        ui::ShowcaseScene scene(song);
+        scene.setStyle(style);
+        ui::ShowcasePreview preview(scene);
+        preview.resize(540, 960); // half of the frame
+        preview.setTime(3.0);
+        preview.grab();
+        int picked = -1;
+        QPointF offset;
+        QObject::connect(&preview, &ui::ShowcasePreview::layerPicked, [&](int i) { picked = i; });
+        QObject::connect(&preview, &ui::ShowcasePreview::layerMoved, [&](int, double x, double y) { offset = {x, y}; });
+        const QPointF at = scene.hitRect(top, QSizeF(540, 960)).center();
+        drag(preview, at, at + QPointF(54, -96));
+        check(picked == top && offset == QPointF(10.0, -10.0), "preview: a layer is dragged by what it moved on the frame");
+        style.layers.back().locked = true;
+        scene.setStyle(style);
+        timeline.setLayers(style.layers, 10.0, -1);
+        offset = {};
+        layer = -1;
+        drag(preview, at, at + QPointF(54, -96));
+        drag(timeline, {456, 34}, {556, 34});
+        check(offset.isNull() && layer == -1, "layers: a locked one does not move");
+    }
 
     // The window opens with what was saved, does not call it a change, and says when there is one.
     auto source = std::make_shared<ui::ShowcaseSource>();

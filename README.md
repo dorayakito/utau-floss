@@ -293,6 +293,8 @@ Both are optional. Turn them on from the `Features` menu, which also installs FF
 
 Showcase turns the song into a video for TikTok, Reels, Shorts or YouTube: vertical (9:16), horizontal (16:9) or square. Each frame shows the piano roll and the lyrics as they are sung, over a background picture or a gradient in the layer's color. You can add the singer's portrait, which bounces on each note, an audio visualizer (bars, wave or a ring), particles, glow and a progress bar.
 
+Everything is a layer, as in a video editor: add texts and pictures, change what is in front, drag a layer on the preview, and trim when it shows on the timeline. All of it is saved in the `.ufloss`.
+
 The preview plays the song with the effects, and what you see is exactly what the video gets. The video is an MP4 (H.264 and AAC) at up to 4K and 60 fps, encoded by FFmpeg. Turn Showcase on in the `Features` menu, and install FFmpeg there too to save videos.
 
 <p align="center">
