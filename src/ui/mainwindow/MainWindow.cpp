@@ -399,6 +399,8 @@ void MainWindow::applySettings() {
     m_synth.setMinCrossfadeMs(m_settings.minCrossfadeMs);
     m_synth.setOptimizeCrossfades(m_settings.optimizeCrossfades);
     if (m_optimizeAct) m_optimizeAct->setChecked(m_settings.optimizeCrossfades);
+    for (const auto& sync : m_settingSyncs) sync(); // their handlers apply what changed
+    if (m_pianoRoll) m_pianoRoll->setFollowSmoothing(PianoRollWidget::followTauForLevel(m_settings.followSmoothing));
     if (m_pianoRoll) refreshCrossfades();
     if (m_vbCache.autoReleases() != m_settings.phonemizerReleases || m_vbCache.autoBreaths() != m_settings.phonemizerBreaths) {
         m_vbCache.setAutoEndings(m_settings.phonemizerReleases, m_settings.phonemizerBreaths);

@@ -281,6 +281,7 @@ void MainWindow::addPortraitMenu(QMenu* viewMenu) {
     auto* show = menu->addAction(T("Show Behind the Notes"));
     show->setCheckable(true);
     show->setChecked(m_settings.showPortrait);
+    followSetting(show, &AppSettings::showPortrait);
     connect(show, &QAction::toggled, this, [this](bool on) {
         m_settings.showPortrait = on;
         m_settings.save();

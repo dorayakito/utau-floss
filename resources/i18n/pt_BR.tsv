@@ -694,7 +694,6 @@ Enter run	Enter executar
 Tab see options	Tab ver opções
 %1 results	%1 resultados
 Minimum crossfade	Crossfade mínimo
-Settings › Synthesis	Configurações › Síntese
 Export	Exportar
 What to export	O que exportar
 Mix	Mixagem
@@ -2019,3 +2018,20 @@ Each crossfade without a set length follows the lengths of its two notes, at eve
 Crossfades follow the note lengths.	Os crossfades seguem a duração das notas.
 Crossfades follow the oto.ini.	Os crossfades seguem o oto.ini.
 Automatic (no set length)	Automático (sem tamanho definido)
+Audio device	Dispositivo de áudio
+Autosave	Salvamento automático
+Cache	Cache
+Crossfade:	Crossfade:
+Editor	Editor
+Envelopes	Envelopes
+Following the Playhead	Acompanhar a playhead
+Interface scale	Tamanho da interface
+Resampler and wavtool	Resampler e wavtool
+Settings › %1	Configurações › %1
+Shown in the Piano Roll	Exibir no piano roll
+Singers folder	Pasta de cantores
+Undo steps	Passos de desfazer
+Updates	Atualizações
+VST3 folders	Pastas VST3
+Video card	Placa de vídeo
+While Playing	Durante a reprodução

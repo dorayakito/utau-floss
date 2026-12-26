@@ -31,6 +31,7 @@ void MainWindow::addTransportActions(QMenu* playMenu) {
     m_metroAct = playMenu->addAction(T("Metronome"));
     m_metroAct->setCheckable(true);
     m_metroAct->setChecked(m_settings.metronome);
+    followSetting(m_metroAct, &AppSettings::metronome);
     connect(m_metroAct, &QAction::toggled, this, [this](bool on) {
         m_settings.metronome = on;
         m_settings.save();
@@ -39,6 +40,7 @@ void MainWindow::addTransportActions(QMenu* playMenu) {
     auto* countIn = playMenu->addAction(T("Count-in Before Playing"));
     countIn->setCheckable(true);
     countIn->setChecked(m_settings.countIn);
+    followSetting(countIn, &AppSettings::countIn);
     connect(countIn, &QAction::toggled, this, [this](bool on) {
         m_settings.countIn = on;
         m_settings.save();

@@ -159,6 +159,7 @@ void MainWindow::buildViewMenu() {
     m_minimapAct = minimapAct;
     minimapAct->setCheckable(true);
     minimapAct->setChecked(m_settings.showMinimap);
+    followSetting(minimapAct, &AppSettings::showMinimap);
     connect(minimapAct, &QAction::toggled, this, [this](bool on) {
         m_settings.showMinimap = on;
         m_settings.save();
@@ -167,6 +168,7 @@ void MainWindow::buildViewMenu() {
     auto* aliasAct = viewMenu->addAction(T("Aliases Under Notes"));
     aliasAct->setCheckable(true);
     aliasAct->setChecked(m_settings.showAliases);
+    followSetting(aliasAct, &AppSettings::showAliases);
     connect(aliasAct, &QAction::toggled, this, [this](bool on) {
         m_settings.showAliases = on;
         m_settings.save();
@@ -175,6 +177,7 @@ void MainWindow::buildViewMenu() {
     auto* arrangementAct = viewMenu->addAction(T("Layers above the piano roll"));
     arrangementAct->setCheckable(true);
     arrangementAct->setChecked(m_settings.showArrangement);
+    followSetting(arrangementAct, &AppSettings::showArrangement);
     connect(arrangementAct, &QAction::toggled, this, [this](bool on) {
         m_settings.showArrangement = on;
         m_settings.save();
@@ -198,6 +201,7 @@ void MainWindow::buildPlaybackMenu() {
     auto* followAct = playMenu->addAction(T("Follow Playhead"));
     followAct->setCheckable(true);
     followAct->setChecked(m_settings.followPlayhead);
+    followSetting(followAct, &AppSettings::followPlayhead);
     followAct->setShortcut(QKeySequence(Qt::Key_F));
     connect(followAct, &QAction::toggled, this, [this](bool on) {
         m_settings.followPlayhead = on;
@@ -208,6 +212,7 @@ void MainWindow::buildPlaybackMenu() {
     auto* continuousAct = playMenu->addAction(T("Continuous Scroll"));
     continuousAct->setCheckable(true);
     continuousAct->setChecked(m_settings.followContinuous);
+    followSetting(continuousAct, &AppSettings::followContinuous);
     continuousAct->setToolTip(T("Off: scroll a page at a time"));
     connect(continuousAct, &QAction::toggled, this, [this](bool on) {
         m_settings.followContinuous = on;
@@ -218,6 +223,7 @@ void MainWindow::buildPlaybackMenu() {
     auto* verticalAct = playMenu->addAction(T("Follow vertically"));
     verticalAct->setCheckable(true);
     verticalAct->setChecked(m_settings.followVertical);
+    followSetting(verticalAct, &AppSettings::followVertical);
     verticalAct->setToolTip(T("Scroll up and down to keep the sounding note in view during playback"));
     connect(verticalAct, &QAction::toggled, this, [this](bool on) {
         m_settings.followVertical = on;
@@ -236,6 +242,7 @@ void MainWindow::buildPlaybackMenu() {
         act->setCheckable(true);
         act->setChecked(m_settings.followSmoothing == i);
         smoothGroup->addAction(act);
+        m_settingSyncs.push_back([this, act, i]() { if (m_settings.followSmoothing == i) act->setChecked(true); });
         connect(act, &QAction::triggered, this, [this, i]() {
             m_settings.followSmoothing = i;
             m_settings.save();
@@ -615,14 +622,25 @@ std::vector<CommandPalette::Item> MainWindow::paletteItems() {
         }
     }
 
-    // Settings: the ones a person looks for by name.
-    CommandPalette::Item settings;
-    settings.group = T("Settings");
-    settings.rank = 2;
-    settings.title = T("Minimum crossfade");
-    settings.detail = T("Settings › Synthesis");
-    settings.run = [this]() { onOpenSettings(); };
-    items.push_back(std::move(settings));
+    // Settings: the ones a person looks for by name, each opening its tab.
+    const std::pair<const char*, const char*> settings[] = {
+        {"Language", "Appearance"}, {"Interface scale", "Appearance"}, {"Show waves", "Appearance"},
+        {"Minimum crossfade", "Rendering"}, {"Resampler and wavtool", "Rendering"},
+        {"Audio device", "Playback"}, {"MIDI Keyboard", "Playback"}, {"Following the Playhead", "Playback"},
+        {"Link envelopes", "Editor"}, {"Autosave", "Editor"}, {"Undo steps", "Editor"},
+        {"Singers folder", "Paths"}, {"VST3 folders", "Paths"},
+        {"Video card", "Advanced"}, {"Cache", "Advanced"}, {"Compare A/B", "Advanced"}, {"Discord", "Advanced"},
+        {"Updates", "Updates"},
+    };
+    for (const auto& [name, tab] : settings) {
+        CommandPalette::Item item;
+        item.group = T("Settings");
+        item.rank = 2;
+        item.title = T(name);
+        item.detail = T("Settings › %1").arg(T(tab));
+        item.run = [this, tab]() { openSettingsAt(QString::fromLatin1(tab)); };
+        items.push_back(std::move(item));
+    }
     return items;
 }
 

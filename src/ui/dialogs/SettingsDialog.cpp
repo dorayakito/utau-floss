@@ -196,10 +196,10 @@ SettingsDialog::SettingsDialog(const AppSettings& current, bool hifisampler, boo
 
     auto* tabs = new QTabWidget(this);
     m_tabs = tabs;
-    m_tabNames = {"Appearance", "Rendering", "Audio", "Editor", "Paths", "Advanced", "Updates"};
+    m_tabNames = {"Appearance", "Rendering", "Playback", "Editor", "Paths", "Advanced", "Updates"};
     tabs->addTab(buildAppearanceTab(current), T("Appearance"));
     tabs->addTab(buildRenderingTab(current, hifisampler), T("Rendering"));
-    tabs->addTab(buildAudioTab(current), T("Audio"));
+    tabs->addTab(buildPlaybackTab(current), T("Playback"));
     tabs->addTab(buildEditorTab(current), T("Editor"));
     tabs->addTab(buildPathsTab(current), T("Paths"));
     tabs->addTab(buildAdvancedTab(current, hifisampler), T("Advanced"));
@@ -249,6 +249,51 @@ QWidget* SettingsDialog::buildAppearanceTab(const AppSettings& current) {
     langLine->addWidget(restartNote, 1);
     langRow->addRow(T("Language:"), langLine);
     root->addLayout(langRow);
+
+    auto* lookRow = new QHBoxLayout();
+    // Interface: how big it is and how smooth the piano roll's edges are. Both are read when the program starts.
+    auto* uiGroup = new QGroupBox(T("Interface"), page);
+    auto* uiForm = new QFormLayout(uiGroup);
+    m_scaleCombo = new QComboBox(uiGroup);
+    m_scaleCombo->addItem(T("Automatic (system)"), 0);
+    for (const int percent : {75, 90, 100, 110, 125, 150, 175, 200}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
+    if (m_scaleCombo->findData(current.uiScalePercent) < 0) m_scaleCombo->addItem(QString("%1%").arg(current.uiScalePercent), current.uiScalePercent);
+    m_scaleCombo->setCurrentIndex(std::max(0, m_scaleCombo->findData(current.uiScalePercent)));
+    m_scaleCombo->setToolTip(T("Size of the whole interface. Lower it on a small screen, raise it on a large one or a high-resolution display."));
+    m_aaCombo = new QComboBox(uiGroup);
+    m_aaCombo->addItem(T("Off (fastest)"), 0);
+    m_aaCombo->addItem("2x", 2);
+    m_aaCombo->addItem("4x", 4);
+    m_aaCombo->addItem("8x", 8);
+    m_aaCombo->setCurrentIndex(std::max(0, m_aaCombo->findData(current.antialiasing)));
+    m_aaCombo->setToolTip(T("Smooth edges of the piano roll. Off is lighter on a slow graphics card."));
+    const auto withNote = [&](QWidget* field) {
+        auto* line = new QHBoxLayout();
+        auto* note = new QLabel(T("Applies after restart."), uiGroup);
+        note->setEnabled(false);
+        line->addWidget(field, 1);
+        line->addWidget(note);
+        return line;
+    };
+    uiForm->addRow(T("Interface scale:"), withNote(m_scaleCombo));
+    uiForm->addRow(T("Piano roll antialiasing:"), withNote(m_aaCombo));
+    lookRow->addWidget(uiGroup, 1);
+
+    auto* showGroup = new QGroupBox(T("Shown in the Piano Roll"), page);
+    auto* showLayout = new QVBoxLayout(showGroup);
+    const auto shown = [&](const char* text, bool on) {
+        auto* box = new QCheckBox(T(text), showGroup);
+        box->setChecked(on);
+        showLayout->addWidget(box);
+        return box;
+    };
+    m_minimapCheck = shown("Minimap", current.showMinimap);
+    m_layersCheck = shown("Layers above the piano roll", current.showArrangement);
+    m_aliasesCheck = shown("Aliases Under Notes", current.showAliases);
+    m_wavesCheck = shown("Show waves", current.showWaves);
+    m_portraitCheck = shown("Singer Portrait", current.showPortrait);
+    lookRow->addWidget(showGroup, 1);
+    root->addLayout(lookRow);
 
     m_themeEditor = new ColorThemeEditor(current.colorTheme, page);
     root->addWidget(m_themeEditor, 1);
@@ -348,6 +393,10 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
 
     stretchForm->addRow(T("PSOLA stretch limit:"), m_maxStretchSpin);
     stretchForm->addRow(T("Min crossfade:"), m_minCrossfadeSpin);
+    m_optimizeCheck = new QCheckBox(T("Optimize for the Note Lengths"), stretchGroup);
+    m_optimizeCheck->setChecked(current.optimizeCrossfades);
+    m_optimizeCheck->setToolTip(T("Each crossfade without a set length follows the lengths of its two notes, at every edit."));
+    stretchForm->addRow(T("Crossfade:"), m_optimizeCheck);
 
     m_releasesCheck = new QCheckBox(T("Automatic R at the end of phrases"), stretchGroup);
     m_releasesCheck->setChecked(current.phonemizerReleases);
@@ -380,34 +429,6 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
 QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifisampler) {
     auto* page = new QWidget(this);
     auto* root = new QVBoxLayout(page);
-
-    // Interface: how big it is and how smooth the piano roll's edges are. Both are read when the program starts.
-    auto* uiGroup = new QGroupBox(T("Interface"), page);
-    auto* uiForm = new QFormLayout(uiGroup);
-    m_scaleCombo = new QComboBox(uiGroup);
-    m_scaleCombo->addItem(T("Automatic (system)"), 0);
-    for (const int percent : {75, 90, 100, 110, 125, 150, 175, 200}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
-    if (m_scaleCombo->findData(current.uiScalePercent) < 0) m_scaleCombo->addItem(QString("%1%").arg(current.uiScalePercent), current.uiScalePercent);
-    m_scaleCombo->setCurrentIndex(std::max(0, m_scaleCombo->findData(current.uiScalePercent)));
-    m_scaleCombo->setToolTip(T("Size of the whole interface. Lower it on a small screen, raise it on a large one or a high-resolution display."));
-    m_aaCombo = new QComboBox(uiGroup);
-    m_aaCombo->addItem(T("Off (fastest)"), 0);
-    m_aaCombo->addItem("2x", 2);
-    m_aaCombo->addItem("4x", 4);
-    m_aaCombo->addItem("8x", 8);
-    m_aaCombo->setCurrentIndex(std::max(0, m_aaCombo->findData(current.antialiasing)));
-    m_aaCombo->setToolTip(T("Smooth edges of the piano roll. Off is lighter on a slow graphics card."));
-    const auto restartNote = [&](QWidget* field) {
-        auto* line = new QHBoxLayout();
-        auto* note = new QLabel(T("Applies after restart."), uiGroup);
-        note->setEnabled(false);
-        line->addWidget(field, 1);
-        line->addWidget(note);
-        return line;
-    };
-    uiForm->addRow(T("Interface scale:"), restartNote(m_scaleCombo));
-    uiForm->addRow(T("Piano roll antialiasing:"), restartNote(m_aaCombo));
-    root->addWidget(uiGroup);
 
     auto* perfGroup = new QGroupBox(T("Performance"), page);
     auto* perfForm = new QFormLayout(perfGroup);
@@ -546,11 +567,11 @@ QWidget* SettingsDialog::buildAdvancedTab(const AppSettings& current, bool hifis
     return page;
 }
 
-QWidget* SettingsDialog::buildAudioTab(const AppSettings& current) {
+QWidget* SettingsDialog::buildPlaybackTab(const AppSettings& current) {
     auto* page = new QWidget(this);
     auto* root = new QVBoxLayout(page);
 
-    auto* outGroup = new QGroupBox(T("Playback"), page);
+    auto* outGroup = new QGroupBox(T("Output"), page);
     auto* outForm = new QFormLayout(outGroup);
 
     m_deviceCombo = new QComboBox(outGroup);
@@ -575,6 +596,35 @@ QWidget* SettingsDialog::buildAudioTab(const AppSettings& current) {
     outForm->addRow(T("Device:"), m_deviceCombo);
     outForm->addRow(T("Pre-buffer:"), m_primeSpin);
     root->addWidget(outGroup);
+
+    const auto check = [](const char* text, bool on, QWidget* parent) {
+        auto* box = new QCheckBox(T(text), parent);
+        box->setChecked(on);
+        return box;
+    };
+    auto* playGroup = new QGroupBox(T("While Playing"), page);
+    auto* playLayout = new QVBoxLayout(playGroup);
+    m_metronomeCheck = check("Metronome", current.metronome, playGroup);
+    m_countInCheck = check("Count-in Before Playing", current.countIn, playGroup);
+    playLayout->addWidget(m_metronomeCheck);
+    playLayout->addWidget(m_countInCheck);
+    root->addWidget(playGroup);
+
+    auto* followGroup = new QGroupBox(T("Following the Playhead"), page);
+    auto* followForm = new QFormLayout(followGroup);
+    m_followCheck = check("Follow Playhead", current.followPlayhead, followGroup);
+    m_continuousCheck = check("Continuous Scroll", current.followContinuous, followGroup);
+    m_continuousCheck->setToolTip(T("Off: scroll a page at a time"));
+    m_verticalCheck = check("Follow vertically", current.followVertical, followGroup);
+    m_verticalCheck->setToolTip(T("Scroll up and down to keep the sounding note in view during playback"));
+    m_smoothCombo = new QComboBox(followGroup);
+    m_smoothCombo->addItems({T("Instant"), T("Smooth"), T("Very smooth"), T("Slow")});
+    m_smoothCombo->setCurrentIndex(std::clamp(current.followSmoothing, 0, 3));
+    followForm->addRow(m_followCheck);
+    followForm->addRow(m_continuousCheck);
+    followForm->addRow(m_verticalCheck);
+    followForm->addRow(T("Camera smoothness"), m_smoothCombo);
+    root->addWidget(followGroup);
 
     // A MIDI keyboard: its keys sound with the voicebank; with Step Input they also write notes.
     auto* midiGroup = new QGroupBox(T("MIDI Keyboard"), page);
@@ -651,6 +701,15 @@ QWidget* SettingsDialog::buildEditorTab(const AppSettings& current) {
     histForm->addRow(T("Undo steps:"), m_undoSpin);
     histForm->addRow(T("Autosave:"), m_autosaveSpin);
     root->addWidget(histGroup);
+
+    auto* envGroup = new QGroupBox(T("Envelopes"), page);
+    auto* envLayout = new QVBoxLayout(envGroup);
+    m_linkCheck = new QCheckBox(T("Link envelopes"), envGroup);
+    m_linkCheck->setChecked(current.envelopeLink);
+    m_linkCheck->setToolTip(T("Link envelopes: the end of a note and the start of the next move together,\n"
+                              "forming one continuous crossfade (also applied when dragging a crossfade)"));
+    envLayout->addWidget(m_linkCheck);
+    root->addWidget(envGroup);
     root->addStretch(1);
     return page;
 }
@@ -732,6 +791,19 @@ AppSettings SettingsDialog::settings() const {
     out.diskCacheMb = m_diskCacheSpin->value();
     out.audioDevice = m_deviceCombo->currentData().toString();
     out.streamPrimeSec = m_primeSpin->value();
+    out.optimizeCrossfades = m_optimizeCheck->isChecked();
+    out.envelopeLink = m_linkCheck->isChecked();
+    out.showMinimap = m_minimapCheck->isChecked();
+    out.showArrangement = m_layersCheck->isChecked();
+    out.showAliases = m_aliasesCheck->isChecked();
+    out.showWaves = m_wavesCheck->isChecked();
+    out.showPortrait = m_portraitCheck->isChecked();
+    out.metronome = m_metronomeCheck->isChecked();
+    out.countIn = m_countInCheck->isChecked();
+    out.followPlayhead = m_followCheck->isChecked();
+    out.followContinuous = m_continuousCheck->isChecked();
+    out.followVertical = m_verticalCheck->isChecked();
+    out.followSmoothing = m_smoothCombo->currentIndex();
     out.midiKeyboard = m_midiCombo->currentData().toString();
     out.defaultTempo = m_defaultTempoSpin->value();
     out.defaultFlags = m_defaultFlagsEdit->text().trimmed();

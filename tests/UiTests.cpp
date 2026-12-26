@@ -3,6 +3,7 @@
 // preview, the playhead camera, the flow layout and the screen reader names. They use only what the
 // widgets show (object names, signals, public calls), so they keep working when the code inside changes.
 #include "core/lyrics/PhonemizerDraft.hpp"
+#include "ui/dialogs/SettingsDialog.hpp"
 #include "ui/app/AccessibleNames.hpp"
 #include "ui/app/AppStyle.hpp"
 #include "ui/app/DiscordPresence.hpp"
@@ -330,6 +331,25 @@ void vibratoStroke() {
         if (inside && p.value <= 0.0) ++gaps;
     }
     check(deep > 1 && gaps == 0, "vibrato lane: old points left inside the stroke");
+}
+
+// ---- Settings ------------------------------------------------------------------------------------
+
+/// The options that are also in the menus and the toolbar come back from the settings window as chosen.
+void settingsDialog() {
+    ui::AppSettings in;
+    in.optimizeCrossfades = in.envelopeLink = in.showMinimap = in.showArrangement = false;
+    in.showAliases = in.showWaves = in.showPortrait = in.followPlayhead = false;
+    in.followContinuous = in.followVertical = false;
+    in.metronome = in.countIn = true;
+    in.followSmoothing = 3;
+    ui::SettingsDialog dialog(in, false, false);
+    dialog.showTab(QStringLiteral("Playback"));
+    const ui::AppSettings out = dialog.settings();
+    check(!out.optimizeCrossfades && !out.envelopeLink && !out.showMinimap && !out.showArrangement && !out.showAliases &&
+              !out.showWaves && !out.showPortrait && !out.followPlayhead && !out.followContinuous && !out.followVertical &&
+              out.metronome && out.countIn && out.followSmoothing == 3,
+          "settings: an option of the menus was lost");
 }
 
 // ---- Loop ----------------------------------------------------------------------------------------
@@ -730,6 +750,7 @@ int main(int argc, char** argv) {
     midiKeyboard();
     vibratoStroke();
     loopMarking();
+    settingsDialog();
     detachedResize();
     discordFrames();
     recoveryCopies();

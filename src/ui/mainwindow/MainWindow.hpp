@@ -521,6 +521,11 @@ private:
     bool m_countInNext = false;
     int m_lastPlaybackTick = 0;
     QAction* m_optimizeAct = nullptr;
+    /// Puts each menu entry and toolbar toggle in step with its setting, after the settings window.
+    std::vector<std::function<void()>> m_settingSyncs;
+    template <class Control> void followSetting(Control* control, bool AppSettings::*field) {
+        m_settingSyncs.push_back([this, control, field]() { control->setChecked(m_settings.*field); });
+    }
     QAction* m_loopAct = nullptr;
     QAction* m_metroAct = nullptr;
     QList<QAction*> m_followActs; ///< The follow options of the Playback menu, for the key's menu

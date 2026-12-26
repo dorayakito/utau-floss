@@ -113,7 +113,7 @@ public:
     /// `hifisampler` and `neuralResampler`: whether those resamplers are installed (Features).
     SettingsDialog(const AppSettings& current, bool hifisampler, bool neuralResampler, QWidget* parent = nullptr);
     AppSettings settings() const;
-    /// Opens on the tab with this (untranslated) name: "Paths", "Audio"...
+    /// Opens on the tab with this (untranslated) name: "Paths", "Playback"...
     void showTab(const QString& name);
 
 signals:
@@ -126,7 +126,7 @@ private:
     QWidget* buildRenderingTab(const AppSettings& current, bool hifisampler);
     QWidget* buildAdvancedTab(const AppSettings& current, bool hifisampler);
     QWidget* buildAppearanceTab(const AppSettings& current);
-    QWidget* buildAudioTab(const AppSettings& current);
+    QWidget* buildPlaybackTab(const AppSettings& current);
     QWidget* buildEditorTab(const AppSettings& current);
     QWidget* buildPathsTab(const AppSettings& current);
 
@@ -151,7 +151,22 @@ private:
     QSpinBox* m_noteCacheSpin = nullptr;
     QSpinBox* m_diskCacheSpin = nullptr;
 
-    // Audio
+    // Options that are also in the menus and the toolbar
+    QCheckBox* m_optimizeCheck = nullptr;
+    QCheckBox* m_linkCheck = nullptr;
+    QCheckBox* m_minimapCheck = nullptr;
+    QCheckBox* m_layersCheck = nullptr;
+    QCheckBox* m_aliasesCheck = nullptr;
+    QCheckBox* m_wavesCheck = nullptr;
+    QCheckBox* m_portraitCheck = nullptr;
+    QCheckBox* m_metronomeCheck = nullptr;
+    QCheckBox* m_countInCheck = nullptr;
+    QCheckBox* m_followCheck = nullptr;
+    QCheckBox* m_continuousCheck = nullptr;
+    QCheckBox* m_verticalCheck = nullptr;
+    QComboBox* m_smoothCombo = nullptr;
+
+    // Playback
     QComboBox* m_deviceCombo = nullptr;
     QDoubleSpinBox* m_primeSpin = nullptr;
     QComboBox* m_midiCombo = nullptr;

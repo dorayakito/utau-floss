@@ -428,6 +428,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     auto* linkBtn = barButton(T("Link envelopes"), 0, "toggle", headerWidget);
     linkBtn->setCheckable(true);
     linkBtn->setChecked(m_settings.envelopeLink);
+    followSetting(linkBtn, &AppSettings::envelopeLink);
     linkBtn->setToolTip(T("Link envelopes: the end of a note and the start of the next move together,\n"
                         "forming one continuous crossfade (also applied when dragging a crossfade)"));
     connect(linkBtn, &QPushButton::toggled, this, [this](bool on) {
@@ -462,6 +463,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     auto* wavesBtn = barButton(T("Show waves"), 112, "toggle", headerWidget);
     wavesBtn->setCheckable(true);
     wavesBtn->setChecked(m_settings.showWaves);
+    followSetting(wavesBtn, &AppSettings::showWaves);
     wavesBtn->setToolTip(T("Waveform of each note, as it is rendered"));
     connect(wavesBtn, &QPushButton::toggled, this, [this](bool on) {
         m_settings.showWaves = on;
@@ -586,6 +588,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     auto* aliasesBtn = barButton(T("Show aliases"), 120, "toggle", headerWidget);
     aliasesBtn->setCheckable(true);
     aliasesBtn->setChecked(m_settings.showAliases);
+    followSetting(aliasesBtn, &AppSettings::showAliases);
     connect(aliasesBtn, &QPushButton::toggled, this, [this](bool on) {
         m_settings.showAliases = on;
         m_settings.save();
