@@ -1,5 +1,4 @@
-// Language: the pages are written in Portuguese and data-en holds the English of each text. A visit starts in
-// Portuguese; the choice lasts while the tab is open, so it follows from one page to the other.
+// Language: the pages are written in Portuguese and data-en holds the English of each text.
 const fontes = [...document.querySelectorAll('[data-en-src]')].map(el => [el, el.getAttribute('src'), el.dataset.enSrc]);
 const botao = document.getElementById('idioma');
 const textos = [...document.querySelectorAll('[data-en]')].map(el => [el, el.innerHTML, el.dataset.en]);
@@ -17,12 +16,19 @@ function mostrarIdioma(en) {
   mostrarTema();
 }
 
-botao.addEventListener('click', () => {
-  const en = document.documentElement.lang !== 'en';
-  try { sessionStorage.setItem('idioma', en ? 'en' : 'pt'); } catch {}
-  mostrarIdioma(en);
-});
 iniciarTema();
-let guardado = null;
-try { guardado = sessionStorage.getItem('idioma'); } catch {}
-mostrarIdioma(guardado === 'en');
+if (botao.dataset.outra) {
+  // Published site: each language has its own URL (scripts/build_site.py).
+  botao.addEventListener('click', () => location.assign(botao.dataset.outra + location.hash));
+  globalThis.mostrarSugestao?.();
+} else {
+  // Opened straight from site/: the texts are swapped in place.
+  botao.addEventListener('click', () => {
+    const en = document.documentElement.lang !== 'en';
+    try { sessionStorage.setItem('idioma', en ? 'en' : 'pt'); } catch {}
+    mostrarIdioma(en);
+  });
+  let guardado = null;
+  try { guardado = sessionStorage.getItem('idioma'); } catch {}
+  mostrarIdioma(guardado === 'en');
+}
