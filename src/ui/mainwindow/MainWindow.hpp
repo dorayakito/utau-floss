@@ -22,6 +22,7 @@
 #include "ui/widgets/StartPage.hpp"
 
 class QDialog;
+class QFrame;
 class QSplitter;
 class QStackedWidget;
 class QTableView;
@@ -186,6 +187,20 @@ private:
     void convertLyrics(const QList<int>& ids, const std::function<std::string(const std::string&)>& convert);
     void editOtoOfNote(int noteId);
     void setupMenuBar();
+    // Phone layout (MainWindowPhone.cpp): Android only, with one bar of touch keys in place of the toolbar.
+    static bool phoneLayout();
+    void setupPhoneChrome();
+    void useDisplayCutout();
+    void updatePhoneLayout(); ///< Rows of keys for the orientation, and the side panel's place
+    void resizeEvent(QResizeEvent* event) override;
+    QScrollArea* makePhoneBar(QWidget* keys);
+    void arrangePhoneKeys(QWidget* bar, const QList<QWidget*>& keys);
+    QScrollArea* m_phoneBar = nullptr;  ///< The touch keys' scroll areas (phones only): the first row, and in portrait the second
+    QScrollArea* m_phoneBar2 = nullptr;
+    QWidget* m_phoneKeys = nullptr;     ///< Their contents
+    QWidget* m_phoneKeys2 = nullptr;
+    QList<QWidget*> m_phoneRow1, m_phoneRow2; ///< The keys, in the two rows
+    bool m_phoneSplit = true;           ///< Whether the keys are in two rows (portrait) now; true at first, so they get arranged
     void buildFileMenu();
     void buildEditMenu();
     void buildViewMenu();
@@ -561,6 +576,9 @@ private:
     bool m_neuralInUse = false; ///< The synth sings with neural-resampler
     /// Drops removed resamplers and wavtools (Features) from the lists and the choice.
     void syncInstalledTools();
+    void showPhoneResamplers(QWidget* anchor); ///< The phone's resampler list, shown inside the window
+    QFrame* m_phoneResamplerPanel = nullptr;
+    void chooseResampler(int index); ///< The user picked a row of the resampler list (toolbar or phone menu)
     void refreshResamplerCombo(); ///< The toolbar list: built-in ones, hifisampler when installed, and the external ones ///< Makes the synth use this resampler mode
     QDoubleSpinBox* m_preutterSpin = nullptr;
     QDoubleSpinBox* m_overlapSpin = nullptr;

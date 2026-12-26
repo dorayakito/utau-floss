@@ -11,6 +11,7 @@
 
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -95,7 +96,7 @@ void MainWindow::scheduleBackingUndo() {
 
 void MainWindow::onImportBacking() {
     const QString start = m_project.backings.empty() ? QString() : QFileInfo(QString::fromStdString(m_project.backings.back().path)).absolutePath();
-    const QStringList files = QFileDialog::getOpenFileNames(this, T("Import instrumental"), start, audioFilter());
+    const QStringList files = utau::ui::getOpenFileNames(this, T("Import instrumental"), start, audioFilter());
     addBackingFiles(files);
 }
 
@@ -189,7 +190,7 @@ void MainWindow::removeBacking(int index) {
 
 void MainWindow::locateBacking(int index) {
     if (index < 0 || index >= static_cast<int>(m_project.backings.size())) return;
-    const QString file = QFileDialog::getOpenFileName(this, T("Locate the instrumental"),
+    const QString file = utau::ui::getOpenFileName(this, T("Locate the instrumental"),
                                                       QString::fromStdString(m_project.backings[static_cast<size_t>(index)].path), audioFilter());
     if (!file.isEmpty()) startBackingLoad(file.toStdString(), index, false);
 }

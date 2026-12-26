@@ -120,7 +120,7 @@ void MainWindow::setupCentralUi() {
         m_pageRollBtn->setChecked(idx == 0);
         m_pageBankBtn->setChecked(idx == 1);
     });
-    leftColumn->setMinimumWidth(420);
+    if (!phoneLayout()) leftColumn->setMinimumWidth(420); // a phone has less than that across
     buildSidePanel();
     centralV->addWidget(new SideSplitter(leftColumn, m_sidePanel, central), 1);
     // The window opens on the start page; the editor is the other page, shown once a project is open.

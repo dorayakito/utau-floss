@@ -22,6 +22,7 @@
 #include <QWidgetAction>
 #include <QComboBox>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
@@ -185,7 +186,7 @@ void MainWindow::addSingerMenu(QMenu* parent, int idx) {
     if (!listed) add(folderName(track.voiceDir), QString::fromStdString(track.voiceDir), true);
     menu->addSeparator();
     menu->addAction(T("Choose Folder..."), this, [this, idx]() {
-        const QString dir = QFileDialog::getExistingDirectory(this, T("Select Voicebank Folder"), m_settings.singersDir);
+        const QString dir = utau::ui::getExistingDirectory(this, T("Select Voicebank Folder"), m_settings.singersDir);
         if (!dir.isEmpty()) setLayerSinger(idx, dir);
     });
 }

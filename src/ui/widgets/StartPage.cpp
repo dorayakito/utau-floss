@@ -9,7 +9,9 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QKeySequence>
+#include <QBoxLayout>
 #include <QHBoxLayout>
+#include <QResizeEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
@@ -51,6 +53,7 @@ StartPage::StartPage(QWidget* parent) : QWidget(parent) {
     page->setSpacing(0);
     // The app's name and what is open, as the band at the top of the editor.
     auto* header = new QVBoxLayout();
+    m_header = header;
     header->setContentsMargins(48, 22, 48, 18);
     header->setSpacing(2);
     auto* title = new QLabel(QStringLiteral("UTAU FLOSS"), this);
@@ -62,7 +65,9 @@ StartPage::StartPage(QWidget* parent) : QWidget(parent) {
     header->addWidget(subtitle);
     page->addLayout(header);
 
-    auto* body = new QHBoxLayout();
+    // Side by side on a wide screen; one above the other on a tall one (resizeEvent).
+    auto* body = new QBoxLayout(QBoxLayout::LeftToRight);
+    m_body = body;
     page->addLayout(body, 1);
     auto* root = body;
     root->setContentsMargins(48, 24, 48, 36);
@@ -183,7 +188,10 @@ void StartPage::setBanks(const QList<BankCard>& banks, const QString& root) {
 
         auto* text = new QVBoxLayout();
         text->setSpacing(1);
-        text->addWidget(new QLabel(bank.name, card));
+        // Word wrap lets the text shrink: a long name must not push the column wider than the window.
+        auto* nameLabel = new QLabel(bank.name, card);
+        nameLabel->setWordWrap(true);
+        text->addWidget(nameLabel);
         const QString count = T("%1 aliases").arg(bank.aliases);
         QString status;
         if (!bank.validated) {
@@ -196,7 +204,9 @@ void StartPage::setBanks(const QList<BankCard>& banks, const QString& root) {
         // The folder too when the bank calls itself otherwise: two banks may share a name.
         const QString folder = QFileInfo(bank.dir).fileName();
         const QString where = folder.compare(bank.name, Qt::CaseInsensitive) == 0 ? QString() : folder + QStringLiteral("  ·  ");
-        text->addWidget(dim(where + count + QStringLiteral("  ·  ") + status, card));
+        auto* detail = dim(where + count + QStringLiteral("  ·  ") + status, card);
+        detail->setWordWrap(true);
+        text->addWidget(detail);
         row->addLayout(text, 1);
 
         auto* openBtn = new QPushButton(T("Open"), card);
@@ -233,6 +243,16 @@ void StartPage::setRecent(const QStringList& paths) {
         m_recentLayout->addWidget(btn);
     }
     m_recentLayout->addStretch(1);
+}
+
+void StartPage::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    const bool tall = height() > width();
+    m_body->setDirection(tall ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+    const int side = tall ? 20 : 48;
+    m_body->setContentsMargins(side, 24, side, 36);
+    m_body->setSpacing(tall ? 28 : 40);
+    m_header->setContentsMargins(side, 22, side, 18);
 }
 
 } // namespace utau::ui

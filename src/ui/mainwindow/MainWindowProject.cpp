@@ -35,6 +35,7 @@
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -282,7 +283,7 @@ QString projectFileFilter() {
 
 void MainWindow::onOpenUst() {
     if (!maybeSaveChanges()) return;
-    const QString path = QFileDialog::getOpenFileName(this, T("Open Project"), QString(), projectFileFilter());
+    const QString path = utau::ui::getOpenFileName(this, T("Open Project"), QString(), projectFileFilter());
     if (!path.isEmpty()) {
         openUstPath(path);
     }
@@ -290,7 +291,7 @@ void MainWindow::onOpenUst() {
 
 void MainWindow::onImportUstx() {
     if (!maybeSaveChanges()) return;
-    const QString path = QFileDialog::getOpenFileName(this, T("Import Project"), QString(), projectFileFilter());
+    const QString path = utau::ui::getOpenFileName(this, T("Import Project"), QString(), projectFileFilter());
     if (path.isEmpty()) return;
     showEditor();
     openImportedPath(path);
@@ -403,7 +404,7 @@ void MainWindow::onSaveUstAs() {
     const QString base = m_currentUstPath.isEmpty() ? QStringLiteral("project") : QFileInfo(m_currentUstPath).completeBaseName();
     const QString startDir = m_currentUstPath.isEmpty() ? QString() : QFileInfo(m_currentUstPath).absolutePath() + "/";
     QString chosen = filters.front();
-    QString path = QFileDialog::getSaveFileName(this, T("Save As"), startDir + base + ".ust", filters.join(";;"), &chosen);
+    QString path = utau::ui::getSaveFileName(this, T("Save As"), startDir + base + ".ust", filters.join(";;"), &chosen);
     if (path.isEmpty()) return;
     const int which = std::max(0, static_cast<int>(filters.indexOf(chosen)));
     const core::ExportFormat* format = core::exportFormatForExtension(QFileInfo(path).suffix().toStdString());

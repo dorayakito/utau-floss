@@ -626,6 +626,8 @@ private:
     int m_inlineEditNoteId = -1;
     bool m_inlineEditTransition = false; ///< The field edits the note's transition alias, not its lyric
     QPoint m_panLast;                    ///< Middle-button drag: where the pointer was
+    bool m_touchPan = false;             ///< Two fingers on the screen drag the view
+    QPointF m_touchLast;                 ///< Where the fingers' middle point was
     QTreeWidget* m_aliasList = nullptr; ///< Suggestions of the lyric editor
     AliasSource m_aliasSource;
     double m_aliasWheelPx = 0.0; ///< Part of a pixel left over from the wheel

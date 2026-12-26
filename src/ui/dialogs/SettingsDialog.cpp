@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -268,7 +269,7 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     resRow->addWidget(m_resampPathEdit, 1);
     resRow->addWidget(resBrowse);
     connect(resBrowse, &QPushButton::clicked, [this]() {
-        const QString f = QFileDialog::getOpenFileName(this, T("Select External Resampler"));
+        const QString f = utau::ui::getOpenFileName(this, T("Select External Resampler"));
         if (!f.isEmpty()) m_resampPathEdit->setText(f);
     });
     auto syncResEnabled = [this, resBrowse]() {
@@ -296,7 +297,7 @@ QWidget* SettingsDialog::buildRenderingTab(const AppSettings& current, bool hifi
     wtRow->addWidget(m_wtPathEdit, 1);
     wtRow->addWidget(wtBrowse);
     connect(wtBrowse, &QPushButton::clicked, [this]() {
-        const QString f = QFileDialog::getOpenFileName(this, T("Select External Wavtool"));
+        const QString f = utau::ui::getOpenFileName(this, T("Select External Wavtool"));
         if (!f.isEmpty()) m_wtPathEdit->setText(f);
     });
     auto syncWtEnabled = [this, wtBrowse]() {
@@ -658,7 +659,7 @@ QWidget* SettingsDialog::buildPathsTab(const AppSettings& current) {
     singersRow->addWidget(m_singersDirEdit, 1);
     singersRow->addWidget(singersBrowse);
     connect(singersBrowse, &QPushButton::clicked, [this]() {
-        const QString d = QFileDialog::getExistingDirectory(this, T("Select Singers Folder"));
+        const QString d = utau::ui::getExistingDirectory(this, T("Select Singers Folder"));
         if (!d.isEmpty()) m_singersDirEdit->setText(d);
     });
 
@@ -688,7 +689,7 @@ QWidget* SettingsDialog::buildPathsTab(const AppSettings& current) {
     m_vst3SystemCheck->setToolTip(systemFolders.join('\n'));
     vstBox->addWidget(m_vst3SystemCheck);
     connect(vstAdd, &QPushButton::clicked, this, [this]() {
-        const QString d = QFileDialog::getExistingDirectory(this, T("Select a Folder of VST3 Plugins"));
+        const QString d = utau::ui::getExistingDirectory(this, T("Select a Folder of VST3 Plugins"));
         if (!d.isEmpty() && m_vst3List->findItems(d, Qt::MatchExactly).isEmpty()) m_vst3List->addItem(d);
     });
     connect(vstRemove, &QPushButton::clicked, this, [this]() { qDeleteAll(m_vst3List->selectedItems()); });

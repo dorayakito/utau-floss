@@ -17,6 +17,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
@@ -101,8 +102,6 @@ QIcon curveIcon(core::PitchCurveType type, const QColor& color) {
     return QIcon(pix);
 }
 
-/// Data of the last item of the resampler list: it adds an external resampler instead of choosing one.
-constexpr int kAddExternalResampler = -1;
 
 /// The name of a resampler mode, as the Resampler list shows it.
 QString compareResamplerName(int mode) {
@@ -610,30 +609,7 @@ void MainWindow::buildToolBarRow2(QWidget* headerWidget, QHBoxLayout* row2) {
     m_resamplerCombo->setToolTip(T("Resampler: the engine that renders the notes. Right click to remove an external one from the list."));
     m_resamplerCombo->setContextMenuPolicy(Qt::CustomContextMenu);
     refreshResamplerCombo();
-    connect(m_resamplerCombo, &QComboBox::activated, this, [this](int index) {
-        const int mode = m_resamplerCombo->itemData(index).toInt();
-        if (mode == kAddExternalResampler) {
-            const QString file = QFileDialog::getOpenFileName(this, T("Select External Resampler"));
-            if (file.isEmpty()) {
-                refreshResamplerCombo(); // back to the one in use
-                return;
-            }
-            m_settings.externalResamplers.removeAll(file);
-            m_settings.externalResamplers.prepend(file);
-            while (m_settings.externalResamplers.size() > 12) m_settings.externalResamplers.removeLast();
-            m_settings.externalResamplerPath = file;
-            m_settings.resamplerMode = 2;
-        } else if (mode == 2) {
-            m_settings.externalResamplerPath = m_resamplerCombo->itemData(index, Qt::UserRole + 1).toString();
-            m_settings.resamplerMode = 2;
-        } else {
-            m_settings.resamplerMode = mode;
-        }
-        m_settings.save();
-        applySettings(); // refreshes the list too
-        showLanes();     // the flag lanes depend on the resampler
-        statusBar()->showMessage(T("Resampler: %1").arg(QString::fromStdString(m_synth.resamplerName())));
-    });
+    connect(m_resamplerCombo, &QComboBox::activated, this, &MainWindow::chooseResampler);
     connect(m_resamplerCombo, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
         const int index = m_resamplerCombo->currentIndex();
         if (m_resamplerCombo->itemData(index).toInt() != 2) return;

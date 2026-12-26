@@ -85,6 +85,11 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network OpenGL OpenGLWidge
 include(GNUInstallDirs)
 
 find_package(Threads REQUIRED)
+if(ANDROID)
+    # Bionic (API 28+) has pthread in libc; the NDK ships no libpthread to link, so -pthread would fail.
+    set_property(TARGET Threads::Threads PROPERTY INTERFACE_LINK_LIBRARIES "")
+    set_property(TARGET Threads::Threads PROPERTY INTERFACE_COMPILE_OPTIONS "")
+endif()
 find_package(ZLIB REQUIRED)
 # Part of libc on glibc, a separate library on macOS.
 find_package(Iconv REQUIRED)

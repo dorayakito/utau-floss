@@ -43,9 +43,26 @@ void IconKey::paintEvent(QPaintEvent*) {
     else p.drawRoundedRect(box, 4, 4);
 
     const QColor ink = isChecked() ? look().onTint : look().ink;
+    // The art is drawn for a 35 x 26 key; a bigger key (on a phone) centres it.
+    p.translate(width() > 35 ? (width() - 35) / 2.0 : 0.0, height() > 26 ? (height() - 26) / 2.0 : 0.0);
     p.setPen(Qt::NoPen);
     p.setBrush(ink);
     switch (m_icon) {
+    case Icon::Undo:
+    case Icon::Redo: {
+        const bool redo = m_icon == Icon::Redo;
+        const auto mx = [redo](qreal x) { return redo ? 35.0 - x : x; };
+        QPainterPath arc;
+        arc.moveTo(mx(22), 19);
+        arc.cubicTo(QPointF(mx(22), 9), QPointF(mx(13), 6), QPointF(mx(10), 12));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(ink, 2.2, Qt::SolidLine, Qt::RoundCap));
+        p.drawPath(arc);
+        p.setPen(Qt::NoPen);
+        p.setBrush(ink);
+        p.drawPolygon(QPolygonF({{mx(6), 12}, {mx(14), 12}, {mx(10), 18}}));
+        break;
+    }
     case Icon::Play:
         p.drawPolygon(QPolygonF({{12, 7}, {24, 13}, {12, 19}}));
         break;

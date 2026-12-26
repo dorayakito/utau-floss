@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class QLabel;
+class QBoxLayout;
 class QVBoxLayout;
 
 namespace utau::ui {
@@ -16,6 +17,11 @@ class StartPage : public QWidget {
     Q_OBJECT
 public:
     explicit StartPage(QWidget* parent = nullptr);
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+public:
 
     /// The recent projects, most recent first. Each shows its name, folder and date.
     void setRecent(const QStringList& paths);
@@ -46,6 +52,8 @@ private:
     QVBoxLayout* m_recentLayout = nullptr;
     QVBoxLayout* m_bankLayout = nullptr;
     QLabel* m_bankRoot = nullptr;
+    QBoxLayout* m_body = nullptr;   ///< The two columns: side by side, or one above the other
+    QVBoxLayout* m_header = nullptr;
 };
 
 } // namespace utau::ui

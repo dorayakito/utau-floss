@@ -22,6 +22,7 @@
 #include <QSplitter>
 #include <QPushButton>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QMap>
 #include <QTableView>
 #include <QMenu>
@@ -115,7 +116,7 @@ void MainWindow::refreshVoiceColors() {
 }
 
 void MainWindow::onLoadOtoIni() {
-    const QString path = QFileDialog::getOpenFileName(this, T("Load oto.ini"), QString(), T("oto.ini (oto.ini);;INI (*.ini);;All Files (*)"));
+    const QString path = utau::ui::getOpenFileName(this, T("Load oto.ini"), QString(), T("oto.ini (oto.ini);;INI (*.ini);;All Files (*)"));
     if (path.isEmpty()) return;
     stopAudioWork();
 
@@ -133,7 +134,7 @@ void MainWindow::onLoadOtoIni() {
 }
 
 void MainWindow::onLoadVoicebankDir() {
-    const QString dir = QFileDialog::getExistingDirectory(this, T("Select Voicebank Folder"));
+    const QString dir = utau::ui::getExistingDirectory(this, T("Select Voicebank Folder"));
     if (dir.isEmpty()) return;
     loadVoicebankDirectory(dir);
 }
@@ -880,7 +881,7 @@ void MainWindow::openStartBank(const QString& dir) {
 }
 
 void MainWindow::chooseBankFolder() {
-    const QString dir = QFileDialog::getExistingDirectory(this, T("Voicebank folder"), m_settings.singersDir);
+    const QString dir = utau::ui::getExistingDirectory(this, T("Voicebank folder"), m_settings.singersDir);
     if (dir.isEmpty()) return;
     m_settings.singersDir = dir;
     m_settings.save();

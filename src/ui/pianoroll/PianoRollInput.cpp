@@ -10,6 +10,7 @@
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QToolTip>
+#include <QTouchEvent>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -963,6 +964,42 @@ bool PianoRollWidget::event(QEvent* event) {
         auto* gesture = static_cast<QNativeGestureEvent*>(event);
         if (gesture->gestureType() == Qt::ZoomNativeGesture) {
             zoomHorizontallyAt(1.0 + gesture->value(), gesture->position().x());
+            event->accept();
+            return true;
+        }
+    }
+    // Two fingers drag the view. A single finger keeps editing (Qt turns it into the mouse). Once
+    // two fingers are down the touch is taken here, so Qt does not send a right click, which opens
+    // the side panels.
+    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchUpdate ||
+        event->type() == QEvent::TouchEnd || event->type() == QEvent::TouchCancel) {
+        const auto* touch = static_cast<QTouchEvent*>(event);
+        int down = 0;
+        QPointF centre;
+        for (const QEventPoint& point : touch->points()) {
+            if (point.state() == QEventPoint::Released) continue;
+            ++down;
+            centre += point.position();
+        }
+        if (down >= 2) {
+            centre /= static_cast<qreal>(down);
+            if (!m_touchPan) {
+                m_touchPan = true;
+                m_dragMode = DragMode::Pan;
+            } else {
+                const QPointF step = centre - m_touchLast;
+                const long dx = std::lround(step.x());
+                const long dy = std::lround(step.y());
+                if (dx != 0) m_hScroll->setValue(m_hScroll->value() - static_cast<int>(dx));
+                if (dy != 0) m_vScroll->setValue(m_vScroll->value() - static_cast<int>(dy));
+            }
+            m_touchLast = centre;
+            event->accept();
+            return true;
+        }
+        if (m_touchPan) { // one finger left: the gesture is over
+            m_touchPan = false;
+            if (m_dragMode == DragMode::Pan) m_dragMode = DragMode::None;
             event->accept();
             return true;
         }

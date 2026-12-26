@@ -14,6 +14,7 @@
 #include "audio/resamplers/NeuralResampler.hpp"
 #include "ui/app/FeatureManager.hpp"
 #include "ui/app/Translator.hpp"
+#include "ui/app/FileDialogs.hpp"
 #include "core/model/Vibrato.hpp"
 #include "core/lyrics/JapanesePhonemizer.hpp"
 #include "core/formats/ProjectImport.hpp"
@@ -102,6 +103,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(discordTimer, &QTimer::timeout, this, &MainWindow::updateDiscord);
     discordTimer->start();
     applySettings();
+    if (phoneLayout()) setupPhoneChrome();
     m_singersWarning = scanSingersFolder();
     loadDemoProject();
 
@@ -328,6 +330,34 @@ void MainWindow::installResampler(int mode) {
         m_synth.setResampler(std::make_shared<audio::TainahResampler>());
     }
     m_synth.clearCache();
+}
+
+/// Data of the last item of the resampler list: it adds an external resampler instead of choosing one.
+constexpr int kAddExternalResampler = -1;
+
+void MainWindow::chooseResampler(int index) {
+    const int mode = m_resamplerCombo->itemData(index).toInt();
+    if (mode == kAddExternalResampler) {
+        const QString file = utau::ui::getOpenFileName(this, T("Select External Resampler"));
+        if (file.isEmpty()) {
+            refreshResamplerCombo(); // back to the one in use
+            return;
+        }
+        m_settings.externalResamplers.removeAll(file);
+        m_settings.externalResamplers.prepend(file);
+        while (m_settings.externalResamplers.size() > 12) m_settings.externalResamplers.removeLast();
+        m_settings.externalResamplerPath = file;
+        m_settings.resamplerMode = 2;
+    } else if (mode == 2) {
+        m_settings.externalResamplerPath = m_resamplerCombo->itemData(index, Qt::UserRole + 1).toString();
+        m_settings.resamplerMode = 2;
+    } else {
+        m_settings.resamplerMode = mode;
+    }
+    m_settings.save();
+    applySettings(); // refreshes the list too
+    showLanes();     // the flag lanes depend on the resampler
+    statusBar()->showMessage(T("Resampler: %1").arg(QString::fromStdString(m_synth.resamplerName())));
 }
 
 void MainWindow::refreshResamplerCombo() {

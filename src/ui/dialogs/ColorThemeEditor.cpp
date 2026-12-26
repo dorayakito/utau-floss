@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -358,7 +359,7 @@ void ColorThemeEditor::onDelete() {
 }
 
 void ColorThemeEditor::onImportList() {
-    const QString path = QFileDialog::getOpenFileName(this, T("Import Theme List"), QString(), T("Theme list (*.ini);;All files (*)"));
+    const QString path = utau::ui::getOpenFileName(this, T("Import Theme List"), QString(), T("Theme list (*.ini);;All files (*)"));
     if (path.isEmpty()) return;
     std::string raw;
     if (!readSmallFile(path, raw)) {
@@ -381,7 +382,7 @@ void ColorThemeEditor::onImportList() {
 }
 
 void ColorThemeEditor::onExportList() {
-    const QString path = QFileDialog::getSaveFileName(this, T("Export Theme List"), "utaucolours.ini", T("Theme list (*.ini)"));
+    const QString path = utau::ui::getSaveFileName(this, T("Export Theme List"), "utaucolours.ini", T("Theme list (*.ini)"));
     if (path.isEmpty()) return;
     if (!writeFileAtomically(path, core::writeColorThemeList(m_themes))) {
         QMessageBox::warning(this, T("Export Theme List"), T("Could not write the file."));
@@ -389,7 +390,7 @@ void ColorThemeEditor::onExportList() {
 }
 
 void ColorThemeEditor::onImportSettingIni() {
-    const QString path = QFileDialog::getOpenFileName(this, T("Import from UTAU setting.ini"), QString(), T("setting.ini (*.ini);;All files (*)"));
+    const QString path = utau::ui::getOpenFileName(this, T("Import from UTAU setting.ini"), QString(), T("setting.ini (*.ini);;All files (*)"));
     if (path.isEmpty()) return;
     std::string raw;
     if (!readSmallFile(path, raw)) {
@@ -408,7 +409,7 @@ void ColorThemeEditor::onImportSettingIni() {
 void ColorThemeEditor::onApplyToSettingIni() {
     const core::ColorTheme* t = current();
     if (!t) return;
-    const QString path = QFileDialog::getOpenFileName(this, T("Apply Theme to UTAU setting.ini"), QString(), T("setting.ini (*.ini)"));
+    const QString path = utau::ui::getOpenFileName(this, T("Apply Theme to UTAU setting.ini"), QString(), T("setting.ini (*.ini)"));
     if (path.isEmpty()) return;
     std::string raw;
     if (!readSmallFile(path, raw)) {

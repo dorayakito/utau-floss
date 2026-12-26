@@ -22,6 +22,7 @@ PianoRollWidget::PianoRollWidget(QWidget* parent)
     setAccessibleName(T("Piano roll"));
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    setAttribute(Qt::WA_AcceptTouchEvents);
     setMinimumSize(400, 240); // it scrolls; a larger minimum would make the window grow
     setColorTheme(core::builtinColorThemes().front());
 

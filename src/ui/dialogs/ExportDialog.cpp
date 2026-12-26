@@ -8,6 +8,7 @@
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QLineEdit>
 #include <QLocale>
 #include <QMouseEvent>
@@ -255,7 +256,7 @@ ExportDialog::ExportDialog(const ExportInfo& info, QWidget* parent) : QDialog(pa
     m_chooseFolder = new QPushButton(T("Choose..."), this);
     m_chooseFolder->setGeometry(746, 420, 86, kSegmentH);
     connect(m_chooseFolder, &QPushButton::clicked, this, [this]() {
-        const QString dir = QFileDialog::getExistingDirectory(this, T("Export"), m_folder->text());
+        const QString dir = utau::ui::getExistingDirectory(this, T("Export"), m_folder->text());
         if (!dir.isEmpty()) m_folder->setText(dir);
     });
 

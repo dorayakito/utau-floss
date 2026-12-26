@@ -16,7 +16,8 @@ if(APPLE)
         INSTALL_RPATH "@executable_path/../Frameworks"
     )
     install(TARGETS utau-rt BUNDLE DESTINATION .)
-else()
+elseif(NOT ANDROID)
+    # Android builds are packaged by androiddeployqt, not by install().
     install(TARGETS utau-rt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 if(MSVC)

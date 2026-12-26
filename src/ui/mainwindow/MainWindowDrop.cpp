@@ -19,6 +19,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -189,7 +190,7 @@ public:
         m_dest = new QLineEdit(singersDir, this);
         auto* choose = new QPushButton(T("Change..."), this);
         connect(choose, &QPushButton::clicked, this, [this]() {
-            const QString dir = QFileDialog::getExistingDirectory(this, T("Voicebank folder"), m_dest->text());
+            const QString dir = utau::ui::getExistingDirectory(this, T("Voicebank folder"), m_dest->text());
             if (!dir.isEmpty()) m_dest->setText(dir);
         });
         destRow->addWidget(m_dest, 1);

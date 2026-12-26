@@ -18,6 +18,7 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileDialog>
+#include "ui/app/FileDialogs.hpp"
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
@@ -300,7 +301,7 @@ QWidget* ShowcaseDialog::buildControls() {
     bgButtons->addWidget(bgClear);
     bgButtons->addStretch(1);
     connect(bgChoose, &QPushButton::clicked, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, T("Background Image"), QFileInfo(m_backgroundPath).absolutePath(),
+        const QString path = utau::ui::getOpenFileName(this, T("Background Image"), QFileInfo(m_backgroundPath).absolutePath(),
                                                           T("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.webp *.bmp)"));
         if (path.isEmpty()) return;
         m_backgroundPath = path;
@@ -333,7 +334,7 @@ QWidget* ShowcaseDialog::buildControls() {
     pButtons->addWidget(pDefault);
     pButtons->addStretch(1);
     connect(pChoose, &QPushButton::clicked, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, T("Singer Picture"), QFileInfo(m_portraitPath).absolutePath(),
+        const QString path = utau::ui::getOpenFileName(this, T("Singer Picture"), QFileInfo(m_portraitPath).absolutePath(),
                                                           T("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.webp *.bmp)"));
         if (path.isEmpty()) return;
         m_portraitPath = path;
@@ -759,7 +760,7 @@ void ShowcaseDialog::exportVideo() {
                                                                               : QStringLiteral("square");
     QDir().mkpath(m_folder);
     const QString suggested = m_folder + QLatin1Char('/') + m_src->projectName + QLatin1Char('-') + shape + QStringLiteral(".mp4");
-    QString out = QFileDialog::getSaveFileName(this, T("Export Video"), suggested, T("MP4 video") + QStringLiteral(" (*.mp4)"));
+    QString out = utau::ui::getSaveFileName(this, T("Export Video"), suggested, T("MP4 video") + QStringLiteral(" (*.mp4)"));
     if (out.isEmpty()) return;
     if (!out.endsWith(QStringLiteral(".mp4"), Qt::CaseInsensitive)) out += QStringLiteral(".mp4");
 

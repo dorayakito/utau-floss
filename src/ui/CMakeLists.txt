@@ -64,6 +64,7 @@ set(UTAU_RT_SOURCES
     mainwindow/MainWindowMenus.cpp
     mainwindow/MainWindowMidi.cpp
     mainwindow/MainWindowNoteMenu.cpp
+    mainwindow/MainWindowPhone.cpp
     mainwindow/MainWindowPhonemizer.cpp
     mainwindow/MainWindowPlugins.cpp
     mainwindow/MainWindowProject.cpp
@@ -178,12 +179,15 @@ target_compile_options(utau_ui PRIVATE
 )
 
 if(ANDROID)
-    # Qt builds the program as a shared library and wraps it in an APK.
+    # Qt builds the program as a shared library (libutau-rt.so) and wraps it in an APK.
     qt_add_executable(utau-rt ../main.cpp)
     set_target_properties(utau-rt PROPERTIES
+        QT_ANDROID_PACKAGE_SOURCE_DIR ${PROJECT_SOURCE_DIR}/packaging/android
         QT_ANDROID_PACKAGE_NAME io.github.dorayakito.utaufloss
         QT_ANDROID_APP_NAME "UTAU FLOSS"
-        QT_ANDROID_VERSION_NAME "${UTAU_VERSION_STRING}")
+        QT_ANDROID_VERSION_NAME "${UTAU_VERSION_STRING}"
+        QT_ANDROID_MIN_SDK_VERSION 28
+        QT_ANDROID_TARGET_SDK_VERSION 34)
 else()
     add_executable(utau-rt ../main.cpp)
 endif()
