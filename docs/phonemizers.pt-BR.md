@@ -25,6 +25,7 @@ O menu agrupa os fonemizadores por idioma. Os que já vêm com o programa:
 |---|---|---|
 | Português (Brasil) | `PT-BR VCCV` | voicebanks BRAPA VCCV, com ligações CVVC. Lê símbolos, não ortografia: `n@U` é `n an un` |
 | | `PT-BR CVC` | voicebanks BRAPA CVC |
+| | `PRIZMA PT-BR` | voicebanks CVVC do método PRIZMA, como o EDDIE V3. Você escreve `An`, `e'`, `o'` ou `ã`, `é`, `ó`. Encontros viram CV + CV: `tra` é `t a` + `r a` |
 | Japonês | `JA VCV + CVVC` | voicebanks japoneses VCV, CVVC e CV, em kana ou romaji |
 | Inglês | `EN Arpasing` | voicebanks Arpasing em inglês, com um dicionário de 134 mil palavras |
 | Francês | `FR VCCV` | voicebanks franceses VCCV (m2RUg), com dicionário |

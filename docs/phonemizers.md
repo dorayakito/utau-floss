@@ -25,6 +25,7 @@ The menu groups the phonemizers by language. Those that come with the program:
 |---|---|---|
 | Portuguese (Brazil) | `PT-BR VCCV` | BRAPA VCCV voicebanks, with CVVC joins |
 | | `PT-BR CVC` | BRAPA CVC voicebanks |
+| | `PRIZMA PT-BR` | CVVC voicebanks of the PRIZMA method, such as EDDIE V3. You write `An`, `e'`, `o'` or `ã`, `é`, `ó`. Clusters become CV + CV: `tra` is `t a` + `r a` |
 | Japanese | `JA VCV + CVVC` | Japanese VCV, CVVC and CV voicebanks, in kana or romaji |
 | English | `EN Arpasing` | English Arpasing voicebanks, with a dictionary of 134,000 words |
 | French | `FR VCCV` | French VCCV voicebanks (m2RUg), with a dictionary |

@@ -208,6 +208,117 @@ void shipped() {
         for (const auto& [word, wanted] : portuguese) expect(std::string(word) + ": " + sounds(*pt, word), std::string(word) + ": " + wanted);
     }
 
+    const auto prizma = load(readFile(dir / "pt-BR" / "PRIZMA PT-BR.txt"), "PRIZMA PT-BR");
+    // The aliases of the PRIZMA method: every CV and VC, the tails and the releases.
+    std::set<std::string> prizmaBank{"AP", "s", "sh", "ax -"};
+    const Lyrics oral{"a", "e", "i", "o", "u", "e'", "o'"}, nasal{"An", "En", "In", "On", "Un"};
+    for (const auto* vowels : {&oral, &nasal}) {
+        for (const auto& v : *vowels) {
+            // A nasal is "k A" where the vowel starts and "An k" where it ends.
+            const std::string cv = vowels == &nasal ? v.substr(0, 1) : v;
+            prizmaBank.insert({"- " + cv, cv, v + " -", "vf " + cv, v + " vf", v + "y s", v + "w s", v + "y s-", v + "w s-"});
+            for (const char* c : {"b", "ch", "d", "dj", "dz", "f", "g", "h", "j", "k", "l", "lh", "m", "n", "nh", "p", "r", "s", "sh", "t", "ts", "v", "w", "y", "z"}) {
+                prizmaBank.insert({c + (" " + cv), v + " " + c});
+            }
+            for (const char* c : {"s", "sh", "w", "y"}) prizmaBank.insert(v + " " + c + "-");
+            if (vowels == &oral) prizmaBank.insert({v + " r-", v + " h-"});
+        }
+    }
+    for (const char* c : {"b", "ch", "d", "dj", "dz", "f", "g", "k", "p", "t", "ts", "v"}) prizmaBank.insert(std::string(c) + " -");
+    const std::pair<Lyrics, const char*> prizmaCases[] = {
+        // The examples of the author of the method.
+        {{"lhi", "kay", "bE"}, "lh i / i k > k a > a y / b E > En -"},
+        {{"m a y sh", "k l a", "r u"}, "m a > a y > i sh / k a > l a / a r > r u > u -"},
+        {{"m a y z", "e w"}, "m a > a y > i z / z e > e w-"},
+        {{"m a y", "z e w"}, "m a > a y > i z / z e > e w-"},
+        {{"b e' k"}, "b e' > e' k > k -"},
+        {{"b e'", "k"}, "b e' / e' k > k -"},
+        {{"k", "R", "b", "R", "d"}, "k - / b - / d -"},
+        {{"tra"}, "t a > r a > a -"},
+        {{"a", "bla"}, "- a / a b > b a > l a > a -"},
+        {{"kwa", "lya", "twa"}, "k u > w a / a l > l i > y a / a t > t u > w a > a -"},
+        {{"a", "e", "o'"}, "- a / e / o' > o' -"},
+        {{"arr", "R", "ah"}, "- a > a h- / - a > a h-"},
+        {{"arr", "ka"}, "- a > a h / k a > a -"},
+        {{"k e y s"}, "k e > ey s-"},
+        {{"k An w s", "ta"}, "k A > Anw s / t a > a -"},
+        {{"k a y", "s a"}, "k a > ay s / s a > a -"},
+        {{"m a y sh"}, "m a > a y > i sh-"},
+        {{"p An s", "R", "p An w"}, "p A > An s- / p A > An w-"},
+        // Accents.
+        {{"pé", "só", "lã", "pão", "voc\u00ea"}, "p e' / e' s > s o' / o' l > l A / An p > p A > An w / v o + o k > k e > e -"},
+        // Extras.
+        {{"ka", "AP", "a"}, "k a > a - / AP / - a > a -"},
+        {{"vf a", "R", "k a vf"}, "vf a > a - / k a > a vf"},
+        {{"k An ax"}, "k A > ax -"},
+        // Clusters inside words and a sound at the end that the next note continues.
+        {{"k a", "s t r a"}, "k a / a s > t a > r a > a -"},
+        {{"s t a"}, "s > t a > a -"},
+        {{"m a r", "a"}, "m a > a r / r a > a -"},
+        {{"b e' k", "t a"}, "b e' > e' k > k - / t a > a -"},
+        {{"b e' k", "k a"}, "b e' > e' k / k a > a -"},
+        {{"k a y s", "R", "k a", "s"}, "k a > ay s- / k a / a s-"},
+        {{"maysa"}, "m a + ay s > s a > a -"},
+        {{"k a", "a"}, "k a / a > a -"},
+    };
+    for (const auto& [lyrics, wanted] : prizmaCases) expect(sing(*prizma, lyrics, prizmaBank), wanted);
+    // The same method with the vowel names of the oto.ini of EDDIE V3.
+    const std::set<std::string> eddie{"- a", "s oh", "oh s", "oh -", "k an", "an k", "an s-", "an w-", "b eh", "eh k", "k -", "t an", "r an", "an t"};
+    expect(sing(*prizma, {"s ó", "só"}, eddie), "s oh / oh s > s oh > oh -");
+    expect(sing(*prizma, {"kAns", "R", "kã", "tr\303\243w"}, eddie), "k an > an s- / k an / an t > t an > r an > an w-");
+    expect(sing(*prizma, {"b\303\251k"}, eddie), "b eh > eh k > k -");
+    // Nasal vowels in lower case, as the BRAPA projects write them.
+    for (const auto& [word, wanted] : std::initializer_list<std::pair<const char*, const char*>>{
+             {"tun", "t Un"}, {"tum", "t Un"}, {"dun", "d Un"}, {"t un", "t Un"}, {"tUn", "t Un"}, {"t u n", "t u n"}, {"kans", "k An s"}, {"bem", "b En"},
+             {"una", "u.n a"}, {"uma", "u.m a"}, {"manha", "m a.nh a"}, {"kanta", "k An.t a"}, {"kanw", "k An w"}, {"nhu", "nh u"}, {"mun", "m Un"}})
+        expect(std::string(word) + ": " + sounds(*prizma, word), std::string(word) + ": " + wanted);
+    expect(sing(*prizma, {"tun", "ts -", "tun", "dun"}, {"t un", "un t", "un ts", "ts -", "un d", "d un", "un -"}), "t un / un ts > ts - / t un / un d > d un > un -");
+    // Every accent: joined, spaced, in capitals and decomposed (letter and accent apart).
+    const std::pair<const char*, const char*> accents[] = {
+        {"K\303\200", "k a"}, {"K\303\201", "k a"}, {"K\303\202", "k An"}, {"K\303\203", "k An"}, {"K\303\211", "k e'"},
+        {"K\303\212", "k e"}, {"K\303\215", "k i"}, {"K\303\223", "k o'"}, {"K\303\224", "k o"}, {"K\303\225", "k On"},
+        {"K\303\232", "k u"}, {"K\303\234", "k u"}, {"K\304\250", "k In"}, {"K\305\250", "k Un"}, {"K\341\272\274", "k En"},
+        {"avo\314\201", "a.v o'"}, {"av\303\263", "a.v o'"}, {"chape\314\201u", "ch a.p e'.u"}, {"chap\303\251u", "ch a.p e'.u"},
+        {"k A\314\200", "k a"}, {"k A\314\201", "k a"}, {"k A\314\202", "k An"}, {"k A\314\203", "k An"}, {"k E\314\201", "k e'"},
+        {"k E\314\202", "k e"}, {"k E\314\203", "k En"}, {"k I\314\201", "k i"}, {"k I\314\203", "k In"}, {"k O\314\201", "k o'"},
+        {"k O\314\202", "k o"}, {"k O\314\203", "k On"}, {"k U\314\201", "k u"}, {"k U\314\203", "k Un"}, {"k U\314\210", "k u"},
+        {"k a\314\200", "k a"}, {"k a\314\201", "k a"}, {"k a\314\202", "k An"}, {"k a\314\203", "k An"}, {"k e\314\201", "k e'"},
+        {"k e\314\202", "k e"}, {"k e\314\203", "k En"}, {"k i\314\201", "k i"}, {"k i\314\203", "k In"}, {"k o\314\201", "k o'"},
+        {"k o\314\202", "k o"}, {"k o\314\203", "k On"}, {"k u\314\201", "k u"}, {"k u\314\203", "k Un"}, {"k u\314\210", "k u"},
+        {"k \303\200", "k a"}, {"k \303\201", "k a"}, {"k \303\202", "k An"}, {"k \303\203", "k An"}, {"k \303\211", "k e'"},
+        {"k \303\212", "k e"}, {"k \303\215", "k i"}, {"k \303\223", "k o'"}, {"k \303\224", "k o"}, {"k \303\225", "k On"},
+        {"k \303\232", "k u"}, {"k \303\234", "k u"}, {"k \303\240", "k a"}, {"k \303\241", "k a"}, {"k \303\242", "k An"},
+        {"k \303\243", "k An"}, {"k \303\251", "k e'"}, {"k \303\252", "k e"}, {"k \303\255", "k i"}, {"k \303\263", "k o'"},
+        {"k \303\264", "k o"}, {"k \303\265", "k On"}, {"k \303\272", "k u"}, {"k \303\274", "k u"}, {"k \304\250", "k In"},
+        {"k \304\251", "k In"}, {"k \305\250", "k Un"}, {"k \305\251", "k Un"}, {"k \341\272\274", "k En"}, {"k \341\272\275", "k En"},
+        {"ka\314\200", "k a"}, {"ka\314\201", "k a"}, {"ka\314\202", "k An"}, {"ka\314\203", "k An"}, {"ke\314\201", "k e'"},
+        {"ke\314\202", "k e"}, {"ke\314\203", "k En"}, {"ki\314\201", "k i"}, {"ki\314\203", "k In"}, {"ko\314\201", "k o'"},
+        {"ko\314\202", "k o"}, {"ko\314\203", "k On"}, {"ku\314\201", "k u"}, {"ku\314\203", "k Un"}, {"ku\314\210", "k u"},
+        {"k\303\240", "k a"}, {"k\303\241", "k a"}, {"k\303\242", "k An"}, {"k\303\243", "k An"}, {"k\303\251", "k e'"},
+        {"k\303\252", "k e"}, {"k\303\255", "k i"}, {"k\303\263", "k o'"}, {"k\303\264", "k o"}, {"k\303\265", "k On"},
+        {"k\303\272", "k u"}, {"k\303\274", "k u"}, {"k\304\251", "k In"}, {"k\305\251", "k Un"}, {"k\341\272\275", "k En"},
+        {"lh e\314\201", "lh e'"}, {"lh \303\251", "lh e'"}, {"mac\314\247a\314\203", "m a.s An"}, {"ma\303\247\303\243", "m a.s An"},
+        {"ma\314\203e", "m An y"}, {"m\303\243e", "m An y"}, {"pa\314\203o", "p An w"}, {"po\314\203e", "p On y"}, {"p\303\243o", "p An w"},
+        {"p\303\265e", "p On y"},};
+    for (const auto& [word, wanted] : accents) expect(std::string(word) + ": " + sounds(*prizma, word), std::string(word) + ": " + wanted);
+    // The samples that join consonants, where the bank has them.
+    for (const char* a : {"t r", "b r", "p l", "y k", "y t", "w t", "y b", "w s", "ay sh-", "Any sh-"}) prizmaBank.insert(a);
+    const std::pair<Lyrics, const char*> joins[] = {
+        {{"tra", "pla"}, "t r > r a / a p > p l > l a > a -"},
+        {{"a", "stra"}, "- a / a s > t r > r a > a -"},
+        {{"noyti"}, "n o + o y > y t > t i > i -"},
+        {{"owtru"}, "- o + o w > w t > t r > r u > u -"},
+        {{"kay", "ka"}, "k a > a y > y k / k a > a -"},
+        {{"kay", "bE"}, "k a > a y > y b / b E > En -"},
+        {{"b a y k"}, "b a > a y > y k > k -"},
+        {{"m a y sh", "R", "k An y sh"}, "m a > ay sh- / k A > Any sh-"},
+        {{"dra"}, "d a > r a > a -"},
+    };
+    for (const auto& [lyrics, wanted] : joins) expect(sing(*prizma, lyrics, prizmaBank), wanted);
+    // A voicebank without the VCC recordings.
+    std::erase_if(prizmaBank, [](const std::string& a) { return a.find("y s") != std::string::npos || a.find("w s") != std::string::npos; });
+    expect(sing(*prizma, {"k a y s", "R", "k a y s", "t a"}, prizmaBank), "k a > a y > i s- / k a > a y > i s / t a > a -");
+
     const auto cvc = load(readFile(dir / "pt-BR" / "PT-BR CVC.txt"), "PT-BR CVC");
     const std::set<std::string> cvcBank{"- a", "a -", "a s", "a k", "a t", "t -", "s -", "- s", "- t", "-r a", "-k a", "k a", "s a", "r a", "a s-", "a rh", "_e", "a r", "a h!", "h! a", "- h!"};
     expect(sing(*cvc, {"a", "a", "s a", "e"}, cvcBank), "- a / = / a s > s a / _e");

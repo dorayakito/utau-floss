@@ -2,6 +2,7 @@
     <qresource prefix="/phonemizers">
         <file alias="PT-BR VCCV.txt">phonemizers/pt-BR/PT-BR VCCV.txt</file>
         <file alias="PT-BR CVC.txt">phonemizers/pt-BR/PT-BR CVC.txt</file>
+        <file alias="PRIZMA PT-BR.txt">phonemizers/pt-BR/PRIZMA PT-BR.txt</file>
         <file alias="JA VCV + CVVC.txt">phonemizers/ja/JA VCV + CVVC.txt</file>
         <file alias="EN Arpasing.txt">phonemizers/en/EN Arpasing.txt</file>
         <file alias="FR VCCV.txt">phonemizers/fr/FR VCCV.txt</file>
