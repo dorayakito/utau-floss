@@ -573,7 +573,7 @@ Make entries	Criar entradas
 Could not install: %1	Não foi possível instalar: %1
 Toolkit (installed with uv)	Kit (instalado com uv)
 Transitions	Transições
-Voice	Voz
+Voice	Timbre
 Loop	Em loop
 Before	Antes
 After	Depois
@@ -1903,7 +1903,7 @@ Vibrato brush (Alt removes)	Pincel de vibrato (com Alt, remove)
 Knife: cut a note in two	Faca: cortar uma nota em duas
 Turn Mode2 on or off	Ligar ou desligar o Mode2
 Add Mode2 points / Clear pitch	Adicionar pontos do Mode2 / Limpar pitch
-Notes, Pitch, Transitions and Voice modes	Modos Notas, Pitch, Transições e Voz
+Notes, Pitch, Transitions and Voice modes	Modos Notas, Pitch, Transições e Timbre
 Up / Down	↑ / ↓
 Transpose one semitone (with Shift, one octave)	Transpor um semitom (com Shift, uma oitava)
 Left / Right	← / →
