@@ -7,6 +7,7 @@
 #include "core/lyrics/PhonemizerDraft.hpp"
 #include "core/formats/WavFile.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -23,6 +24,17 @@ namespace fs = std::filesystem;
 using Lyrics = std::vector<std::string>;
 
 namespace {
+
+/// Keeps every request the engine makes, by the alias asked for.
+struct SpyResampler final : audio::IResampler {
+    mutable std::map<std::string, audio::ResampleRequest> asked;
+    std::string name() const override { return "spy"; }
+    bool supportsParallel() const override { return false; }
+    std::vector<float> resample(const audio::ResampleRequest& req) const override {
+        asked.try_emplace(req.oto.alias, req); // the first: a "+" with other flags asks again
+        return std::vector<float>(static_cast<size_t>(req.durationMs * req.outSampleRate / 1000.0) + 1, 0.1f);
+    }
+};
 
 void check(bool pass, const std::string& label) {
     if (pass) return;
@@ -447,6 +459,32 @@ void schedule() {
         double peak = 0.0;
         for (float x : out) peak = std::max(peak, static_cast<double>(std::abs(x)));
         check(peak > 0.05 && peak < 0.99, "audio");
+    }
+    // The samples after the main one follow the note they sound in: its curves at their real time,
+    // its flags, intensity and envelope. "a -" of "tra" sounds in the "+" note that holds it.
+    {
+        auto voiced = notes;
+        for (auto& n : voiced) n.envelope.v1 = 0, n.envelope.v2 = n.envelope.v3 = n.envelope.v5 = 30;
+        voiced[2].flags = "g1";
+        voiced[3].flags = "g5";
+        voiced[2].intensity = 90;
+        voiced[3].intensity = 40;
+        voiced[3].tensionCurve = {{0.0, -10.0}, {200.0, -90.0}};
+        project.activeTrack().notes = voiced;
+        const auto spy = std::make_shared<SpyResampler>();
+        audio::SynthEngine spied;
+        spied.setResampler(spy);
+        spied.renderProject(project, cache);
+        const auto timings = spied.computeNoteTimings(project, voiced, cache);
+        const auto ending = std::find_if(timings.begin(), timings.end(), [](const auto& t) { return t.alias == "a -"; });
+        check(ending != timings.end() && spy->asked.count("a -") == 1, "the ending is rendered");
+        const auto& req = spy->asked.at("a -");
+        check(req.flags == "g5" && req.intensity == 40, "the ending takes the flags and intensity of the note it sounds in");
+        check(!req.tensionCurve.empty() && std::abs(req.curveOffsetMs - (ending->actualStartSec - 2.0) * 1000.0) < 1e-6,
+              "the curves of an ending are read at its place in the note");
+        for (const auto& point : ending->envelope) check(point.value <= 0.3 + 1e-9, "the envelope reaches the ending");
+        const auto& main = spy->asked.at("ra");
+        check(main.flags == "g1" && main.intensity == 90, "the main sample keeps its own note");
     }
     project.activeTrack().notes = notes;
 

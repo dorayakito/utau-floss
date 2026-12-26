@@ -47,11 +47,25 @@ const std::vector<core::Note>& orderedNotes(const std::vector<core::Note>& notes
     return copy;
 }
 
+/// The note whose sound the item `k` is. A sample a phonemizer adds after the main one of a note held
+/// by "+" sounds in one of those: it takes that note's flags, intensity and curves.
+size_t soundingNote(const std::vector<ScheduledNote>& sched, size_t k) {
+    const ScheduledNote& s = sched[k];
+    if (!s.tied.empty()) return s.origIdx; // handles its "+" notes itself
+    for (size_t j = k; j-- > 0 && sched[j].origIdx == s.origIdx;) {
+        for (size_t t = sched[j].tied.size(); t-- > 0;) {
+            if (sched[j].tied[t].nominalStartSec <= s.nominalStartSec + 1e-6) return sched[j].tied[t].origIdx;
+        }
+    }
+    return s.origIdx;
+}
+
 /// Automation curve of an item, on its first note's timeline: that note's own curve, or, when "+"
 /// notes extend it with other values, all of them in sequence with short ramps in between.
-std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, const ScheduledNote& s,
-                                        std::vector<core::ValuePoint> core::Note::*curve, int core::Note::*value) {
-    const core::Note& head = sorted[s.origIdx];
+std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, const ScheduledNote& s, size_t noteIdx,
+                                        double noteStartSec, std::vector<core::ValuePoint> core::Note::*curve,
+                                        int core::Note::*value) {
+    const core::Note& head = sorted[noteIdx];
     const bool uniform = std::all_of(s.tied.begin(), s.tied.end(), [&](const TiedPart& t) {
         return (head.*curve).empty() && (sorted[t.origIdx].*curve).empty() && sorted[t.origIdx].*value == head.*value;
     });
@@ -61,8 +75,8 @@ std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, c
     std::vector<core::ValuePoint> out;
     for (size_t j = 0; j <= s.tied.size(); ++j) {
         const core::Note& n = j == 0 ? head : sorted[s.tied[j - 1].origIdx];
-        const double begin = j == 0 ? 0.0 : (s.tied[j - 1].nominalStartSec - s.nominalStartSec) * 1000.0;
-        const double end = j < s.tied.size() ? (s.tied[j].nominalStartSec - s.nominalStartSec) * 1000.0 : s.durSec * 1000.0;
+        const double begin = j == 0 ? 0.0 : (s.tied[j - 1].nominalStartSec - noteStartSec) * 1000.0;
+        const double end = j < s.tied.size() ? (s.tied[j].nominalStartSec - noteStartSec) * 1000.0 : (s.nominalEndSec - noteStartSec) * 1000.0;
         const double ramp = std::clamp((end - begin) / 4.0, 0.0, kHalfRampMs);
         const double lo = begin + (j > 0 ? ramp : 0.0);
         const double hi = std::max(lo, end - (j < s.tied.size() ? ramp : 0.0));
@@ -75,10 +89,10 @@ std::vector<core::ValuePoint> itemCurve(const std::vector<core::Note>& sorted, c
 }
 
 /// The same for a curve that stands for a flag: where a note has no curve, the flag's value.
-std::vector<core::ValuePoint> itemFlagCurve(const std::vector<core::Note>& sorted, const ScheduledNote& s,
-                                            std::vector<core::ValuePoint> core::Note::*curve, char flag,
-                                            const std::string& trackFlags) {
-    const core::Note& head = sorted[s.origIdx];
+std::vector<core::ValuePoint> itemFlagCurve(const std::vector<core::Note>& sorted, const ScheduledNote& s, size_t noteIdx,
+                                            double noteStartSec, std::vector<core::ValuePoint> core::Note::*curve,
+                                            char flag, const std::string& trackFlags) {
+    const core::Note& head = sorted[noteIdx];
     const auto valueOf = [&](const core::Note& n) { return core::getFlagValue(trackFlags + n.flags, flag, 0.0); };
     const bool any = !(head.*curve).empty() || std::any_of(s.tied.begin(), s.tied.end(), [&](const TiedPart& t) {
         return !(sorted[t.origIdx].*curve).empty();
@@ -89,8 +103,8 @@ std::vector<core::ValuePoint> itemFlagCurve(const std::vector<core::Note>& sorte
     std::vector<core::ValuePoint> out;
     for (size_t j = 0; j <= s.tied.size(); ++j) {
         const core::Note& n = j == 0 ? head : sorted[s.tied[j - 1].origIdx];
-        const double begin = j == 0 ? 0.0 : (s.tied[j - 1].nominalStartSec - s.nominalStartSec) * 1000.0;
-        const double end = j < s.tied.size() ? (s.tied[j].nominalStartSec - s.nominalStartSec) * 1000.0 : s.durSec * 1000.0;
+        const double begin = j == 0 ? 0.0 : (s.tied[j - 1].nominalStartSec - noteStartSec) * 1000.0;
+        const double end = j < s.tied.size() ? (s.tied[j].nominalStartSec - noteStartSec) * 1000.0 : (s.nominalEndSec - noteStartSec) * 1000.0;
         const double ramp = std::clamp((end - begin) / 4.0, 0.0, kHalfRampMs);
         const double lo = begin + (j > 0 ? ramp : 0.0);
         const double hi = std::max(lo, end - (j < s.tied.size() ? ramp : 0.0));
@@ -514,26 +528,28 @@ RenderResult SynthEngine::renderTrack(
     };
 
     auto makeRequest = [&](const ScheduledNote& s, double phaseMarginMs) {
-        const auto& note = sorted[s.origIdx];
+        const size_t noteIdx = soundingNote(sched, static_cast<size_t>(&s - sched.data()));
+        const auto& note = sorted[noteIdx];
+        const double noteStartSec = tempo.secondsAt(note.startTick) - originSec;
         const double neededDurSec = std::max(0.01, s.actualEndSec - s.actualStartSec);
         ResampleRequest req;
         req.wavPath = cache.resolveWavPath(s.oto->wavFile);
         req.wav = s.wav;
         req.frq = cache.getFrq(s.oto->wavFile, *s.wav);
         req.oto = *s.oto;
-        req.targetNoteNum = note.noteNum;
+        req.targetNoteNum = sorted[s.origIdx].noteNum; // the pitch line is drawn from there
         req.durationMs = neededDurSec * 1000.0 + phaseMarginMs;
         req.velocity = note.velocity;
         if (s.phonemes) req.phonemeMap = s.phonemes->points();
         req.intensity = note.intensity;
         req.modulation = note.modulation;
-        req.intensityCurve = itemCurve(sorted, s, &core::Note::intensityCurve, &core::Note::intensity);
-        req.modulationCurve = itemCurve(sorted, s, &core::Note::modulationCurve, &core::Note::modulation);
-        req.tensionCurve = itemFlagCurve(sorted, s, &core::Note::tensionCurve, 'T', trackFlags);
-        req.nasalityCurve = itemFlagCurve(sorted, s, &core::Note::nasalityCurve, 'N', trackFlags);
-        req.growlCurve = itemFlagCurve(sorted, s, &core::Note::growlCurve, 'G', trackFlags);
-        // Request time 0 is the item's actual start; note time 0 is its nominal start.
-        req.curveOffsetMs = (s.actualStartSec - s.nominalStartSec) * 1000.0;
+        req.intensityCurve = itemCurve(sorted, s, noteIdx, noteStartSec, &core::Note::intensityCurve, &core::Note::intensity);
+        req.modulationCurve = itemCurve(sorted, s, noteIdx, noteStartSec, &core::Note::modulationCurve, &core::Note::modulation);
+        req.tensionCurve = itemFlagCurve(sorted, s, noteIdx, noteStartSec, &core::Note::tensionCurve, 'T', trackFlags);
+        req.nasalityCurve = itemFlagCurve(sorted, s, noteIdx, noteStartSec, &core::Note::nasalityCurve, 'N', trackFlags);
+        req.growlCurve = itemFlagCurve(sorted, s, noteIdx, noteStartSec, &core::Note::growlCurve, 'G', trackFlags);
+        // Request time 0 is the item's actual start; curve time 0 is the start of its note.
+        req.curveOffsetMs = (s.actualStartSec - noteStartSec) * 1000.0;
         req.flags = trackFlags + note.flags;
         req.tempo = s.noteTempo;
         req.stpMs = note.stpMs + s.stpExtraMs;
@@ -577,6 +593,7 @@ RenderResult SynthEngine::renderTrack(
         }
 
         const auto& note = sorted[s.origIdx];
+        const core::Note& sounding = sorted[soundingNote(sched, k)];
         const double neededDurSec = std::max(0.01, s.actualEndSec - s.actualStartSec);
         size_t startSample = (s.actualStartSec < 0.0)
             ? 0
@@ -611,7 +628,7 @@ RenderResult SynthEngine::renderTrack(
 
             // A "+" with flags of its own: the same sound rendered with those flags, faded in where
             // that note starts. Both versions share timing and pitch, so the voice never breaks.
-            const std::string* activeFlags = &note.flags;
+            const std::string* activeFlags = &sounding.flags;
             const size_t half = static_cast<size_t>(0.015 * res.sampleRate);
             for (const TiedPart& t : s.tied) {
                 const std::string& partFlags = sorted[t.origIdx].flags;
@@ -638,7 +655,7 @@ RenderResult SynthEngine::renderTrack(
         // Vibrato volume (with volume link) is applied per sample here, after the cache, so the
         // cached render stays valid when only the vibrato settings change.
         for (size_t j = 0; j <= s.tied.size(); ++j) {
-            const core::Note& part = j == 0 ? note : sorted[s.tied[j - 1].origIdx];
+            const core::Note& part = j == 0 ? sounding : sorted[s.tied[j - 1].origIdx];
             if (!core::hasVibrato(part) || part.vibratoVolLinkPct == 0.0) continue;
             // Of the note, which may have other samples before this one.
             const double partStartSec = tempo.secondsAt(part.startTick) - originSec;
