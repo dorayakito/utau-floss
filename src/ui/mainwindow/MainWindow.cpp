@@ -397,6 +397,9 @@ void MainWindow::applySettings() {
     m_synth.setF0Method(m_settings.f0Method);
     m_synth.setMaxPsolaStretch(m_settings.maxPsolaStretch);
     m_synth.setMinCrossfadeMs(m_settings.minCrossfadeMs);
+    m_synth.setOptimizeCrossfades(m_settings.optimizeCrossfades);
+    if (m_optimizeAct) m_optimizeAct->setChecked(m_settings.optimizeCrossfades);
+    if (m_pianoRoll) refreshCrossfades();
     if (m_vbCache.autoReleases() != m_settings.phonemizerReleases || m_vbCache.autoBreaths() != m_settings.phonemizerBreaths) {
         m_vbCache.setAutoEndings(m_settings.phonemizerReleases, m_settings.phonemizerBreaths);
         m_synth.clearCache();
@@ -595,7 +598,10 @@ void MainWindow::applyEnvelopeTool(EnvelopeTool tool) {
         break;
     case EnvelopeTool::Opt: {
         audio::clearTimingParameters(notes, selected);
-        audio::setCrossfadeLengths(notes, timings(), audio::CrossfadeLength::Balanced, 0.0, selected);
+        // Worked out from the oto.ini lengths, not from ones the automatic option already optimized.
+        const auto plain = m_synth.computeNoteTimings(m_project, core::withLayerPhonemizer(notes, m_project.activeTrack()),
+                                                      activeCache(), false, false);
+        audio::setCrossfadeLengths(notes, plain, audio::CrossfadeLength::Balanced, 0.0, selected);
         audio::shapeCrossfades(notes, timings(), audio::CrossfadePoints::P2P3, selected);
         message = crossfadeSummary(notes, selected);
         break;
@@ -634,9 +640,6 @@ void MainWindow::changeCrossfades(audio::CrossfadeLength mode, double value, int
     if (onlyNoteId >= 0 && (selected.size() < 2 || !selected.count(onlyNoteId))) selected = {onlyNoteId};
     else if (selected.size() < 2) selected.clear();
     const auto timings = [&]() { return m_synth.computeNoteTimings(m_project, core::withLayerPhonemizer(notes, m_project.activeTrack()), activeCache()); };
-    if (mode == audio::CrossfadeLength::Balanced) {
-        audio::setCrossfadeLengths(notes, timings(), audio::CrossfadeLength::Automatic, 0.0, selected);
-    }
     audio::setCrossfadeLengths(notes, timings(), mode, value, selected);
     if (m_settings.envelopeLink) {
         // The envelopes follow the new lengths, as when dragging one.
@@ -668,8 +671,8 @@ void MainWindow::fillCrossfadeMenu(QMenu* menu, int onlyNoteId) {
     const auto add = [&](QMenu* to, const QString& text, Length mode, double value = 0.0) {
         to->addAction(text, this, [this, mode, value, onlyNoteId]() { changeCrossfades(mode, value, onlyNoteId); });
     };
-    add(menu, T("Optimize for the Note Lengths"), Length::Balanced);
-    add(menu, T("Automatic (oto.ini)"), Length::Automatic);
+    menu->addAction(m_optimizeAct); // on or off for the whole song
+    add(menu, T("Automatic (no set length)"), Length::Automatic);
     menu->addSeparator();
     add(menu, T("Longer (+10 ms)"), Length::Change, 10.0);
     add(menu, T("Shorter (-10 ms)"), Length::Change, -10.0);

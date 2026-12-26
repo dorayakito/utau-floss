@@ -402,6 +402,27 @@ void crossfadeFromOto(Bank& bank) {
     check(is(crossfadeMs(engine, "short", 25), 25), "the note's own overlap wins");
     engine.setMinCrossfadeMs(30);
     check(is(crossfadeMs(engine, "a"), 40) && is(crossfadeMs(engine, "short"), 30), "optional minimum");
+
+    // The automatic optimization: the schedule changes with the notes, the notes themselves do not.
+    engine.setMinCrossfadeMs(0);
+    auto t = track(2, 60);
+    for (auto& n : t.notes) n.lengthTicks = 60; // short notes: a quarter of one is less than the 40 ms overlap
+    t.notes[1].startTick = 60;
+    const auto fadeOf = [&](const std::vector<core::Note>& notes) {
+        return engine.computeNoteTimings(project({t}), notes, bank.cache).back();
+    };
+    const auto plain = fadeOf(t.notes);
+    engine.setOptimizeCrossfades(true);
+    const auto tuned = fadeOf(t.notes);
+    check(tuned.crossfadeInSec < plain.crossfadeInSec && !tuned.explicitOverlap, "optimized for the note lengths");
+    check(!t.notes[1].voiceOverlapOverrideMs, "nothing written to the notes");
+    for (auto& n : t.notes) n.lengthTicks = 45;
+    t.notes[1].startTick = 45;
+    check(fadeOf(t.notes).crossfadeInSec < tuned.crossfadeInSec, "it follows an edit");
+    t.notes[1].voiceOverlapOverrideMs = 15;
+    const auto own = fadeOf(t.notes);
+    check(is(own.crossfadeInSec * 1000.0, 15) && own.explicitOverlap, "a length set on the note stays");
+    check(engine.renderProject(project({t}), bank.cache, 0).samples.size() > 0, "renders with it on");
 }
 
 void layerMix(Bank& bank) {

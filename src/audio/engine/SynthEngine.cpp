@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio/engine/CrossfadeTools.hpp"
 #include "audio/engine/DspUtils.hpp"
 #include "audio/engine/SynthEngine.hpp"
 #include "audio/engine/SynthInternal.hpp"
@@ -17,6 +18,7 @@
 #include <mutex>
 #include <span>
 #include <thread>
+#include <unordered_set>
 
 namespace utau::audio {
 
@@ -477,7 +479,11 @@ RenderResult SynthEngine::renderTrack(
 
     const double originSec = tempo.secondsAt(std::max(0, startTick));
 
-    std::vector<ScheduledNote> sched = buildSchedule(project, sorted, cache, startTick, originSec, m_minCrossfadeSec);
+    // Only the timing comes from the optimized copy: pitch and envelopes are the notes' own.
+    std::vector<core::Note> optimized;
+    if (m_optimizeCrossfades) optimized = withOptimizedCrossfades(project, sorted, cache);
+    std::vector<ScheduledNote> sched = buildSchedule(project, m_optimizeCrossfades ? optimized : sorted, cache, startTick,
+                                                     originSec, m_minCrossfadeSec);
     if (sched.empty()) return res;
 
     int maxEndTick = 0;
@@ -760,10 +766,15 @@ void addPhonemes(NoteTiming& t, const core::Note& note, const ScheduledNote& s, 
 
 std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& project,
                                                         const std::vector<core::Note>& trackNotes,
-                                                        VoicebankCache& cache, bool withPhonemes) const {
+                                                        VoicebankCache& cache, bool withPhonemes,
+                                                        bool optimized) const {
     std::vector<core::Note> copy;
     const auto& sorted = orderedNotes(trackNotes, copy);
-    const std::vector<ScheduledNote> sched = buildSchedule(project, sorted, cache, 0, 0.0, m_minCrossfadeSec);
+    const bool optimize = optimized && m_optimizeCrossfades;
+    std::vector<core::Note> tuned;
+    if (optimize) tuned = withOptimizedCrossfades(project, sorted, cache);
+    const std::vector<ScheduledNote> sched =
+        buildSchedule(project, optimize ? tuned : sorted, cache, 0, 0.0, m_minCrossfadeSec);
 
     std::vector<NoteTiming> out;
     out.reserve(sched.size());
@@ -775,7 +786,7 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         t.actualStartSec = s.actualStartSec;
         t.actualEndSec = s.actualEndSec;
         t.preutterSec = s.preutterSec;
-        t.explicitOverlap = s.overlapExplicit;
+        t.explicitOverlap = s.overlapExplicit && sorted[s.origIdx].voiceOverlapOverrideMs.has_value();
         t.overlapSec = s.overlapSec;
         t.stpExtraMs = s.stpExtraMs;
         t.stretchedLeadMs = s.stretchedLeadMs;
@@ -801,6 +812,20 @@ std::vector<NoteTiming> SynthEngine::computeNoteTimings(const core::Project& pro
         out.push_back(std::move(t));
     }
     return out;
+}
+
+std::vector<core::Note> SynthEngine::withOptimizedCrossfades(const core::Project& project,
+                                                             std::vector<core::Note> notes,
+                                                             VoicebankCache& cache) const {
+    // A length set on the note (by hand, ACPT or the UST) stays as it is.
+    std::unordered_set<int> free;
+    for (const auto& n : notes) {
+        if (!n.voiceOverlapOverrideMs) free.insert(n.id);
+    }
+    if (free.empty()) return notes; // an empty set would mean every note
+    const auto timings = computeNoteTimings(project, notes, cache, false, false);
+    setCrossfadeLengths(notes, timings, CrossfadeLength::Balanced, 0.0, free);
+    return notes;
 }
 
 RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::Project& project,

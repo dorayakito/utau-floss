@@ -279,6 +279,19 @@ void MainWindow::buildNotesMenu() {
     envMenu->addAction(T("Crossfade with P2 and P3 (P2P3)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::P2P3); });
     envMenu->addAction(T("Crossfade with P1 and P4 (P1P4)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::P1P4); });
     envMenu->addAction(T("Optimize Crossfades (OPT)"), this, [this]() { applyEnvelopeTool(EnvelopeTool::Opt); });
+    m_optimizeAct = new QAction(T("Optimize for the Note Lengths"), this);
+    m_optimizeAct->setCheckable(true);
+    m_optimizeAct->setChecked(m_settings.optimizeCrossfades);
+    m_optimizeAct->setToolTip(T("Each crossfade without a set length follows the lengths of its two notes, at every edit."));
+    connect(m_optimizeAct, &QAction::triggered, this, [this](bool on) {
+        m_settings.optimizeCrossfades = on;
+        m_settings.save();
+        stopAudioWork();
+        m_synth.setOptimizeCrossfades(on);
+        refreshCrossfades();
+        resumeWork();
+        statusBar()->showMessage(on ? T("Crossfades follow the note lengths.") : T("Crossfades follow the oto.ini."));
+    });
     fillCrossfadeMenu(envMenu->addMenu(T("Crossfade")));
     envMenu->addSeparator();
     envMenu->addAction(T("Reset Envelopes"), this, [this]() { applyEnvelopeTool(EnvelopeTool::Reset); });

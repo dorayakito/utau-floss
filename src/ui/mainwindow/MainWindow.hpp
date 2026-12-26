@@ -520,6 +520,7 @@ private:
     bool m_loopOn = false;
     bool m_countInNext = false;
     int m_lastPlaybackTick = 0;
+    QAction* m_optimizeAct = nullptr;
     QAction* m_loopAct = nullptr;
     QAction* m_metroAct = nullptr;
     QList<QAction*> m_followActs; ///< The follow options of the Playback menu, for the key's menu

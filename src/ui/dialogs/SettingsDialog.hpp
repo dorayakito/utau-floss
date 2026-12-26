@@ -38,6 +38,7 @@ struct AppSettings {
     int f0Method = 2;      // 2 = DIO (fast), 1 = Harvest (accurate)
     double maxPsolaStretch = 1.5; ///< PSOLA stretch ceiling; above it the note uses Tainah. 0 = no limit
     double minCrossfadeMs = 0.0; ///< Lengthens shorter oto.ini overlaps up to this; 0 = use the oto.ini as it is
+    bool optimizeCrossfades = true; ///< Crossfades in proportion to the note lengths, redone at every edit
     bool phonemizerReleases = true; ///< The phonemizer ends phrases with a release ("a R", "a -")
     bool phonemizerBreaths = true;  ///< The phonemizer ends phrases with a breath ("a BR", "息")
     bool phonemizerStarts = true;   ///< Phrases start with a lead-in from silence ("- k", "-k")

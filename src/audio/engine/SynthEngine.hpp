@@ -118,6 +118,10 @@ public:
     /// up to this many milliseconds.
     void setMinCrossfadeMs(double ms) { m_minCrossfadeSec = std::max(0.0, ms) / 1000.0; }
     double minCrossfadeMs() const { return m_minCrossfadeSec * 1000.0; }
+    /// OPT applied while scheduling: each crossfade without a length of its own set on the note gets
+    /// one in proportion to its two notes. The notes are not changed, so it follows every edit.
+    void setOptimizeCrossfades(bool on) { m_optimizeCrossfades = on; }
+    bool optimizeCrossfades() const { return m_optimizeCrossfades; }
 
     /// Byte budget of the rendered-note cache (least recently used notes are evicted first).
     void setNoteCacheLimitMb(int mb) { m_noteCache.setLimit(size_t(std::max(16, mb)) * 1024 * 1024); }
@@ -151,7 +155,8 @@ public:
     /// consonants, which analyzes each sample the first time.
     std::vector<NoteTiming> computeNoteTimings(const core::Project& project,
                                                const std::vector<core::Note>& trackNotes,
-                                               VoicebankCache& cache, bool withPhonemes = false) const;
+                                               VoicebankCache& cache, bool withPhonemes = false,
+                                               bool optimized = true) const;
 
     /// Renders a short preview of a single note for interactive Piano Roll auditioning. It lasts the
     /// note's length, between `minDurationMs` and `maxDurationMs`.
@@ -171,6 +176,9 @@ private:
                            const std::vector<const core::Track*>& tracks, RenderProgress* progress,
                            const std::atomic<bool>* cancel, const CacheForTrack& cacheFor,
                            const fx::EffectsForTrack& effectsFor) const;
+    /// The notes as they are scheduled with optimizeCrossfades() on.
+    std::vector<core::Note> withOptimizedCrossfades(const core::Project& project, std::vector<core::Note> notes,
+                                                    VoicebankCache& cache) const;
     RenderResult renderTrack(
         const core::Project& project, const std::vector<core::Note>& trackNotes,
         const std::string& trackFlags, VoicebankCache& cache, int startTick,
@@ -184,6 +192,7 @@ private:
     std::atomic<int> m_f0Method{2};
     std::atomic<double> m_maxPsolaStretch{1.5};
     std::atomic<double> m_minCrossfadeSec{0.0};
+    std::atomic<bool> m_optimizeCrossfades{false}; // the program turns it on from its settings
 
     mutable detail::NoteCache m_noteCache;
 };

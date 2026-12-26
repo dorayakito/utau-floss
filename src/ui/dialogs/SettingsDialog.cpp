@@ -82,6 +82,7 @@ AppSettings AppSettings::load() {
     s.followVertical = qs.value("view/followVertical", true).toBool();
     s.followSmoothing = std::clamp(qs.value("view/followSmoothing", 1).toInt(), 0, 3);
     s.envelopeLink = qs.value("edit/envelopeLink", true).toBool();
+    s.optimizeCrossfades = qs.value("engine/optimizeCrossfades", true).toBool();
     s.undoSteps = qs.value("edit/undoSteps", 128).toInt();
     s.autosaveMinutes = qs.value("edit/autosaveMinutes", 5).toInt();
     s.abResamplerMode = qs.value("compare/resamplerMode", 4).toInt();
@@ -154,6 +155,7 @@ void AppSettings::save() const {
     qs.setValue("view/followVertical", followVertical);
     qs.setValue("view/followSmoothing", followSmoothing);
     qs.setValue("edit/envelopeLink", envelopeLink);
+    qs.setValue("engine/optimizeCrossfades", optimizeCrossfades);
     qs.setValue("edit/undoSteps", undoSteps);
     qs.setValue("edit/autosaveMinutes", autosaveMinutes);
     qs.setValue("compare/resamplerMode", abResamplerMode);
