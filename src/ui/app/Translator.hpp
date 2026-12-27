@@ -1,0 +1,34 @@
+// Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+// UI translations: English source text -> Portuguese (Brazil), from a table built
+// into the executable (resources/i18n/pt_BR.tsv). No Qt Linguist tools are needed.
+
+#include <QCoreApplication>
+#include <QString>
+
+#include <string>
+
+namespace utau::ui {
+
+/// Translates a UI string (English source text) into the active language.
+inline QString T(const char* text) {
+    return QCoreApplication::translate("utau", text);
+}
+
+/// Languages offered in Settings: code ("" = system), native name.
+/// A message from the core (English, sometimes "Head: detail"). Translated whole when it can be, else
+/// head and detail apart, so "MIDI: a track is cut short" still reads in the user's language.
+QString TCore(const std::string& message);
+
+struct LanguageInfo {
+    const char* code;
+    const char* nativeName;
+};
+const LanguageInfo* languages(int& count);
+
+/// Installs the translator for `code` ("" = system language, "en" = none). Call once,
+/// before any window is created.
+void installTranslator(QCoreApplication& app, const QString& code);
+
+} // namespace utau::ui
