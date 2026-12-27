@@ -1,0 +1,50 @@
+{
+  "format": "ufloss",
+  "formatVersion": 1,
+  "generator": "UTAU FLOSS",
+  "project": {
+    "name": "Example",
+    "ticksPerBeat": 480,
+    "tempos": [
+      { "tick": 0, "bpm": 120 },
+      { "tick": 1920, "bpm": 126.5 }
+    ],
+    "singer": { "name": "Example Singer", "path": "voice/Example Singer" },
+    "flags": "g-3",
+    "tracks": [
+      {
+        "name": "Lead",
+        "color": "#00A5E1",
+        "notes": [
+          { "tick": 0, "length": 480, "key": 60, "lyric": "ka" },
+          { "tick": 480, "length": 480, "key": 62, "lyric": "ze", "velocity": 120, "pitch": { "startMs": -60, "points": [{ "widthMs": 90, "shape": "j" }] } },
+          { "tick": 960, "length": 960, "key": 64, "lyric": "no", "vibrato": { "lengthPercent": 60, "depthCents": 25 }, "envelope": { "p3Ms": 80, "v3Percent": 90 }, "curves": { "tension": [[0, 0], [500, 30]] } }
+        ]
+      },
+      {
+        "name": "Harmony",
+        "color": "#E05A9F",
+        "volume": 0.6,
+        "pan": -0.3,
+        "effects": [
+          { "kind": "reverb", "name": "Reverb", "params": [{ "id": "mix", "value": 20 }] }
+        ],
+        "notes": [
+          { "tick": 960, "length": 960, "key": 67, "lyric": "no", "voiceColor": "Soft" }
+        ]
+      }
+    ],
+    "backings": [
+      { "path": "audio/instrumental.wav", "offsetMs": 250, "gainDb": -3 }
+    ]
+  },
+  "showcase": {
+    "title": "Example",
+    "subtitle": "Example Singer",
+    "aspect": "horizontal",
+    "background": "pictures/sky.jpg",
+    "lyricEdits": [
+      { "track": 0, "tick": 480, "key": 62, "text": "zé", "line": "same" }
+    ]
+  }
+}
