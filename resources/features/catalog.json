@@ -1,0 +1,484 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "harmony",
+      "kind": "builtin",
+      "name": "Harmony Generator",
+      "version": "UtauV",
+      "description": "Detects the key and chords of the active layer and writes harmony voices as new layers (pop, choir or cinematic style, or sustained choir pads).",
+      "author": "UtauV / OpenUtau contributors",
+      "license": "MIT",
+      "homepage": "https://github.com/emeraldsingers/UtauV"
+    },
+    {
+      "id": "showcase",
+      "kind": "builtin",
+      "name": "Showcase",
+      "version": "1.0",
+      "description": "Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll and the lyrics over a background picture, the singer's portrait, an audio visualizer, particles and glow. Vertical, horizontal or square.",
+      "author": "UTAU FLOSS, after UtaViewer by ryder-flyder",
+      "license": "GPL-3.0-or-later",
+      "homepage": "https://github.com/ryder-flyder/utaviewer",
+      "requirement": "Saving the video needs FFmpeg (also in this list)"
+    },
+    {
+      "id": "autopitch",
+      "kind": "package",
+      "name": "AutoPitch Curve",
+      "version": "1.3",
+      "description": "A neural model draws a natural pitch curve over the notes (overshoot, preparation, droops at phrase ends). Writes the PitchBend of the selected notes.",
+      "author": "asoqwer (UtauV)",
+      "license": "Not stated by the author",
+      "homepage": "https://github.com/emeraldsingers/UtauV_Packages",
+      "requires": [
+        "onnxruntime"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/emeraldsingers/UtauV_Packages/releases/download/curve_v1.3/autopitchcurve.oudep",
+          "sha256": "20f4c4dc5a210c2d6c5f7f59835519709102c02c598df07612fceea7ae230527",
+          "size": 8586982
+        }
+      }
+    },
+    {
+      "id": "game",
+      "kind": "package",
+      "name": "GAME (audio to notes)",
+      "version": "1.0.3-medium",
+      "description": "Turns a sung recording into notes: right-click an imported audio file and choose Convert to vocal arrangement. Works best on a clean vocal without the instrumental. Uses RMVPE for the pitch curve.",
+      "author": "openvpi",
+      "license": "Code MIT; models for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/GAME",
+      "requires": [
+        "onnxruntime",
+        "rmvpe"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/openvpi/GAME/releases/download/oudep/GAME-1.0.3-medium.oudep",
+          "sha256": "d7bda232352ee5cf275e54e58950401357902a99a8fb54e4dbb9b26ee63752e3",
+          "size": 179775029
+        }
+      }
+    },
+    {
+      "id": "rmvpe",
+      "kind": "package",
+      "name": "RMVPE (pitch of a voice)",
+      "version": "230917",
+      "description": "Reads the pitch of a sung recording, so that the notes made from it get its pitch curve (slides, vibrato). Installed together with GAME and SOME.",
+      "author": "yxlllc",
+      "license": "Not stated by the author",
+      "homepage": "https://github.com/yxlllc/RMVPE",
+      "requires": [
+        "onnxruntime"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/yxlllc/RMVPE/releases/download/230917/rmvpe-onnx.zip",
+          "sha256": "72b7cfda722bd2697cab537b38ece2698dfe18d8f3487735608d62e82a583ed8",
+          "size": 334213248
+        }
+      }
+    },
+    {
+      "id": "some",
+      "kind": "package",
+      "name": "SOME (audio to notes, older)",
+      "version": "0.0.1",
+      "description": "The model GAME replaced. Offered as a second choice in Convert to vocal arrangement: it can do better on some voices.",
+      "author": "openvpi",
+      "license": "Code MIT; model for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/SOME",
+      "requires": [
+        "onnxruntime",
+        "rmvpe"
+      ],
+      "downloads": {
+        "any": {
+          "url": "https://github.com/xunmengshe/OpenUtau/releases/download/0.0.0.0/some-0.0.1.oudep",
+          "sha256": "b98a350b60740e3a153b15e137ed025832956d918c44853048bec93af657f478",
+          "size": 435782034
+        }
+      }
+    },
+    {
+      "id": "onnxruntime",
+      "kind": "package",
+      "name": "ONNX Runtime",
+      "version": "1.32.0",
+      "description": "Library that runs neural models such as AutoPitch, GAME and RMVPE. Installed together with the features that need it.",
+      "author": "Microsoft",
+      "license": "MIT",
+      "homepage": "https://github.com/microsoft/onnxruntime",
+      "library": "lib/libonnxruntime.so.1.32.0",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-osx-arm64-1.32.0.tgz",
+          "sha256": "8ddca23f532b9d4fbb279ba9b08dab6c0ac94fdc9aec2eb44a1db7049216c043",
+          "size": 38721388,
+          "strip": 1,
+          "library": "lib/libonnxruntime.1.32.0.dylib"
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip",
+          "sha256": "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127",
+          "size": 96945131,
+          "strip": 1,
+          "library": "lib/onnxruntime.dll"
+        },
+        "aarch64": {
+          "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-aarch64-1.32.0.tgz",
+          "sha256": "81a46251dd90da4122f4b9ceb4433f836fbc79ee1eddffca7c09033af81a1939",
+          "size": 11167120,
+          "strip": 1
+        },
+        "x86_64": {
+          "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz",
+          "sha256": "bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503",
+          "size": 13425244,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "hifisampler",
+      "kind": "package",
+      "name": "hifisampler (Melos)",
+      "version": "0.4.0",
+      "description": "A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.",
+      "author": "openhachimi",
+      "license": "Apache-2.0; models for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openhachimi/hifisampler",
+      "requirement": "Uses about 600 MB of memory while it sings",
+      "library": "melos-server",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-macos-arm64-coreml.tar.gz",
+          "sha256": "7f2d2c429c237fd97037ae8adfaf4d908f99d32909b6b3c0b5642f8565db537e",
+          "size": 174431537,
+          "strip": 1
+        },
+        "macos-x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-macos-x64-coreml.tar.gz",
+          "sha256": "bc98380ded17073532b3923a1d8a3f47c503c52c5343bc7ee525d0b33125e2b2",
+          "size": 175844703,
+          "strip": 1
+        },
+        "aarch64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-linux-arm64-aio.tar.gz",
+          "sha256": "f07e52be22ec72e1011b397c605a545841d5c77ddeb08541705b87a5cc74f8bb",
+          "size": 173983471,
+          "strip": 1
+        },
+        "x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-linux-x64-aio.tar.gz",
+          "sha256": "86be6ea030cf96a75bc47127792fa0971a34d97092f972173f9a3c5b0afa0a19",
+          "size": 175422275,
+          "strip": 1
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/openhachimi/hifisampler/releases/download/v0.4.0/melos-v0.4.0-win64-dml.zip",
+          "sha256": "a6963f4923ee9912631f554adac29446e1e687050f1c2fd076a55528c86fc39d",
+          "size": 183486127,
+          "strip": 1,
+          "library": "melos-server.exe"
+        }
+      }
+    },
+    {
+      "id": "neural-resampler",
+      "kind": "package",
+      "name": "neural-resampler",
+      "version": "0.1.6",
+      "description": "A second neural resampler, about twice as fast as hifisampler on the processor, with the same kind of voice model. It has none of hifisampler's style flags (Ht, Ho, Hr, HG). Once installed, choose it in Settings > Rendering.",
+      "author": "Henley04",
+      "license": "Code MIT; voice model for non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/Henley04/neural-resampler",
+      "requires": [
+        "pc-nsf-hifigan",
+        "fcpe"
+      ],
+      "library": "resampler",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-macos-aarch64.tar.gz",
+          "sha256": "5aac4daea140b5af7e40ddee953c17d2d938ae32aef9509b80a6701f0a6db3f8",
+          "size": 8179048,
+          "strip": 1
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-windows-x86_64.zip",
+          "sha256": "022cc43bcd461e8eb39afebe78c0040ecbaa7cd42024d7fe3cfd7ec6d116f259",
+          "size": 8763184,
+          "strip": 1,
+          "library": "resampler.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/Henley04/neural-resampler/releases/download/v0.1.6/neural-resampler-0.1.6-linux-x86_64.tar.gz",
+          "sha256": "52e3c00b1965da3e8ccdeaf95aa2141a45dcc1c33aaf5a795b9dd30474f03abf",
+          "size": 10154404,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "pc-nsf-hifigan",
+      "kind": "package",
+      "name": "PC-NSF-HiFiGAN (voice model)",
+      "version": "2026.01",
+      "description": "The voice model neural-resampler sings with. Installed together with it.",
+      "author": "OpenVPI",
+      "license": "For non-commercial use only (CC BY-NC-SA 4.0)",
+      "homepage": "https://github.com/openvpi/vocoders",
+      "downloads": {
+        "any": {
+          "url": "https://raw.githubusercontent.com/open-ai-tuning/HachiTune/96681a5c2bd7ba7511ace0e3b2b71ac81edfc5d7/models/pc_nsf_hifigan.onnx",
+          "sha256": "d1d0edcbd45a9fbbbb5387d8a2913f4d5a0fc21755692c5d511951fdb910c00b",
+          "size": 56589449,
+          "file": "pc_nsf_hifigan.onnx"
+        }
+      }
+    },
+    {
+      "id": "fcpe",
+      "kind": "package",
+      "name": "FCPE (pitch of a voice)",
+      "version": "2026.01",
+      "description": "Reads the pitch of each recording for neural-resampler. Installed together with it.",
+      "author": "CNChTu",
+      "license": "MIT",
+      "homepage": "https://github.com/CNChTu/FCPE",
+      "downloads": {
+        "any": {
+          "url": "https://raw.githubusercontent.com/open-ai-tuning/HachiTune/f7183c8d30095f846bc8652e7e721c39bb4a1cf4/models/fcpe.onnx",
+          "sha256": "013b507acd406de122b61ee497300ac6be082511101bc2136b886e48d9737e5d",
+          "size": 43340548,
+          "file": "fcpe.onnx"
+        }
+      }
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "package",
+      "name": "FFmpeg",
+      "version": "build 2026-12-20",
+      "description": "Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.",
+      "author": "FFmpeg developers (builds from FFmpeg-Builds)",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://ffmpeg.org",
+      "library": "bin/ffmpeg",
+      "detect": "ffmpeg",
+      "requirement": "Used only when you export FLAC, OGG or M4A, or save a Showcase video",
+      "setup": {
+        "macos": "brew install ffmpeg"
+      },
+      "downloads": {
+        "windows-x86_64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-win64-lgpl.zip",
+          "sha256": "c37e2f4cfd65263bb9664d295004c80092297fa8f8839af4f1972ca6f4c00cdf",
+          "size": 179597018,
+          "strip": 1,
+          "library": "bin/ffmpeg.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-linux64-lgpl.tar.xz",
+          "sha256": "b4841a740445c833dcf8ed5238f4d878feff220601c5be820ed10d3052415f8d",
+          "size": 59159460,
+          "strip": 1
+        },
+        "aarch64": {
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-N-130365-g34cdb7c1ee-linuxarm64-lgpl.tar.xz",
+          "sha256": "f705c01cf068043a9a624d700f9755878f62d2f7414390510a6b23412272651f",
+          "size": 50561424,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "wine",
+      "kind": "system",
+      "name": "Wine",
+      "version": "",
+      "description": "Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.",
+      "author": "WineHQ",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://www.winehq.org",
+      "detect": "wine",
+      "hide": ["windows"],
+      "setup": {
+        "macos": "brew install --cask wine-stable",
+        "linux": "sudo apt install wine64   (Debian, Ubuntu)\nsudo dnf install wine   (Fedora)\nsudo pacman -S wine   (Arch)"
+      }
+    },
+    {
+      "id": "context-n",
+      "kind": "utau-plugin",
+      "name": "Contextual ん",
+      "version": "1.2",
+      "description": "Changes ん lyrics to the variant that fits the next note.",
+      "author": "adlez27",
+      "license": "MIT",
+      "homepage": "https://github.com/adlez27/context-n",
+      "requirement": "Windows program: needs Wine",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/adlez27/context-n/releases/download/v1.2/context-n_1.2.uar",
+          "sha256": "9df91b7494407a753a1743df64f1fc74aa3384c1e8a8406606fbbb07274b0868",
+          "size": 4732479,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "length-randomizer",
+      "kind": "utau-plugin",
+      "name": "Length Randomizer",
+      "version": "0.1.0",
+      "description": "Randomizes note lengths a little for a less mechanical timing.",
+      "author": "adlez27",
+      "license": "MIT",
+      "homepage": "https://github.com/adlez27/length-randomizer",
+      "requirement": "Windows .NET program: needs Wine with .NET (Wine Mono)",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/adlez27/length-randomizer/releases/download/v0.1.0/LengthRandomizer.uar",
+          "sha256": "393c92714b95756c08919a21312d3312768877137ee1b6d04110391578b8c7b5",
+          "size": 371923,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "quiet-consonant",
+      "kind": "utau-plugin",
+      "name": "QuietConsonant",
+      "version": "1.0.0",
+      "description": "Applies the P0 flag to [C C] notes in VCCV projects.",
+      "author": "vocatart",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/vocatart/quiet-consonant",
+      "requirement": "Windows .NET program: needs Wine with .NET (Wine Mono)",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/vocatart/quiet-consonant/releases/download/v1.0.0/QuietConsonant.v1.0.0.zip",
+          "sha256": "31cbb1e0b24c0948fd45e2c5bd3a4d9594815705d65c2d4a56df6dd546dd4f38",
+          "size": 18705,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "unotepad",
+      "kind": "utau-plugin",
+      "name": "UNotePad",
+      "version": "0.0.2",
+      "description": "Opens the lyrics of the selected notes in a text editor, for find and replace.",
+      "author": "oxygen-dioxide",
+      "license": "MIT",
+      "homepage": "https://github.com/oxygen-dioxide/UNotePad",
+      "requirement": "Windows program: needs Wine",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/oxygen-dioxide/UNotePad/releases/download/0.0.2/UNotePad-x64-0.0.2.zip",
+          "sha256": "dbf61eb182975188b725da3ab5491836dd2c3cc26274b49d72d76650efbe1090",
+          "size": 32010993
+        }
+      }
+    },
+    {
+      "id": "autovibrato",
+      "kind": "utau-plugin",
+      "name": "AutoVibrato",
+      "version": "v121",
+      "description": "Sets vibrato in bulk: several vibrato types, each applied to the notes that match conditions such as length or phrase end.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12617377622.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "autovibrato"
+      ]
+    },
+    {
+      "id": "omakase2020",
+      "kind": "utau-plugin",
+      "name": "おま☆かせ2020 (omakase2020)",
+      "version": "v131",
+      "description": "Batch tuning helper: converts notes to single-note or continuous (CV/VCV) lyrics, and sets portamento, vibrato and crossfades in bulk.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12615869960.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "omakase",
+        "おま☆かせ",
+        "おまかせ"
+      ]
+    },
+    {
+      "id": "vibratostocker",
+      "kind": "utau-plugin",
+      "name": "VibratoStocker",
+      "version": "v101",
+      "description": "Keeps vibrato settings in a named list and applies the chosen one to the selected notes.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12544042092.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "vibratostocker"
+      ]
+    },
+    {
+      "id": "plugin-launcher",
+      "kind": "utau-plugin",
+      "name": "UTAU Plugin Launcher",
+      "version": "v111",
+      "description": "Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.",
+      "author": "まいこ (maiko3utau)",
+      "license": "Not stated by the author",
+      "homepage": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
+      "page": "https://ameblo.jp/maiko3utau/entry-12648640444.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "pluginlauncher"
+      ]
+    },
+    {
+      "id": "lyric-parser",
+      "kind": "utau-plugin",
+      "name": "Lyric Parser",
+      "version": "2.1",
+      "description": "Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.",
+      "author": "Snowphones",
+      "license": "Not stated by the author",
+      "homepage": "https://snowphones.weebly.com/lyric-parser-20.html",
+      "page": "https://snowphones.weebly.com/lyric-parser-20.html",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "lyricparser"
+      ]
+    },
+    {
+      "id": "lab2ust",
+      "kind": "utau-plugin",
+      "name": "lab2ust",
+      "version": "",
+      "description": "Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.",
+      "author": "UtaUtaUtau",
+      "license": "MIT",
+      "homepage": "https://github.com/UtaUtaUtau/nnsvslabeling#lab2ust",
+      "page": "https://github.com/UtaUtaUtau/nnsvslabeling/tree/main/lab2ust",
+      "requirement": "Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.",
+      "match": [
+        "lab2ust"
+      ]
+    }
+  ]
+}

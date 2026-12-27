@@ -1,0 +1,606 @@
+{
+  "source": "https://github.com/openutau/OpenUtau/wiki/Resamplers-and-Wavtools",
+  "features": [
+    {
+      "id": "rs-straycat-rs",
+      "kind": "resampler",
+      "name": "straycat-rs",
+      "version": "1.1.0",
+      "description": "A Rust rewrite of straycat, a WORLD-based resampler with a clean, natural sound and its own flags.",
+      "author": "UtaUtaUtau",
+      "license": "MIT",
+      "homepage": "https://github.com/UtaUtaUtau/straycat-rs",
+      "library": "straycat-rs",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-osx-arm64",
+          "sha256": "11a8ecec5d57e09636d7b6bc4bdfe082ae102ff7abaf07ce0e29f6a658c5b1d5",
+          "size": 4578368,
+          "file": "straycat-rs"
+        },
+        "macos-x86_64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-osx-x64",
+          "sha256": "b2f9d872134231f5015303e238cd3168e606e9af9e2268ff977c52459e17b094",
+          "size": 4930068,
+          "file": "straycat-rs"
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-win-x64.exe",
+          "sha256": "4eb2530cfbf6f5075e78666a0009d4d194a769ffeb4eb71731c2e2111e0d2755",
+          "size": 4182528,
+          "file": "straycat-rs.exe",
+          "library": "straycat-rs.exe"
+        },
+        "windows-aarch64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-win-arm64.exe",
+          "sha256": "497300296977293df70086e43ec23e41d898b9f8f857fabe0bde52b86410b11e",
+          "size": 3639296,
+          "file": "straycat-rs.exe",
+          "library": "straycat-rs.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-linux-x64",
+          "sha256": "22e5895b78d42e244149c3ce3c974622145b24dfeb4e850f1f890630fc7c47aa",
+          "size": 5564560,
+          "file": "straycat-rs"
+        },
+        "aarch64": {
+          "url": "https://github.com/UtaUtaUtau/straycat-rs/releases/download/v1.1.0/straycat-rs-linux-arm64",
+          "sha256": "0f78b7833f96375c596b8e416a40e191301f5d6f9fd14a4116d9bb4fcdb36824",
+          "size": 5489416,
+          "file": "straycat-rs"
+        }
+      }
+    },
+    {
+      "id": "rs-moresampler2",
+      "kind": "resampler",
+      "name": "moresampler2",
+      "version": "0.2.9",
+      "description": "A new resampler in the spirit of Moresampler, still in development. Native on every system.",
+      "author": "Astel123457",
+      "license": "Not stated by the author",
+      "homepage": "https://github.com/Astel123457/moresampler2",
+      "library": "moresampler2",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-macos-arm64.zip",
+          "sha256": "e07c1a43ebcd752df7e7591f0e0fe3b09294b74931366953a3d5c1fa201b320f",
+          "size": 326737
+        },
+        "macos-x86_64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-macos-x64.zip",
+          "sha256": "7b159c80481a7775b879574061035c7d88e398b2eabcffd78c814aebb6e8fc6a",
+          "size": 333619
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-windows-x64.zip",
+          "sha256": "62229fb8db543addb55ad505504b72ebd57856f385f8224eb62bae17ecca728a",
+          "size": 224188,
+          "library": "moresampler2.exe"
+        },
+        "windows-aarch64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-windows-arm64.zip",
+          "sha256": "e46b123b822e576f282700b58ee18969389e11e8205c8f8120e9482a65578255",
+          "size": 182564,
+          "library": "moresampler2.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-ubuntu-x64.zip",
+          "sha256": "4ec8d1eb2dbe76bc284786f820a1fe4dbec23931cee0bb373262a9cc215aa745",
+          "size": 356380
+        },
+        "aarch64": {
+          "url": "https://github.com/Astel123457/moresampler2/releases/download/v0.2.9/moresampler2-ubuntu-arm64.zip",
+          "sha256": "1075729883d3873ebcab1d0258b67eaa06e70da8858fba67a27a1e8afe8783a7",
+          "size": 329898
+        }
+      }
+    },
+    {
+      "id": "rs-lessampler",
+      "kind": "resampler",
+      "name": "lessampler",
+      "version": "0.2.0",
+      "description": "A resampler built on its own vocoder (LLSM). In development: few flags so far.",
+      "author": "YuzukiTsuru",
+      "license": "LGPL-3.0",
+      "homepage": "https://github.com/YuzukiTsuru/lessampler",
+      "library": "lessampler",
+      "downloads": {
+        "macos-aarch64": {
+          "url": "https://github.com/YuzukiTsuru/lessampler/releases/download/v0.2.0/lessampler-0.1.0-Darwin-arm64.tar.gz",
+          "sha256": "439f4f4338694796662a400172bd9fa8be790c53e8396f45d4cc7e6f49e1dd6c",
+          "size": 14263113,
+          "strip": 1
+        },
+        "windows-x86_64": {
+          "url": "https://github.com/YuzukiTsuru/lessampler/releases/download/v0.2.0/lessampler-0.1.0-Windows-AMD64.zip",
+          "sha256": "8eb10030b581e35837efb969ce74e8c160102a6dc89bfd0a58a06fedae063d7d",
+          "size": 7882937,
+          "strip": 1,
+          "library": "lessampler.exe"
+        },
+        "x86_64": {
+          "url": "https://github.com/YuzukiTsuru/lessampler/releases/download/v0.2.0/lessampler-0.1.0-Linux-x86_64.tar.gz",
+          "sha256": "afaee38e9639aff3c47bcf6651d33f2b77767ff09c79ffc0bad66cde509f5d96",
+          "size": 14217973,
+          "strip": 1
+        }
+      }
+    },
+    {
+      "id": "rs-spaceworld",
+      "kind": "resampler",
+      "name": "SpaceWorld",
+      "version": "1.1.0",
+      "description": "A modern fork of world4utau (w4u), with frq files made when they are missing.",
+      "author": "LovelyA72",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/LovelyA72/SpaceWorld",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "SpaceWorld_win64.exe",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/LovelyA72/SpaceWorld/releases/download/1.1.0/SpaceWorld_win64.exe",
+          "sha256": "b7646c3ac14bc0a37fe94677f8ec99a0f9bcaa6519ca5dab8fa455885d6cd6b9",
+          "size": 157184,
+          "file": "SpaceWorld_win64.exe"
+        }
+      }
+    },
+    {
+      "id": "rs-chopsampler",
+      "kind": "resampler",
+      "name": "ChopSampler",
+      "version": "1.2",
+      "description": "A resampler with its own TD-PSOLA: keeps the recording's texture.",
+      "author": "MLo7Ghinsan",
+      "license": "MIT",
+      "homepage": "https://github.com/MLo7Ghinsan/ChopSampler",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "ChopSampler.exe",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/MLo7Ghinsan/ChopSampler/releases/download/1.2/ChopSampler.exe",
+          "sha256": "89d6dc441cb8eff120f6bfda5b8720682bc433e98cfc9bcf6272daf8e83769aa",
+          "size": 3748352,
+          "file": "ChopSampler.exe"
+        }
+      }
+    },
+    {
+      "id": "rs-sillysampler",
+      "kind": "resampler",
+      "name": "SillySampler (GOOFER)",
+      "version": "2.6.1",
+      "description": "A resampler based on a source-filter model of speech.",
+      "author": "MLo7Ghinsan",
+      "license": "MIT",
+      "homepage": "https://github.com/MLo7Ghinsan/GOOFER",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "SillySampler_V2.6.1/SillySampler.exe",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/MLo7Ghinsan/GOOFER/releases/download/V2.6.1/SillySampler_V2.6.1.zip",
+          "sha256": "e20c1d4521716fc3b9e3a83c1000079818d83db6f954ea0a4223bd38463f0118",
+          "size": 35194583
+        }
+      }
+    },
+    {
+      "id": "rs-neoworld",
+      "kind": "resampler",
+      "name": "NeoWorld",
+      "version": "0.1",
+      "description": "An experimental fork of w4u. SpaceWorld replaced it for most uses.",
+      "author": "LovelyA72",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/LovelyA72/NeoWorld",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "neoworld_msvc.exe",
+      "downloads": {
+        "any": {
+          "url": "https://github.com/LovelyA72/NeoWorld/releases/download/msvc-0.1/neoworld_msvc.exe",
+          "sha256": "40f5a30a5eaa3d059bef5e0856919e18af41ecd9c1c63eb4be9123bc891d7bba",
+          "size": 152576,
+          "file": "neoworld_msvc.exe"
+        }
+      }
+    },
+    {
+      "id": "rs-f2resamp",
+      "kind": "resampler",
+      "name": "f2resamp",
+      "version": "0.0.4",
+      "description": "Ameya's resampler with formant control. The 64-bit version is used.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/2020/engine/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "f2resamp64.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/2020/engine/f2resamp004.zip",
+          "sha256": "1c96601259e5c8d1d570aa0bf460f75ea989d39b81aa5bba6b3e7269636a0947",
+          "size": 319837
+        }
+      }
+    },
+    {
+      "id": "rs-fresamp11",
+      "kind": "resampler",
+      "name": "fresamp",
+      "version": "1.1",
+      "description": "Ameya's classic fresamp, version 1.1.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "fresamp.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/downloads/fresamp011.zip",
+          "sha256": "b85c13260c2780f8daca78601eca5d5e51fc557cbc469c93913600c5ed82c97b",
+          "size": 46999
+        }
+      }
+    },
+    {
+      "id": "rs-fresamp14",
+      "kind": "resampler",
+      "name": "fresamp14",
+      "version": "1.4",
+      "description": "Ameya's classic fresamp, version 1.4.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "fresamp14.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/downloads/fresamp014.zip",
+          "sha256": "cc5368c0f35b2be4e6a1ff830883dbe31eab94f01902ef126230c9984e26de2c",
+          "size": 56158
+        }
+      }
+    },
+    {
+      "id": "rs-fresamp14omp",
+      "kind": "resampler",
+      "name": "fresamp14omp",
+      "version": "1.4",
+      "description": "fresamp14 using several cores: renders faster than fresamp14.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "fresamp014omp/fresamp14omp.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/downloads/fresamp014omp.zip",
+          "sha256": "06fc5aaefe8d5d2ad32fa25ddf3b814802dd41852303d594730d36095a0fc0e5",
+          "size": 113785
+        }
+      }
+    },
+    {
+      "id": "rs-model4",
+      "kind": "resampler",
+      "name": "model4",
+      "description": "Ameya's model4 resampler.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "m4.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/downloads/m4.zip",
+          "sha256": "b05ca2e4faf12a6a7c04d37ac7fc1290a921de1ccc4fb30c304b9bab9aa3cbf9",
+          "size": 132571
+        }
+      }
+    },
+    {
+      "id": "rs-phavoco",
+      "kind": "resampler",
+      "name": "phavoco",
+      "version": "0.1.0",
+      "description": "Ameya's phase vocoder resampler.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "phavoco.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/downloads/phavoco010.zip",
+          "sha256": "5e02ee41dddd7ddb0e59caff4b2837491f2ee09301273fafe4d14d68e426294c",
+          "size": 48917
+        }
+      }
+    },
+    {
+      "id": "rs-phaavoco",
+      "kind": "resampler",
+      "name": "phaavoco",
+      "version": "0.0.1",
+      "description": "Ameya's newer phase vocoder resampler. The 64-bit version is used.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/2020/engine/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "phaavoco64.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/2020/engine/phaavoco001.zip",
+          "sha256": "4d6619b0a0eddd4fb01b977cb729be51104463f9ee2584fb05db822d8fd5acc2",
+          "size": 340395
+        }
+      }
+    },
+    {
+      "id": "rs-macres",
+      "kind": "resampler",
+      "name": "macres",
+      "description": "Built into UTAU FLOSS: choose it in Settings > Rendering.",
+      "author": "titinko",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/titinko/macres",
+      "included": true
+    },
+    {
+      "id": "wt-wavtool64",
+      "kind": "wavtool",
+      "name": "wavtool64",
+      "description": "Ameya's 64-bit wavtool, which joins the notes the resampler made.",
+      "author": "Ameya",
+      "license": "Freeware (see the readme)",
+      "homepage": "https://utau2008.xrea.jp/2020/engine/",
+      "requirement": "Windows program: on macOS and Linux it runs through Wine (in Features).",
+      "library": "wavtool64.exe",
+      "downloads": {
+        "any": {
+          "url": "https://utau2008.xrea.jp/2020/engine/wavtool64.zip",
+          "sha256": "eac78975fa34bd1846c8f5a042bf58fff9f719142bcd4092eff58ecbfd5b5d72",
+          "size": 51596
+        }
+      }
+    },
+    {
+      "id": "rs-esper",
+      "kind": "resampler",
+      "name": "ESPER-Utau",
+      "description": "Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.",
+      "author": "CdrSonan",
+      "license": "MIT",
+      "homepage": "https://github.com/CdrSonan/ESPER-Utau/releases/latest"
+    },
+    {
+      "id": "rs-hachimisampler",
+      "kind": "resampler",
+      "name": "hachimisampler",
+      "description": "Like hifisampler, made for \"jinriki\" voicebanks cut from songs. Runs a separate Python server.",
+      "author": "OpenHachimi",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/openhachimi/hachimisampler"
+    },
+    {
+      "id": "rs-kuresampler",
+      "kind": "resampler",
+      "name": "kuresampler",
+      "description": "WORLD with a neural vocoder, for natural joins. A 440 MB download.",
+      "author": "oatsu-gh",
+      "license": "MPL-2.0",
+      "homepage": "https://github.com/oatsu-gh/kuresampler"
+    },
+    {
+      "id": "rs-pyrwu",
+      "kind": "resampler",
+      "name": "PyRwu",
+      "description": "\"Py Resampler by World for UTAU\", written in Python.",
+      "author": "Delta",
+      "license": "MIT",
+      "homepage": "https://github.com/delta-kimigatame/PyRwu/releases/latest"
+    },
+    {
+      "id": "rs-straycatrunner",
+      "kind": "resampler",
+      "name": "StrayCatRunner",
+      "description": "Runs the original straycat as a server. Needs Python.",
+      "author": "Astel123457",
+      "license": "MIT",
+      "homepage": "https://github.com/Astel123457/straycat-server"
+    },
+    {
+      "id": "rs-udb",
+      "kind": "resampler",
+      "name": "UDB",
+      "description": "UTAU Debug Engine: shows what the editor asks of the resampler.",
+      "author": "YuzukiTsuru",
+      "license": "AGPL-3.0",
+      "homepage": "https://github.com/YuzukiTsuru/UDB/releases/tag/0.0.3.1"
+    },
+    {
+      "id": "rs-ruce",
+      "kind": "resampler",
+      "name": "RUCE",
+      "description": "Rocaloid UTAU Compatible Engine (2014).",
+      "author": "Kanru Hua",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/Rocaloid/RUCE"
+    },
+    {
+      "id": "rs-straycrab",
+      "kind": "resampler",
+      "name": "straycrab",
+      "description": "A Rust rewrite inspired by straycat. No release yet.",
+      "author": "layetri",
+      "license": "MIT",
+      "homepage": "https://github.com/layetri/straycrab"
+    },
+    {
+      "id": "rs-world4utau-port",
+      "kind": "resampler",
+      "name": "world4utau (port)",
+      "description": "A Mac and Linux port of world4utau. Must be built from source.",
+      "author": "Ameya, port by xrdavies",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/xrdavies/world4utau"
+    },
+    {
+      "id": "rs-bkh01",
+      "kind": "resampler",
+      "name": "bkh01",
+      "description": "A classic resampler from Zteer's page.",
+      "author": "Zteer",
+      "license": "Freeware",
+      "homepage": "http://z-server.game.coocan.jp/utau/utautop.html#bkh01"
+    },
+    {
+      "id": "rs-tn-fnds",
+      "kind": "resampler",
+      "name": "tn_fnds",
+      "description": "A popular classic WORLD-based resampler, with many flags.",
+      "author": "Zteer",
+      "license": "Freeware",
+      "homepage": "http://z-server.game.coocan.jp/utau/utautop.html#tn_fnds"
+    },
+    {
+      "id": "rs-doppeltler",
+      "kind": "resampler",
+      "name": "doppeltler",
+      "description": "Ameya's resampler in 32-bit and 64-bit versions.",
+      "author": "Ameya",
+      "license": "Freeware",
+      "homepage": "http://utau2008.xrea.jp/2020/engine/"
+    },
+    {
+      "id": "rs-efb-gt",
+      "kind": "resampler",
+      "name": "EFB-GT",
+      "description": "A classic resampler with growl and tension flags.",
+      "author": "Custom.Maid",
+      "license": "Freeware",
+      "homepage": "http://custom-made.seesaa.net/article/312529786.html"
+    },
+    {
+      "id": "rs-efb-pb",
+      "kind": "resampler",
+      "name": "EFB-PB",
+      "description": "A classic resampler.",
+      "author": "Custom.Maid",
+      "license": "Freeware",
+      "homepage": "http://custom-made.seesaa.net/article/284788132.html"
+    },
+    {
+      "id": "rs-warp",
+      "kind": "resampler",
+      "name": "WARP",
+      "description": "An edit of EFB-GT.",
+      "author": "Zany",
+      "license": "Freeware",
+      "homepage": "http://custom-made.seesaa.net/article/312530509.html"
+    },
+    {
+      "id": "rs-moresampler",
+      "kind": "resampler",
+      "name": "Moresampler",
+      "description": "A famous resampler that is also a wavtool. Put moreconfig.txt next to it.",
+      "author": "Kanru Hua",
+      "license": "Freeware",
+      "homepage": "https://bowlroll.net/file/139123"
+    },
+    {
+      "id": "rs-resampler-utau",
+      "kind": "resampler",
+      "name": "resampler.exe",
+      "description": "The resampler that comes with UTAU, in its installer.",
+      "author": "Ameya",
+      "license": "Freeware",
+      "homepage": "http://utau2008.xrea.jp/"
+    },
+    {
+      "id": "rs-tips",
+      "kind": "resampler",
+      "name": "TIPS",
+      "description": "A classic resampler.",
+      "author": "ScientistB",
+      "license": "Freeware",
+      "homepage": "http://scientistb.web.fc2.com/program/"
+    },
+    {
+      "id": "rs-tn-fndsx",
+      "kind": "resampler",
+      "name": "tn_fndsX",
+      "description": "An edit of tn_fnds.",
+      "author": "Zany",
+      "license": "Freeware",
+      "homepage": "https://utaforum.net/threads/tn_fndsx-resampler-download.19373/"
+    },
+    {
+      "id": "rs-tn-fnds-pb",
+      "kind": "resampler",
+      "name": "tn_fnds_PB",
+      "description": "An edit of tn_fnds.",
+      "author": "Zany",
+      "license": "Freeware",
+      "homepage": "https://utaforum.net/threads/tn_fndsx-resampler-download.19373/#post-138309"
+    },
+    {
+      "id": "rs-vs4u",
+      "kind": "resampler",
+      "name": "vs4u",
+      "description": "A classic resampler.",
+      "author": "AckieSound",
+      "license": "Freeware",
+      "homepage": "http://ackiesound.ifdef.jp/download.html#vs4u"
+    },
+    {
+      "id": "rs-wn4u",
+      "kind": "resampler",
+      "name": "wn4u",
+      "description": "An update of w4u. May fail when frq files are missing.",
+      "author": "Zany",
+      "license": "Freeware",
+      "homepage": "https://utaforum.net/threads/world4utau-update.20035/"
+    },
+    {
+      "id": "rs-world4utau-orig",
+      "kind": "resampler",
+      "name": "world4utau.exe",
+      "description": "The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).",
+      "author": "Ameya",
+      "license": "Freeware",
+      "homepage": "http://utau2008.xrea.jp/mp3/engine_hikaku.html"
+    },
+    {
+      "id": "rs-young3",
+      "kind": "resampler",
+      "name": "young3",
+      "description": "A classic resampler.",
+      "author": "Zany",
+      "license": "Freeware",
+      "homepage": "https://bowlroll.net/file/203018"
+    },
+    {
+      "id": "wt-moresampler",
+      "kind": "wavtool",
+      "name": "Moresampler (wavtool)",
+      "description": "Moresampler also works as a wavtool, without moreconfig.txt.",
+      "author": "Kanru Hua",
+      "license": "Freeware",
+      "homepage": "https://bowlroll.net/file/139123"
+    },
+    {
+      "id": "wt-wavtool4vcv",
+      "kind": "wavtool",
+      "name": "wavtool4vcv",
+      "description": "A wavtool made for VCV voicebanks.",
+      "author": "nmasao",
+      "license": "Freeware",
+      "homepage": "https://www.mediafire.com/file/1iwrak88c6xzb87/wavtool4vcv20141202.zip/file"
+    }
+  ]
+}
