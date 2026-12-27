@@ -1,0 +1,2189 @@
+# UTAU FLOSS UI translation: English<TAB>pt_BR
+Theme:	Tema:
+Duplicate	Duplicar
+Rename...	Renomear...
+Delete	Excluir
+Dark interface	Interface escura
+Import themes...	Importar temas...
+Export themes...	Exportar temas...
+Import setting.ini...	Importar setting.ini...
+Apply to setting.ini...	Aplicar ao setting.ini...
+UTAU Colours / utaucolors theme list	Lista de temas do UTAU Colours / utaucolors
+Writes the colors to a UTAU setting.ini (keeps a .bak)	Grava as cores em um setting.ini do UTAU (mantém um .bak)
+Rename Theme	Renomear tema
+New theme name:	Novo nome do tema:
+Theme names cannot contain [ or ].	O nome do tema não pode conter [ ou ].
+Delete Theme	Excluir tema
+Delete the theme "%1"?	Excluir o tema "%1"?
+Import Theme List	Importar lista de temas
+Theme list (*.ini);;All files (*)	Lista de temas (*.ini);;Todos os arquivos (*)
+Could not read the file (missing or too large).	Não foi possível ler o arquivo (ausente ou grande demais).
+No themes found in this file.	Nenhum tema encontrado neste arquivo.
+Imported %1 theme(s).	%1 tema(s) importado(s).
+Export Theme List	Exportar lista de temas
+Theme list (*.ini)	Lista de temas (*.ini)
+Could not write the file.	Não foi possível gravar o arquivo.
+Import from UTAU setting.ini	Importar do setting.ini do UTAU
+setting.ini (*.ini);;All files (*)	setting.ini (*.ini);;Todos os arquivos (*)
+Import from setting.ini	Importar do setting.ini
+This setting.ini has no COLOR_ entries.	Este setting.ini não tem entradas COLOR_.
+Apply Theme to UTAU setting.ini	Aplicar tema ao setting.ini do UTAU
+Apply to setting.ini	Aplicar ao setting.ini
+Theme "%1" written to %2.\nThe previous file was kept as %2.bak.	Tema "%1" gravado em %2.\nO arquivo anterior foi mantido como %2.bak.
+Ready. Engine: %1 | Press F1 for shortcuts.	Pronto. Motor: %1 | F1 mostra os atalhos.
+Settings saved. Resampler: %1 | Wavtool: %2	Configurações salvas. Resampler: %1 | Wavtool: %2
+No notes to play.	Nenhuma nota para tocar.
+Audio Error	Erro de áudio
+Failed to initialize audio device (PulseAudio/PipeWire/ALSA).	Falha ao iniciar o dispositivo de áudio (PulseAudio/PipeWire/ALSA).
+Playing (%1)...	Tocando (%1)...
+Paused at %1:%2	Pausado em %1:%2
+Stopped.	Parado.
+Pan: L%1	Pan: E%1
+Pan: R%1	Pan: D%1
+Pan: Center	Pan: Centro
+Opacity: %1%	Opacidade: %1%
+Choose Color...	Escolher cor...
+Reset Volume & Pan	Restaurar volume e pan
+Choose Layer Color	Cor da layer
+Rename Layer	Renomear layer
+Layer Name:	Nome da layer:
+Layers (Multitrack)	Layers (multitrilha)
+Add Arrangement Layer	Adicionar layer
+Delete Active Layer	Excluir layer ativa
+Toggle Mute	Mudo
+Toggle Solo	Solo
+Ghost	Fantasma
+Toggle Ghost Visibility in Background	Mostrar as notas desta layer ao fundo
+(No plugins found in plugins/)	(Nenhum plugin em plugins/)
+Open User Plugins Folder	Abrir pasta de plugins do usuário
+Reload Plugins	Recarregar plugins
+No notes for plugin.	Nenhuma nota para o plugin.
+Run plugin	Executar plugin
+Plugin cancelled.	Plugin cancelado.
+Plugin Error	Erro no plugin
+Could not create a private temporary folder.	Não foi possível criar uma pasta temporária privada.
+Plugin Execution Error	Erro ao executar o plugin
+Plugin Output Error	Erro na saída do plugin
+Plugin '%1' applied.	Plugin '%1' aplicado.
+(No recent projects)	(Nenhum projeto recente)
+Clear Recent Projects	Limpar projetos recentes
+Unsaved Changes	Alterações não salvas
+The current project has unsaved changes. Save before continuing?	O projeto atual tem alterações não salvas. Salvar antes de continuar?
+New project created.	Novo projeto criado.
+Open .ust File	Abrir arquivo .ust
+UTAU Sequence (*.ust);;All Files (*)	Sequência UTAU (*.ust);;Todos os arquivos (*)
+Import OpenUtau Project	Importar projeto do OpenUtau
+OpenUtau Project (*.ustx);;All Files (*)	Projeto OpenUtau (*.ustx);;Todos os arquivos (*)
+Import Failed	Falha na importação
+Imported with notes	Importado com observações
+Some features were not imported:\n\n- 	Alguns recursos não foram importados:\n\n- 
+Imported %1	%1 importado
+File Not Found	Arquivo não encontrado
+Could not find '%1'.	Não foi possível encontrar '%1'.
+Loaded %1 (%2 notes, %3 layers)	%1 carregado (%2 notas, %3 camadas)
+Recovery copy saved: %1	Cópia de recuperação salva: %1
+Save .ust File	Salvar arquivo .ust
+UTAU Sequence (*.ust)	Sequência UTAU (*.ust)
+Project saved to %1	Projeto salvo em %1
+Save Error	Erro ao salvar
+Could not write the project file.	Não foi possível gravar o arquivo do projeto.
+Export Audio	Exportar áudio
+WAV Audio (*.wav)	Áudio WAV (*.wav)
+Exporting WAV...	Exportando WAV...
+Audio exported to %1	Áudio exportado para %1
+WAV Export Error	Erro ao exportar WAV
+Undo.	Desfeito.
+Redo.	Refeito.
+Cache cleared (%1 MB freed). Notes will be re-analyzed on the next render.	Cache limpo (%1 MB liberados). As notas serão analisadas de novo no próximo render.
+&File	&Arquivo
+&New Project	&Novo projeto
+&Open Project...	&Abrir projeto...
+Import .&ustx (OpenUtau)...	Importar .&ustx (OpenUtau)...
+&Recent Projects	Projetos &recentes
+&Save Project	&Salvar projeto
+Save .ust &As...	Salvar .ust &como...
+&Export Audio...	&Exportar áudio...
+Load &oto.ini...	Carregar &oto.ini...
+Load &Voicebank Folder...	Carregar pasta do &voicebank...
+E&xit	Sai&r
+&Edit	&Editar
+&Undo	&Desfazer
+&Redo	&Refazer
+Select &All	Selecionar &tudo
+&Copy	&Copiar
+Cu&t	Recor&tar
+&Paste	C&olar
+&Duplicate	D&uplicar
+&Delete Selected	E&xcluir selecionadas
+&View	E&xibir
+Zoom In	Aumentar zoom
+Zoom Out	Diminuir zoom
+Follow Playhead	Seguir a playhead
+Follow playhead: on	Seguir a playhead: ligado
+Follow playhead: off	Seguir a playhead: desligado
+Continuous Scroll	Rolagem contínua
+Follow vertically	Acompanhar na vertical
+Scroll up and down to keep the sounding note in view during playback	Rolar para cima e para baixo para manter a nota que soa visível durante a reprodução
+Off: scroll a page at a time	Desligado: rola uma página por vez
+&Tools	&Ferramentas
+&Settings...	&Configurações...
+Reset Envelopes	Restaurar envelopes
+Auto &Vibrato (Selected)	&Vibrato automático (selecionadas)
+Auto vibrato applied to selected notes.	Vibrato automático aplicado às notas selecionadas.
+Auto &VCV (Romaji / Hiragana)	&VCV automático (romaji / hiragana)
+Auto VCV enabled.	VCV automático ligado.
+Auto VCV disabled (exact alias mode).	VCV automático desligado (alias exato).
+&Prefix Map...	Mapa de &prefixos...
+Clear Cache	Limpar cache
+Clear &Cache (%1 MB)	Limpar &cache (%1 MB)
+&Help	Aj&uda
+Keyboard &Shortcuts	&Atalhos de teclado
+Keyboard Shortcuts - UTAU FLOSS	Atalhos de teclado - UTAU FLOSS
+About UTAU FLOSS	Sobre o UTAU FLOSS
+Click to view Voicebank Profile (character.txt / readme.txt)	Clique para ver o perfil do voicebank (character.txt / readme.txt)
+Quantize:	Quantizar:
+Length:	Duração:
+Arrow	Seta
+Pencil (Note)	Lápis (nota)
+Pencil (Pitch)	Lápis (pitch)
++Nodes	+Pontos
+Clear	Limpar
+Settings...	Configurações...
+Render	Renderizar
+Lyric:	Letra:
+Link	Ligar
+Link envelopes: the end of a note and the start of the next move together,\nforming one continuous crossfade (also applied when dragging a crossfade)	Ligar envelopes: o fim de uma nota e o início da seguinte se movem juntos,\nformando um crossfade contínuo (vale também ao arrastar um crossfade)
+Envelope link: on	Ligar envelopes: ligado
+Envelope link: off	Ligar envelopes: desligado
+RESET	RESET
+Note Properties	Propriedades da nota
+Note:	Nota:
+Len:	Dur:
+Rescan singers folder	Reler a pasta de cantores
+Intensity	Intensidade
+Velocity	Velocidade
+Modulation	Modulação
+Oto Editor	Editor de oto
+Load oto.ini	Carregar oto.ini
+oto.ini (oto.ini);;INI (*.ini);;All Files (*)	oto.ini (oto.ini);;INI (*.ini);;Todos os arquivos (*)
+Loaded %1 oto.ini entries	%1 entradas da oto.ini carregadas
+Select Voicebank Folder	Escolher pasta do voicebank
+No UTAU voicebank (oto.ini) in %1.	Nenhum voicebank UTAU (oto.ini) em %1.
+No UTAU voicebank (oto.ini) in %1. Showing the ones in %2.	Nenhum voicebank UTAU (oto.ini) em %1. Mostrando os de %2.
+(Select Singer)	(Escolher cantor)
+Voicebank '%1' loaded (%2 entries)	Voicebank '%1' carregado (%2 entradas)
+Saved oto.ini and applied changes to voicebank and Piano Roll.	oto.ini salva e alterações aplicadas ao voicebank e ao piano roll.
+Could not write one or more oto.ini files.	Não foi possível gravar um ou mais arquivos oto.ini.
+Prefix map saved and applied.	Mapa de prefixos salvo e aplicado.
+%1 ms  |  Q:Offset  W:Consonant  E:Overlap  R:Preutterance  T:Cutoff  |  Space:Audition	%1 ms  |  Q:Offset  W:Consoante  E:Overlap  R:Preutterance  T:Cutoff  |  Espaço:Ouvir
+No entry selected (hover waveform and use Q/W/E/R/T or drag markers)	Nenhuma entrada selecionada (passe o mouse na onda e use Q/W/E/R/T ou arraste os marcadores)
+Offset (Q - blue):	Offset (Q - azul):
+Consonant (W - pink):	Consoante (W - rosa):
+Overlap (E - green):	Overlap (E - verde):
+Preutterance (R - red):	Preutterance (R - vermelho):
+Cutoff (T - blue right):	Cutoff (T - azul à direita):
+▶ Audition Slice (Space)	▶ Ouvir trecho (Espaço)
+Save oto.ini	Salvar oto.ini
+WAV: %1  |  Alias: %2  (hover waveform: Q=Offset, W=Consonant, E=Overlap, R=Preutterance, T=Cutoff, Ctrl+Scroll=Zoom)	WAV: %1  |  Alias: %2  (sobre a onda: Q=Offset, W=Consoante, E=Overlap, R=Preutterance, T=Cutoff, Ctrl+Scroll=Zoom)
+Hard Cut (5 ms)	Corte seco (5 ms)
+Curve: S-Curve	Curva: S
+Curve: Linear	Curva: linear
+Curve: R-Curve (Ease-Out)	Curva: R (desacelera)
+Curve: J-Curve (Ease-In)	Curva: J (acelera)
+Delete Control Point	Excluir ponto de controle
+Add Pitch Control Point Here	Adicionar ponto de pitch aqui
+Reset Portamento	Restaurar portamento
+Clear PitchBend (Mode1)	Limpar PitchBend (Mode1)
+Settings - UTAU FLOSS	Configurações - UTAU FLOSS
+Appearance	Aparência
+Rendering	Renderização
+Audio	Áudio
+Paths	Caminhos
+Advanced	Avançado
+System	Sistema
+Applies after restart.	Vale ao reiniciar.
+Language:	Idioma:
+Engine	Motor
+External	Externo
+wavtool-yawu (smooth transitions)	wavtool-yawu (transições suaves)
+wavtool-yawu (classic envelopes)	wavtool-yawu (envelopes clássicos)
+Browse...	Procurar...
+Select External Resampler	Escolher resampler externo
+DIO (fast)	DIO (rápido)
+Harvest (accurate)	Harvest (preciso)
+Select External Wavtool	Escolher wavtool externo
+Path:	Caminho:
+F0 method:	Método de F0:
+Notes	Notas
+No limit	Sem limite
+Longer stretches use Tainah.	Esticamentos maiores usam a Tainah.
+PSOLA stretch limit:	Limite de esticamento do PSOLA:
+From oto.ini	Conforme a oto.ini
+Lengthens overlaps of the oto.ini that are shorter than this.	Alonga os overlaps da oto.ini menores que este valor.
+Min crossfade:	Crossfade mínimo:
+Wine found: .exe tools work.	Wine encontrado: ferramentas .exe funcionam.
+Wine not found: Linux tools only.	Wine não encontrado: só ferramentas Linux.
+Notes (memory):	Notas (memória):
+Analysis (disk):	Análise (disco):
+Playback	Reprodução
+System default	Padrão do sistema
+ (not found)	 (não encontrado)
+Higher: fewer dropouts, slower start.	Maior: menos falhas, início mais lento.
+Device:	Dispositivo:
+Pre-buffer:	Pré-buffer:
+Defaults	Padrões
+Play notes on click	Tocar a nota ao clicar
+History	Histórico
+Off	Desligado
+Saves a recovery copy; the project file is not changed.	Salva uma cópia de recuperação; o arquivo do projeto não muda.
+Undo steps:	Passos de desfazer:
+Autosave:	Salvamento automático:
+Folders	Pastas
+Select Singers Folder	Escolher pasta de cantores
+Singers:	Cantores:
+Voicebank Profile - %1	Perfil do voicebank - %1
+Author: %1	Autor: %1
+Folder: %1	Pasta: %1
+Prefix Map - %1	Mapa de prefixos - %1
+Map MIDI pitches (C7 down to C1) to alias prefixes and suffixes (prefix.map).	Associe as alturas MIDI (de C7 a C1) a prefixos e sufixos de alias (prefix.map).
+Prefix Map Error	Erro no mapa de prefixos
+Could not save prefix.map to voicebank folder.	Não foi possível salvar o prefix.map na pasta do voicebank.
+White key	Tecla branca
+Black key	Tecla preta
+Piano roll row (white key)	Linha do piano roll (tecla branca)
+Piano roll row (black key)	Linha do piano roll (tecla preta)
+Piano roll row divider	Divisória das linhas
+Measure line	Linha de compasso
+Quarter note line	Linha de tempo (semínima)
+Measure background	Fundo da régua
+Measure / octave text	Texto da régua / oitavas
+Note	Nota
+Note (first of selection)	Nota (primeira da seleção)
+Note (selected)	Nota (selecionada)
+Note text	Texto da nota
+Note text (first of selection)	Texto da nota (primeira da seleção)
+Note text (selected)	Texto da nota (selecionada)
+Rest	Pausa
+Rest (first of selection)	Pausa (primeira da seleção)
+Rest (selected)	Pausa (selecionada)
+Pitch line	Linha de pitch
+Pitch line (selected)	Linha de pitch (selecionada)
+Initial tempo text	Texto do tempo inicial
+Tempo change text	Texto de mudança de tempo
+Window canvas	Fundo da janela
+Lane label panel	Painel do nome da lane
+Parameter lane background	Fundo da lane
+Parameter lane guide lines	Linhas-guia da lane
+Parameter lane text	Texto da lane
+Gender (g: -100..100)	Gênero (g: -100..100)
+Breathiness (B: 0..100)	Respiração (B: 0..100)
+Tension (T: -100..100)	Tensão (T: -100..100)
+Airiness (A: 0..100)	Ar (A: 0..100)
+Warmth (W: -100..100)	Calor (W: -100..100)
+Formant Shift (F: -100..100)	Formante (F: -100..100)
+Consonant Adj (C: -100..100)	Ajuste de consoante (C: -100..100)
+Attack Edge (E: -100..100)	Ataque (E: -100..100)
+Nasality (N: 0..100)	Nasalidade (N: 0..100)
+Singers Formant (S: -100..100)	Formante do cantor (S: -100..100)
+Rhotic / R (R: 0..100)	Rótico / R (R: 0..100)
+Vowel Open F1 (V: -100..100)	Abertura da vogal F1 (V: -100..100)
+Vowel Front F2 (D: -100..100)	Anterioridade da vogal F2 (D: -100..100)
+De-Esser (s: 0..100)	De-esser (s: 0..100)
+Saturation (U: -100..100)	Saturação (U: -100..100)
+Humanize (J: 0..100)	Humanizar (J: 0..100)
+Adaptive Larynx (K: -100..100)	Laringe adaptativa (K: -100..100)
+Pitch Offset (t: -100..100)	Ajuste de pitch (t: -100..100)
+world4utau (w4u)	world4utau (w4u)
+macres	macres
+Peak Compressor (P: 0..100)	Compressor de pico (P: 0..100)
+Voice Strength (O: -100..100)	Força da voz (O: -100..100)
+Consonant Boost (b: 0..100)	Reforço de consoantes (b: 0..100)
+Pitch Volume (A: 0..100)	Volume pelo pitch (A: 0..100)
+High Cut (Q: 0..99)	Corte de agudos (Q: 0..99)
+Vib Mod Blend (M: 0..100)	Mistura de vibrato (M: 0..100)
+<p><b>UTAU FLOSS %1</b></p><p>A Free/Libre and Open Source (FLOSS) version of UTAU built natively for Linux and macOS, faithful to the classic legacy UTAU workflow and interface.</p><p>Copyright © 2026 VictorSviartkliff. Free software, distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>, with absolutely no warranty.</p><p><b>Credits &amp; Third-Party Libraries:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> by Ameya (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> by titinko, from tn_fnds (GPL-3.0, built in natively): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> and <b>libgvps</b> by Kanru Hua (BSD, F0 estimation in macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> by Aleksey Vaneev (MIT, sample rate conversion): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, fork of OpenUtau): the harmony generator and the AutoPitch pipeline are ported from it: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• <b>AutoPitch Curve</b> model by asoqwer: downloaded from the UtauV package list when installed in Features<br>• <b>ONNX Runtime</b> by Microsoft (MIT): runs the AutoPitch model, downloaded when installed: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>	<p><b>UTAU FLOSS %1</b></p><p>Uma versão livre e de código aberto (FLOSS) do UTAU, feita nativamente para Linux e macOS, fiel ao fluxo de trabalho e à interface do UTAU clássico.</p><p>Copyright © 2026 VictorSviartkliff. Software livre, distribuído sob a <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versão 3</a>, sem nenhuma garantia.</p><p><b>Créditos e bibliotecas de terceiros:</b><br>• <b>Tainah</b> by Studio Pomar (built in natively, LGPL-3.0): <a href="https://github.com/studiopomar/Tainah-rt">github.com/studiopomar/Tainah-rt</a><br>• <b>world4utau</b> de Ameya (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/w4u-rt">github.com/studiopomar/w4u-rt</a><br>• <b>macres</b> de titinko, derivado do tn_fnds (GPL-3.0, integrado nativamente): <a href="https://github.com/studiopomar/macres-rt">github.com/studiopomar/macres-rt</a><br>• <b>libpyin</b> e <b>libgvps</b> de Kanru Hua (BSD, estimativa de F0 no macres): <a href="https://github.com/Sleepwalking">github.com/Sleepwalking</a><br>• <b>r8brain-free-src</b> de Aleksey Vaneev (MIT, conversão de taxa de amostragem): <a href="https://github.com/avaneev/r8brain-free-src">github.com/avaneev/r8brain-free-src</a><br>• <b>wavtool-yawu</b> by StarBrilliant (m13253, LGPL-3.0): <a href="https://github.com/m13253/wavtool-yawu">github.com/m13253/wavtool-yawu</a><br>• <b>miniaudio</b> by David Reid (mackron, MIT-0 / Unlicense): <a href="https://github.com/mackron/miniaudio">github.com/mackron/miniaudio</a><br>• <b>Qt 6</b> by The Qt Company (LGPL-3.0 / GPL-3.0): <a href="https://www.qt.io/">qt.io</a><br>• <b>UTAU Colours 2023</b> by HowlingFoxRouko, based on <b>utaucolors</b> by Ameya-P (color theme format; UTAU FLOSS reads and writes its theme lists): <a href="https://github.com/HowlingFoxRouko/UtauColours2023">github.com/HowlingFoxRouko/UtauColours2023</a><br>• <b>yaml-cpp</b> by Jesse Beder (MIT, .ustx import): <a href="https://github.com/jbeder/yaml-cpp">github.com/jbeder/yaml-cpp</a><br>• <b>UtauV</b> (MIT, derivado do OpenUtau): o gerador de harmonias e o processamento do AutoPitch foram portados dele: <a href="https://github.com/emeraldsingers/UtauV">github.com/emeraldsingers/UtauV</a><br>• Modelo <b>AutoPitch Curve</b> de asoqwer: baixado da lista de pacotes do UtauV ao ser instalado em Features<br>• <b>ONNX Runtime</b> da Microsoft (MIT): executa o modelo do AutoPitch, baixado ao ser instalado: <a href="https://github.com/microsoft/onnxruntime">github.com/microsoft/onnxruntime</a><br>• <b>UTAU</b> by Ameya/Ayame (classic .ust / oto.ini format inspiration): <a href="https://utau2008.xrea.jp/">utau2008.xrea.jp</a></p>
+Automatic (light/dark from system)	Automático (claro/escuro do sistema)
+%1 harmony layer(s) added (key: %2 %3).	%1 layer(s) de harmonia adicionado(s) (tom: %2 %3).
+%1 is still needed by %2.	%2 ainda precisa de %1.
+Allow sevenths and sus chords	Permitir sétimas e acordes sus
+Automatic (%1, %2%)	Automático (%1, %2%)
+AutoPitch	AutoPitch
+AutoPitch drew the pitch of %1 note(s).	AutoPitch desenhou o pitch de %1 nota(s).
+AutoPitch is drawing the pitch curve...	O AutoPitch está desenhando a curva de pitch...
+Built in	Embutido
+Cancel	Cancelar
+Cannot write the download.	Não foi possível gravar o download.
+Chord change:	Troca de acorde:
+Could not finish the installation.	Não foi possível concluir a instalação.
+Could not remove %1.	Não foi possível remover %1.
+Could not unpack: %1	Não foi possível descompactar: %1
+Download	Download
+Download failed: %1	O download falhou: %1
+Downloading %1...	Baixando %1...
+F&eatures	&Recursos
+Features	Recursos
+Follow each note	Seguir cada nota
+Generate	Gerar
+Harmonies for the selected notes, as new layers.	Harmonias para as notas selecionadas, em novos layers.
+Harmonies for the whole layer, as new layers.	Harmonias para o layer inteiro, em novos layers.
+Harmony Generator	Gerador de Harmonias
+Harmony Generator...	Gerador de Harmonias...
+Install	Instalar
+Install %1	Instalar %1
+Install AutoPitch in Features first.	Instale o AutoPitch em Features primeiro.
+Installed	Instalado
+Installing %1...	Instalando %1...
+Keep voices from crossing	Evitar que as vozes se cruzem
+Key:	Tom:
+Leave lyrics empty	Deixar a letra vazia
+License: %1	Licença: %1
+Loose timing:	Tempo solto:
+major	maior
+Manage Features...	Gerenciar Features...
+minor	menor
+Mode:	Modo:
+No download for this computer.	Sem download para este computador.
+No notes for the harmony generator.	Sem notas para o gerador de harmonias.
+Not available for this computer	Indisponível para este computador
+Not installed by UTAU FLOSS.	Não foi instalado pelo UTAU FLOSS.
+On	Ligado
+One bar	Um compasso
+One beat	Um tempo
+Two beats	Dois tempos
+Remove	Remover
+Remove %1	Remover %1
+Remove %1 from this computer?	Remover %1 deste computador?
+same as the melody	igual à melodia
+Style:	Estilo:
+Sustained choir pads	Coral sustentado (pads)
+The download does not match the expected checksum, so it was discarded.	O download não confere com o checksum esperado e foi descartado.
+The download is larger than expected.	O download é maior que o esperado.
+The harmony generator found no notes to harmonize.	O gerador de harmonias não encontrou notas para harmonizar.
+Total: %1	Total: %1
+(Turn features on in Manage Features)	(Ative features em Gerenciar Features)
+Turn off	Desligar
+Turn on	Ligar
+UTAU plugin	Plugin UTAU
+UTAU FLOSS will download and install:	O UTAU FLOSS vai baixar e instalar:
+Voices:	Vozes:
+Volume:	Volume:
+Optional extras. Downloads come from each author's official page and are checked before installing.	Extras opcionais. Os downloads vêm da página oficial de cada autor e são verificados antes de instalar.
+A plugin is a program that runs on your computer with your permissions when you use it. Install only plugins you trust.	Um plugin é um programa que roda no seu computador com as suas permissões quando você o usa. Instale apenas plugins em que você confia.
+AutoPitch is made for Mode2: it adds to the automatic portamento between notes. Turn Mode2 on now?	O AutoPitch foi feito para o Mode2: ele soma ao portamento automático entre as notas. Ligar o Mode2 agora?
+Detects the key and chords of the active layer and writes harmony voices as new layers (pop, choir or cinematic style, or sustained choir pads).	Detecta o tom e os acordes do layer ativo e escreve as vozes de harmonia em novos layers (estilo pop, coral ou cinematográfico, ou coral sustentado).
+A neural model draws a natural pitch curve over the notes (overshoot, preparation, droops at phrase ends). Writes the PitchBend of the selected notes.	Um modelo neural desenha uma curva de pitch natural sobre as notas (overshoot, preparação, caídas no fim das frases). Escreve o PitchBend das notas selecionadas.
+Library that runs neural models such as AutoPitch. Installed together with the features that need it.	Biblioteca que roda modelos neurais como o AutoPitch. É instalada junto com as features que precisam dela.
+Changes ん lyrics to the variant that fits the next note.	Troca a letra ん pela variante que combina com a próxima nota.
+Windows program: needs Wine	Programa de Windows: precisa do Wine
+Randomizes note lengths a little for a less mechanical timing.	Varia um pouco a duração das notas para um tempo menos mecânico.
+Windows .NET program: needs Wine with .NET (Wine Mono)	Programa .NET de Windows: precisa do Wine com .NET (Wine Mono)
+Applies the P0 flag to [C C] notes in VCCV projects.	Aplica a flag P0 às notas [C C] em projetos VCCV.
+Pop	Pop
+Choir	Coral
+Cinematic	Cinematográfico
+Harmony 1	Harmonia 1
+Harmony 2	Harmonia 2
+Harmony 3	Harmonia 3
+Harmony 4	Harmonia 4
+AutoPitch...	AutoPitch...
+Adjust the curve before applying it. The piano roll shows the result as you go.	Ajuste a curva antes de aplicar. O piano roll mostra o resultado enquanto você mexe.
+Whole layer	Camada inteira
+Selected notes (%1)	Notas selecionadas (%1)
+Apply to:	Aplicar em:
+Subtle	Sutil
+Natural	Natural
+Expressive	Expressivo
+Model original	Original do modelo
+Custom	Personalizado
+Overall amount:	Intensidade geral:
+Scales the whole curve.	Aumenta ou reduz a curva inteira.
+Phrase start:	Início de frase:
+The rise into the first note after a silence.	A subida até a primeira nota depois de um silêncio.
+Transitions:	Transições:
+Dips and overshoots where one note changes to the next.	Os mergulhos e exageros na passagem de uma nota para outra.
+Sustain:	Sustentação:
+Movement in the middle of held notes.	O movimento no meio das notas longas.
+Phrase end:	Fim de frase:
+The fall of the last note before a silence.	A queda da última nota antes de um silêncio.
+Smoothing:	Suavização:
+Rounds off fast changes.	Arredonda as mudanças rápidas.
+Maximum deviation:	Desvio máximo:
+Compresses whatever strays further than this from the note.	Comprime o que se afasta da nota além deste valor.
+Listen	Ouvir
+Stop	Parar
+Apply	Aplicar
+ACPT: preutterance, overlap and STP written to %1 note(s).	ACPT: preutterance, overlap e STP gravados em %1 nota(s).
+P2P3: %1 crossfade(s) shaped.	P2P3: %1 crossfade(s) ajustado(s).
+P1P4: %1 crossfade(s) shaped.	P1P4: %1 crossfade(s) ajustado(s).
+&Envelopes	&Envelopes
+Write Automatic Parameters (ACPT)	Gravar parâmetros automáticos (ACPT)
+Crossfade with P2 and P3 (P2P3)	Crossfade com P2 e P3 (P2P3)
+Crossfade with P1 and P4 (P1P4)	Crossfade com P1 e P4 (P1P4)
+Optimize Crossfades (OPT)	Otimizar crossfades (OPT)
+Crossfade between notes with envelope points P2 and P3	Crossfade entre as notas com os pontos P2 e P3 do envelope
+Crossfade between notes with envelope points P1 and P4\n(same sound as P2P3, the points are placed differently)	Crossfade entre as notas com os pontos P1 e P4 do envelope\n(mesmo som do P2P3, só muda a posição dos pontos)
+Minimap	Minimapa
+Click or drag to move through the song, drag the sides of the box to zoom	Clique ou arraste para se mover pela música; arraste as laterais da caixa para dar zoom
+Alias:	Alias:
+Aliases Under Notes	Aliases sob as notas
+Entries of the voicebank's oto.ini that sing this note	Entradas da oto.ini do voicebank que cantam esta nota
+no alias	sem alias
+Not in the voicebank: the built-in vowel sings it	Não está no voicebank: a vogal embutida canta esta nota
+Holds %1	Sustenta %1
+Lyrics written to %1 note(s).	Letra escrita em %1 nota(s).
+Lyrics written to %1 note(s); %2 left over: select more notes.	Letra escrita em %1 nota(s); sobraram %2: selecione mais notas.
+Lyrics of the selected notes, in order. Edit and press Enter. A lyric with spaces goes between quotes: "a k"	Letra das notas selecionadas, em ordem. Edite e tecle Enter. Uma letra com espaço vai entre aspas: "a k"
+Volume Leveling (P: 0..100)	Nivelamento de volume (P: 0..100)
+The voicebank has no alias related to "%1".	O voicebank não tem alias relacionado a "%1".
+auto	auto
+Auto	Auto
+Auto (%1 ms)	Auto (%1 ms)
+Envelopes and crossfades reset to default.	Envelopes e crossfades restaurados ao padrão.
+No crossfade here: the notes must touch each other.	Nenhum crossfade aqui: as notas precisam estar encostadas.
+%1 crossfade(s), from %2 to %3 ms.	%1 crossfade(s), de %2 a %3 ms.
+Select the notes first.	Selecione as notas primeiro.
+Envelope shape applied to %1 note(s).	Forma de envelope aplicada a %1 nota(s).
+Optimize for the Note Lengths	Otimizar pela duração das notas
+Automatic (oto.ini)	Automático (oto.ini)
+Longer (+10 ms)	Mais longo (+10 ms)
+Shorter (-10 ms)	Mais curto (-10 ms)
+Fixed Length	Tamanho fixo
+Other...	Outro...
+Crossfade length (ms):	Tamanho do crossfade (ms):
+Part of the Shorter Note	Parte da nota mais curta
+Envelope of the Selected Notes	Envelope das notas selecionadas
+Flat	Plano
+Soft Attack	Ataque suave
+Soft Ending	Final suave
+Crescendo	Crescendo
+Decrescendo	Decrescendo
+Accent	Acento
+Writes into each note the preutterance, overlap and STP being used,\nso they can be edited. The sound does not change; RESET undoes it.	Grava em cada nota o preutterance, o overlap e o STP em uso,\npara poder editá-los. O som não muda; o RESET desfaz.
+Optimizes the crossfades: gives each one a length in proportion to its two notes,\nwithin what the voicebank allows, and shapes the envelopes	Otimiza os crossfades: dá a cada um um tamanho proporcional às suas duas notas,\ndentro do que o voicebank permite, e ajusta os envelopes
+Resets the envelopes, crossfades, preutterance and STP to automatic	Volta envelopes, crossfades, preutterance e STP ao automático
+Crossfade	Crossfade
+Crossfade lengths and envelope shapes. With two or more notes selected\nit acts on them, otherwise on the whole layer	Tamanhos de crossfade e formas de envelope. Com duas ou mais notas selecionadas\nage nelas; senão, na camada inteira
+Preutterance: how long before the note its sample starts. Step below 0 for automatic	Preutterance: quanto antes da nota a amostra começa. Desça abaixo de 0 para automático
+Overlap: crossfade with the previous note. Step below 0 for automatic	Overlap: crossfade com a nota anterior. Desça abaixo de 0 para automático
+STP: how much of the start of the sample is skipped	STP: quanto do começo da amostra é pulado
+Preutt.:	Preutt.:
+Overlap:	Overlap:
+STP:	STP:
+Small	Pequeno
+Medium	Médio
+Large	Grande
+Hide Minimap	Esconder minimapa
+Drag up or down (Shift: finer). Double-click: default	Arraste para cima ou para baixo (Shift: ajuste fino). Duplo clique: padrão
+Portamento	Portamento
+Length	Duração
+Depth	Profund.
+Period	Período
+Phase	Fase
+Fade in	Fade in
+Fade out	Fade out
+Offset	Offset
+Vol link	Vol link
+Phonemes	Fonemas
+Consonant	Consoante
+Vowel	Vogal
+Consonant length	Duração da consoante
+Vowel length	Duração da vogal
+As recorded (100%)	Como gravado (100%)
+No voicebank samples here: load a voicebank to see its vowels and consonants	Sem amostras do voicebank aqui: carregue um voicebank para ver as vogais e consoantes
+Length of the consonant, without changing the vowel (Phonemes lane)	Duração da consoante, sem mexer na vogal (lane Fonemas)
+Length of the start of the vowel, before its held part (Phonemes lane)	Duração do começo da vogal, antes da parte sustentada (lane Fonemas)
+P&honemizer	&Fonemizador
+Phonemizer	Fonemizador
+Automatic (built-in)	Automático (embutido)
+From the voicebank (phonemizer.txt)	Do voicebank (phonemizer.txt)
+from the voicebank	do voicebank
+%1 (not found)	%1 (não encontrado)
+Edit This Phonemizer	Editar este fonemizador
+New Phonemizer...	Novo fonemizador...
+New Phonemizer	Novo fonemizador
+Open Phonemizers Folder	Abrir pasta de fonemizadores
+Phonemizer Guide	Guia de fonemizadores
+Phonemizer: %1	Fonemizador: %1
+⚠ Phonemizer "%1" not found: using the automatic one	⚠ Fonemizador "%1" não encontrado: usando o automático
+Could not write %1.	Não foi possível gravar %1.
+Save the file to hear the changes: %1	Salve o arquivo para ouvir as mudanças: %1
+Name:	Nome:
+The name cannot contain / \\ : or start with a dot.	O nome não pode conter / \\ : nem começar com ponto.
+There is already a phonemizer called "%1".	Já existe um fonemizador chamado "%1".
+line %1: %2	linha %1: %2
+the [vowels] list is empty	a lista [vogais] está vazia
+there are no formulas in [note]	não há fórmulas em [nota]
+there is no section called %1	não existe uma seção chamada %1
+"%1" is not inside any section	"%1" não está dentro de nenhuma seção
+"%1" needs an = sign	falta um sinal de = em "%1"
+"%1" needs something on both sides of =	"%1" precisa de algo nos dois lados do =
+"%1" is not in [vowels] or [consonants]	"%1" não está em [vogais] nem em [consoantes]
+%1 does not exist	%1 não existe
+the condition "%1" does not exist	a condição "%1" não existe
+there is no [map %1]	não existe [troca %1]
+brackets do not match in "%1"	parênteses ou chaves não fecham em "%1"
+something is missing next to > or | in "%1"	falta algo ao lado de > ou | em "%1"
+the last alias of a [note] formula cannot be in ( ): "%1"	o último alias de uma fórmula de [nota] não pode ficar entre ( ): "%1"
+dictionary "%1" not found	dicionário "%1" não encontrado
+( )* needs a numbered piece, such as {c1}, in "%1"	o ( )* precisa de uma peça numerada, como {c1}, em "%1"
+the file is too large	o arquivo é grande demais
+template.txt	template.pt_BR.txt
+guide.md	guide.pt_BR.md
+hifisampler	hifisampler
+Breathiness (Hb: 0..500)	Soprosidade (Hb: 0..500)
+Voicing (Hv: 0..150)	Vozeamento (Hv: 0..150)
+Tension (Ht: -100..100)	Tensão (Ht: -100..100)
+Openness (Ho: -100..100)	Abertura (Ho: -100..100)
+Singers Formant (Hr: -100..100)	Formante do cantor (Hr: -100..100)
+Growl (HG: 0..100)	Growl (HG: 0..100)
+Pitch Volume (A: -100..100)	Volume pelo pitch (A: -100..100)
+Pitch Offset (t: -120..120)	Ajuste de pitch (t: -120..120)
+A neural resampler with a very natural sound. Once installed, choose it in Settings > Rendering. Slower than the built-in ones, and the first note waits for the models to load.	Um resampler neural de som bem natural. Depois de instalado, escolha-o em Configurações > Renderização. É mais lento que os embutidos, e a primeira nota espera os modelos carregarem.
+Uses about 600 MB of memory while it sings	Usa cerca de 600 MB de memória enquanto canta
+Wine not found: .exe tools need it.	Wine não encontrado: as ferramentas .exe precisam dele.
+Color:	Cor:
+Default	Padrão
+Voice Color:	Cor de voz:
+Voice color (expression subbank from character.yaml)	Cor de voz (subbanco de expressão do character.yaml)
+Map MIDI pitches (B7 down to C1) to alias prefixes and suffixes (prefix.map / character.yaml).	Mapeia notas MIDI (B7 até C1) para prefixos e sufixos de alias (prefix.map / character.yaml).
+Could not save character.yaml to voicebank folder.	Não foi possível salvar character.yaml na pasta do banco de voz.
+Pitch	Nota
+Prefix	Prefixo
+Suffix	Sufixo
+Making oto entries...	Gerando entradas do oto...
+Recordings folder	Pasta das gravações
+Recording style	Estilo de gravação
+Detect	Detectar
+Tempo of the recording	Andamento da gravação
+Find from the audio	Encontrar pelo áudio
+Offset before the overlap	Offset antes do overlap
+Offset for syllables without consonant	Offset para sílabas sem consoante
+Overlap before the consonant	Overlap antes da consoante
+Consonant reaches into the vowel	Consoante entra na vogal
+Overlap without consonant	Overlap sem consoante
+End margin before the next consonant	Margem do fim antes da próxima consoante
+Ending alias	Alias final
+Initial prefix	Prefixo inicial
+Alias prefix	Prefixo do alias
+Alias suffix	Sufixo do alias
+CV entries of CVVC banks start from silence too	Entradas CV de bancos CVVC também começam do silêncio
+Replace the entries of these recordings (otherwise only add missing aliases)	Substituir as entradas destas gravações (senão, só acrescentar os aliases que faltam)
+Entries are made from the file names (kana, romaji or syllables separated by _) and from the loudness and voicing of each recording. Check the result in the oto editor.	As entradas são feitas pelos nomes dos arquivos (kana, romaji ou sílabas separadas por _) e pela intensidade e voz de cada gravação. Confira o resultado no editor de oto.
+Make entries	Criar entradas
+Could not install: %1	Não foi possível instalar: %1
+Toolkit (installed with uv)	Kit (instalado com uv)
+Transitions	Transições
+Voice	Timbre
+Loop	Em loop
+Before	Antes
+After	Depois
+With the suggested change	Com o ajuste sugerido
+Apply to this junction	Aplicar nesta emenda
+Ignore	Ignorar
+Listen to all in sequence	Ouvir todas em sequência
+review	revisar
+good	bom
+no sample	sem amostra
+Click a mark in the piano roll	Clique numa marca do piano roll
+end of %1	fim do %1
+start of %1	início do %1
+No junction selected	Nenhuma emenda selecionada
+Timbre	Timbre
+Volume	Volume
+Spectrum on both sides of the junction	Espectro nos dois lados da emenda
+Suggested change	Ajuste sugerido
+Only here. The oto.ini does not change.	Vale só neste ponto. A oto.ini não muda.
+To review	Para revisar
+1 item	1 item
+%1 items	%1 itens
+Green marks in the piano roll: good junctions.	Marcas verdes no piano roll: emendas boas.
+%1 ms	%1 ms
+Calculating...	Calculando...
+Timbre jump	Salto de timbre
+Pitch jump	Salto de pitch
+Volume drops at the start of %1	Volume cai na entrada do %1
+Volume rises at the start of %1	Volume sobe na entrada do %1
+Missing alias	Alias ausente
+Missing alias. Closest: %1	Alias ausente. Mais próximo: %1
+Load a voicebank to check the junctions.	Carregue um voicebank para verificar as emendas.
+Nothing to review.	Nada para revisar.
+%1 junctions: %2 to review, %3 without a sample, %4 good	%1 emendas: %2 para revisar, %3 sem amostra, %4 boas
+bar %1, beat %2	compasso %1, tempo %2
+timbre jump	salto de timbre
+volume jump	salto de volume
+pitch jump	salto de pitch
+The voicebank has nothing close to this lyric.	O voicebank não tem nada próximo desta letra.
+Lyric	Letra
+Overlap	Overlap
+Preutterance	Preutterance
+Nothing to adjust.	Nada a ajustar.
+No change to this note makes the junction better.	Nenhum ajuste nesta nota melhora a emenda.
+Junction adjusted.	Emenda ajustada.
+Envelope	Envelope
+volume · p1–p5	volume · p1–p5
+PitchBend	PitchBend
++ Add lane	+ Adicionar lane
+Favorites	Favoritas
+Default Note Length	Duração padrão das notas
+Play / Pause	Tocar / Pausar
+Add Mode2 Nodes (G)	Adicionar nós Mode2 (G)
+Clear Pitch (Shift+G)	Limpar pitch (Shift+G)
+Lyrics in Batch...	Letras em lote...
+Lyrics in Batch	Letras em lote
+Lyrics of the selected notes, in order (quote lyrics with spaces):	Letras das notas selecionadas, em ordem (use aspas nas letras com espaços):
+Global Flags...	Flags globais...
+Global Flags	Flags globais
+Flags applied to the whole project, e.g. g10B20:	Flags aplicadas ao projeto inteiro, por exemplo g10B20:
+&Plugins	&Plugins
+No command matches "%1".	Nenhum comando corresponde a "%1".
+Tempo	Tempo
+Quantize	Quantizar
+Arrow (1)	Seta (1)
+Pencil: draw notes (2 / B)	Lápis: desenhar notas (2 / B)
+Pencil: draw pitch (3 / P)	Lápis: desenhar pitch (3 / P)
+Search command	Buscar comando
+Search	Buscar
+Link envelopes	Ligar envelopes
+Goes through the junctions to review, or through all of them when none is left	Percorre as emendas para revisar, ou todas quando não resta nenhuma
+‹ Previous junction	‹ Emenda anterior
+Next junction ›	Próxima emenda ›
+Show waves	Mostrar ondas
+Waveform of each note, as it is rendered	Forma de onda de cada nota, como ela é renderizada
+Layers	Camadas
+Bank	Banco
+Junctions	Emendas
+no data	sem dados
+Select an oto.ini entry with a valid WAV to inspect.	Selecione uma entrada da oto.ini com um WAV válido.
+Theme	Tema
+Window	Janela
+Window and menus	Janela e menus
+Toolbar	Barra superior
+Buttons	Botões
+Text fields and lists	Campos de texto e listas
+Window text	Texto da janela
+Secondary text	Texto secundário
+Highlight	Destaque
+Parameter lane values	Valores das lanes
+Crossfades	Crossfades
+Vowels	Vogais
+Consonants	Consoantes
+Waveform	Forma de onda
+Waveform (selected)	Forma de onda (selecionada)
+Piano roll	Piano roll
+Lanes	Lanes
+UTAU Standard	UTAU clássico
+Dark	Escuro
+Sakura	Sakura
+Matcha	Matcha
+Lavender	Lavanda
+Sky	Céu
+Paper	Papel
+Midnight	Meia-noite
+Forest	Floresta
+Neon	Neon
+Mocha	Moca
+High Contrast	Alto contraste
+crossfade %1 ms	crossfade %1 ms
+good junction	emenda boa
+%1 junctions — click to zoom in	%1 emendas — clique para aproximar
+Commands	Comandos
+Settings	Configurações
+Go to %1	Ir para %1
+↑ ↓ navigate	↑ ↓ navegar
+Enter run	Enter executar
+Tab see options	Tab ver opções
+%1 results	%1 resultados
+Minimum crossfade	Crossfade mínimo
+Export	Exportar
+What to export	O que exportar
+Mix	Mixagem
+One file with everything	Um arquivo com tudo
+One track per layer	Uma faixa por camada
+To mix in the DAW	Para mixar na DAW
+Respect mute and solo	Respeitar mudo e solo
+%1 is muted and stays out.	%1 está mudo e fica de fora.
+Range	Trecho
+Whole song	Música inteira
+Selection	Seleção
+From cursor to end	Do cursor ao fim
+%1 to %2, %3 bars, plus %4 s of tail	%1 a %2, %3 compassos, mais %4 s de cauda
+Format	Formato
+Bits	Bits
+Sample rate	Taxa
+44.1 kHz, the bank's	44,1 kHz, a do banco
+Channels	Canais
+Mono	Mono
+Stereo	Estéreo
+Normalize	Normalizar
+Tail	Cauda
+Destination	Destino
+Folder	Pasta
+Choose...	Escolher...
+Name	Nome
+Preview	Prévia
+Export %1 files	Exportar %1 arquivos
+Export 1 file	Exportar 1 arquivo
+%1 files, about %2	%1 arquivos, cerca de %2
+1 file, about %1	1 arquivo, cerca de %1
+%1, %2, %3 layers	%1, %2, %3 camadas
+muted	mudo
+solo	solo
+center	centro
+left %1	esquerda %1
+right %1	direita %1
+Untitled	Sem título
+Exporting...	Exportando...
+Nothing to export: no layer is checked.	Nada para exportar: nenhuma camada está marcada.
++ Points	+ Pontos
+Clear	Limpar
+Auto vibrato	Vibrato automático
+Pitch of each note as a single curve: Mode1 (the pencil draws it)	Pitch de cada nota como uma curva única: Mode1 (o lápis desenha)
+Pitch with points that the portamento adds to: Mode2 (M)	Pitch com pontos a que o portamento se soma: Mode2 (M)
+Adds Mode2 points to the selected notes (G)	Adiciona pontos Mode2 às notas selecionadas (G)
+Clears the pitch of the selected note (Shift+G)	Limpa o pitch da nota selecionada (Shift+G)
+%1 ct, %2 curve	%1 ct, curva %2
+linear	linear
+Your curve	Sua curva
+Lyrics	Letra
+Selected notes	Notas selecionadas
+Duration	Duração
+Length of the new notes	Duração das notas novas
+Phonemizer: turns the lyrics into the sounds of the voicebank	Fonemizador: transforma a letra nos sons do banco
+Automatic	Automático
+Auto VCV	VCV automático
+Auto VCV (Romaji / Hiragana): the sounds of a VCV bank are used when the lyric is not in it	VCV automático (Romaji / Hiragana): usa os sons de um banco VCV quando a letra não existe nele
+Show aliases	Mostrar aliases
+Start	Início
+New project	Novo projeto
+Open project...	Abrir projeto...
+Import .ustx from OpenUtau...	Importar .ustx do OpenUtau...
+Recent	Recentes
+No recent projects	Nenhum projeto recente
+Tip	Dica
+Any command, note or junction can be found with the search.	Qualquer comando, nota ou emenda pode ser encontrado pela busca.
+opens the search from any screen	abre a busca de qualquer tela
+Shortcuts worth knowing	Atalhos que valem decorar
+write the lyric of the note	escrever a letra da nota
+go to the next note	ir para a próxima nota
+see the aliases of the note	ver os aliases da nota
+play and stop	tocar e parar
+search for a command	buscar comando
+No project open	Nenhum projeto aberto
+Voice bank	Banco de voz
+Piano Roll	Piano roll
+No voice bank loaded	Nenhum banco de voz carregado
+Validate bank	Validar banco
+Double-click a problem to open its entry in the editor	Clique duas vezes num problema para abrir a entrada no editor
+Missing WAV file	Arquivo WAV ausente
+%1 is not in the bank folder	%1 não está na pasta do banco
+Duplicate alias	Alias duplicado
+%1 is used by %2 entries	%1 é usado por %2 entradas
+%1 is also in %2	%1 também está em %2
+Overlap above preutterance	Overlap maior que a preutterance
+%1: overlap of %2 ms and preutterance of %3 ms	%1: overlap de %2 ms e preutterance de %3 ms
+No .frq file	Sem .frq
+%1: the analysis is made when rendering	%1: a análise roda ao renderizar
+Sample rate	Taxa de amostragem
+%1 is %2 Hz; it is converted to 44.1 kHz	%1 está em %2 Hz; é convertido para 44,1 kHz
+No problems found.	Nenhum problema encontrado.
+%1 aliases in %2 files, %3 with problems	%1 aliases em %2 arquivos, %3 com problemas
+No .frq file: %1 files, the analysis is made when rendering	Sem .frq: %1 arquivos, a análise roda ao renderizar
+Sample rate: %1 files will be converted to 44.1 kHz	Taxa de amostragem: %1 arquivos serão convertidos para 44,1 kHz
+Filter by alias or file	Filtrar por alias ou arquivo
+All	Todos
+With problems	Com problema
+Used in the song	Usados na música
+Voice banks	Bancos de voz
+Choose the folder where your voicebanks are.	Escolha a pasta onde estão os seus bancos de voz.
+%1, %2 banks	%1, %2 bancos
+No voicebank in this folder.	Nenhum banco de voz nesta pasta.
+%1 aliases	%1 aliases
+Not validated yet	Ainda não validado
+Validated	Validado
+%1 problems	%1 problemas
+Open	Abrir
+Validate	Validar
+Change folder...	Trocar pasta...
+Voicebank folder	Pasta dos bancos de voz
+%1: %2 problems found	%1: %2 problemas encontrados
+Voice color	Voice color
+Reference	Referência
+No file chosen	Nenhum arquivo escolhido
+Choose WAV...	Escolher WAV...
+Choose the reference recording	Escolha a gravação de referência
+%1 s, %2 Hz	%1 s, %2 Hz
+Sensitivity	Sensibilidade
+Higher reads quieter parts as voice	Mais alto lê partes mais baixas como voz
+Smooth	Suavizar
+Quantize	Quantizar
+Minimum note	Nota mínima
+Octave	Oitava
+Lyrics	Letra
+One syllable per note: words split by spaces, or one character each	Uma sílaba por nota: palavras separadas por espaço, ou um caractere cada
+Generate	Gerar
+Notes: %1 · Pitch points: %2 · Silent parts: %3 · Discarded: %4	Notas: %1 · Pontos de pitch: %2 · Trechos sem voz: %3 · Descartadas: %4
+Write the lyric to give each note its syllable.	Escreva a letra para dar a cada nota a sua sílaba.
+%1 notes have no syllable; they take "a".	%1 notas não têm sílaba; ficam com "a".
+%1 syllables have no note; they are not used.	%1 sílabas não têm nota; não são usadas.
+%1 syllables for %2 notes.	%1 sílabas para %2 notas.
+Destination: new layer "Reference"	Destino: nova camada "Referência"
+Create layer	Criar camada
+Nothing changes in the song until the layer is created.	Nada muda na música até criar a camada.
+Layer created with %1 notes from the reference.	Camada criada com %1 notas da referência.
+Compare A/B	Comparar A/B
+A: the current resampler and project flags. B: the ones set in Settings > Compare. Plays the song again with the other one.	A: o resampler e as flags do projeto atuais. B: os definidos em Configurações > Comparar. Toca de novo com a outra.
+B: %1, %2	B: %1, %2
+A: the current resampler and flags	A: o resampler e as flags atuais
+
+Open Project	Abrir projeto
+Import Project	Importar projeto
+&Import Project (UtaFormatix formats)...	&Importar projeto (formatos do UtaFormatix)...
+Import project from another format...	Importar projeto de outro formato...
+Imported %1 (%2 notes, %3 layers)	Importado %1 (%2 notas, %3 camadas)
+Projects (*.ust *.ustx *.mid *.midi *.svp *.musicxml *.xml);;UTAU Sequence (*.ust);;OpenUtau Project (*.ustx);;MIDI (*.mid *.midi);;Synthesizer V Studio (*.svp);;MusicXML (*.musicxml *.xml);;All Files (*)	Projetos (*.ust *.ustx *.mid *.midi *.svp *.musicxml *.xml);;Sequência UTAU (*.ust);;Projeto OpenUtau (*.ustx);;MIDI (*.mid *.midi);;Synthesizer V Studio (*.svp);;MusicXML (*.musicxml *.xml);;Todos os arquivos (*)
+
+Time	Tempo
+
+Camera smoothness	Fluidez da câmera
+Instant	Instantânea
+Very smooth	Muito suave
+Slow	Lenta
+Import instrumental...	Importar instrumental...
+Import an instrumental (MP3, WAV or OGG) to sing along with	Importar um instrumental (MP3, WAV ou OGG) para cantar junto
+Locate...	Localizar...
+The file was moved or deleted: choose it again (the offset is kept)	O arquivo foi movido ou apagado: escolha-o de novo (o deslocamento é mantido)
+Mute the instrumental	Silenciar o instrumental
+Remove the instrumental from the project	Remover o instrumental do projeto
+Instrumental volume	Volume do instrumental
+Positive: the instrumental starts later. Drag the band under the ruler to line it up (Shift: fine steps; double-click the band: reset).	Positivo: o instrumental começa mais tarde. Arraste a faixa sob a régua para alinhar (Shift: passos finos; duplo clique na faixa: zerar).
+Locate the instrumental	Localizar o instrumental
+Audio files	Arquivos de áudio
+Import instrumental	Importar instrumental
+Loading instrumental...	Carregando instrumental...
+The instrumental could not be loaded: %1	Não foi possível carregar o instrumental: %1
+Instrumental loaded: %1 (%2 s). Drag the band under the ruler to line it up.	Instrumental carregado: %1 (%2 s). Arraste a faixa sob a régua para alinhar.
+Instrumental offset: %1 ms	Deslocamento do instrumental: %1 ms
+(loading...)	(carregando...)
+(not found)	(não encontrado)
+Import &Instrumental...	Importar &instrumental...
+This WAV file cannot be read.	Este arquivo WAV não pôde ser lido.
+This MP3 file cannot be read.	Este arquivo MP3 não pôde ser lido.
+This Ogg Vorbis file cannot be read.	Este arquivo Ogg Vorbis não pôde ser lido.
+This audio format is not supported. Use WAV, MP3 or OGG.	Este formato de áudio não é compatível. Use WAV, MP3 ou OGG.
+This file has no usable audio.	Este arquivo não tem áudio utilizável.
+The file cannot be opened.	Não foi possível abrir o arquivo.
+The file is empty or too large.	O arquivo está vazio ou é grande demais.
+The file cannot be read.	Não foi possível ler o arquivo.
+The audio is longer than 20 minutes.	O áudio tem mais de 20 minutos.
+Sync	Sincronia
+Interface	Interface
+Interface scale:	Escala da interface:
+Automatic (system)	Automática (do sistema)
+Size of the whole interface. Lower it on a small screen, raise it on a large one or a high-resolution display.	Tamanho de toda a interface. Diminua em uma tela pequena; aumente em uma tela grande ou de alta resolução.
+Piano roll antialiasing:	Antialiasing do piano roll:
+Off (fastest)	Desligado (mais rápido)
+Smooth edges of the piano roll. Off is lighter on a slow graphics card.	Bordas suaves do piano roll. Desligado é mais leve em uma placa de vídeo lenta.
+Performance	Desempenho
+Resampler B:	Resampler B:
+Flags B:	Flags B:
+Resampler: the engine that renders the notes. Right click to remove an external one from the list.	Resampler: o motor que renderiza as notas. Clique com o botão direito para remover um externo da lista.
+Resampler: %1	Resampler: %1
+Remove from the list	Remover da lista
+External: %1	Externo: %1
+Add external resampler...	Adicionar resampler externo...
+Rendering: %1 of %2 notes (%3)	Renderizando: %1 de %2 notas (%3)
+Preparing...	Preparando...
+Mixing and normalizing...	Misturando e normalizando...
+Writing WAV...	Gravando WAV...
+Encoding MP3...	Codificando MP3...
+%1 of %2: %3	%1 de %2: %3
+Cancelling...	Cancelando...
+Export cancelled.	Exportação cancelada.
+Export cancelled. %1 file(s) were written before that.	Exportação cancelada. %1 arquivo(s) foram gravados antes disso.
+Eraser	Borracha
+Vibrato brush	Pincel de vibrato
+Eraser: click or drag over notes to delete them (4)	Borracha: clique ou arraste sobre as notas para apagá-las (4)
+Vibrato brush: paint vibrato on the notes you cross; Alt removes it (5)	Pincel de vibrato: aplica vibrato nas notas por onde passar; Alt tira o vibrato (5)
+Vibrato	Vibrato
+Adds vibrato to the selected notes; click again to remove it	Adiciona vibrato às notas selecionadas; clique de novo para tirar
+Select notes to add vibrato.	Selecione notas para adicionar vibrato.
+Voice color:	Cor de voz:
+Voice color of the selected notes (expression subbank from character.yaml)	Cor de voz das notas selecionadas (subbanco de expressão do character.yaml)
+%1 lyric(s) changed.	%1 letra(s) alterada(s).
+No lyric changed.	Nenhuma letra foi alterada.
+No oto.ini entry has the alias %1.	Nenhuma entrada da oto.ini tem o alias %1.
+%1 note(s)	%1 nota(s)
+Edit oto.ini of this alias...	Editar oto.ini deste alias...
+Reset	Redefinir
+Reset the notes to the default	Redefinir as notas para o padrão
+Reset Pitch Curves	Redefinir curvas de tom
+Reset All Expressions	Redefinir todas as expressões
+Reset phoneme timings and envelopes	Redefinir tempos de fonemas e envelopes
+Reset transition alias (automatic)	Redefinir alias da transição (automático)
+Reset flags and voice color	Redefinir flags e cor de voz
+Clear Vibrato	Limpar vibrato
+Add Vibrato	Adicionar vibrato
+Reset Vibratos	Redefinir vibratos
+Octave Up	Mover uma oitava acima
+Octave Down	Mover uma oitava abaixo
+Transpose +1 Semitone	Transpor +1 semitom
+Transpose -1 Semitone	Transpor -1 semitom
+Fix Length and Start to the Snap	Corrigir início e tamanho para o snap
+%1 note(s) fixed to the snap.	%1 nota(s) corrigida(s) para o snap.
+Already on the snap.	Já estão no snap.
+Select the Notes with This Lyric	Selecionar as notas com esta letra
+Remove Non-Hiragana Characters	Remover caracteres não-hiragana
+Hiragana to Romaji	Hiragana para romaji
+Romaji to Hiragana	Romaji para hiragana
+Pinyin to Hanzi	Pinyin para hanzi
+Hanzi to Pinyin	Hanzi para pinyin
+Copy This Lyric to the Selection	Copiar esta letra para a seleção
+Batch Lyrics...	Letras em lote...
+Type the lyrics in the Lyrics field, separated by spaces.	Digite as letras no campo Letra, separadas por espaço.
+Clear Render Cache	Limpar cache de render
+Render cache cleared.	Cache de render limpo.
+Delete %1	Excluir %1
+Pitch bend	Pitchbend
+Nothing to change in these notes.	Nada a mudar nestas notas.
+Clear All PitchBends (Mode1 and Mode2)	Limpar todo o pitchbend (Mode1 e Mode2)
+Automatic R at the end of phrases	R automático no fim das frases
+Automatic breath at the end of phrases	Respiração automática no fim das frases
+Automatic R at the End of Phrases	R automático no fim das frases
+Automatic Breath at the End of Phrases	Respiração automática no fim das frases
+The phonemizer ends each phrase with a release such as "a R" or "a -".	O fonemizador termina cada frase com um final como "a R" ou "a -".
+The phonemizer ends each phrase with a breath such as "a BR" or "息", when the voicebank has one.	O fonemizador termina cada frase com uma respiração como "a BR" ou "息", quando o voicebank tem uma.
+Phonemizer:	Fonemizador:
+End of phrases: automatic R %1, automatic breath %2.	Fim das frases: R automático %1, respiração automática %2.
+on	ligado
+off	desligado
+%1: %2 aliases, not validated yet	%1: %2 aliases, ainda não validado
+Program you install yourself	Programa que você instala
+Found on this computer	Encontrado neste computador
+How to install	Como instalar
+UTAU FLOSS cannot download %1 for this computer. Install it yourself, then reopen this window:	O UTAU FLOSS não consegue baixar %1 para este computador. Instale-o você mesmo e depois reabra esta janela:
+Copy command	Copiar comando
+Open in Terminal	Abrir no Terminal
+Needs FFmpeg. Install it in the Features menu.	Precisa do FFmpeg. Instale-o no menu Recursos.
+This format needs FFmpeg. Install it in the Features menu.	Este formato precisa do FFmpeg. Instale-o no menu Recursos.
+Encoding...	Codificando...
+Runs Windows programs on this computer: .exe resamplers and wavtools, and the Windows plugins such as Contextual ん. Not needed on Windows.	Roda programas do Windows neste computador: reamostradores e wavtools .exe, e os plugins do Windows como o Contextual ん. Não é preciso no Windows.
+Alias of the transition sung into this note (the dashed box under it). Empty: chosen automatically	Alias da transição cantada para esta nota (a caixa tracejada abaixo dela). Vazio: escolhido automaticamente
+Choose among the voicebank's aliases (or double-click the dashed box)	Escolher entre os aliases do banco de voz (ou clique duas vezes na caixa tracejada)
+Transition:	Transição:
+Apply a shape...	Aplicar uma forma...
+Volume envelope of the selected notes	Envelope de volume das notas selecionadas
+Envelope:	Envelope:
+Soft attack	Ataque suave
+Fade in and out	Fade in e out
+Swell	Crescendo
+▶ Play	▶ Tocar
+Hear the selected note as it is rendered	Ouvir a nota selecionada como ela é renderizada
+Copy	Copiar
+Copy the settings of this note: expression, timing, envelope, vibrato, flags	Copiar os ajustes desta nota: expressão, tempos, envelope, vibrato, flags
+Paste	Colar
+Give the copied settings to the selected notes (lyric, pitch and length stay)	Aplicar os ajustes copiados às notas selecionadas (letra, altura e duração ficam)
+Back to the default expression, timing and envelope	Voltar à expressão, aos tempos e ao envelope padrão
+Settings of "%1" copied.	Ajustes de "%1" copiados.
+Copy the settings of a note first.	Copie os ajustes de uma nota primeiro.
+Vibrato on	Vibrato ligado
+Vibrato off	Vibrato desligado
+Vibrato on the selected notes, or off again	Vibrato nas notas selecionadas, ou desligá-lo
+Preset...	Predefinição...
+A ready vibrato for the selected notes; the knobs fine-tune it	Um vibrato pronto para as notas selecionadas; os botões giratórios fazem o ajuste fino
+Soft	Suave
+Deep	Profundo
+Fast	Rápido
+Slow and wide	Lento e largo
+Late (pop)	Tardio (pop)
+Operatic	Lírico
+Copy the vibrato of this note	Copiar o vibrato desta nota
+Give the copied vibrato to the selected notes	Aplicar o vibrato copiado às notas selecionadas
+Long notes	Notas longas
+Give this vibrato to every note of the layer one beat long or longer	Aplicar este vibrato a todas as notas da camada com um tempo ou mais
+Take the vibrato off the selected notes	Tirar o vibrato das notas selecionadas
+Vibrato copied.	Vibrato copiado.
+Copy the vibrato of a note first.	Copie o vibrato de uma nota primeiro.
+Vibrato given to %1 long notes.	Vibrato aplicado a %1 notas longas.
+Auto (none)	Auto (nenhuma)
+Auto (%1)	Auto (%1)
+%1 ms · %2 beats	%1 ms · %2 tempos
+Select a note to see its vibrato	Selecione uma nota para ver o vibrato dela
+±%1 ct · %2 Hz · %3 ms note	±%1 ct · %2 Hz · nota de %3 ms
+No vibrato on this note	Esta nota não tem vibrato
+Pick an alias to see it over its sample	Escolha um alias para vê-lo sobre a amostra
+The sample of this alias was not found	A amostra deste alias não foi encontrada
+Choose a sung recording: its melody is drawn here	Escolha uma gravação cantada: a melodia dela aparece aqui
+No voice found in this recording	Nenhuma voz encontrada nesta gravação
+Audio to notes	Áudio → notas
+From audio	Do áudio
+Audio to notes: turn a sung recording into notes	Áudio → notas: transformar uma gravação cantada em notas
+Turns a sung recording (a guide vocal, an a cappella, a hummed idea) into notes that follow its melody. A quick start for a cover: the pitch is done, the lyric is yours.	Transforma uma gravação cantada (uma voz guia, um a cappella, uma ideia cantarolada) em notas que seguem a melodia. Um começo rápido para um cover: a altura já vem pronta, a letra fica com você.
+1 · The recording	1 · A gravação
+One voice alone works best: no instruments, little reverb	Funciona melhor com uma voz sozinha: sem instrumentos e com pouco reverb
+2 · Reading the melody	2 · Leitura da melodia
+Evens out small wobbles of the pitch before it is cut into notes	Suaviza pequenas oscilações da altura antes de cortá-la em notas
+The grid the notes start and end on, at the song's tempo	A grade onde as notas começam e terminam, no tempo da música
+Shorter sounds are left out	Sons mais curtos ficam de fora
+Moves every note by octaves: for a voicebank that sings higher or lower than the recording	Move todas as notas em oitavas: para um banco que canta mais agudo ou mais grave que a gravação
+3 · The lyric	3 · A letra
+4 · Into the song	4 · Para a música
+A new layer	Uma camada nova
+The active layer (replaces its notes)	A camada ativa (substitui as notas dela)
+Notes go to	As notas vão para
+The start of the song	O início da música
+The playhead	O cursor de reprodução
+Starting at	Começando em
+Also play the recording along, as the instrumental track	Tocar também a gravação junto, como faixa instrumental
+To check the notes against the voice; it replaces the current instrumental	Para conferir as notas com a voz; substitui o instrumental atual
+Create notes	Criar notas
+Nothing changes in the song until the notes are created, and Undo takes them back.	Nada muda na música até as notas serem criadas, e Desfazer as remove.
+The notes fall on the grid of the song's tempo (%1 BPM): set it to the recording's first.	As notas caem na grade do tempo da música (%1 BPM): ajuste-o ao da gravação antes.
+%1 notes created from the recording.	%1 notas criadas a partir da gravação.
+Each layer is a voice of the song: lead, harmony, a second singer. The one picked is edited on the piano roll; the others can be heard and shown behind it.	Cada camada é uma voz da música: principal, harmonia, um segundo cantor. A escolhida é editada no piano roll; as outras podem ser ouvidas e mostradas atrás dela.
++ New	+ Nova
+A copy of the active layer, notes included (to start a harmony)	Uma cópia da camada ativa, com as notas (para começar uma harmonia)
+Move the active layer up	Mover a camada ativa para cima
+Move the active layer down	Mover a camada ativa para baixo
+Drag to reorder · double-click to rename · right-click for opacity and more	Arraste para reordenar · clique duas vezes para renomear · botão direito para opacidade e mais
+A song keeps at least one layer.	Uma música mantém pelo menos uma camada.
+Delete the layer "%1" and its %2 notes?	Excluir a camada "%1" e suas %2 notas?
+(copy)	(cópia)
+%1 notes · editing	%1 notas · em edição
+%1 notes	%1 notas
+Volume of the layer	Volume da camada
+Pan	Pan
+%1 layers · the active one lasts %2:%3	%1 camadas · a ativa dura %2:%3
+Solo is on: only the layers marked S are heard.	Solo ligado: só as camadas marcadas com S são ouvidas.
+Voicebanks of the singers folder	Bancos de voz da pasta de cantores
+Profile	Perfil
+Picture, author, terms of use and readme of the voicebank	Imagem, autor, termos de uso e leia-me do banco de voz
+Search alias or file	Buscar alias ou arquivo
+Double-click: sing this alias on the selected note	Clique duplo: cantar este alias na nota selecionada
+Cutoff	Cutoff
+Preutt.	Preutt.
+Where the sample starts: what is before it is skipped	Onde a amostra começa: o que vem antes é pulado
+The fixed part after the offset, kept as recorded (the consonant)	A parte fixa depois do offset, mantida como foi gravada (a consoante)
+Where the sample ends: negative, measured from the offset; positive, from the end of the file	Onde a amostra termina: negativo, medido a partir do offset; positivo, a partir do fim do arquivo
+How much of the sample sounds before the note starts	Quanto da amostra soa antes de a nota começar
+How long it crossfades with the previous note	Quanto tempo ela faz crossfade com a nota anterior
+Hear the alias as a note sings it	Ouvir o alias como uma nota o canta
+Use on note	Usar na nota
+Sing this alias on the selected note	Cantar este alias na nota selecionada
+Oto editor	Editor de oto
+Open this alias in the Voice bank page, with the full editor and the checks	Abrir este alias na página Banco de voz, com o editor completo e as verificações
+Write the changed values to the voicebank's oto.ini files	Gravar os valores alterados nos arquivos oto.ini do banco de voz
+%1 aliases · %2 samples	%1 aliases · %2 amostras
+Choose a singer below	Escolha um cantor abaixo
+by %1	por %1
+Changed values are used at once; save to keep them in oto.ini.	Os valores alterados já são usados; salve para mantê-los na oto.ini.
+Orange: consonant kept as recorded. Blue: vowel stretched. Red line: preutterance. Green: overlap.	Laranja: consoante mantida como gravada. Azul: vogal esticada. Linha vermelha: preutterance. Verde: overlap.
+This is the layer on the piano roll	Esta é a camada que está no piano roll
+Click to edit this layer (Alt+Up / Alt+Down)	Clique para editar esta camada (Alt+↑ / Alt+↓)
+Double-click to edit this layer	Clique duplo para editar esta camada
+Layers above the piano roll	Camadas acima do piano roll
+Previous Layer	Camada anterior
+Next Layer	Próxima camada
+Editing the layer %1	Editando a camada %1
+Drag to reorder · double-click to rename · right-click for opacity and more · Alt+Up/Down switches layers	Arraste para reordenar · clique duplo para renomear · botão direito para opacidade e mais · Alt+↑/↓ troca de camada
+Add instrumentals (MP3, WAV or OGG) to sing along with. You can also drop audio files on the window.	Adicione instrumentais (MP3, WAV ou OGG) para cantar junto. Você também pode arrastar arquivos de áudio para a janela.
+A project can have up to %1 instrumentals.	Um projeto pode ter até %1 instrumentais.
+Instrumental loaded: %1 (%2 s). Drag its band under the ruler to line it up.	Instrumental carregado: %1 (%2 s). Arraste a faixa dele embaixo da régua para alinhar.
+Convert to vocal arrangement...	Converter em arranjos vocais...
+Turns a sung recording into notes and a pitch curve, on a new layer (GAME)	Transforma uma gravação cantada em notas e curva de afinação, numa camada nova (GAME)
+Mute	Silenciar
+Reset sync	Zerar sincronia
+Remove from project	Remover do projeto
+Loading...	Carregando...
+File not found: right-click to locate it	Arquivo não encontrado: clique com o botão direito para localizá-lo
+More: convert to vocal arrangement, reset sync, remove	Mais: converter em arranjos vocais, zerar sincronia, remover
+Positive: the instrumental starts later. Drag its band under the ruler to line it up (Shift: fine steps; double-click the band: reset).	Positivo: o instrumental começa depois. Arraste a faixa dele embaixo da régua para alinhar (Shift: passos finos; duplo clique na faixa: zerar).
+Install voicebank	Instalar voicebank
+By %1	Por %1
+A UTAU voicebank was found in what you dropped.	Encontramos um voicebank do UTAU no que você arrastou.
+Read me (with the terms of use of this voicebank):	Leia-me (com os termos de uso deste voicebank):
+Change...	Alterar...
+Install in	Instalar em
+Folder name	Nome da pasta
+Open the voicebank after installing	Abrir o voicebank depois de instalar
+Open without installing	Abrir sem instalar
+Not a file UTAU FLOSS opens: %1	O UTAU FLOSS não abre este arquivo: %1
+Opening %1...	Abrindo %1...
+Could not open %1: %2.\n\nUnpack it yourself and drop the folder on the window.	Não foi possível abrir %1: %2.\n\nDescompacte o arquivo e arraste a pasta para a janela.
+%1 does not hold a UTAU voicebank (no oto.ini was found in it).	%1 não contém um voicebank do UTAU (nenhuma oto.ini encontrada).
+%1 already exists. Replace it?	%1 já existe. Substituir?
+Could not install the voicebank: %1	Não foi possível instalar o voicebank: %1
+Voicebank installed in %1	Voicebank instalado em %1
+Convert to vocal arrangement	Converter em arranjos vocais
+<b>%1</b> becomes notes and a pitch curve on a layer. A clean vocal, without the instrumental, gives the best result.	<b>%1</b> vira notas e curva de afinação numa camada. Uma voz limpa, sem o instrumental, dá o melhor resultado.
+GAME (recommended)	GAME (recomendado)
+SOME (older)	SOME (mais antigo)
+Model	Modelo
+Any	Qualquer
+Language	Idioma
+Replace the active layer	Substituir a camada ativa
+Put the notes in	Colocar as notas em
+Off (as sung)	Desligado (como foi cantado)
+Snap to grid	Alinhar à grade
+Optional: the lyric, one syllable per note	Opcional: a letra, uma sílaba por nota
+Pitch curve from the recording (RMVPE)	Curva de afinação da gravação (RMVPE)
+Install RMVPE in Features for the pitch curve	Instale o RMVPE em Recursos para ter a curva de afinação
+Mute the recording afterwards	Silenciar a gravação depois
+Convert	Converter
+Japanese	Japonês
+English	Inglês
+Chinese (Mandarin)	Chinês (mandarim)
+Cantonese	Cantonês
+Another feature is being installed. Try again when it is done.	Outro recurso está sendo instalado. Tente de novo quando terminar.
+Converting a recording into notes needs the GAME model, with RMVPE for the pitch curve.	Para converter uma gravação em notas é preciso o modelo GAME, com o RMVPE para a curva de afinação.
+They are downloaded once from their official pages (openvpi and yxlllc) and checked before they are installed. The models are for non-commercial use only (CC BY-NC-SA 4.0). You can also install them later in Features > Manage Features.	Eles são baixados uma vez das páginas oficiais (openvpi e yxlllc) e conferidos antes de instalar. Os modelos são só para uso não comercial (CC BY-NC-SA 4.0). Você também pode instalá-los depois em Recursos > Gerenciar Features.
+Install GAME + RMVPE (%1 MB)	Instalar GAME + RMVPE (%1 MB)
+Install SOME + RMVPE (%1 MB)	Instalar SOME + RMVPE (%1 MB)
+Installed. Right-click the recording again and choose Convert to vocal arrangement.	Instalado. Clique de novo com o botão direito na gravação e escolha Converter em arranjos vocais.
+The recording is not loaded yet.	A gravação ainda não foi carregada.
+Loading the model...	Carregando o modelo...
+No sung notes were found in %1.	Nenhuma nota cantada foi encontrada em %1.
+vocal	voz
+%1 notes made from %2.	%1 notas criadas a partir de %2.
+The GAME model is incomplete: config.json is missing. Install it again in Features.	O modelo GAME está incompleto: falta o config.json. Instale de novo em Recursos.
+The audio is empty.	O áudio está vazio.
+ONNX Runtime is not installed.	O ONNX Runtime não está instalado.
+No singing was found: the audio is silent.	Nenhum canto encontrado: o áudio está em silêncio.
+The GAME model is not installed.	O modelo GAME não está instalado.
+Finding the notes...	Encontrando as notas...
+The SOME model is not installed.	O modelo SOME não está instalado.
+The SOME model's some.yaml names a file outside its folder.	O some.yaml do modelo SOME aponta para um arquivo fora da pasta dele.
+The SOME model's some.yaml has an invalid sample_rate.	O some.yaml do modelo SOME tem um sample_rate inválido.
+Loading the pitch model...	Carregando o modelo de afinação...
+Reading the pitch...	Lendo a afinação...
+Done	Concluído
+%1 note(s) changed.	%1 nota(s) alterada(s).
+%1 note(s) copied to %2.	%1 nota(s) copiada(s) para %2.
+%1 note(s) follow the layer's phonemizer.	%1 nota(s) seguem o fonemizador da layer.
+%1 note(s) joined.	%1 notas unidas.
+%1 note(s) moved to %2.	%1 nota(s) movida(s) para %2.
+%1 note(s) now reach the next one.	%1 nota(s) agora vão até a próxima.
+%1 note(s) split in two.	%1 nota(s) dividida(s) em duas.
+CV to CVVC	CV para CVVC
+CV to VCV	CV para VCV
+CVVC to CV	CVVC para CV
+CVVC to VCV	CVVC para VCV
+VCV to CV	VCV para CV
+VCV to CVVC	VCV para CVVC
+Choose Folder...	Escolher pasta...
+Convert for Another Voicebank Type	Converter para outro tipo de voicebank
+Copy to Layer	Copiar para a layer
+Cut	Recortar
+Delete Layer	Excluir layer
+Drag by the name to change the order	Arraste pelo nome para mudar a ordem
+Duplicate Layer	Duplicar layer
+Edit	Editar
+Join	Unir
+Legato (reach the next note)	Legato (ir até a próxima nota)
+Move Down	Mover para baixo
+Move Up	Mover para cima
+Move to Layer	Mover para a layer
+New Layer	Nova layer
+Phonemizer of %1 note(s): %2	Fonemizador de %1 nota(s): %2
+Play from This Note	Tocar a partir desta nota
+Same as the layer (%1)	Igual à layer (%1)
+Same as the project (%1)	Igual ao projeto (%1)
+Select All Notes After This	Selecionar todas as notas depois desta
+Select notes of the same pitch that follow one another to join them.	Selecione notas seguidas com a mesma altura para uni-las.
+Singer	Cantor
+Solo	Solo
+Split in Two	Dividir em duas
+The layer %1 sings with %2.	A layer %1 canta com %2.
+The layer %1 sings with the project's voicebank.	A layer %1 canta com o voicebank do projeto.
+The project's voicebank (%1)	Voicebank do projeto (%1)
+none loaded	nenhum carregado
+Singer: %1	Cantor: %1
+%1 (singer of the layer %2)	%1 (cantor da layer %2)
+%1 alias(es) deleted. Save oto.ini to make it final.	%1 alias(es) excluído(s). Salve a oto.ini para confirmar.
+%1 alias(es) duplicated. Save oto.ini to keep them.	%1 alias(es) duplicado(s). Salve a oto.ini para mantê-los.
+%1 frame(s) fixed	%1 quadro(s) corrigido(s)
+%1 ms  |  %2 Hz  |  Drag: draw the pitch  Right drag: unvoiced  Ctrl+Z: undo	%1 ms  |  %2 Hz  |  Arrastar: desenha a altura  Arrastar com o direito: sem voz  Ctrl+Z: desfazer
+As recorded (no resampler)	Como foi gravado (sem resampler)
+Built-in (TD-PSOLA)	Embutido (TD-PSOLA)
+Delete %1 alias(es)	Excluir %1 alias(es)
+Delete %1 aliases from oto.ini? (The WAV files stay.)	Excluir %1 aliases da oto.ini? (Os arquivos WAV continuam.)
+Delete Aliases	Excluir aliases
+Drag over the waveform to draw the pitch; right drag marks frames as unvoiced. Ctrl+Z undoes a stroke.	Arraste sobre a onda para desenhar a altura; arrastar com o botão direito marca os quadros como sem voz. Ctrl+Z desfaz um traço.
+Fix Jumps	Corrigir saltos
+From the .frq file	Do arquivo .frq
+No .frq file: computed (Save FRQ writes it)	Sem arquivo .frq: calculado (Salvar FRQ grava o arquivo)
+No FRQ	Sem FRQ
+Nothing to fix	Nada para corrigir
+Opacity	Opacidade
+Play the slice as it was recorded, or rendered by a resampler	Toca o trecho como foi gravado, ou renderizado por um resampler
+Puts octave jumps and lone spikes back on the line of the frames around them	Traz saltos de oitava e picos isolados de volta para a linha dos quadros vizinhos
+Rename	Renomear
+Resampler of the project	Resampler do projeto
+Save FRQ	Salvar FRQ
+Save FRQ *	Salvar FRQ *
+Saved %1	%1 salvo
+Show Behind the Notes	Mostrar atrás das notas
+Show FRQ	Mostrar FRQ
+Singer Portrait	Retrato do cantor
+The pitch of the .frq file, over the waveform	A altura do arquivo .frq, sobre a onda
+The pitch the resampler sings at	A altura em que o resampler canta
+Undo	Desfazer
+Use the Voicebank's Opacity	Usar a opacidade do voicebank
+Writes the .frq file next to the WAV	Grava o arquivo .frq ao lado do WAV
+✎ Draw FRQ	✎ Desenhar FRQ
+Drag up or down (Shift: finer); double-click: default	Arraste para cima ou para baixo (Shift: mais fino); clique duplo: padrão
+Vocal Presence	Presença vocal
+Warm	Quente
+Air	Ar
+Telephone	Telefone
+Drag across the bands to draw the curve. Double-click a band to reset it; right-click for starting points.	Arraste sobre as bandas para desenhar a curva. Clique duplo numa banda a zera; botão direito traz pontos de partida.
+Crossovers and timing	Divisões e tempo
+Low	Graves
+Mid	Médios
+High	Agudos
+In	Entrada
+Out	Saída
+GR	Redução
+Correction	Correção
+Find a parameter...	Procurar um parâmetro...
+This plugin could not be loaded.	Não foi possível carregar este plugin.
+The layer plays without it; its settings stay in the project for when the plugin is back.	A layer toca sem ele; os ajustes ficam guardados no projeto para quando o plugin voltar.
+Open Plugin Window	Abrir janela do plugin
+Plugin windows are not available on this system yet; use the values below.	Janelas de plugin ainda não estão disponíveis neste sistema; use os valores abaixo.
+Not found	Não encontrado
+Effects	Efeitos
+Add Effect	Adicionar efeito
+Signal chain, top to bottom	Cadeia de sinal, de cima para baixo
+No effects on this layer yet	Ainda não há efeitos nesta layer
+Add a reverb, an EQ or a compressor, or a VST3 plugin from your folders. Effects run in order, on this layer's voice only.	Adicione um reverb, um EQ, um compressor ou um plugin VST3 das suas pastas. Os efeitos rodam em ordem, só na voz desta layer.
+VST3 Folders...	Pastas VST3...
+Built-in	Integrado
+Choose an effect	Escolha um efeito
+The plugin is not installed, or failed to start.	O plugin não está instalado ou falhou ao iniciar.
+Looking for plugins...	Procurando plugins...
+No VST3 effects found	Nenhum efeito VST3 encontrado
+Look for New Plugins	Procurar plugins novos
+Scan All Plugins Again	Verificar todos os plugins de novo
+Could Not Open (%1)	Não abriram (%1)
+This plugin has no window of its own here; use the values below.	Este plugin não tem janela própria aqui; use os valores abaixo.
+Looking for VST3 plugins...	Procurando plugins VST3...
+No VST3 effects in the registered folders.	Nenhum efeito VST3 nas pastas cadastradas.
+%1 VST3 effects available.	%1 efeitos VST3 disponíveis.
+Took too long to open.	Demorou demais para abrir.
+The plugin crashed while opening.	O plugin travou ao abrir.
+No effects in this bundle.	Nenhum efeito neste pacote.
+Unknown effect.	Efeito desconhecido.
+Effect "%1" on %2 could not be loaded: %3	Não foi possível carregar o efeito "%1" em %2: %3
+VST3 effects	Efeitos VST3
+Add Folder...	Adicionar pasta...
+Also search the system's VST3 folders	Procurar também nas pastas VST3 do sistema
+Select a Folder of VST3 Plugins	Escolha uma pasta de plugins VST3
+Effects (%1)...	Efeitos (%1)...
+Effects...	Efeitos...
+Layer Effects...	Efeitos da layer...
+Reverb	Reverb
+A room around the voice: size, decay and how bright the tail is.	Uma sala ao redor da voz: tamanho, duração e o brilho da cauda.
+Delay	Delay
+Echoes, free or in time with the song, optionally bouncing left and right.	Ecos, livres ou no tempo da música, podendo alternar entre esquerda e direita.
+Vocal Tuning	Afinação vocal
+Pulls the pitch to the nearest note of a scale: gently, or hard and robotic at speed 0.	Puxa a afinação para a nota mais próxima de uma escala: de leve, ou forte e robótica na velocidade 0.
+31-Band EQ	EQ de 31 bandas
+A graphic equalizer, one band per third of an octave from 20 Hz to 20 kHz.	Um equalizador gráfico, uma banda a cada terço de oitava de 20 Hz a 20 kHz.
+Compressor	Compressor
+Evens out the loud and soft parts.	Equilibra as partes fortes e fracas.
+Multiband Compressor	Compressor multibanda
+Three compressors, one for the lows, one for the mids, one for the highs.	Três compressores: um para os graves, um para os médios, um para os agudos.
+Saturation	Saturação
+Warmth and grit: tape, tube or a harder clip.	Calor e aspereza: fita, válvula ou um clip mais duro.
+Vinyl	Vinil
+An old record: crackle, hiss, wavering speed and a narrower band.	Um disco antigo: estalos, chiado, rotação oscilante e banda estreita.
+Stereo Widener	Ampliador estéreo
+A wider voice that still sounds right in mono; the lows stay in the centre.	Uma voz mais larga que continua soando bem em mono; os graves ficam no centro.
+Pre-delay	Pré-delay
+Size	Tamanho
+Decay	Duração
+Damping	Abafamento
+Low cut	Corte de graves
+High cut	Corte de agudos
+Width	Largura
+Free	Livre
+Feedback	Realimentação
+Ping-pong	Pingue-pongue
+Amount	Quantidade
+Speed	Velocidade
+Key	Tom
+Scale	Escala
+Chromatic	Cromática
+Major	Maior
+Minor	Menor
+Output	Saída
+Threshold	Limiar
+Ratio	Razão
+Attack	Ataque
+Release	Liberação
+Knee	Joelho
+Makeup	Ganho de compensação
+Low / Mid	Graves / Médios
+Mid / High	Médios / Agudos
+Gain	Ganho
+Drive	Drive
+Character	Caráter
+Tape	Fita
+Tube	Válvula
+Clip	Clip
+Tone	Timbre
+Crackle	Estalos
+Hiss	Chiado
+Wow	Wow
+Flutter	Flutter
+Bandwidth	Largura de banda
+Spread	Espalhamento
+Spread time	Tempo de espalhamento
+Bass mono	Graves em mono
+Audio Visualizer	Visualizador de áudio
+Automatic (the layer with the most notes)	Automática (a camada com mais notas)
+Background Image	Imagem de fundo
+Background	Fundo
+Bars:	Barras:
+Blur:	Desfoque:
+Bounce on each note	Pular a cada nota
+Center	Centro
+Choose Image...	Escolher imagem...
+Darken:	Escurecer:
+Export Video	Exportar vídeo
+Export Video...	Exportar vídeo...
+FFmpeg could not be started.	Não foi possível iniciar o FFmpeg.
+FFmpeg could not write the video.	O FFmpeg não conseguiu gravar o vídeo.
+Finishing the video...	Finalizando o vídeo...
+Frame rate:	Quadros por segundo:
+From / to:	De / até:
+From Here	Daqui
+Glow (notes being sung, pulse with the music)	Brilho (notas sendo cantadas, pulso com a música)
+Gradient	Degradê
+Horizontal 16:9 (YouTube)	Horizontal 16:9 (YouTube)
+Images	Imagens
+Layer:	Camada:
+Left	Esquerda
+MP4 video	Vídeo MP4
+Making the video... %1 of %2	Gerando o vídeo... %1 de %2
+Making the video...	Gerando o vídeo...
+No image: a gradient in the color of the layer	Sem imagem: um degradê na cor da camada
+No notes to show: the showcase needs a song with notes.	Nenhuma nota para mostrar: o showcase precisa de uma música com notas.
+Particles (sparks on each note, floating lights)	Partículas (faíscas a cada nota, luzes flutuantes)
+Pause	Pausar
+Play or pause the preview (Space)	Tocar ou pausar a prévia (Espaço)
+Play	Tocar
+Position:	Posição:
+Progress bar	Barra de progresso
+Resolution:	Resolução:
+Right	Direita
+Ring around the singer	Anel em volta do cantor
+Seconds on screen:	Segundos na tela:
+Shape:	Formato:
+Show in Folder	Mostrar na pasta
+Show the lyrics, karaoke style	Mostrar a letra, estilo karaokê
+Show the notes	Mostrar as notas
+Show the singer's picture	Mostrar a imagem do cantor
+Show&case (Video for TikTok, YouTube)...	Show&case (vídeo para TikTok, YouTube)...
+Showcase - UTAU FLOSS	Showcase - UTAU FLOSS
+Showcase cancelled.	Showcase cancelado.
+Showcase	Showcase
+Singer Picture	Imagem do cantor
+Singer's Own	A do cantor
+Size:	Tamanho:
+Spectrum bars	Barras de espectro
+Square 1:1	Quadrado 1:1
+Start the video at the time shown in the preview	Começar o vídeo no ponto mostrado na prévia
+Subtitle:	Subtítulo:
+The audio could not be written: %1	Não foi possível gravar o áudio: %1
+The singer's own picture (character.yaml portrait, else the voicebank image).	A imagem do próprio cantor (o retrato do character.yaml, senão a imagem do voicebank).
+This FFmpeg has no video encoder that can write MP4 (H.264).	Este FFmpeg não tem um codificador de vídeo que grave MP4 (H.264).
+Title:	Título:
+Vertical 9:16 (TikTok, Reels, Shorts)	Vertical 9:16 (TikTok, Reels, Shorts)
+Video saved to %1	Vídeo salvo em %1
+Video	Vídeo
+Videos are made with FFmpeg. Install it in the Features menu, then try again.	Os vídeos são feitos com o FFmpeg. Instale-o no menu Recursos e tente de novo.
+Wave	Onda
+Whole Song	Música inteira
+Turns the song into a video for TikTok, Reels, Shorts or YouTube: the piano roll and the lyrics over a background picture, the singer's portrait, an audio visualizer, particles and glow. Vertical, horizontal or square.	Transforma a música num vídeo para TikTok, Reels, Shorts ou YouTube: o piano roll e a letra sobre uma imagem de fundo, o retrato do cantor, um visualizador de áudio, partículas e brilho. Vertical, horizontal ou quadrado.
+Saving the video needs FFmpeg (also in this list)	Para salvar o vídeo é preciso o FFmpeg (também nesta lista)
+Lets the export write FLAC, OGG (Vorbis) and M4A (AAC) files, next to WAV and MP3, and the Showcase save its videos.	Permite exportar arquivos FLAC, OGG (Vorbis) e M4A (AAC), além de WAV e MP3, e o Showcase salvar seus vídeos.
+Used only when you export FLAC, OGG or M4A, or save a Showcase video	Usado só quando você exporta FLAC, OGG ou M4A, ou salva um vídeo do Showcase
+Rendering...	Renderizando...
+Ready	Pronto
+%1 of %2 notes	%1 de %2 notas
+about %1 s left	faltam uns %1 s
+about %1 min left	faltam uns %1 min
+less than a second	menos de um segundo
+Automatic (recommended): 1 core	Automático (recomendado): 1 núcleo
+Automatic (recommended): %1 cores	Automático (recomendado): %1 núcleos
+1 core: lightest on the computer	1 núcleo: mais leve para o computador
+%1 cores	%1 núcleos
+All %1 cores: fastest	Todos os %1 núcleos: mais rápido
+Each core renders one note at a time. More cores render faster; fewer leave the computer free for the editor and other programs while it plays.	Cada núcleo renderiza uma nota por vez. Mais núcleos renderizam mais rápido; menos deixam o computador livre para o editor e outros programas enquanto toca.
+Processor cores for rendering:	Núcleos do processador para renderizar:
+Your processor has 1 core.	Seu processador tem 1 núcleo.
+Your processor has %1 cores.	Seu processador tem %1 núcleos.
+Use my video card to speed up UTAU FLOSS	Usar minha placa de vídeo para acelerar o UTAU FLOSS
+Automatic (the system chooses)	Automática (o sistema escolhe)
+None found	Nenhuma encontrada
+Video card:	Placa de vídeo:
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them. On a Mac the processor is usually faster for hifisampler too, so this is off at first.	Acelera o hifisampler. Os outros resamplers usam o processador, que é mais rápido para eles. No Mac, o processador costuma ser mais rápido também para o hifisampler, por isso começa desligado.
+Speeds up hifisampler. The other resamplers use the processor, which is faster for them.	Acelera o hifisampler. Os outros resamplers usam o processador, que é mais rápido para eles.
+No NVIDIA card was found: on Linux hifisampler only speeds up on NVIDIA cards.	Nenhuma placa NVIDIA foi encontrada: no Linux, o hifisampler só acelera com placas NVIDIA.
+Install hifisampler in Features to use it.	Instale o hifisampler em Recursos para usar.
+A second neural resampler, about twice as fast as hifisampler on the processor, with the same kind of voice model. It has none of hifisampler's style flags (Ht, Ho, Hr, HG). Once installed, choose it in Settings > Rendering.	Um segundo resampler neural, cerca de duas vezes mais rápido que o hifisampler no processador, com o mesmo tipo de modelo de voz. Não tem as flags de estilo do hifisampler (Ht, Ho, Hr, HG). Depois de instalado, escolha-o em Configurações > Renderização.
+The voice model neural-resampler sings with. Installed together with it.	O modelo de voz com que o neural-resampler canta. Instalado junto com ele.
+Reads the pitch of each recording for neural-resampler. Installed together with it.	Lê a altura de cada gravação para o neural-resampler. Instalado junto com ele.
+"Py Resampler by World for UTAU", written in Python.	"Py Resampler by World for UTAU", escrito em Python.
+A Mac and Linux port of world4utau. Must be built from source.	Uma versão do world4utau para Mac e Linux. Precisa ser compilada a partir do código.
+A Rust rewrite inspired by straycat. No release yet.	Uma reescrita em Rust inspirada no straycat. Ainda sem versão pronta.
+A Rust rewrite of straycat, a WORLD-based resampler with a clean, natural sound and its own flags.	O straycat reescrito em Rust: um resampler baseado no WORLD, de som limpo e natural, com flags próprias.
+A classic resampler from Zteer's page.	Um resampler clássico da página do Zteer.
+A classic resampler with growl and tension flags.	Um resampler clássico com flags de growl e tensão.
+A classic resampler.	Um resampler clássico.
+A famous resampler that is also a wavtool. Put moreconfig.txt next to it.	Um resampler famoso que também é wavtool. Ponha o moreconfig.txt ao lado dele.
+A modern fork of world4utau (w4u), with frq files made when they are missing.	Uma versão moderna do world4utau (w4u), que cria os arquivos frq que faltam.
+A new resampler in the spirit of Moresampler, still in development. Native on every system.	Um resampler novo no espírito do Moresampler, ainda em desenvolvimento. Nativo em todos os sistemas.
+A popular classic WORLD-based resampler, with many flags.	Um resampler clássico e popular baseado no WORLD, com muitas flags.
+A resampler based on a source-filter model of speech.	Um resampler baseado num modelo fonte-filtro da fala.
+A resampler built on its own vocoder (LLSM). In development: few flags so far.	Um resampler com vocoder próprio (LLSM). Em desenvolvimento: poucas flags por enquanto.
+A resampler is a program that runs on your computer with your permissions. This one comes from the list of the OpenUtau wiki and is checked against the file listed there when it was added.	Um resampler é um programa que roda no seu computador com as suas permissões. Este vem da lista da wiki do OpenUtau e é conferido com o arquivo registrado quando foi incluído.
+A resampler with its own TD-PSOLA: keeps the recording's texture.	Um resampler com TD-PSOLA próprio: mantém a textura da gravação.
+A wavtool made for VCV voicebanks.	Um wavtool feito para bancos VCV.
+Ameya's 64-bit wavtool, which joins the notes the resampler made.	O wavtool de 64 bits do Ameya, que junta as notas que o resampler fez.
+Ameya's classic fresamp, version 1.1.	O fresamp clássico do Ameya, versão 1.1.
+Ameya's classic fresamp, version 1.4.	O fresamp clássico do Ameya, versão 1.4.
+Ameya's model4 resampler.	O resampler model4 do Ameya.
+Ameya's newer phase vocoder resampler. The 64-bit version is used.	O resampler mais novo de vocoder de fase do Ameya. Usa a versão de 64 bits.
+Ameya's phase vocoder resampler.	O resampler de vocoder de fase do Ameya.
+Ameya's resampler in 32-bit and 64-bit versions.	Resampler do Ameya em versões de 32 e 64 bits.
+Ameya's resampler with formant control. The 64-bit version is used.	Resampler do Ameya com controle de formantes. Usa a versão de 64 bits.
+An edit of EFB-GT.	Uma variação do EFB-GT.
+An edit of tn_fnds.	Uma variação do tn_fnds.
+An experimental fork of w4u. SpaceWorld replaced it for most uses.	Uma versão experimental do w4u. O SpaceWorld o substituiu na maioria dos usos.
+An update of w4u. May fail when frq files are missing.	Uma atualização do w4u. Pode falhar quando faltam arquivos frq.
+Built into UTAU FLOSS	Já vem no UTAU FLOSS
+Built into UTAU FLOSS: choose it in Settings > Rendering.	Já vem no UTAU FLOSS: escolha em Configurações > Renderização.
+Download by hand	Baixar à mão
+Download other resamplers and wavtools, from the list of the OpenUtau wiki	Baixe outros resamplers e wavtools, da lista da wiki do OpenUtau
+Freeware	Gratuito
+Freeware (see the readme)	Gratuito (veja o leia-me)
+Like hifisampler, made for "jinriki" voicebanks cut from songs. Runs a separate Python server.	Como o hifisampler, feito para bancos "jinriki", recortados de músicas. Roda um servidor Python à parte.
+Moresampler also works as a wavtool, without moreconfig.txt.	O Moresampler também funciona como wavtool, sem o moreconfig.txt.
+Not stated by the author	Não informada pelo autor
+Open page	Abrir página
+Resamplers and Wavtools	Resamplers e Wavtools
+Resamplers and Wavtools...	Resamplers e Wavtools...
+Resamplers from the list of the OpenUtau wiki. Those with a download that can be checked install here and join the resampler list; the others open their author's page, to download by hand and add in Settings > Rendering.	Resamplers da lista da wiki do OpenUtau. Os que têm um download que dá para conferir são instalados aqui e entram na lista de resamplers; os outros abrem a página do autor, para baixar à mão e adicionar em Configurações > Renderização.
+Runs the original straycat as a server. Needs Python.	Roda o straycat original como servidor. Precisa de Python.
+Search by name, author or description	Buscar por nome, autor ou descrição
+The original WORLD-based resampler, by UTAU's author. Needs the FFTW libraries. UTAU FLOSS already has its own world4utau (Settings > Rendering).	O resampler original baseado no WORLD, do autor do UTAU. Precisa das bibliotecas FFTW. O UTAU FLOSS já tem seu próprio world4utau (Configurações > Renderização).
+The resampler that comes with UTAU, in its installer.	O resampler que vem com o UTAU, no instalador dele.
+UTAU Debug Engine: shows what the editor asks of the resampler.	UTAU Debug Engine: mostra o que o editor pede ao resampler.
+Use	Usar
+Uses the ESPER vocal synthesis framework. Needs esper-config.ini next to the program, and writes analyses 1.5 to 2 times the size of the voicebank.	Usa o framework de síntese vocal ESPER. Precisa do esper-config.ini ao lado do programa e grava análises de 1,5 a 2 vezes o tamanho do banco.
+WORLD with a neural vocoder, for natural joins. A 440 MB download.	WORLD com um vocoder neural, para junções naturais. Um download de 440 MB.
+Windows program: on macOS and Linux it runs through Wine (in Features).	Programa de Windows: no macOS e no Linux roda pelo Wine (em Recursos).
+fresamp14 using several cores: renders faster than fresamp14.	O fresamp14 usando vários núcleos: renderiza mais rápido que o fresamp14.
+Other languages	Outros idiomas
+Portuguese (Brazil)	Português (Brasil)
+Portuguese	Português
+French	Francês
+Russian	Russo
+Chinese	Chinês
+Arabic	Árabe
+Spanish	Espanhol
+Korean	Coreano
+German	Alemão
+Italian	Italiano
+&Playback	Re&produção
+&Notes	&Notas
+Voi&ce	&Voz
+Classic (the layer's color)	Clássico (a cor da camada)
+Pastel	Pastel
+Sunset	Pôr do sol
+Starry Night	Noite estrelada
+Winter	Inverno
+Retro Arcade	Fliperama retrô
+Minimal	Minimalista
+Look:	Visual:
+Colors, font, lyrics, particles and visualizer chosen together; change any of them after	Cores, fonte, letra, partículas e visualizador escolhidos juntos; depois dá para mudar qualquer um
+Colors and Text	Cores e texto
+My own colors (off: the color of the layer)	Minhas próprias cores (desligado: a cor da camada)
+Highlight:	Destaque:
+Background:	Fundo:
+Text:	Texto:
+Highlight Color	Cor de destaque
+Background Color	Cor do fundo
+Text Color	Cor do texto
+The system's	A do sistema
+Font:	Fonte:
+Title size:	Tamanho do título:
+Outline around the text (instead of a shadow)	Contorno no texto (em vez de sombra)
+Panel darkness:	Escurecer o painel:
+Round notes:	Notas arredondadas:
+Karaoke fill	Preenchimento de karaokê
+Each syllable lights up	Cada sílaba acende
+Each syllable jumps	Cada sílaba pula
+Animation:	Animação:
+Lights	Luzes
+Stars	Estrelas
+Hearts	Corações
+Snow	Neve
+Petals	Pétalas
+Floating:	Flutuando:
+How many:	Quantidade:
+Dark corners:	Cantos escuros:
+Edit Lyrics...	Editar letra...
+Fix what the video shows, note by note, without changing the project	Corrija o que o vídeo mostra, nota por nota, sem mudar o projeto
+Edit Lyrics - Showcase	Editar letra - Showcase
+Only the video changes: the notes keep their lyrics. Leave a note empty to join it to the syllable before it ("ka" + "ze" → "kaze" + empty).	Só o vídeo muda: as notas continuam com a letra delas. Deixe uma nota vazia para juntá-la à sílaba anterior ("ka" + "ze" → "kaze" + vazia).
+Shown	Mostrado
+Line	Linha
+(held)	(sustentada)
+Starts a line	Começa uma linha
+Same line	Mesma linha
+Restore All	Restaurar tudo
+Show the lyrics of the notes again	Mostrar de novo a letra das notas
+no layer has any	nenhuma camada tem
+as heard (%1 with effects)	como se ouve (%1 com efeitos)
+off: the dry voices	desligado: as vozes sem efeito
+Each layer through its effects, as you hear it when playing	Cada camada com os efeitos dela, como você ouve ao tocar
+No layer has effects (Layer Effects window)	Nenhuma camada tem efeitos (janela Efeitos da camada)
+Voice Color Map - %1	Mapa de voice color - %1
+Each voice color (character.yaml) and the prefix and suffix it adds to the aliases at each pitch (prefix.map for the default one).	Cada voice color (character.yaml) e o prefixo e o sufixo que ela acrescenta aos aliases em cada altura (prefix.map para a padrão).
+Voice colors	Voice colors
+Add...	Adicionar...
+Default (prefix.map)	Padrão (prefix.map)
+Add Voice Color	Adicionar voice color
+Name of the voice color (e.g. Soft, Power, Whisper):	Nome da voice color (ex.: Soft, Power, Whisper):
+There is already a voice color called %1.	Já existe uma voice color chamada %1.
+Remove Voice Color	Remover voice color
+Remove the voice color %1? Notes that use it sing with the default one.	Remover a voice color %1? As notas que a usam passam a cantar com a padrão.
+Voice Color Map Error	Erro no mapa de voice color
+Voice &Color Map...	Mapa de &voice color...
+Voice color map saved and applied.	Mapa de voice color salvo e aplicado.
+color · tone	cor · tom
+Voice color of %1 notes	Voice color de %1 notas
+(This voicebank has no voice colors)	(Este voicebank não tem voice colors)
+Tone (prefix map)	Tom (prefix map)
+By the note's pitch	Pela altura da nota
+(No prefix map: Voice > Voice Color Map)	(Sem prefix map: Voz > Mapa de voice color)
+Voice Color Map...	Mapa de voice color...
+by pitch	pela altura
+Probabilistic YIN: steady, few octave errors	YIN probabilístico: estável, poucos erros de oitava
+WORLD Harvest: the most robust, the slowest	Harvest do WORLD: o mais robusto, o mais lento
+WORLD DIO refined by StoneMask: fast	DIO do WORLD refinado pelo StoneMask: rápido
+Autocorrelation	Autocorrelação
+The quick built-in method, used when a render finds no .frq	O método interno rápido, usado quando a renderização não encontra .frq
+How the pitch of the .frq is estimated	Como o pitch do .frq é estimado
+Generate FRQ	Gerar FRQ
+Estimates the pitch of this WAV again with the chosen method (Save FRQ writes it)	Estima de novo o pitch deste WAV com o método escolhido (Salvar FRQ grava o arquivo)
+All WAVs...	Todos os WAVs...
+Writes a .frq file for every WAV of the voicebank with the chosen method	Grava um .frq para cada WAV do voicebank com o método escolhido
+Pitch analysis:	Análise de pitch:
+Estimating the pitch with %1...	Estimando o pitch com %1...
+%1: %2 of %3 frames voiced, average %4 Hz (not saved yet)	%1: %2 de %3 quadros com voz, média %4 Hz (ainda não salvo)
+%1 of the %2 WAVs already have a .frq file. Replace them with the %3 analysis?	%1 dos %2 WAVs já têm arquivo .frq. Substituir pela análise %3?
+Replace All	Substituir todos
+Only the Missing Ones	Só os que faltam
+Analysing the pitch with %1...	Analisando o pitch com %1...
+%1: %2 .frq file(s) written	%1: %2 arquivo(s) .frq gravado(s)
+, %1 failed	, %1 com falha
+ (cancelled)	 (cancelado)
+No voicebank	Sem voicebank
+Installed · %1	Instalado · %1
+%1 of %2 installed · %3 on disk	%1 de %2 instalados · %3 em disco
+%1 built-in switched on	%1 internos ligados
+Installed here: %1 resampler(s), %2 wavtool(s) · %3 on disk	Instalados aqui: %1 resampler(s), %2 wavtool(s) · %3 em disco
+A score keeps notes, lyrics and tempo: pitch curves, vibratos and the other parameters are left out.	Uma partitura guarda notas, letras e tempo: curvas de pitch, vibratos e os outros parâmetros ficam de fora.
+Breath notes were left out.	Notas de respiração ficaram de fora.
+Choose the cast in CeVIO after opening the file.	Escolha a voz (cast) no CeVIO depois de abrir o arquivo.
+Intensity was left out.	A intensidade ficou de fora.
+Lyrics are written as lyric events at the notes.	As letras vão como eventos de letra nas notas.
+Mode2 curves, vibratos, velocity, intensity and modulation are kept as OpenUtau's own.	Curvas Mode2, vibratos, velocidade, intensidade e modulação são mantidos no formato do próprio OpenUtau.
+Only the lyrics and their times are written, from the layer with the most notes.	Só as letras e seus tempos são gravados, da camada com mais notas.
+Resampler flags have no equivalent and were left out.	As flags do resampler não têm equivalente e ficaram de fora.
+Resampler flags were left out; OpenUtau sets them per voicebank.	As flags do resampler ficaram de fora; o OpenUtau as define por voicebank.
+The pitch line is written as CeVIO's own (LogF0), every 5 ms; where a layer's line never leaves the notes, CeVIO makes its own.	A linha de pitch é gravada no formato do próprio CeVIO (LogF0), a cada 5 ms; nas camadas em que ela não sai das notas, o CeVIO faz a dele.
+The pitch line never leaves the notes: CeVIO makes its own from them.	A linha de pitch não sai das notas: o CeVIO faz a dele a partir delas.
+The pitch line is written as PIT and PBS, with VOCALOID's own bends and vibratos turned off.	A linha de pitch vai como PIT e PBS, com as curvas e vibratos próprios do VOCALOID desligados.
+The pitch line is written as Pitch Bend and its sensitivity, with VOCALOID's own vibratos turned off.	A linha de pitch vai como Pitch Bend e sua sensibilidade, com os vibratos próprios do VOCALOID desligados.
+The pitch line is written as Synthesizer V's pitch deviation; its automatic vibrato is turned off on those notes.	A linha de pitch vai como desvio de pitch do Synthesizer V; o vibrato automático dele é desligado nessas notas.
+The pitch line is written as pitch-bend events (range ±12 semitones).	A linha de pitch vai como eventos de pitch bend (alcance de ±12 semitons).
+VOCALOID finds the phonemes from the lyrics when the file is opened; choose the singer there.	O VOCALOID acha os fonemas a partir das letras ao abrir o arquivo; escolha o cantor lá.
+Vibratos are written into the pitch curve.	Os vibratos vão dentro da curva de pitch.
+Volume envelopes were left out.	Os envelopes de volume ficaram de fora.
+Written in 4/4.	Gravado em 4/4.
+Save &As...	Salvar &como...
+Save As	Salvar como
+Saved as %1: %2	Salvo como %1: %2
+Saved as %1	Salvo como %1
+The project was written to %1. The open project is still the one you had. What this format keeps differently:	O projeto foi gravado em %1. O projeto aberto continua sendo o que você já tinha. O que esse formato guarda de outro jeito:
+LRC lyrics	Letras LRC
+SRT subtitles	Legendas SRT
+This voicebank has no character.yaml subbanks and no prefix.map yet; saving creates them.	Este voicebank ainda não tem subbanks no character.yaml nem prefix.map; salvar cria os arquivos.
+Read from %1 of the voicebank.	Lido do %1 do voicebank.
+Each voice color and the prefix and suffix it adds to the aliases at each pitch.	Cada voice color e o prefixo e sufixo que ele acrescenta aos aliases em cada altura.
+Default (%1)	Padrão (%1)
+UTAU plugins	Plugins UTAU
+Classic UTAU plugins, from the OpenUtau list of legacy plugins. They show up in the Plugins menu.	Plugins clássicos do UTAU, da lista de plugins legados do OpenUtau. Eles aparecem no menu Plugins.
+Get it...	Obter...
+Open download page	Abrir página de download
+Open plugins folder	Abrir pasta de plugins
+%1 is shared on its author's page, not as a file UTAU FLOSS can check. Download it there, unzip it into the plugins folder, then choose Tools > Plugins > Reload Plugins.	%1 é distribuído na página do autor, não como um arquivo que o UTAU FLOSS possa verificar. Baixe-o lá, descompacte na pasta de plugins e escolha Ferramentas > Plugins > Recarregar plugins.
+Install by hand: download it from the author's page and unzip it into the plugins folder. Most UTAU plugins are Windows programs and need Wine on macOS and Linux.	Instalação manual: baixe na página do autor e descompacte na pasta de plugins. A maioria dos plugins UTAU são programas de Windows e precisam do Wine no macOS e no Linux.
+Opens the lyrics of the selected notes in a text editor, for find and replace.	Abre a letra das notas selecionadas num editor de texto, para localizar e substituir.
+Sets vibrato in bulk: several vibrato types, each applied to the notes that match conditions such as length or phrase end.	Aplica vibrato em lote: vários tipos de vibrato, cada um nas notas que atendem a condições como duração ou fim de frase.
+Batch tuning helper: converts notes to single-note or continuous (CV/VCV) lyrics, and sets portamento, vibrato and crossfades in bulk.	Ajuda na afinação em lote: converte as notas para letras de nota única ou contínuas (CV/VCV) e aplica portamento, vibrato e crossfade em lote.
+Keeps vibrato settings in a named list and applies the chosen one to the selected notes.	Guarda configurações de vibrato numa lista com nomes e aplica a escolhida às notas selecionadas.
+Sorts your UTAU plugins into categories of your own and opens them from one window, with a shortcut key for each.	Organiza seus plugins UTAU em categorias suas e os abre de uma só janela, com uma tecla de atalho para cada um.
+Converts English lyrics to VCCV English for the selected voicebank, with a dictionary you can edit.	Converte letras em inglês para VCCV English de acordo com o voicebank selecionado, com um dicionário editável.
+Turns NNSVS-style label files (.lab) into notes, with pitches from a .frq file when one is given.	Transforma arquivos de rótulos no estilo NNSVS (.lab) em notas, com as alturas de um arquivo .frq quando houver.
+Light themes	Temas claros
+Dark themes	Temas escuros
+Peach	Pêssego
+Mint	Menta
+Lemon	Limão
+Frost	Geada
+High Contrast Light	Alto contraste claro
+Ocean	Oceano
+Plum	Ameixa
+Graphite	Grafite
+Ember	Brasa
+Aurora	Aurora
+Choose One track per layer to lay the stems out in a REAPER project	Escolha Uma faixa por camada para montar as faixas num projeto do REAPER
+REAPER projects here take WAV, FLAC, MP3 or OGG	O projeto do REAPER aceita aqui WAV, FLAC, MP3 ou OGG
+A REAPER project with one track per layer, the layers' volume, pan, mute and solo, the tempo, and the instrumentals from where they are	Um projeto do REAPER com uma faixa por camada, o volume, pan, mudo e solo das camadas, o andamento e os instrumentais de onde estão
+also write a project (.rpp)	gravar também um projeto (.rpp)
+with one track per layer	com uma faixa por camada
+Could not write the REAPER project %1.	Não foi possível gravar o projeto do REAPER %1.
+%1 files and a REAPER project exported to %2 (%3 instrumental(s) left out: missing, or a format REAPER is not given here).	%1 arquivos e um projeto do REAPER exportados para %2 (%3 instrumental(is) de fora: ausentes, ou num formato que não é passado ao REAPER).
+%1 files and a REAPER project exported to %2	%1 arquivos e um projeto do REAPER exportados para %2
+Phonemes (VC)	Fonemas (VC)
+No VC transitions here: CV-VC banks sing one (such as "a k") before a consonant	Nenhuma transição VC aqui: bancos CV-VC cantam uma (como "a k") antes de uma consoante
+UTAU Sequence	Sequência UTAU
+OpenUtau Project	Projeto OpenUtau
+Projects	Projetos
+All Files	Todos os arquivos
+Volume and pan stay at TuneLab's defaults.	Volume e pan ficam no padrão do TuneLab.
+This file is from a newer UtaFormatix Data version; parts may be missing.	Este arquivo é de uma versão mais nova do UtaFormatix Data; algumas partes podem faltar.
+Time signatures are not kept: the project is in 4/4.	As fórmulas de compasso não são mantidas: o projeto fica em 4/4.
+Audio parts are not imported.	Partes de áudio não são importadas.
+Start of phrases: lead-in from silence ("- k") %1.	Início das frases: entrada do silêncio ("- k") %1.
+Automatic "- C" at the Start of Phrases	"- C" automático no início das frases
+Automatic "- C" at the start of phrases	"- C" automático no início das frases
+Each phrase starts with a lead-in from silence into its consonant, such as "- k" or "-k", when the voicebank has one.	Cada frase começa com uma entrada do silêncio para a consoante, como "- k" ou "-k", quando o banco de voz tem uma.
+Segments without text are sung on "a".	Segmentos sem texto são cantados em "a".
+This DiffScope project is compressed (zstd), which UTAU FLOSS does not read yet. Save it uncompressed to import it.	Este projeto do DiffScope está compactado (zstd), e o UTAU FLOSS ainda não lê esse formato. Salve sem compactação para importar.
+This file is from a newer DiffScope version; parts may be missing.	Este arquivo é de uma versão mais nova do DiffScope; algumas partes podem faltar.
+The pitch line is not imported: the notes keep their own.	A linha de pitch não é importada: as notas ficam com a própria.
+Each word is its own phoneme: run the script through the voicebank's dictionary (in OpenUtau or DiffScope) before rendering.	Cada palavra vira um único fonema: passe o script pelo dicionário do banco de voz (no OpenUtau ou no DiffScope) antes de renderizar.
+A DiffSinger script holds one voice: only the first layer with notes was written.	Um script do DiffSinger tem uma voz só: apenas o primeiro layer com notas foi gravado.
+Volume, pan and the tempo are not kept: the script is in seconds.	Volume, pan e tempo não são mantidos: o script é em segundos.
+The pitch line is not written: DiffScope makes its own from the notes.	A linha de pitch não é gravada: o DiffScope faz a dele a partir das notas.
+No singer is chosen: pick one in DiffScope.	Nenhum cantor é escolhido: escolha um no DiffScope.
+Phonemes are not imported; the lyrics are used.	Os fonemas não são importados; as letras são usadas.
+OK	OK
+Knife	Faca
+Knife: click a note to cut it in two there; the second part sings "+" (6 / K)	Faca: clique numa nota para cortá-la em duas ali; a segunda parte canta "+" (6 / K)
+%1 ticks	%1 ticks
+bar %1	compasso %1
+A part has too many notes to import.	Uma parte tem notas demais para importar.
+Could not read the file.	Não foi possível ler o arquivo.
+The file is damaged or not in the format its name says.	O arquivo está danificado ou não está no formato que o nome indica.
+Notes more than an hour from the start were left out.	As notas a mais de uma hora do início ficaram de fora.
+a channel event is cut short	um evento de canal está cortado
+a delta time is cut short	um tempo delta está cortado
+a meta event is cut short	um meta-evento está cortado
+a system event is cut short	um evento de sistema está cortado
+running status without a status byte	running status sem byte de status
+the track ends inside an event	a trilha termina no meio de um evento
+SMPTE timing is not supported	a temporização SMPTE não é suportada
+a track is cut short	uma trilha está cortada
+format 2 (independent sequences) is not supported	o formato 2 (sequências independentes) não é suportado
+the header is too short	o cabeçalho é curto demais
+the timing division is zero	a divisão de tempo é zero
+Not a MIDI file (no MThd header)	Não é um arquivo MIDI (sem cabeçalho MThd)
+Not a VSQ file (no MThd header)	Não é um arquivo VSQ (sem cabeçalho MThd)
+Not a MusicXML file	Não é um arquivo MusicXML
+Not a Synthesizer V Studio project (no tracks)	Não é um projeto do Synthesizer V Studio (sem trilhas)
+Not a Synthesizer V project	Não é um projeto do Synthesizer V
+Not a TuneLab project (no tracks)	Não é um projeto do TuneLab (sem trilhas)
+Not a TuneLab file	Não é um arquivo do TuneLab
+Not a UtaFormatix Data file (no project tracks)	Não é um arquivo UtaFormatix Data (sem trilhas no projeto)
+Not a UtaFormatix Data file	Não é um arquivo UtaFormatix Data
+Not a valid .ustx file.	Não é um arquivo .ustx válido.
+Not a valid .ustx file	Não é um arquivo .ustx válido
+The .ustx file is too large to import.	O arquivo .ustx é grande demais para importar.
+The MusicXML score has no notes	A partitura MusicXML não tem notas
+The project has no notes	O projeto não tem notas
+This format is not supported yet. Supported	Este formato ainda não é suportado. Suportados
+Not a DiffScope project	Não é um projeto do DiffScope
+Not a DiffSinger script	Não é um script do DiffSinger
+The VSQ file has no notes	O arquivo VSQ não tem notas
+The MIDI file has no notes	O arquivo MIDI não tem notas
+Unknown format	Formato desconhecido
+One sample per syllable: ka, sa. The simplest; the notes are not joined.	Uma amostra por sílaba: ka, sa. O mais simples; as notas não se ligam.
+Each sample starts on the vowel before: a ka. Smooth; the most common in Japanese.	Cada amostra começa na vogal anterior: a ka. Suave; o mais comum em japonês.
+The syllable, plus a sample from the vowel into the next consonant: ka, a s, sa.	A sílaba, mais uma amostra da vogal para a próxima consoante: ka, a s, sa.
+Syllables, and a sample for the consonant at the end: ka + at.	Sílabas, e uma amostra para a consoante do fim: ka + at.
+A sample for each pair of sounds, for languages with consonant clusters (BRAPA, English VCCV).	Uma amostra para cada par de sons, para idiomas com encontros de consoantes (BRAPA, VCCV em inglês).
+VCV where the voicebank has it, CVVC where it does not.	VCV onde o voicebank tem, CVVC onde não tem.
+Phonemizer Builder	Criador de fonemizadores
+1. Basics	1. Básico
+2. Sounds	2. Sons
+3. Method	3. Método
+4. Rules	4. Regras
+5. Test	5. Teste
+Text	Texto
+A phonemizer decides which samples of the voicebank sing each note: you write "ka" and it picks "- ka", "a ka" or "a k" + "ka". Go through the tabs in order; the bar at the bottom says at once if something is missing.	Um fonemizador decide quais amostras do voicebank cantam cada nota: você escreve "ka" e ele escolhe "- ka", "a ka" ou "a k" + "ka". Siga as abas em ordem; a barra de baixo avisa na hora se faltar algo.
+For example: PT-BR CVVC of my voicebank	Por exemplo: PT-BR CVVC do meu voicebank
+None (taken from the name)	Nenhum (vem do nome)
+Author:	Autor:
+The menu groups the phonemizers by language.	O menu agrupa os fonemizadores por idioma.
+The steps	Os passos
+2. Sounds: the vowels and consonants of your voicebank. A button reads them from its aliases.	2. Sons: as vogais e consoantes do seu voicebank. Um botão lê isso dos aliases.
+3. Method: how the voicebank was recorded (CV, VCV, CVVC...). It fills in the rules.	3. Método: como o voicebank foi gravado (CV, VCV, CVVC...). Ele preenche as regras.
+4. Rules: the formulas, one by one, with what each one does in words. Optional.	4. Regras: as fórmulas, uma a uma, com o que cada uma faz em palavras. Opcional.
+5. Test: write some lyrics and see the aliases each note gets.	5. Teste: escreva uma letra e veja os aliases de cada nota.
+Text: the file this window writes, for those who prefer to edit it by hand.	Texto: o arquivo que esta janela escreve, para quem prefere editar à mão.
+Open the Full Guide	Abrir o guia completo
+Vowels and consonants are the sounds the formulas put together. Write them as the aliases of your oto.ini do: if the voicebank has "a ka", the vowel is a and the consonant is k.	Vogais e consoantes são os sons que as fórmulas juntam. Escreva do jeito que os aliases da sua oto.ini escrevem: se o voicebank tem "a ka", a vogal é a e a consoante é k.
+Read from the Voicebank	Ler do voicebank
+Load a voicebank first	Carregue um voicebank primeiro
+Suggests the sounds its aliases use	Sugere os sons que os aliases usam
+New sounds, separated by spaces	Sons novos, separados por espaço
+Add as Vowels	Adicionar como vogais
+Add as Consonants	Adicionar como consoantes
+Marked:	Marcados:
+Make Vowel	Tornar vogal
+Make Consonant	Tornar consoante
+Click the sounds to mark them, then choose what they are. A * among the consonants takes any other sound separated by spaces as a consonant.	Clique nos sons para marcá-los e depois escolha o que eles são. Um * entre as consoantes aceita qualquer outro som separado por espaço como consoante.
+Spellings (optional)	Escrita (opcional)
+When the lyrics are written in the usual way and not with the sounds' names: "ç = s", "qu = k". Several spellings may share one line: "á à â = a".	Quando a letra é escrita do jeito normal e não com os nomes dos sons: "ç = s", "qu = k". Várias escritas podem dividir uma linha: "á à â = a".
+Written	Escrita
+Sounds	Sons
+Add	Adicionar
+Any other sound separated by spaces	Qualquer outro som separado por espaço
+(none yet)	(nenhum ainda)
+No sounds were found in the aliases (only Latin letters are read).	Nenhum som foi encontrado nos aliases (só letras latinas são lidas).
+%1 vowels and %2 consonants in the aliases, %3 of them new. Check them: it is a guess.	%1 vogais e %2 consoantes nos aliases, %3 delas novas. Confira: é um palpite.
+The method is how the voicebank was recorded. Choose yours and press the button below: its formulas go to the Rules tab, where they can still be changed. A formula whose aliases are not in the voicebank is skipped, so a method also works with a voicebank that has fewer.	O método é como o voicebank foi gravado. Escolha o seu e aperte o botão abaixo: as fórmulas dele vão para a aba Regras, onde ainda podem ser mudadas. Uma fórmula cujos aliases não estão no voicebank é pulada, então um método também funciona com um voicebank que tem menos.
+Use This Method	Usar este método
+Replace the formulas of the Rules tab with the ones of %1?	Trocar as fórmulas da aba Regras pelas de %1?
+The formulas are tried from the top: the first one whose aliases all exist in the voicebank is sung. Note gives the samples up to the held vowel, the last one on the beat; End gives the ones after the vowel.	As fórmulas são testadas de cima para baixo: canta a primeira em que todos os aliases existem no voicebank. Nota dá as amostras até a vogal sustentada, a última no tempo da nota; Fim dá as que vêm depois da vogal.
+End	Fim
+The marked formula	A fórmula marcada
+Always (no condition)	Sempre (sem condição)
+A note for people, written above the formula	Um recado para pessoas, escrito acima da fórmula
+Only when:	Só quando:
+Sings:	Canta:
+Comment:	Comentário:
+Pieces:	Peças:
+Marks:	Marcas:
+then: one sample, then the next	depois: uma amostra, depois a outra
+or: the first one that exists	ou: a primeira que existir
+only if it exists, otherwise skipped	só se existir; se não, pula
+again for each consonant, until they run out	de novo para cada consoante, até acabarem
+silence, as in "- ka" or "a -"	silêncio, como em "- ka" ou "a -"
+the rest sample, as in "a R"	a amostra de pausa, como em "a R"
+hold: the note before goes on through this one	sustentar: a nota anterior continua por esta
+Conditions:	Condições:
+after a pause, or the first note	depois de uma pausa, ou a primeira nota
+before a pause, or the last note	antes de uma pausa, ou a última nota
+not after a pause	não depois de uma pausa
+not before a pause	não antes de uma pausa
+no consonant before the vowel	nenhuma consoante antes da vogal
+there is a sound after the vowel	há um som depois da vogal
+the same vowel as the note before	a mesma vogal da nota anterior
+the first consonant is one of these (write them after =)	a primeira consoante é uma destas (escreva depois do =)
+Example: note before	Exemplo: nota anterior
+this note	esta nota
+next note	próxima nota
+Empty: a pause	Vazio: uma pausa
+(no formulas: press Add, or choose a method)	(sem fórmulas: aperte Adicionar ou escolha um método)
+Only a comment: write a formula to make it sing.	Só um comentário: escreva uma fórmula para cantar.
+Example:	Exemplo:
+after a pause (the start of a phrase)	depois de uma pausa (começo de frase)
+before a pause (the end of a phrase)	antes de uma pausa (fim de frase)
+%1 is not %2	%1 não é %2
+or	ou
+%1 is %2	%1 é %2
+there is no %1	não há %1
+there is %1	há %1
+Tried always.	Testada sempre.
+Only when %1.	Só quando %1.
+and	e
+Holds: the note before goes on through this one, with no new sample.	Sustenta: a nota anterior continua por esta, sem amostra nova.
+again for each consonant	de novo para cada consoante
+only if it exists	só se existir
+or else	ou, se não existir,
+then	depois
+fix the formula to see one	corrija a fórmula para ver um
+write the lyric of this note	escreva a letra desta nota
+holds the note before	sustenta a nota anterior
+this formula does not apply here	esta fórmula não vale aqui
+Write some lyrics, separated by spaces, to see the aliases each note gets with the loaded voicebank. R is a pause.	Escreva uma letra, separada por espaços, para ver os aliases que cada nota recebe com o voicebank carregado. R é uma pausa.
+Test	Testar
+Before the beat	Antes do tempo
+On the beat	No tempo
+After the vowel	Depois da vogal
+Fix the file first: %1	Corrija o arquivo primeiro: %1
+Red: no formula fits, or the alias is not in the voicebank.	Vermelho: nenhuma fórmula serve, ou o alias não está no voicebank.
+No voicebank is loaded: every alias counts as existing.	Nenhum voicebank carregado: todo alias conta como existente.
+(not understood)	(não entendido)
++ (holds the note before)	+ (sustenta a nota anterior)
+no formula fits	nenhuma fórmula serve
+No note found its aliases. This voicebank writes them like this: %1. Make the sounds and the formulas write them the same way.	Nenhuma nota achou seus aliases. Este voicebank escreve assim: %1. Faça os sons e as fórmulas escreverem do mesmo jeito.
+The file the other tabs write. It may be edited here too: the other tabs take the changes when you go back to them.	O arquivo que as outras abas escrevem. Ele também pode ser editado aqui: as outras abas pegam as mudanças quando você volta para elas.
+The file has errors.	O arquivo tem erros.
+Give it a name in the Basics tab.	Dê um nome na aba Básico.
+Ready: %1 vowels, %2 consonants, %3 formulas in Note and %4 in End.	Pronto: %1 vogais, %2 consoantes, %3 fórmulas em Nota e %4 em Fim.
+Saved. The notes sing with it now.	Salvo. As notas já cantam com ele.
+Edit This Phonemizer as Text	Editar este fonemizador como texto
+Could not read %1.	Não foi possível ler %1.
+the consonants before the vowel	as consoantes antes da vogal
+the first consonant	a primeira consoante
+the second consonant	a segunda consoante
+the third consonant	a terceira consoante
+the last consonant before the vowel	a última consoante antes da vogal
+the consonants before the last one	as consoantes antes da última
+the first of the consonants before the last one	a primeira das consoantes antes da última
+the second of the consonants before the last one	a segunda das consoantes antes da última
+the vowel	a vogal
+consonants and vowel together	consoantes e vogal juntas
+everything after the vowel	tudo depois da vogal
+the first sound after the vowel	o primeiro som depois da vogal
+the second sound after the vowel	o segundo som depois da vogal
+the last sound after the vowel	o último som depois da vogal
+the vowel of the note before	a vogal da nota anterior
+the final consonant of the note before	a consoante final da nota anterior
+the last sound of the note before	o último som da nota anterior
+the first consonant of the next note	a primeira consoante da próxima nota
+the vowel of the next note	a vogal da próxima nota
+the first sound of the next note	o primeiro som da próxima nota
+the lyric as written	a letra como foi escrita
+the syllable in hiragana	a sílaba em hiragana
+Menu	Menu
+Redo	Refazer
+Zoom out	Afastar
+Zoom in	Aproximar
+Properties	Propriedades
+Show or hide the note properties	Mostrar ou ocultar as propriedades da nota
+Equalizer curve	Curva do equalizador
+Layers over time	Camadas ao longo do tempo
+Overview of the song	Visão geral da música
+Step Input from MIDI Keyboard	Entrada por passo do teclado MIDI
+Each key of the MIDI keyboard writes a note at the playhead	Cada tecla do teclado MIDI escreve uma nota na playhead
+Step input off.	Entrada por passo desligada.
+Step input on. Choose the keyboard in Settings > Audio.	Entrada por passo ligada. Escolha o teclado em Configurações > Áudio.
+Step input on: each key writes a note at the playhead.	Entrada por passo ligada: cada tecla escreve uma nota na playhead.
+MIDI Keyboard	Teclado MIDI
+Look for keyboards again	Procurar teclados de novo
+None	Nenhum
+The keys you press sing with the voicebank of the layer. With Edit > Step Input from MIDI Keyboard on, each key also writes a note at the playhead.	As teclas que você aperta cantam com o voicebank da camada. Com Editar > Entrada por passo do teclado MIDI ligada, cada tecla também escreve uma nota na playhead.
+This build of the program was made without MIDI support.	Esta versão do programa foi feita sem suporte a MIDI.
+Files	Arquivos
+Open project	Abrir projeto
+Save / Save As	Salvar / Salvar como
+Export audio	Exportar áudio
+Quit	Sair
+Editing	Edição
+Redo	Refazer
+Cut / Copy / Paste	Recortar / Copiar / Colar
+Select all	Selecionar tudo
+Delete the selected notes	Apagar as notas selecionadas
+Tools	Ferramentas
+Arrow: select, move, Mode2 points	Seta: selecionar, mover, pontos do Mode2
+Pencil: draw notes	Lápis: desenhar notas
+Pitch pencil (Mode1)	Lápis de pitch (Mode1)
+Vibrato brush (Alt removes)	Pincel de vibrato (com Alt, remove)
+Knife: cut a note in two	Faca: cortar uma nota em duas
+Turn Mode2 on or off	Ligar ou desligar o Mode2
+Add Mode2 points / Clear pitch	Adicionar pontos do Mode2 / Limpar pitch
+Notes, Pitch, Transitions and Voice modes	Modos Notas, Pitch, Transições e Timbre
+Up / Down	↑ / ↓
+Transpose one semitone (with Shift, one octave)	Transpor um semitom (com Shift, uma oitava)
+Left / Right	← / →
+Select the previous or next note (Shift extends)	Selecionar a nota anterior ou seguinte (Shift estende)
+Alt + Left / Right	Alt + ← / →
+Move in time by the snap (with Shift, one beat)	Mover no tempo pelo encaixe (com Shift, um tempo)
+Ctrl + Left / Right	Ctrl + ← / →
+Shorten or lengthen by the snap	Encurtar ou alongar pelo encaixe
+Shift + drag an edge	Shift + arrastar a borda
+Resize only that note, detached from its neighbors	Redimensionar só essa nota, solta das vizinhas
+Shift + click	Shift + clique
+Select every note from the last one clicked to this one	Selecionar todas as notas da última clicada até esta
+Ctrl + click	Ctrl + clique
+Add or remove a note from the selection	Somar ou tirar uma nota da seleção
+Enter / F2 / Double-click	Enter / F2 / Duplo clique
+Edit the lyric on the note	Editar a letra na própria nota
+Lyric of the next / previous note	Letra da nota seguinte / anterior
+Up / Down, PgUp / PgDown	↑ / ↓, PgUp / PgDown
+Go through the suggestions	Percorrer as sugestões
+Voicebank aliases related to the note	Aliases do voicebank ligados à nota
+Playback and view	Reprodução e visualização
+Space	Espaço
+Play / Stop	Tocar / Parar
+Playhead to the start	Cursor de reprodução no início
+Follow the playhead	Seguir o cursor de reprodução
+Previous / next junction	Junção anterior / seguinte
+Loop the junction	Repetir a junção
+Ctrl + Scroll	Ctrl + Rolagem
+Horizontal zoom	Zoom horizontal
+Alt + Scroll	Alt + Rolagem
+Row height	Altura das linhas
+Shift + Scroll	Shift + Rolagem
+Scroll sideways	Rolar na horizontal
+Turn solid note colors on or off	Ligar ou desligar a cor sólida nas notas
+Layers, search and settings	Camadas, busca e configurações
+Alt + Up / Down	Alt + ↑ / ↓
+Edit the previous / next layer	Editar a camada anterior / seguinte
+Effects of the layer	Efeitos da camada
+Search commands	Buscar comandos
+Open the Help window	Abrir a janela de Ajuda
+Shift + drag a knob	Shift + arrastar um knob
+Fine adjustment; double-click restores the default	Ajuste fino; o duplo clique volta ao valor padrão
+Oto editor, voice bank and Showcase	Editor de oto, voicebank e Showcase
+Hold over the waveform to mark offset, consonant, overlap, preutterance or cutoff	Segure sobre a onda para marcar offset, consoante, overlap, preutterance ou cutoff
+Play, in the oto editor and in the Showcase	Ouvir, no editor de oto e no Showcase
+Alias sheet: delete / duplicate	Planilha de aliases: apagar / duplicar
+Alias sheet: go down / up a row	Planilha de aliases: descer / subir uma linha
+Close	Fechar
+Discord	Discord
+Show what I am doing on my Discord profile	Mostrar o que estou fazendo no meu perfil do Discord
+Shows what you are doing: editing, playing, exporting. Needs the Discord app open on this computer. Nothing is sent over the internet by UTAU FLOSS.	Mostra o que você está fazendo: editando, tocando, exportando. Precisa do aplicativo do Discord aberto neste computador. O UTAU FLOSS não envia nada pela internet.
+Show the project's file name	Mostrar o nome do arquivo do projeto
+Off: it says "Editing a project" and the name stays on this computer.	Desligado: aparece "Editando um projeto" e o nome fica só neste computador.
+Show the singer	Mostrar o cantor
+The voicebank of the layer you are editing.	O banco de voz da camada que você está editando.
+Show the notes, layers and tempo	Mostrar as notas, camadas e o andamento
+For example: 128 notes · 2 layers · 120 BPM.	Por exemplo: 128 notas · 2 camadas · 120 BPM.
+Show the resampler	Mostrar o resampler
+The engine that renders the voice, for example Tainah.	O motor que renderiza a voz, por exemplo o Tainah.
+Show buttons to the website and the download	Mostrar botões para o site e para o download
+Other people see them on your profile. You do not see your own buttons.	Outras pessoas veem no seu perfil. Você não vê os seus próprios botões.
+No timer	Sem cronômetro
+Time since the program started	Tempo desde que o programa abriu
+Time since the project was opened	Tempo desde que o projeto foi aberto
+Timer:	Cronômetro:
+While playing, the timer counts down what is left of the song. Off by default: the Discord app must be open on this computer.	Ao tocar, o cronômetro conta o que falta da música. Desligado por padrão: o aplicativo do Discord precisa estar aberto neste computador.
+%1 instrumental(s) are missing or still loading and will be left out of the mix. Export anyway?	%1 instrumental(is) não encontrado(s) ou ainda carregando ficará(ão) fora da mixagem. Exportar mesmo assim?
+These files already exist in the folder:\n\n%1\n\nReplace them?	Estes arquivos já existem na pasta:\n\n%1\n\nSubstituir?
+Recover project	Recuperar projeto
+The program was closed with unsaved changes to %1 (copy of %2). Recover them?	O programa foi fechado com alterações não salvas em %1 (cópia de %2). Recuperar?
+Recover	Recuperar
+Discard	Descartar
+Later	Depois
+Change with the Voice Color	Mudar com a cor de voz
+Transition	Transição
+Smooth Fade	Fade suave
+Slide from the Right	Deslizar da direita
+Soft Zoom	Zoom suave
+Curtain	Cortina
+No transition	Nenhuma
+Pictures by Voice Color...	Retratos por cor de voz...
+Pictures by Voice Color	Retratos por cor de voz
+Pictures by Voice Color - %1	Retratos por cor de voz - %1
+Load a voicebank first.	Carregue um voicebank primeiro.
+portraits.yaml saved.	portraits.yaml gravado.
+Saved as portraits.yaml in the voicebank. The first rule that matches a note wins; what it leaves empty comes from the default.	Gravado como portraits.yaml no voicebank. Vale a primeira regra que combinar com a nota; o que ela deixar vazio vem do padrão.
+One rule per color	Uma regra por cor
+Voice colors:	Cores de voz:
+Prefixes:	Prefixos:
+Suffixes:	Sufixos:
+Separated by commas	Separados por vírgulas
+Separated by commas, e.g. _EN	Separados por vírgulas, ex.: _EN
+Make the flat background transparent (BMP)	Deixar transparente o fundo liso (BMP)
+(default)	(padrão)
+Choose a picture	Escolher uma imagem
+Icon:	Ícone:
+Standing picture:	Meio corpo:
+Rule %1	Regra %1
+Could not copy %1 into the voicebank.	Não foi possível copiar %1 para o voicebank.
+Could not save portraits.yaml to the voicebank folder.	Não foi possível gravar portraits.yaml na pasta do voicebank.
+Save and set pictures...	Salvar e definir retratos...
+The program closed unexpectedly	O programa fechou inesperadamente
+Report copied to the clipboard.	Relatório copiado para a área de transferência.
+Copy Problem Report	Copiar relatório de problema
+Loop a Stretch	Repetir um trecho
+Repeats the marked stretch (Shift-drag on the ruler)	Repete o trecho marcado (Shift e arrastar na régua)
+Metronome	Metrônomo
+Count-in Before Playing	Contagem antes de tocar
+Follow options	Opções de acompanhamento
+Loop: bars %1 to %2	Loop: compassos %1 a %2
+Loop: off	Loop: desligado
+Each crossfade without a set length follows the lengths of its two notes, at every edit.	Cada crossfade sem tamanho definido segue a duração das suas duas notas, a cada edição.
+Crossfades follow the note lengths.	Os crossfades seguem a duração das notas.
+Crossfades follow the oto.ini.	Os crossfades seguem o oto.ini.
+Automatic (no set length)	Automático (sem tamanho definido)
+Audio device	Dispositivo de áudio
+Autosave	Salvamento automático
+Cache	Cache
+Crossfade:	Crossfade:
+Editor	Editor
+Envelopes	Envelopes
+Following the Playhead	Acompanhar a playhead
+Interface scale	Tamanho da interface
+Resampler and wavtool	Resampler e wavtool
+Settings › %1	Configurações › %1
+Shown in the Piano Roll	Exibir no piano roll
+Singers folder	Pasta de cantores
+Undo steps	Passos de desfazer
+Updates	Atualizações
+VST3 folders	Pastas VST3
+Video card	Placa de vídeo
+While Playing	Durante a reprodução
+Version %1 is available. See Settings > Updates.	A versão %1 está disponível. Veja em Configurações > Atualizações.
+Flags:	Flags:
+Mode2	Mode2
+Curve: %1	Curva: %1
+Curve	Curva
+Resampler	Resampler
+Project flags	Flags do projeto
+A: the current resampler and project flags. B: %1, %2. Plays the song again with the other one.	A: o resampler e as flags do projeto atuais. B: %1, %2. Toca a música de novo com o outro.
+Volume: %1%	Volume: %1%
+M	M
+S	S
+Wavtool: %1	Wavtool: %1
+Tainah (WORLD)	Tainah (WORLD)
+TD-PSOLA	TD-PSOLA
+neural-resampler	neural-resampler
+%1%2 - UTAU FLOSS	%1%2 - UTAU FLOSS
+Cannot open %1. Check the file format, size and permissions.	Não foi possível abrir %1. Confira o formato, o tamanho e as permissões do arquivo.
+Could not load the automation curves from %1.	Não foi possível carregar as curvas de automação de %1.
+%1 files exported to %2	%1 arquivos exportados para %2
+Choose the resampler that renders the notes	Escolha o resampler que renderiza as notas
+VST3	VST3
+%1 ct, %2 ms	%1 ct, %2 ms
+Resampler:	Resampler:
+Wavtool:	Wavtool:
+Windows runs .exe tools directly.	O Windows executa ferramentas .exe diretamente.
+Shows the name of the open project, the singer and whether it is playing. Needs the Discord app open on this computer. Nothing is sent over the internet by UTAU FLOSS.	Mostra o nome do projeto aberto, o cantor e se está tocando. Precisa do aplicativo do Discord aberto neste computador. O UTAU FLOSS não envia nada pela internet.
+Tempo (BPM):	Tempo (BPM):
+Resamplers	Resamplers
+Wavtools	Wavtools
+setting.ini (*.ini)	setting.ini (*.ini)
+This build has no MP3 encoder	Esta versão não tem codificador MP3
+32 float	32 float
+Installed version:	Versão instalada:
+Stable: the latest release	Estável: a última versão lançada
+Experimental: pre-releases	Experimental: versões de teste
+Version to follow:	Versões a acompanhar:
+Check for updates when the program starts	Procurar atualizações ao abrir o programa
+Check now	Verificar agora
+Download and install	Baixar e instalar
+Could not check for updates: %1	Não foi possível procurar atualizações: %1
+Checking for updates...	Procurando atualizações...
+No release is published in this channel yet. You have version %1.	Ainda não há versão publicada neste canal. Você tem a versão %1.
+You have the latest version: %1.	Você tem a versão mais recente: %1.
+Version %1 is available (you have %2).	A versão %1 está disponível (você tem a %2).
+Pre-release	Versão de teste
+No notes were written for this release.	Esta versão não tem notas de lançamento.
+Estimates the pitch again with the chosen method: of this WAV (Save FRQ writes it), or, with several aliases selected, of their WAVs (written at once)	Estima o pitch de novo com o método escolhido: deste WAV (Salvar FRQ grava o arquivo) ou, com vários aliases selecionados, dos WAVs deles (gravados na hora)
+GitHub gave an unexpected answer.	O GitHub deu uma resposta inesperada.
+Checking the release...	Conferindo a versão...
+Could not read the checksums: %1	Não foi possível ler os checksums: %1
+This release does not publish a checksum for its package. Nothing was installed.	Esta versão não publica um checksum do pacote. Nada foi instalado.
+Could not write the download to %1.	Não foi possível gravar o download em %1.
+The download failed: %1	O download falhou: %1
+The downloaded file does not match its published checksum. Nothing was installed.	O arquivo baixado não confere com o checksum publicado. Nada foi instalado.
+Starting the installer...	Abrindo o instalador...
+Drag UTAU FLOSS to Applications to finish the update.	Arraste o UTAU FLOSS para Aplicativos para concluir a atualização.
+Could not copy the new version next to %1.	Não foi possível copiar a nova versão para junto de %1.
+The last run ended with an error. You can report it to whoever looks after the program. Nothing is sent by itself.	A última execução terminou com um erro. Você pode relatar a quem cuida do programa. Nada é enviado sozinho.
+Report a Bug...	Relatar um problema...
+Report a Bug	Relatar um problema
+What happened? Say what you did, what you expected and what happened instead.	O que aconteceu? Conte o que você fez, o que esperava e o que aconteceu.
+What happened	O que aconteceu
+Pictures (up to 4). You can also drag them here.	Imagens (até 4). Você também pode arrastá-las para cá.
+Choose pictures	Escolher imagens
+Picture of the program	Imagem do programa
+Optional, only to answer you	Opcional, só para responder a você
+Your e-mail:	Seu e-mail:
+Your e-mail	Seu e-mail
+Log	Registro
+Include the log of the program	Incluir o registro do programa
+This goes along with the report:	Isto vai junto com o relato:
+Save to a File...	Salvar num arquivo...
+Open on GitHub	Abrir no GitHub
+The form opened in the browser. It needs a GitHub account. Drag the pictures into it.	O formulário abriu no navegador. Ele precisa de uma conta no GitHub. Arraste as imagens para lá.
+Needs a GitHub account. The issue is public.	Precisa de uma conta no GitHub. O relato fica público.
+Send	Enviar
+Goes by e-mail to whoever looks after the program. No account is needed.	Vai por e-mail para quem cuida do programa. Não precisa de conta.
+Without a GitHub account, save the report to a file and send it to whoever looks after the program.	Sem conta no GitHub, salve o relato num arquivo e mande para quem cuida do programa.
+A report takes up to 4 pictures.	Um relato leva até 4 imagens.
+Could not open the picture %1.	Não foi possível abrir a imagem %1.
+There is no picture on the clipboard.	Não há imagem na área de transferência.
+Sending...	Enviando...
+Report sent. Thank you!	Relato enviado. Obrigado!
+Too many reports at once. Wait a minute and try again.	Muitos relatos de uma vez. Espere um minuto e tente de novo.
+The report was not sent. Try again, or save it to a file.	O relato não foi enviado. Tente de novo ou salve num arquivo.
+Save the report	Salvar o relato
+Saved to %1.	Salvo em %1.
+UTAU FLOSS Project	Projeto do UTAU FLOSS
+Save as .ust	Salvar como .ust
+Save as .ufloss...	Salvar como .ufloss...
+Continue in .ust	Continuar em .ust
+A .ust file does not keep the showcase of this project: title, range, pictures and look.	Um arquivo .ust não guarda o Showcase deste projeto: título, trecho, imagens e visual.
+The .ufloss format keeps the whole project. A .ust opens in UTAU and other programs.	O formato .ufloss guarda o projeto inteiro. A .ust abre no UTAU e em outros programas.
+The project's singer is not on this computer: %1	O cantor do projeto não está neste computador: %1
+This project was saved by a newer version of the program. Update UTAU FLOSS to open it.	Este projeto foi salvo por uma versão mais nova do programa. Atualize o UTAU FLOSS para abri-lo.
+The project is too large to open.	O projeto é grande demais para abrir.
+Notes with a time or length that is not valid were left out.	Notas com tempo ou duração inválidos ficaram de fora.
+A locked layer is not moved, trimmed or removed	Uma camada travada não é movida, cortada nem removida
+A picture on the video, from the time shown, to the end	Uma imagem no vídeo, a partir do tempo mostrado, até o fim
+A text on the video, from the time shown, for 4 seconds	Um texto no vídeo, a partir do tempo mostrado, por 4 segundos
+Add Picture...	Adicionar imagem...
+Add Text	Adicionar texto
+Back to where the layer is in the picture, at its own size	De volta à posição da camada no quadro, no tamanho dela
+Backward	Para trás
+Bring the selected layer in front of the one above it	Traz a camada selecionada para a frente da que está acima dela
+Choose Picture...	Escolher imagem...
+Dark corners	Cantos escuros
+Forward	Para a frente
+From:	De:
+Locked	Travada
+Move:	Posição:
+Opacity:	Opacidade:
+Particles	Partículas
+Picture	Imagem
+Remove the selected text or picture. The built-in layers can only be hidden	Remove o texto ou a imagem selecionada. As camadas embutidas só podem ser escondidas
+Reset Position	Redefinir posição
+Selected Layer	Camada selecionada
+Send the selected layer behind the one below it	Manda a camada selecionada para trás da que está abaixo dela
+Title	Título
+To:	Até:
+Visualizer	Visualizador
+Video's Color	Cor do vídeo
+Use the text color of the video again	Voltar a usar a cor do texto do vídeo
+VOCALOID's own vibratos are not imported.	Os vibratos próprios do VOCALOID não são importados.
+Only the songs are imported: speech and audio were left out.	Só as músicas são importadas: fala e áudio ficaram de fora.
+Lyric files have no melody: every note is a C4, at 120 bpm, and each line's time is shared equally by its words.	Arquivos de letra não têm melodia: todas as notas ficam em C4, a 120 bpm, e o tempo de cada linha é dividido por igual entre as palavras.
+Of the lines at the same time, only the first was imported.	Das linhas no mesmo tempo, só a primeira foi importada.
+The file has no lyrics with times	O arquivo não tem letras com tempos
+Consonant velocity was left out.	A velocidade da consoante ficou de fora.
+Layer volumes were left out.	Os volumes das camadas ficaram de fora.
+VSQ text is Shift-JIS: accents were removed, and characters it does not have became "?".	O texto do VSQ é em Shift-JIS: os acentos foram removidos, e os caracteres que ele não tem viraram "?".
+Not a VSQX file	Não é um arquivo VSQX
+Not a VPR file	Não é um arquivo VPR
+Not a CeVIO project	Não é um projeto do CeVIO
+Folder:	Pasta:
+Type:	Tipo:
+Continue	Continuar
+Access to files	Acesso aos arquivos
+To open voicebanks and projects kept on the phone, UTAU FLOSS needs access to its files. Allow it on the next screen, then come back and choose again.	Para abrir bancos de voz e projetos guardados no celular, o UTAU FLOSS precisa de acesso aos arquivos. Permita na próxima tela, depois volte e escolha de novo.
+Save	Salvar
+Choose	Escolher
+Back	Voltar
+Edit the colors	Editar as cores
+More options	Mais opções
+Lanes	Faixas
+Hold a layer, or tap its three dots, for opacity, color, order and more.	Segure uma camada, ou toque nos três pontos dela, para opacidade, cor, ordem e mais.
+Instrumental	Instrumental
+File not found: hold here to locate it	Arquivo não encontrado: segure aqui para localizá-lo
+Drag across the bands to draw the curve. Tap a band twice to reset it; hold for starting points.	Arraste sobre as bandas para desenhar a curva. Toque duas vezes numa banda para zerá-la; segure para ver pontos de partida.
+Starting points	Pontos de partida
+Pitch point	Ponto de pitch
+Add a reverb, an EQ or a compressor. Effects run in order, on this layer's voice only.	Adicione um reverb, um EQ ou um compressor. Os efeitos rodam em ordem, só na voz desta camada.
