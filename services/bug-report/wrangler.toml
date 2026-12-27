@@ -1,0 +1,16 @@
+name = "utau-floss-report"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Resend's test address: it only delivers to the e-mail of the Resend account, which is all this needs.
+REPORT_FROM = "UTAU FLOSS <onboarding@resend.dev>"
+
+# Reports each address can send per minute.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 3
+  period = 60
