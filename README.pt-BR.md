@@ -283,7 +283,7 @@ A reprodução é estéreo (no Linux, por PulseAudio, PipeWire ou ALSA). A expor
 
 ### AutoPitch e harmonias
 
-O AutoPitch usa um modelo neural para desenhar uma curva de pitch sobre as notas. Uma prévia com predefinições permite suavizar a curva antes de aplicar. O Gerador de Harmonias detecta o tom e os acordes de uma camada e escreve as vozes em camadas novas.
+O AutoPitch usa um modelo neural para desenhar uma curva de pitch sobre as notas. Uma prévia com predefinições permite suavizar a curva antes de aplicar, pedir outras versões dela e mudar a velocidade das transições. O Gerador de Harmonias detecta o tom e os acordes de uma camada e escreve as vozes em camadas novas.
 
 Os dois são opcionais. Ative-os no menu `Features`, que também instala o FFmpeg e outras ferramentas, e confere o SHA-256 de cada download. Nada é baixado sem você pedir.
 

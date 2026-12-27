@@ -287,7 +287,7 @@ Playback is stereo (on Linux, through PulseAudio, PipeWire or ALSA). Export writ
 
 ### AutoPitch and harmonies
 
-AutoPitch uses a neural model to draw a pitch curve over the notes. A preview with presets lets you tone the curve down before applying it. The Harmony Generator detects the key and chords of a layer and writes the voices as new layers.
+AutoPitch uses a neural model to draw a pitch curve over the notes. A preview with presets lets you tone the curve down before applying it, ask for other versions of it and change the speed of its transitions. The Harmony Generator detects the key and chords of a layer and writes the voices as new layers.
 
 Both are optional. Turn them on from the `Features` menu, which also installs FFmpeg and other tools, and checks the SHA-256 of each download. Nothing is downloaded unless you ask for it.
 

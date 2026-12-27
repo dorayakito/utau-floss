@@ -84,6 +84,7 @@ class OnnxModel;
 
 namespace utau::core::autopitch {
 struct Curve;
+struct Take;
 }
 
 namespace utau::ui::fx {
@@ -481,6 +482,9 @@ private:
     void runHarmonyGenerator();
     void runAutoPitch();
     /// Lets the user shape the predicted curve, previewing it on the piano roll, and applies it.
+    /// Runs the model on another thread; `done` gets the curve, or an error, on this one.
+    void drawAutoPitch(const std::vector<core::Note>& notes, const core::TempoMap& tempo, const core::autopitch::Take& take,
+                       std::function<void(const core::autopitch::Curve&, const std::string&)> done);
     void refineAutoPitch(const core::autopitch::Curve& curve, const core::TempoMap& tempo);
     void runUtauPlugin(const core::UtauPluginInfo& plugin);
     void openPrefixMapDialog();

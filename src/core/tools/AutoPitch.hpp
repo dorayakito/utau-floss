@@ -41,6 +41,7 @@ struct Config {
     float clampOutput = 1200.f;
     // top level
     bool alwaysRandomSeed = true;
+    std::uint32_t seed = 1337;    ///< Used when alwaysRandomSeed is off
     bool stochasticDropout = false;
     float dropoutP = -1.f;        ///< < 0: use modelDropout
     float featNoiseStd = 0.f, featNoiseStdTiny = 0.f;
@@ -70,6 +71,20 @@ struct Curve {
 /// range (plus the configured padding) is produced.
 bool predict(const std::vector<Note>& notes, const std::vector<int>& selectedIds, const TempoMap& tempo, const Config& cfg,
              const ChunkRunner& run, Curve& out, std::string& error);
+
+/// What the model is asked for, as opposed to Shape, which only reworks what it answered.
+struct Take {
+    double variation = 0.0;    ///< 0..1: how far this version strays from the plain prediction
+    int version = 1;           ///< Which draw of the variation; the same number gives the same curve
+    double speed = 1.0;        ///< Speed of the transitions: 2 = twice as fast, 0.5 = half
+    bool steadyTempo = false;  ///< Transitions last the same time at any tempo (they follow the beat otherwise)
+    bool operator==(const Take&) const = default;
+};
+constexpr double kMinSpeed = 0.5, kMaxSpeed = 2.0;
+
+/// predict() for the whole layer, with the choices of `take`. The default Take is predict() itself.
+bool predictTake(const std::vector<Note>& notes, const TempoMap& tempo, Config cfg, const Take& take, const ChunkRunner& run,
+                 Curve& out, std::string& error);
 
 /// How much of the predicted curve to keep, by where in the phrase it falls. 1.0 = as predicted.
 struct Shape {

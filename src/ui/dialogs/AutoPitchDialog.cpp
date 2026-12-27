@@ -3,10 +3,12 @@
 #include "ui/dialogs/AutoPitchDialog.hpp"
 #include "ui/app/Translator.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
@@ -23,6 +25,8 @@ namespace {
 
 constexpr int kNoLimit = 405; ///< Last step of the limit slider: off
 constexpr int kCustomPreset = -1;
+constexpr int kMaxVersion = 9999;
+constexpr int kFirstVariation = 50; ///< Percent "Another version" starts from when there was no variation
 
 struct Preset {
     const char* name;
@@ -73,13 +77,33 @@ AutoPitchDialog::AutoPitchDialog(int selectedCount, QWidget* parent) : QDialog(p
                          [](int v) { return v == 0 ? T("Off") : QString("%1 ms").arg(v); });
     m_limit = addSlider(grid, T("Maximum deviation:"), T("Compresses whatever strays further than this from the note."), 20,
                         kNoLimit, [](int v) { return v >= kNoLimit ? T("Off") : QString("±%1 ct").arg(v); });
+
+    // These change what the model draws; the ones above only rework it.
+    m_variation = addSlider(grid, T("Variation:"), T("How far each version strays from the model's plain curve."), 0, 100,
+                            [](int v) { return v == 0 ? T("Off") : QString("%1%").arg(v); }, true);
+    auto* versions = new QHBoxLayout();
+    m_versionLabel = new QLabel(this);
+    m_previousVersion = new QPushButton(T("Previous version"), this);
+    m_previousVersion->setAutoDefault(false);
+    auto* another = new QPushButton(T("Another version"), this);
+    another->setAutoDefault(false);
+    another->setToolTip(T("Draws a different curve for the same notes. Each number always gives the same version, so you can go back to it."));
+    versions->addWidget(m_versionLabel, 1);
+    versions->addWidget(m_previousVersion);
+    versions->addWidget(another);
+    grid->addLayout(versions, grid->rowCount(), 0, 1, 3);
+    m_speed = addSlider(grid, T("Transition speed:"), T("How fast the pitch moves from one note to the next."),
+                        pct(core::autopitch::kMinSpeed), pct(core::autopitch::kMaxSpeed), percent, true);
+    m_steadyTempo = new QCheckBox(T("Same speed at any tempo"), this);
+    m_steadyTempo->setToolTip(T("Transitions last as long as they would at 120 BPM. When off, slow songs get slow transitions and fast songs get fast ones."));
+    grid->addWidget(m_steadyTempo, grid->rowCount(), 0, 1, 3);
     root->addLayout(grid);
 
     auto* box = new QDialogButtonBox(this);
     m_listen = box->addButton(T("Listen"), QDialogButtonBox::ActionRole);
     m_listen->setAutoDefault(false);
-    auto* apply = box->addButton(T("Apply"), QDialogButtonBox::AcceptRole);
-    apply->setDefault(true);
+    m_apply = box->addButton(T("Apply"), QDialogButtonBox::AcceptRole);
+    m_apply->setDefault(true);
     box->addButton(T("Cancel"), QDialogButtonBox::RejectRole);
     root->addWidget(box);
     setMinimumWidth(440);
@@ -98,7 +122,14 @@ AutoPitchDialog::AutoPitchDialog(int selectedCount, QWidget* parent) : QDialog(p
     read("smoothMs", s.smoothMs, 0.0, 80.0);
     read("limitCents", s.limitCents, 0.0, 400.0);
     setShape(s);
+    setTake(savedTake());
 
+    connect(m_steadyTempo, &QCheckBox::toggled, this, &AutoPitchDialog::onTakeEdited);
+    connect(m_previousVersion, &QPushButton::clicked, this, [this]() { showVersion(m_version - 1); });
+    connect(another, &QPushButton::clicked, this, [this]() {
+        if (m_variation->value() > 0) return showVersion(m_version + 1);
+        m_variation->setValue(kFirstVariation); // with no variation every version is the same
+    });
     connect(m_scope, &QComboBox::currentIndexChanged, this, &AutoPitchDialog::shapeChanged);
     connect(m_preset, &QComboBox::currentIndexChanged, this, [this]() {
         const int i = m_preset->currentData().toInt();
@@ -112,7 +143,7 @@ AutoPitchDialog::AutoPitchDialog(int selectedCount, QWidget* parent) : QDialog(p
 }
 
 QSlider* AutoPitchDialog::addSlider(QGridLayout* grid, const QString& label, const QString& tip, int min, int max,
-                                    const std::function<QString(int)>& format) {
+                                    const std::function<QString(int)>& format, bool ofTake) {
     const int row = grid->rowCount();
     auto* name = new QLabel(label, this);
     auto* slider = new QSlider(Qt::Horizontal, this);
@@ -128,9 +159,10 @@ QSlider* AutoPitchDialog::addSlider(QGridLayout* grid, const QString& label, con
     grid->addWidget(name, row, 0);
     grid->addWidget(slider, row, 1);
     grid->addWidget(value, row, 2);
-    connect(slider, &QSlider::valueChanged, this, [this, value, format](int v) {
+    connect(slider, &QSlider::valueChanged, this, [this, value, format, ofTake](int v) {
         value->setText(format(v));
-        onEdited();
+        if (ofTake) onTakeEdited();
+        else onEdited();
     });
     return slider;
 }
@@ -147,6 +179,62 @@ core::autopitch::Shape AutoPitchDialog::shape() const {
     return s;
 }
 
+core::autopitch::Take AutoPitchDialog::take() const {
+    core::autopitch::Take t;
+    t.variation = m_variation->value() / 100.0;
+    t.version = m_version;
+    t.speed = m_speed->value() / 100.0;
+    t.steadyTempo = m_steadyTempo->isChecked();
+    return t;
+}
+
+core::autopitch::Take AutoPitchDialog::savedTake() {
+    core::autopitch::Take t;
+    QSettings qs("utau-rt", "utau-rt");
+    const double variation = qs.value("autopitch/variation", t.variation).toDouble();
+    const double speed = qs.value("autopitch/speed", t.speed).toDouble();
+    // Rounded to the steps of the sliders, so the window shows exactly what was asked for.
+    if (std::isfinite(variation)) t.variation = pct(std::clamp(variation, 0.0, 1.0)) / 100.0;
+    if (std::isfinite(speed)) t.speed = pct(std::clamp(speed, core::autopitch::kMinSpeed, core::autopitch::kMaxSpeed)) / 100.0;
+    t.version = std::clamp(qs.value("autopitch/version", t.version).toInt(), 1, kMaxVersion);
+    t.steadyTempo = qs.value("autopitch/steadyTempo", t.steadyTempo).toBool();
+    return t;
+}
+
+void AutoPitchDialog::setTake(const core::autopitch::Take& t) {
+    m_updating = true;
+    m_version = std::clamp(t.version, 1, kMaxVersion);
+    m_variation->setValue(pct(t.variation));
+    m_speed->setValue(pct(t.speed));
+    m_steadyTempo->setChecked(t.steadyTempo);
+    m_updating = false;
+    syncVersion();
+}
+
+void AutoPitchDialog::setDrawing(bool drawing) {
+    m_drawing = drawing;
+    m_apply->setEnabled(!drawing);
+    syncVersion();
+}
+
+void AutoPitchDialog::showVersion(int version) {
+    m_version = std::clamp(version, 1, kMaxVersion);
+    onTakeEdited();
+}
+
+void AutoPitchDialog::onTakeEdited() {
+    if (m_updating) return;
+    syncVersion();
+    emit takeChanged();
+}
+
+void AutoPitchDialog::syncVersion() {
+    const bool varied = m_variation->value() > 0;
+    const QString version = varied ? T("Version %1").arg(m_version) : T("Model's plain curve");
+    m_versionLabel->setText(m_drawing ? T("Drawing...") : version); // a long layer takes a few seconds
+    m_previousVersion->setEnabled(varied && m_version > 1);
+}
+
 bool AutoPitchDialog::onlySelected() const { return m_scope->currentData().toBool(); }
 
 void AutoPitchDialog::setPlaying(bool playing) { m_listen->setText(playing ? T("Stop") : T("Listen")); }
@@ -161,6 +249,11 @@ void AutoPitchDialog::saveShape() const {
     qs.setValue("autopitch/phraseEnd", s.phraseEnd);
     qs.setValue("autopitch/smoothMs", s.smoothMs);
     qs.setValue("autopitch/limitCents", s.limitCents);
+    const core::autopitch::Take t = take();
+    qs.setValue("autopitch/variation", t.variation);
+    qs.setValue("autopitch/version", t.version);
+    qs.setValue("autopitch/speed", t.speed);
+    qs.setValue("autopitch/steadyTempo", t.steadyTempo);
 }
 
 void AutoPitchDialog::setShape(const core::autopitch::Shape& s) {

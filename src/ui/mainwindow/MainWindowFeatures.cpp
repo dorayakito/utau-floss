@@ -203,6 +203,11 @@ void MainWindow::runHarmonyGenerator() {
 }
 
 void MainWindow::runAutoPitch() {
+    if (m_autoPitchDialog) { // one at a time; the open window draws its own curves
+        m_autoPitchDialog->raise();
+        m_autoPitchDialog->activateWindow();
+        return;
+    }
     if (m_autoPitchRunning) return;
     const FeatureInfo* runtime = m_features->find("onnxruntime");
     if (!runtime || !m_features->isInstalled("autopitch") || !m_features->isInstalled("onnxruntime")) {
@@ -217,24 +222,39 @@ void MainWindow::runAutoPitch() {
             m_mode2Check->setChecked(true);
         }
     }
-    const QString lib = m_features->installDir("onnxruntime") + "/" + runtime->library;
-    const QString dir = m_features->installDir("autopitch");
-    core::autopitch::Config cfg;
-    std::string error;
-    if (!core::autopitch::parseConfig(readText(dir + "/autopitch.onnx.config.json").toStdString(),
-                                      readText(dir + "/autopitch.onnx.vocab.json").toStdString(), cfg, error)) {
-        QMessageBox::warning(this, T("AutoPitch"), QString::fromStdString(error));
-        return;
-    }
-
     const std::vector<core::Note> notes = m_pianoRoll->notes();
     const core::TempoMap tempo = core::tempoMapOf(m_project); // the notes keep their seconds through the changes
 
-    m_autoPitchRunning = true;
     QPointer<QProgressDialog> progress = new QProgressDialog(T("AutoPitch is drawing the pitch curve..."), QString(), 0, 0, this);
     progress->setWindowModality(Qt::WindowModal);
     progress->setMinimumDuration(300);
     progress->setAttribute(Qt::WA_DeleteOnClose);
+    drawAutoPitch(notes, tempo, AutoPitchDialog::savedTake(),
+                  [this, progress, tempo](const core::autopitch::Curve& curve, const std::string& error) {
+        if (progress) progress->close();
+        if (!error.empty()) {
+            QMessageBox::warning(this, T("AutoPitch"), QString::fromStdString(error));
+            return;
+        }
+        refineAutoPitch(curve, tempo);
+    });
+    if (m_autoPitchRunning && progress) progress->show();
+}
+
+void MainWindow::drawAutoPitch(const std::vector<core::Note>& notes, const core::TempoMap& tempo, const core::autopitch::Take& take,
+                               std::function<void(const core::autopitch::Curve&, const std::string&)> done) {
+    const FeatureInfo* runtime = m_features->find("onnxruntime");
+    const QString dir = m_features->installDir("autopitch");
+    core::autopitch::Config cfg;
+    std::string error;
+    if (!runtime) error = "ONNX Runtime not found";
+    if (!error.empty() ||
+        !core::autopitch::parseConfig(readText(dir + "/autopitch.onnx.config.json").toStdString(),
+                                      readText(dir + "/autopitch.onnx.vocab.json").toStdString(), cfg, error)) {
+        done({}, error);
+        return;
+    }
+    m_autoPitchRunning = true;
 
     struct Job {
         core::autopitch::Curve curve;
@@ -244,8 +264,8 @@ void MainWindow::runAutoPitch() {
     auto job = std::make_shared<Job>();
     auto model = m_autoPitchModel;
     const std::string modelPath = (dir + "/autopitch.onnx").toStdString();
-    const std::string libPath = lib.toStdString();
-    QThread* worker = QThread::create([job, model, modelPath, libPath, notes, tempo, cfg]() mutable {
+    const std::string libPath = (m_features->installDir("onnxruntime") + "/" + runtime->library).toStdString();
+    QThread* worker = QThread::create([job, model, modelPath, libPath, notes, tempo, cfg, take]() {
         if (!*model) {
             *model = core::OnnxModel::load(libPath, modelPath, job->error);
             if (!*model) return;
@@ -261,30 +281,20 @@ void MainWindow::runAutoPitch() {
         };
         // Always the whole layer: the notes around a selection give it its context, and the scope
         // can then be changed in the dialog without running the model again.
-        job->ok = core::autopitch::predict(notes, {}, tempo, cfg, runner, job->curve, job->error);
+        job->ok = core::autopitch::predictTake(notes, tempo, cfg, take, runner, job->curve, job->error);
     });
     QPointer<MainWindow> self(this);
-    connect(worker, &QThread::finished, this, [self, worker, job, progress, tempo]() {
+    connect(worker, &QThread::finished, this, [self, worker, job, done = std::move(done)]() {
         worker->deleteLater();
-        if (progress) progress->close();
         if (!self) return;
         self->m_autoPitchRunning = false;
-        if (!job->ok) {
-            QMessageBox::warning(self, T("AutoPitch"), QString::fromStdString(job->error));
-            return;
-        }
-        self->refineAutoPitch(job->curve, tempo);
+        if (!job->ok && job->error.empty()) job->error = "unknown error";
+        done(job->curve, job->ok ? std::string() : job->error);
     });
     worker->start();
-    progress->show();
 }
 
 void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core::TempoMap& tempo) {
-    if (m_autoPitchDialog) { // one at a time
-        m_autoPitchDialog->raise();
-        m_autoPitchDialog->activateWindow();
-        return;
-    }
     // The window stays in front without blocking: the piano roll can be played, scrolled and edited
     // while the sliders are moved. Its state lives here, for as long as the window is open.
     struct State {
@@ -298,6 +308,8 @@ void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core
         int changed = 0;
         bool edited = false;              ///< The notes were edited by hand while the window was open
         QTimer replay;
+        QTimer redraw;                    ///< Asks the model again once the take rests
+        core::autopitch::Take drawn;      ///< The take `curve` was drawn with
     };
     auto st = std::make_shared<State>();
     st->curve = curve;
@@ -313,14 +325,19 @@ void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core
     dlg->setWindowModality(Qt::NonModal);
     dlg->setWindowFlag(Qt::Tool); // above the main window, out of the way of the dock
     m_autoPitchDialog = dlg;
+    st->drawn = dlg->take(); // the saved one, which runAutoPitch has just used
 
-    const auto preview = [this, st, dlg]() {
-        if (m_project.activeTrackIndex != st->track) return; // another layer is being edited now
-        // Notes changed by hand since the last preview become what the curve is drawn on.
+    // Notes changed by hand since the last preview become what the curve is drawn on.
+    const auto takeEdits = [this, st]() {
+        if (m_project.activeTrackIndex != st->track) return false; // another layer is being edited now
         if (m_pianoRoll->notes() != st->shown && !st->shown.empty()) {
             st->base = m_pianoRoll->notes();
             st->edited = true;
         }
+        return true;
+    };
+    const auto preview = [this, st, dlg, takeEdits]() {
+        if (!takeEdits()) return;
         auto notes = st->base;
         const auto shaped = core::autopitch::shapeCurve(st->curve, st->base, st->tempo, dlg->shape());
         st->changed = core::autopitch::applyToNotes(notes, shaped, st->tempo, dlg->onlySelected() ? st->selected : std::vector<int>{});
@@ -350,6 +367,35 @@ void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core
         preview();
         if (m_playing) st->replay.start();
     });
+    // A new take needs the model. One run at a time: what changed meanwhile is drawn right after.
+    st->redraw.setSingleShot(true);
+    st->redraw.setInterval(120);
+    connect(dlg, &AutoPitchDialog::takeChanged, dlg, [st, dlg]() {
+        dlg->setDrawing(true);
+        st->redraw.start();
+    });
+    connect(&st->redraw, &QTimer::timeout, dlg, [this, st, dlg, takeEdits]() {
+        if (m_autoPitchRunning) return st->redraw.start();
+        const core::autopitch::Take take = dlg->take();
+        if (take == st->drawn) return dlg->setDrawing(false); // moved and brought back
+        takeEdits();
+        drawAutoPitch(st->base, st->tempo, take,
+                      [this, st, take, open = QPointer<AutoPitchDialog>(dlg)](const core::autopitch::Curve& curve, const std::string& error) {
+            if (!open || !open->isVisible()) return; // closed while the model was drawing
+            if (error.empty()) {
+                st->curve = curve;
+                st->drawn = take;
+                emit open->shapeChanged();
+            } else {
+                statusBar()->showMessage(T("AutoPitch could not redraw the curve: %1").arg(QString::fromStdString(error)));
+                if (open->take() == take) open->setTake(st->drawn); // the window tells what is on the roll
+            }
+            if (open->take() == st->drawn) {
+                st->redraw.stop();
+                open->setDrawing(false);
+            }
+        });
+    });
     connect(dlg, &AutoPitchDialog::listenClicked, dlg, [this, dlg, play]() {
         if (!m_playing) return play();
         haltPlayback();
@@ -358,6 +404,7 @@ void MainWindow::refineAutoPitch(const core::autopitch::Curve& curve, const core
     connect(m_playTimer, &QTimer::timeout, dlg, [this, dlg]() { dlg->setPlaying(m_playing); });
     connect(dlg, &QDialog::finished, this, [this, st, dlg](int result) {
         st->replay.stop();
+        st->redraw.stop();
         if (m_playing) haltPlayback();
         const bool sameLayer = m_project.activeTrackIndex == st->track;
         if (result != QDialog::Accepted) {

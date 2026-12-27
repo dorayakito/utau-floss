@@ -12,6 +12,7 @@
 #include "ui/app/PhoneSupport.hpp"
 #include "ui/app/PhoneDialogs.hpp"
 #include "ui/app/FeatureManager.hpp"
+#include "ui/app/Translator.hpp"
 #include "ui/dialogs/AutoPitchDialog.hpp"
 #include "ui/dialogs/ExportDialog.hpp"
 #include "ui/dialogs/FeaturesDialog.hpp"
@@ -1324,6 +1325,37 @@ void phoneWindows() {
         open(dialog, "harmony");
         ui::AutoPitchDialog pitch(3);
         open(pitch, "autopitch");
+        {
+            int asked = 0, shaped = 0;
+            QObject::connect(&pitch, &ui::AutoPitchDialog::takeChanged, [&asked]() { ++asked; });
+            QObject::connect(&pitch, &ui::AutoPitchDialog::shapeChanged, [&shaped]() { ++shaped; });
+            const auto button = [&pitch](const char* text) {
+                for (auto* b : pitch.findChildren<QPushButton*>()) {
+                    if (b->text() == ui::T(text)) return b;
+                }
+                return static_cast<QPushButton*>(nullptr);
+            };
+            auto *next = button("Another version"), *back = button("Previous version"), *apply = button("Apply");
+            check(next && back && apply, "autopitch: buttons missing");
+            if (next && back && apply) {
+                pitch.setTake({0.0, 1, 1.0, false});
+                check(asked == 0 && !back->isEnabled(), "autopitch: setting the take asks for a new curve");
+                next->click();
+                check(asked == 1 && pitch.take().variation > 0.0 && pitch.take().version == 1, "autopitch: the first version");
+                next->click();
+                next->click();
+                check(asked == 3 && pitch.take().version == 3 && back->isEnabled(), "autopitch: the next versions");
+                back->click();
+                check(asked == 4 && pitch.take().version == 2 && shaped == 0, "autopitch: back one version");
+                const core::autopitch::Take all{0.35, 7, 1.4, true};
+                pitch.setTake(all);
+                check(pitch.take() == all && asked == 4, "autopitch: the take does not survive the window");
+                pitch.setDrawing(true);
+                check(!apply->isEnabled(), "autopitch: Apply does not wait for the curve");
+                pitch.setDrawing(false);
+                check(apply->isEnabled(), "autopitch: Apply stays off");
+            }
+        }
         ui::ReportDialog report("log", QUrl(QStringLiteral("https://example.invalid/")));
         open(report, "report");
         ui::PhonemizerBuilder builder(QString::fromStdString(cvFile("")), {});

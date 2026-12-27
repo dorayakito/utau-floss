@@ -556,7 +556,7 @@ bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds
     const float dropP = cfg.dropoutP >= 0 ? cfg.dropoutP : cfg.modelDropout;
     const bool useDrop = cfg.stochasticDropout && dropP > 0.f;
     if (useDrop || cfg.featNoiseStd > 0.f || cfg.featNoiseStdTiny > 0.f) {
-        std::mt19937 rng(cfg.alwaysRandomSeed ? std::random_device{}() : 1337u);
+        std::mt19937 rng(cfg.alwaysRandomSeed ? std::random_device{}() : cfg.seed);
         std::uniform_real_distribution<float> u(0.f, 1.f);
         if (useDrop) {
             for (auto& v : feat) {
@@ -676,6 +676,48 @@ bool predict(const std::vector<Note>& input, const std::vector<int>& selectedIds
     if (out.ticks.empty()) {
         error = "the model returned no curve";
         return false;
+    }
+    return true;
+}
+
+bool predictTake(const std::vector<Note>& notes, const core::TempoMap& tempo, Config cfg, const Take& take, const ChunkRunner& run,
+                 Curve& out, std::string& error) {
+    // Noise on the input: above this the curve no longer resembles the plain one.
+    constexpr double kMaxNoise = 0.08;
+    if (take.variation > 0.0) {
+        cfg.featNoiseStd = static_cast<float>(std::min(take.variation, 1.0) * kMaxNoise);
+        cfg.alwaysRandomSeed = false;
+        cfg.seed = static_cast<std::uint32_t>(take.version);
+    }
+    const double speed = std::clamp(take.speed, kMinSpeed, kMaxSpeed);
+    if (speed == 1.0 && !take.steadyTempo) return predict(notes, {}, tempo, cfg, run, out, error);
+
+    // The model counts in ticks and draws a transition over so many of them, whatever the tempo. It is
+    // shown the song on a stretched grid, and its curve is brought back: longer notes, faster transitions.
+    constexpr double kSteadyBpm = 120.0;
+    const double ticksPerSecond = kSteadyBpm * kTicksPerBeat / 60.0;
+    const auto toModel = [&](double tick) { return (take.steadyTempo ? tempo.secondsAt(tick) * ticksPerSecond : tick) * speed; };
+    const auto fromModel = [&](double tick) {
+        return take.steadyTempo ? tempo.ticksAt(tick / speed / ticksPerSecond) : tick / speed;
+    };
+    std::vector<Note> stretched;
+    stretched.reserve(notes.size());
+    for (const auto& n : notes) {
+        if (n.lengthTicks <= 0) continue;
+        Note s = n;
+        s.startTick = static_cast<int>(std::lround(toModel(n.startTick)));
+        // From the end, so notes that touch still touch.
+        s.lengthTicks = std::max(1, static_cast<int>(std::lround(toModel(n.startTick + n.lengthTicks))) - s.startTick);
+        stretched.push_back(std::move(s));
+    }
+    Curve drawn;
+    if (!predict(stretched, {}, core::TempoMap(take.steadyTempo ? kSteadyBpm : tempo.initialBpm()), cfg, run, drawn, error)) return false;
+    out = {};
+    for (size_t i = 0; i < drawn.ticks.size(); ++i) {
+        const int tick = static_cast<int>(std::lround(fromModel(drawn.ticks[i])));
+        if (!out.ticks.empty() && tick <= out.ticks.back()) continue;
+        out.ticks.push_back(tick);
+        out.cents.push_back(drawn.cents[i]);
     }
     return true;
 }

@@ -409,6 +409,19 @@ Smoothing:	Suavização:
 Rounds off fast changes.	Arredonda as mudanças rápidas.
 Maximum deviation:	Desvio máximo:
 Compresses whatever strays further than this from the note.	Comprime o que se afasta da nota além deste valor.
+Variation:	Variação:
+How far each version strays from the model's plain curve.	Quanto cada versão se afasta da curva original do modelo.
+Previous version	Versão anterior
+Another version	Outra versão
+Draws a different curve for the same notes. Each number always gives the same version, so you can go back to it.	Desenha uma curva diferente para as mesmas notas. Cada número dá sempre a mesma versão, então dá para voltar a ela.
+Transition speed:	Velocidade das transições:
+How fast the pitch moves from one note to the next.	A rapidez com que o pitch passa de uma nota para a outra.
+Same speed at any tempo	Mesma velocidade em qualquer andamento
+Transitions last as long as they would at 120 BPM. When off, slow songs get slow transitions and fast songs get fast ones.	As transições duram o mesmo que durariam a 120 BPM. Desligado, músicas lentas têm transições lentas e músicas rápidas têm transições rápidas.
+Version %1	Versão %1
+Drawing...	Desenhando...
+Model's plain curve	Curva original do modelo
+AutoPitch could not redraw the curve: %1	O AutoPitch não conseguiu redesenhar a curva: %1
 Listen	Ouvir
 Stop	Parar
 Apply	Aplicar

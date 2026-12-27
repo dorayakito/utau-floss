@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/model/PitchCurve.hpp"
 #include "core/model/Vibrato.hpp"
+#include "core/tools/AutoPitch.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -139,9 +140,78 @@ void testFlags() {
     check(setFlagValue(flags, 't', 0) == "g-10Hb80b5Ht-20P0", 1.0, "t removed, Ht kept");
 }
 
+/// The choices given to the AutoPitch model, with a stand-in that draws a dip of 30 grid steps at the
+/// start of each note plus what it finds in the features, so their noise shows.
+void testAutoPitchTake() {
+    using namespace autopitch;
+    Config cfg;
+    cfg.dt = 5;
+    cfg.smoothWindow = 1;
+    cfg.rdpEpsilon = 0.5f;
+    cfg.lyricConditioning = "none";
+    const ChunkRunner run = [](const std::vector<float>& f, const std::vector<std::int64_t>&, int, int len, std::vector<float>& out,
+                               std::string&) {
+        out.assign(static_cast<size_t>(len) * 2, 0.f);
+        int since = 1000;
+        for (int t = 0; t < len; ++t) {
+            since = f[static_cast<size_t>(2 * len + t)] > 0.5f ? 0 : since + 1;
+            out[static_cast<size_t>(t)] = (since < 30 ? -0.1f : 0.f) + 0.1f * (f[static_cast<size_t>(8 * len + t)] - (since < 1000 ? 1.f : 0.f));
+        }
+        return true;
+    };
+    std::vector<Note> notes(3);
+    for (int i = 0; i < 3; ++i) {
+        notes[static_cast<size_t>(i)].startTick = 480 + i * 960;
+        notes[static_cast<size_t>(i)].lengthTicks = 960;
+        notes[static_cast<size_t>(i)].noteNum = 60 + i;
+    }
+    std::string error;
+    const auto draw = [&](const Take& take, const TempoMap& tempo) {
+        Curve c;
+        check(predictTake(notes, tempo, cfg, take, run, c, error) ? 1.0 : 0.0, 1.0, "the take is drawn");
+        for (size_t i = 1; i < c.ticks.size(); ++i) check(c.ticks[i] > c.ticks[i - 1] ? 1.0 : 0.0, 1.0, "ascending ticks");
+        return c;
+    };
+    // Where the dip of the second note ends, in ticks from its start.
+    const auto dip = [](const Curve& c) {
+        int end = 0;
+        for (size_t i = 0; i < c.ticks.size(); ++i) {
+            if (c.ticks[i] >= 1440 && c.ticks[i] < 2300 && c.cents[i] < -60) end = c.ticks[i] - 1440;
+        }
+        return end;
+    };
+    const Curve plain = draw({}, 120.0);
+    Curve direct;
+    predict(notes, {}, 120.0, cfg, run, direct, error);
+    check(plain.ticks == direct.ticks && plain.cents == direct.cents, 1.0, "the default take is the plain prediction");
+    check(dip(plain), 145.0, "plain dip", 5.0);
+
+    Take fast, slow, steady;
+    fast.speed = 2.0;
+    slow.speed = 0.5;
+    steady.steadyTempo = true;
+    check(dip(draw(fast, 120.0)), 72.0, "twice as fast", 5.0);
+    check(dip(draw(slow, 120.0)), 290.0, "half as fast", 10.0);
+    check(dip(draw(fast, TempoMap(120.0, {{960, 60.0}}))), 72.0, "the speed follows the beat", 5.0);
+    check(dip(draw(steady, 120.0)), 145.0, "steady at 120 is the plain one", 5.0);
+    check(dip(draw(steady, 60.0)), 72.0, "same time at 60 bpm", 5.0);
+    check(dip(draw(steady, 240.0)), 290.0, "same time at 240 bpm", 10.0);
+    check(dip(draw(steady, TempoMap(120.0, {{960, 60.0}}))), 72.0, "same time after a tempo change", 5.0);
+    const Curve whole = draw(slow, 120.0);
+    check(whole.ticks.back() >= 480 + 3 * 960, 1.0, "the curve reaches the end of the song");
+
+    Take one, two;
+    one.variation = two.variation = 1.0;
+    two.version = 2;
+    const Curve first = draw(one, 120.0), again = draw(one, 120.0), second = draw(two, 120.0);
+    check(first.ticks == again.ticks && first.cents == again.cents, 1.0, "a version is always the same");
+    check(first.cents != second.cents && first.cents != plain.cents, 1.0, "versions differ");
+}
+
 } // namespace
 
 int main() {
+    testAutoPitchTake();
     testFlags();
     testTakeover();
     testVibratoCurve();
