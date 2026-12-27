@@ -1,0 +1,633 @@
+name: Release
+
+# Builds UTAU FLOSS for every platform and publishes a GitHub Release.
+# - Pushing a tag builds everything and creates the release. The tag sets the version:
+#   v0.2.0-beta.1 is a pre-release (the Experimental channel of the app follows it);
+#   v0.2.0 is a stable release (the Stable channel follows it).
+# - Run it by hand (Actions -> Release -> Run workflow) to only build and keep the artifacts.
+#
+# The file names below are read by the in-app updater (src/update/UpdateChecker.cpp):
+#   utau-floss-<v>-windows-x64-setup.exe, utau-floss-<v>-macos-arm64.dmg,
+#   utau-floss-<v>-macos-x86_64.dmg, utau-floss-<v>-linux-x86_64.AppImage,
+#   utau-floss-<v>-linux-aarch64.AppImage and SHA256SUMS.txt.
+# Change them only together with that file.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.*"
+  QT_EXACT: "6.8.3"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Windows x64: installer (NSIS). Qt, zlib, iconv and the MSVC runtime are inside it.
+  # ---------------------------------------------------------------------------
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-2025
+    env:
+      # Code signing through SignPath (CODE_SIGNING_POLICY.md). Until the repository has the secret
+      # SIGNPATH_API_TOKEN and the variable SIGNPATH_ORGANIZATION_ID, the installer is left unsigned.
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure and build
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install zlib:x64-windows libiconv:x64-windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
+            -DUTAU_VERSION_STRING="$env:VERSION" `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # -k 0: keep compiling after an error, so one run shows every problem.
+          cmake --build build --parallel -- -k 0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Test
+        shell: pwsh
+        run: ctest --test-dir build --output-on-failure -C Release
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PATH = "C:\Program Files (x86)\NSIS;$env:PATH"
+          Push-Location build
+          cpack -C Release -G NSIS64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $setup = Get-ChildItem build -Filter "utau-floss-*-Windows-*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "The installer was not created" }
+          Move-Item $setup.FullName "dist/utau-floss-$env:VERSION-windows-x64-setup.exe"
+
+      # Only when the installer build fails: shows NSIS's own error log in this job.
+      - name: NSIS log (if the installer failed)
+        if: failure()
+        shell: pwsh
+        run: Get-Content build/_CPack_Packages/win64/NSIS64/NSISOutput.log -ErrorAction SilentlyContinue
+
+      # Signing: only for tags (each request waits for a manual approval in SignPath) and only when
+      # SignPath is set up. The file goes out as *.unsigned.exe so it can never be mistaken for the
+      # signed one; the release job drops any leftover *.unsigned.exe.
+      - name: Prepare the installer for signing
+        id: unsigned
+        if: github.ref_type == 'tag' && env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force unsigned | Out-Null
+          Copy-Item "dist/utau-floss-$env:VERSION-windows-x64-setup.exe" "unsigned/utau-floss-$env:VERSION-windows-x64-setup.unsigned.exe"
+
+      - name: Store the unsigned installer
+        id: unsigned-artifact
+        if: steps.unsigned.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-installer-unsigned
+          path: unsigned/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign the installer (SignPath)
+        if: steps.unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'utau-floss' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned-artifact.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+          wait-for-completion: true
+          # Leaves time to approve the request by hand in SignPath.
+          wait-for-completion-timeout-in-seconds: 10800
+          output-artifact-directory: signed
+
+      - name: Use the signed installer
+        if: steps.unsigned.outcome == 'success'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $signed = Get-ChildItem signed -Filter "*.exe" -Recurse | Select-Object -First 1
+          if (-not $signed) { throw "SignPath returned no installer" }
+          $sig = Get-AuthenticodeSignature $signed.FullName
+          if ($sig.Status -ne "Valid") { throw "The signature is not valid: $($sig.Status) $($sig.StatusMessage)" }
+          "Signed by: $($sig.SignerCertificate.Subject)"
+          Move-Item -Force $signed.FullName "dist/utau-floss-$env:VERSION-windows-x64-setup.exe"
+
+      # Installs silently into a temporary folder, then opens the installed program with no
+      # Qt, vcpkg or build folder in PATH. Catches a missing file or a broken installer.
+      - name: Install and start the installed program
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "utau-installed"
+          Remove-Item -Recurse -Force $target -ErrorAction SilentlyContinue
+          $setup = Resolve-Path "dist/utau-floss-$env:VERSION-windows-x64-setup.exe"
+          $install = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$target" -PassThru -Wait
+          if ($install.ExitCode) { throw "The installer failed with code $($install.ExitCode)" }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QT_ROOT_DIR, Env:Qt6_DIR -ErrorAction SilentlyContinue
+          $app = Start-Process (Join-Path $target "bin/utau-rt.exe") -PassThru
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            Start-Sleep -Milliseconds 500
+            $app.Refresh()
+          } until ($app.HasExited -or $app.MainWindowTitle -or (Get-Date) -gt $deadline)
+          if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
+          $title = $app.MainWindowTitle
+          if (-not $title -or $title -match "Error") { throw "No main window (title: '$title')" }
+          Start-Sleep -Seconds 3
+          $app.Refresh()
+          if ($app.HasExited) { throw "The app crashed after opening, code $($app.ExitCode)" }
+          "Window opened: $title"
+          $app.Kill()
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-installer
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # macOS: a .app bundle with Qt inside, in a disk image (.dmg). One per processor.
+  # ---------------------------------------------------------------------------
+  macos:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          cache: true
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DUTAU_VERSION_STRING="${{ steps.version.outputs.version }}"
+          cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Build the disk image
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          # CMake names the bundle after the target (utau-rt), not after MACOSX_BUNDLE_BUNDLE_NAME.
+          APP="stage/utau-rt.app"
+          # Copies the Qt frameworks into the bundle and sets their paths; without it the app does not start.
+          "$QT_ROOT_DIR/bin/macdeployqt" "$APP" -always-overwrite
+          # Qt from aqt holds both processors in every file: keep this one, drop unused plugins, sign again.
+          packaging/macos/slim-bundle.sh "$APP" "${{ matrix.arch }}"
+          # The program must be the right processor, and must not point at this machine's paths.
+          lipo -archs "$APP/Contents/MacOS/utau-rt" | grep -qw "${{ matrix.arch }}"
+          if otool -L "$APP/Contents/MacOS/utau-rt" "$APP"/Contents/Frameworks/*.framework/Versions/A/* 2>/dev/null \
+              | grep -E '/(Users|opt|usr/local|Library/Frameworks/Qt)' ; then
+            echo "The bundle points at paths outside itself" >&2
+            exit 1
+          fi
+          cd build
+          # hdiutil on GitHub's macOS runners sometimes fails with "Resource busy": try again.
+          for attempt in 1 2 3; do
+            cpack -C Release -G DragNDrop && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "cpack failed (attempt $attempt), retrying in 20 s"
+            sleep 20
+          done
+          cd ..
+          mkdir -p dist
+          mv build/utau-floss-*.dmg "dist/utau-floss-${{ steps.version.outputs.version }}-macos-${{ matrix.arch }}.dmg"
+
+      - name: Start the program
+        run: packaging/smoke-test.sh 15 "$PWD/stage/utau-rt.app/Contents/MacOS/utau-rt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}-dmg
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Linux bundles (AppImage and tar.xz): Qt inside, nothing to install. x86_64 and aarch64.
+  # ---------------------------------------------------------------------------
+  linux-bundles:
+    name: Linux ${{ matrix.arch }} AppImage and tar.xz
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+            aqt_host: linux
+            aqt_arch: linux_gcc_64
+            qt_dir: gcc_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            aqt_host: linux_arm64
+            aqt_arch: linux_gcc_arm64
+            qt_dir: gcc_arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pipx zlib1g-dev libgl-dev libegl-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libxcb-cursor0 libxcb-cursor-dev libfontconfig1-dev \
+            libdbus-1-dev libasound2-dev libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-xfixes0 \
+            fuse libfuse2t64
+
+      # aqtinstall, not the action: it installs the same Qt build on x86_64 and on arm64.
+      - name: Install Qt
+        run: |
+          pipx run --spec aqtinstall aqt install-qt ${{ matrix.aqt_host }} desktop ${{ env.QT_EXACT }} \
+            ${{ matrix.aqt_arch }} -O "$HOME/Qt"
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_PREFIX_PATH="$HOME/Qt/${{ env.QT_EXACT }}/${{ matrix.qt_dir }}" \
+            -DUTAU_VERSION_STRING="${{ steps.version.outputs.version }}"
+          cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Build the AppImage and the tar.xz
+        run: |
+          packaging/linux/make-bundles.sh "${{ steps.version.outputs.version }}" "${{ matrix.arch }}" \
+            build "$HOME/Qt/${{ env.QT_EXACT }}/${{ matrix.qt_dir }}" dist
+
+      # Extracts the tar.xz and opens it: the AppRun inside must start the program.
+      - name: Start the program from the tar.xz
+        run: |
+          mkdir -p "$RUNNER_TEMP/tarcheck"
+          tar -xJf "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.tar.xz" -C "$RUNNER_TEMP/tarcheck"
+          packaging/smoke-test.sh 15 "$RUNNER_TEMP/tarcheck/utau-floss/AppRun"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}-bundles
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Linux packages built against the distribution's own Qt, so the package manager installs the
+  # Qt libraries when the user installs the package. Each one is installed and opened here.
+  # ---------------------------------------------------------------------------
+  debian:
+    name: Debian/Ubuntu .deb ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The container has no git yet, so the packages come before the checkout.
+      - name: Build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build git dpkg-dev file ca-certificates \
+            qt6-base-dev qt6-svg-dev zlib1g-dev libgl-dev libxkbcommon-dev \
+            libfontconfig1-dev libdbus-1-dev libasound2-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Configure, build and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DUTAU_VERSION_STRING="${{ steps.version.outputs.version }}"
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+      - name: Build the .deb
+        run: |
+          cd build
+          cpack -C Release -G DEB
+          cd ..
+          mkdir -p dist
+          mv build/utau-floss-*.deb "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.deb"
+
+      # apt installs the Qt libraries the package needs; the program then has to start.
+      # Under a virtual X server: Ubuntu's Qt 6.4 crashes with QOpenGLWidget on the offscreen platform.
+      - name: Install the .deb and start the program
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb xvfb xauth libgl1-mesa-dri
+          QT_QPA_PLATFORM=xcb xvfb-run -a packaging/smoke-test.sh 15 utau-rt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian-${{ matrix.arch }}-deb
+          path: dist/*
+          if-no-files-found: error
+
+  fedora:
+    name: Fedora .rpm ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: fedora:42
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The container has no git yet, so the packages come before the checkout.
+      - name: Build dependencies
+        run: |
+          dnf install -y gcc-c++ cmake ninja-build git rpm-build \
+            qt6-qtbase-devel qt6-qtsvg-devel mesa-libGL-devel libxkbcommon-devel \
+            zlib-devel fontconfig-devel dbus-devel
+
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Configure, build and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DUTAU_VERSION_STRING="${{ steps.version.outputs.version }}"
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+      - name: Build the .rpm
+        run: |
+          cd build
+          cpack -C Release -G RPM
+          cd ..
+          mkdir -p dist
+          mv build/utau-floss-*.rpm "dist/utau-floss-${{ steps.version.outputs.version }}-linux-${{ matrix.arch }}.rpm"
+
+      - name: Install the .rpm and start the program
+        run: |
+          dnf install -y ./dist/*.rpm
+          packaging/smoke-test.sh 15 utau-rt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-${{ matrix.arch }}-rpm
+          path: dist/*
+          if-no-files-found: error
+
+  arch:
+    name: Arch Linux .pkg.tar.zst
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Build dependencies
+        run: |
+          pacman -Syu --noconfirm base-devel git cmake ninja qt6-base qt6-svg zlib hicolor-icon-theme sudo
+
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      # makepkg refuses to run as root: a build user does it, on a copy of the repository.
+      # pacman does not accept a hyphen in pkgver, so the number goes in without it.
+      - name: Build the package
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          pkgver="${v%%-*}"
+          useradd -m builder
+          cp -r "$PWD" /home/builder/src
+          sed -i -e "s/^_fullver=.*/_fullver=$v/" -e "s/^pkgver=.*/pkgver=$pkgver/" /home/builder/src/packaging/arch/PKGBUILD
+          chown -R builder /home/builder/src
+          su builder -c "cd /home/builder/src/packaging/arch && makepkg -f --noconfirm"
+          mkdir -p dist
+          mv /home/builder/src/packaging/arch/*.pkg.tar.zst "dist/utau-floss-$v-linux-x86_64.pkg.tar.zst"
+
+      - name: Install the package and start the program
+        run: |
+          pacman -U --noconfirm dist/*.pkg.tar.zst
+          packaging/smoke-test.sh 15 utau-rt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-pkg
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Flatpak: runs on the KDE runtime, which brings Qt. x86_64 and aarch64.
+  # ---------------------------------------------------------------------------
+  flatpak:
+    name: Flatpak ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    # The builder needs flatpak and flatpak-builder: this image has them, for the runtime in the manifest (6.10).
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.10
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA:0:7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build the Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: utau-floss.flatpak
+          manifest-path: packaging/flatpak/io.github.dorayakito.utau_floss.yml
+          cache-key: flatpak-builder-${{ github.sha }}-${{ matrix.arch }}
+          arch: ${{ matrix.arch }}
+          repository-name: flathub
+          repository-url: https://dl.flathub.org/repo/flathub.flatpakrepo
+          verbose: true
+          # The job uploads its own, renamed artifact below; the action's copy would land in the release too.
+          upload-artifact: false
+
+      - name: Name the bundle
+        run: |
+          mkdir -p dist
+          mv utau-floss.flatpak "dist/utau-floss-${{ steps.version.outputs.version }}-flatpak-${{ matrix.arch }}.flatpak"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Publishes the release with all the files and their SHA-256 sums.
+  # ---------------------------------------------------------------------------
+  release:
+    name: Publish release
+    needs: [windows, macos, linux-bundles, debian, fedora, arch, flatpak]
+    # Only for tags, and only when every package built and passed its check.
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      # The installer sent for signing is a separate artifact; only the signed one is published.
+      - name: Drop the unsigned installer
+        run: rm -f artifacts/*.unsigned.exe
+
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum $(ls -1 | grep -v '^SHA256SUMS.txt$') > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "UTAU FLOSS ${{ github.ref_name }}"
+          tag_name: ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          body: |
+            Escolha o arquivo do seu sistema. Os pacotes já trazem o Qt e as bibliotecas que o programa usa,
+            e os de sistema instalam essas bibliotecas sozinhos. Nada precisa ser instalado antes.
+
+            - **Windows 64 bits**: `utau-floss-*-windows-x64-setup.exe` (instalador)
+            - **macOS Apple Silicon**: `utau-floss-*-macos-arm64.dmg`. **macOS Intel**: `utau-floss-*-macos-x86_64.dmg`. Arraste o app para Aplicativos.
+            - **Linux 64 bits e ARM64**: `utau-floss-*-linux-x86_64.AppImage` ou `utau-floss-*-linux-aarch64.AppImage`. Torne o arquivo executável e abra.
+            - **Linux, pacote tar.xz**: `utau-floss-*-linux-*.tar.xz`. Extraia e rode `utau-floss/AppRun`.
+            - **Ubuntu e Debian**: `utau-floss-*-linux-*.deb` (`sudo apt install ./arquivo.deb`)
+            - **Fedora**: `utau-floss-*-linux-*.rpm` (`sudo dnf install ./arquivo.rpm`)
+            - **Arch Linux**: `utau-floss-*-linux-x86_64.pkg.tar.zst` (`sudo pacman -U arquivo.pkg.tar.zst`)
+            - **Flatpak**: `utau-floss-*-flatpak-*.flatpak` (`flatpak install --user arquivo.flatpak`)
+            - `SHA256SUMS.txt`: somas SHA-256 de todos os arquivos.
+
+            O programa avisa quando há uma versão nova (Configurações > Atualizações).
+
+            Política de assinatura de código (code signing policy): [CODE_SIGNING_POLICY.md](https://github.com/dorayakito/utau-floss/blob/main/CODE_SIGNING_POLICY.md)
+          files: artifacts/*
+          fail_on_unmatched_files: true
+
+      # Posts the new release to the Discord announcements channel. Needs the repository secret
+      # DISCORD_WEBHOOK_URL; without it the step is skipped and the release is still published.
+      # The release is already out by now, so a Discord failure must not turn the run red.
+      - name: Announce on Discord
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL is not set; skipping the Discord announcement."
+            exit 0
+          fi
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+          # A tag with a dash (v0.1.1-rc.4) is a pre-release: say so, so nobody takes it for the stable one.
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then kind="pré-lançamento"; else kind="versão estável"; fi
+          # allowed_mentions empty: nothing in the message can ping anyone.
+          payload=$(jq -n --arg tag "$GITHUB_REF_NAME" --arg url "$url" --arg kind "$kind" \
+            '{content: ("🎵 Nova versão do UTAU FLOSS: **" + $tag + "** (" + $kind + ")\n" + $url),
+              allowed_mentions: {parse: []}}')
+          curl -fsS --retry 3 --retry-delay 5 --retry-all-errors -H "Content-Type: application/json" \
+            -d "$payload" "$DISCORD_WEBHOOK_URL"
