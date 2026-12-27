@@ -1,0 +1,190 @@
+name = PRIZMA PT-BR
+language = pt-BR
+author = xiao, for the PRIZMA method by qkir0n
+
+# Para voicebanks CVVC gravados no método PRIZMA, como o EDDIE V3. Você escreve com os sons do PRIZMA (An, e', o')
+# ou com acentos (ã, é, ó), e o alias pode estar na oto.ini em PRIZMA, [s o'], ou em BRAPA, [s oh].
+# Escreva os sons de cada nota, juntos ("lhi", "bEn", "ka") ou separados por espaço ("lh i", "b En", "k a").
+# Não lê ortografia: escreva como soa. Os ditongos usam y e w: "m a y s", "e w", "p An w".
+# Uma nota com mais de uma vogal se espalha pelas notas + seguintes.
+#
+# Extras:
+#   AP          respiração, sozinha numa nota: [AP]
+#   vf a        começa a vogal em vocal fry: [vf a]
+#   a vf        termina a vogal em vocal fry: [a vf]
+#   k An ax     termina sem ênfase: [k An] [ax -]
+#   k, b, d     sozinho numa nota: [k -], [b -], [d -]
+#   ?alias      canta exatamente aquele alias da oto.ini
+
+[vowels]
+a e i o u e' o' An En In On Un
+
+[consonants]
+b ch d dj dz f g h j k l lh m n nh p r s sh t ts v w y z
+AP vf ax 4 @ -
+
+[letters]
+# As nasais são maiúsculas. O "n" pode faltar: "sA" é s An
+A ã â = An
+E ẽ Ẽ = En
+I ĩ Ĩ = In
+O õ = On
+U ũ Ũ = Un
+# Minúsculas também: "tun" e "tum" são t Un. Antes de vogal o n e o m são consoantes: "una" é u n a
+an am = An
+an~ = a n
+am~ = a m
+anh = a nh
+en em = En
+en~ = e n
+em~ = e m
+enh = e nh
+in im = In
+in~ = i n
+im~ = i m
+inh = i nh
+on om = On
+on~ = o n
+om~ = o m
+onh = o nh
+un um = Un
+un~ = u n
+um~ = u m
+unh = u nh
+ão = An w
+ãe = An y
+õe = On y
+é e´ e’ = e'
+ó o´ o’ = o'
+á à = a
+ê = e
+í = i
+ô = o
+ú ü = u
+# Os mesmos acentos na forma decomposta (letra e acento separados), como em alguns arquivos do Mac
+ã Ã â Â = An
+ẽ Ẽ = En
+ĩ Ĩ = In
+õ Õ = On
+ũ Ũ = Un
+ão = An w
+ãe = An y
+õe = On y
+é É = e'
+ó Ó = o'
+á Á à À = a
+ê Ê = e
+í Í = i
+ô Ô = o
+ú Ú ü Ü = u
+ç Ç = s
+# "arr" e "ah" são a vogal com o h: [a h] ou [a h-]
+rr = h
+ç ss = s
+c q qu = k
+x = sh
+tch = ch
+
+[groups]
+ditongo = y w
+chiado = sh z j
+liquida = r l
+oclusivas = b ch d dj dz f g k p t ts v
+# Consoantes que, antes de outra, fecham a sílaba anterior ("s t a" é [a s] [t a])
+coda = r h s sh z j l m n nh w y 4 @
+
+# A vogal que liga uma consoante ao w ou y seguinte, e um ditongo à consoante seguinte
+[map liga]
+w = u
+y = i
+
+# A nasal é [k A], [- A] e [A] quando a vogal começa ou é sustentada, e [An k], [An -] quando ela termina
+[map cv]
+An = A
+En = E
+In = I
+On = O
+Un = U
+
+# Como a oto.ini do EDDIE V3 em BRAPA escreve estas vogais. Cada fórmula tenta o nome do PRIZMA e depois este.
+[map oto]
+An = an
+En = en
+In = in
+On = on
+Un = un
+e' = eh
+o' = oh
+
+[note]
+# Notas sem vogal
+!v, c1 = AP => AP
+!v, c1 = ax => ax -
+# Depois de um ditongo, a nota anterior já fez a ligação com s, sh, z, j
+!v, pc = ditongo, c1 = s sh => {c1} | {pc.liga} {c1}-
+!v, pc = ditongo => ({pc.liga} {c1}) > {c1} -
+!v => ({pv} {c1} | {pv.oto} {c1}) > {c1} -
+!v, last => {pv} {c1}- | {pv.oto} {c1}-
+!v => {pv} {c1} | {pv.oto} {c1} | {c1}
+
+# Só vogal: [- a] no começo da frase, [a] depois de outra vogal.
+# Depois de uma consoante, ela passa para esta nota: "m a y z", "e w" é [a y] [i z] [z e] [e w-]
+!c, first => - {v.cv} | - {v.oto} | {v.cv} | {v.oto}
+!c, pc = AP => - {v.cv} | - {v.oto} | {v.cv} | {v.oto}
+!c => {pc} {v.cv} | {pc} {v.oto} | {v.cv} | {v.oto}
+
+c1 = vf => vf {v.cv} | vf {v.oto}
+
+# Ditongo dentro de uma palavra: "maysa", "mayzew"
+c1 = ditongo, c2 = s, !c3 => ({pv}{c1} {c2} | {pv.oto}{c1} {c2} | {pv} {c1} | {pv.oto} {c1}) > {c2} {v.cv} | {c2} {v.oto}
+c1 = ditongo, c2 = chiado, !c3 => ({pv} {c1} | {pv.oto} {c1}) > ({c1.liga} {c2}) > {c2} {v.cv} | {c2} {v.oto}
+
+# Ditongo e outra consoante: "n o y t e" é [o y] [y t] [t e], "o w t r u" é [o w] [w t] [t r] [r u]
+c1 = ditongo, c2, c2 != ditongo, !c3 => ({pv} {c1} | {pv.oto} {c1}) > ({c1} {c2}) > {c2} {v.cv} | {c2} {v.oto}
+c1 = ditongo, c2, c3 = liquida, !c4 => ({pv} {c1} | {pv.oto} {c1}) > ({c1} {c2}) > {c2} {c3} > {c3} {v.cv} | {c3} {v.oto}
+
+# Encontros com r e l, se o banco tem a ligação: "t r a" é [t r] [r a], "s t r a" é [a s] [t r] [r a]
+c1 != coda, c2 = liquida, !c3 => ({pv} {c1} | {pv.oto} {c1}) > {c1} {c2} > {c2} {v.cv} | {c2} {v.oto}
+c1 = s sh z j, c3 = liquida, !c4, pc = ditongo => {c2} {c3} > {c3} {v.cv} | {c3} {v.oto}
+c1 = coda, c3 = liquida, !c4 => ({pv} {c1} | {pv.oto} {c1} | {c1}) > {c2} {c3} > {c3} {v.cv} | {c3} {v.oto}
+
+# s, r, l, m... antes de outra consoante: "s t r a" é [a s] [t a] [r a]
+c1 = s sh z j, c2, c2 != ditongo, pc = ditongo => ({ci2} {cl.liga} | {ci2} {v.cv} | {ci2} {v.oto})* @180 > {cl} {v.cv} | {cl} {v.oto}
+c1 = coda, c2, c2 != ditongo => ({pv} {c1} | {pv.oto} {c1} | {c1}) > ({ci2} {cl.liga} | {ci2} {v.cv} | {ci2} {v.oto})* @180 > {cl} {v.cv} | {cl} {v.oto}
+
+# Uma consoante: [a k] [k a]. Encontros sem ligação gravada viram CV + CV, com a mesma vogal: "t r a" é [t a] [r a].
+# Com w e y a vogal é u e i: "k w a" é [k u] [w a], "l y a" é [l i] [y a].
+# O @180 é a duração da primeira CV em milésimos de segundo: menos encurta a vogal do meio.
+({pv} {c1} | {pv.oto} {c1}) > ({ci1} {cl.liga} | {ci1} {v.cv} | {ci1} {v.oto})* @180 > {cl} {v.cv} | {cl} {v.oto}
+
+[end]
+f1 = ax => ax -
+
+# Ditongo e s: [ay s-] no fim da frase, [ay s] na ligação
+last, f1 = ditongo, f2 = s => {v}{f1} s- | {v.oto}{f1} s- | {v}{f1} s | {v.oto}{f1} s
+nc = AP, f1 = ditongo, f2 = s => {v}{f1} s- | {v.oto}{f1} s- | {v}{f1} s | {v.oto}{f1} s
+f1 = ditongo, f2 = s => {v}{f1} s | {v.oto}{f1} s
+# Ditongo e sh: [ey sh-] no fim da frase
+last, f1 = ditongo, f2 = sh => {v}{f1} sh- | {v.oto}{f1} sh-
+nc = AP, f1 = ditongo, f2 = sh => {v}{f1} sh- | {v.oto}{f1} sh-
+# Sem essas gravações, ou com outra consoante: "m a y sh" é [a y] [i sh], "b a y k" é [a y] [y k] [k -]
+last, f1 = ditongo, f2 = s => {v} {f1} | {v.oto} {f1} > {f1.liga} s- | {f1.liga} s
+nc = AP, f1 = ditongo, f2 = s => {v} {f1} | {v.oto} {f1} > {f1.liga} s- | {f1.liga} s
+last, f1 = ditongo, f2 => {v} {f1} | {v.oto} {f1} > ({f1.liga} {f2}- | {f1} {f2} | {f1.liga} {f2}) > ({f2} -)
+nc = AP, f1 = ditongo, f2 => {v} {f1} | {v.oto} {f1} > ({f1.liga} {f2}- | {f1} {f2} | {f1.liga} {f2}) > ({f2} -)
+f1 = ditongo, f2 = chiado => {v} {f1} | {v.oto} {f1} > ({f1.liga} {f2})
+f1 = ditongo, f2 => {v} {f1} | {v.oto} {f1} > ({f1} {f2} | {f1.liga} {f2})
+# Ditongo antes da consoante da nota seguinte: [ay s] [s a], [a y] [i z] [z a], [a y] [y k] [k a]
+f1 = ditongo, nc = s => {v}{f1} {nc} | {v.oto}{f1} {nc}
+f1 = ditongo, nc = s => {v} {f1} | {v.oto} {f1} > ({f1} {nc})
+f1 = ditongo, nc = chiado => {v} {f1} | {v.oto} {f1} > ({f1.liga} {nc})
+f1 = ditongo, nc, nc != AP y w => {v} {f1} | {v.oto} {f1} > ({f1} {nc})
+
+# Fim de frase: [a r-], [An s-]. As oclusivas são soltas com o C -: "b e' k" é [b e'] [e' k] [k -]
+last, f1 => {v} {f1}- | {v.oto} {f1}- | {v} {f1} | {v.oto} {f1} > ({f1} -) > ({f2} - | {f2})*
+nc = AP, f1 => {v} {f1}- | {v.oto} {f1}- | {v} {f1} | {v.oto} {f1} > ({f1} -) > ({f2} - | {f2})*
+!nv, f1 = oclusivas, fl != {nc} => {v} {f1} | {v.oto} {f1} > ({f1} -) > ({f2} - | {f2})*
+{v} {f1} | {v.oto} {f1} > ({f2} - | {f2})*
+
+last => {v} - | {v.oto} -
+nc = AP => {v} - | {v.oto} -
