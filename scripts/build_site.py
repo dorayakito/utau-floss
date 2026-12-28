@@ -23,6 +23,12 @@ LABELS = {
     "Gráfico": "Chart",
     "Gráfico de pizza das linhas": "Pie chart of the lines",
     "Buscar arquivo": "Search files",
+    "Anterior": "Previous",
+    "Próxima": "Next",
+    "Capturas": "Screenshots",
+    "Método": "Method",
+    "Tema claro ou escuro": "Light or dark theme",
+    "Duas notas com envelopes, preutterance, overlap e fonemas": "Two notes with envelopes, preutterance, overlap and phonemes",
 }
 
 
@@ -80,7 +86,7 @@ def english(source):
     page = page.replace('<html lang="pt-BR">', '<html lang="en">', 1)
     page = page.replace('content="pt_BR"', 'content="en_US"', 1)
     # en/ is one folder down: everything that is not a page is shared with the Portuguese site.
-    return re.sub(r'(\s(?:src|href)=")(img/|[\w-]+\.(?:js|css)")', r"\1../\2", page)
+    return re.sub(r'(\s(?:src|href|srcset)=")(img/|[\w-]+\.(?:js|css)")', r"\1../\2", page)
 
 
 def address(name, en):

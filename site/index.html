@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -19,195 +19,254 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://dorayakito.github.io/utau-floss/img/preview.png">
   <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <script>document.documentElement.classList.add('js')</script>
   <script src="tema.js"></script>
-  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="inicio.css">
 </head>
 <body>
-  <header>
-    <nav class="largura">
-      <a class="marca" href="#"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU <span>FLOSS</span></a>
-      <div class="paginas">
-        <a href="index.html" aria-current="page" data-en="Home">Início</a>
-        <a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a>
-        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
-        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
-        <a href="avancado.html" data-en="Advanced">Avançado</a>
-        <a href="creditos.html" data-en="Credits">Créditos</a>
-      </div>
-      <div class="acoes">
-        <a class="controle" href="https://github.com/dorayakito/utau-floss">GitHub</a>
-        <a class="controle" href="https://discord.gg/qChvCfWFBG">Discord</a>
-        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
-        <a class="controle destacado" href="#baixar" data-en="Download">Baixar</a>
-      </div>
-    </nav>
-    <div class="apresentacao largura">
-      <img src="img/icone.svg" alt="" width="112" height="112">
-      <h1>UTAU <span>FLOSS</span></h1>
-      <p data-en="A free and open source singing voice synthesizer.&lt;br&gt;The classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada, livre e de código aberto.<br>No jeito do UTAU clássico, para Windows, macOS e Linux.</p>
-      <div class="botoes centro">
-        <a class="btn principal grande" id="sugerido" href="#baixar">Baixar</a>
-        <a class="btn grande" href="https://github.com/dorayakito/utau-floss" data-en="View source">Ver o código</a>
-        <a class="btn grande discord" href="https://discord.gg/qChvCfWFBG" data-en="Join our Discord">Entrar no Discord</a>
-      </div>
-      <p id="sugestao" class="sugestao" hidden></p>
+<nav class="pilula">
+  <a class="marca" href="./"><img src="img/icone.svg" alt="" width="24" height="24">UTAU FLOSS</a>
+  <div class="links"><a href="#programa" data-en="Program">Programa</a><a href="#fonemizador" data-en="Phonemizer">Fonemizador</a><a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a><a href="tudo.html" data-en="Learn everything">Saiba tudo</a><a href="avancado.html" data-en="Advanced">Avançado</a></div>
+  <button type="button" id="tema" aria-label="Tema claro ou escuro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg></button>
+  <button type="button" id="idioma" lang="en" aria-label="Switch to English">EN</button>
+  <a class="botao" href="#baixar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span data-en="Download">Baixar</span></a>
+</nav>
+<main>
+<section class="heroi">
+<div class="palco">
+  <div class="chao" aria-hidden="true"></div>
+  <div class="texto">
+    <p class="olho ponto" data-en="UTAU FLOSS · free software, GPL version 3">UTAU FLOSS · software livre, GPL versão 3</p>
+    <h1 data-en="Write the lyrics. Hear them &lt;em&gt;sing&lt;/em&gt;.">Escreva a letra. Ouça ela <em>cantar</em>.</h1>
+    <p class="chamada" data-en="A free and open source singing voice synthesizer, the classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada livre e de código aberto, no jeito do UTAU clássico, para Windows, macOS e Linux.</p>
+    <p class="acoes"><a class="botao grande" href="#baixar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span data-en="Download UTAU FLOSS">Baixar o UTAU FLOSS</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="botao claro grande" href="#programa"><span data-en="See the program">Ver o programa</span></a></p>
+    <dl class="numeros">
+      <div><dt data-en="5 systems">5 sistemas</dt><dd data-en="Windows to Android">do Windows ao Android</dd></div>
+      <div><dt data-en="23× real time">23× tempo real</dt><dd data-en="on a MacBook Pro M1">num MacBook Pro M1</dd></div>
+      <div><dt data-en="26 suites">26 conjuntos</dt><dd data-en="of automated tests">de testes automatizados</dd></div>
+    </dl>
+  </div>
+  <div class="cena">
+    <div class="orbita" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="pilha"><figure class="folha" data-k="0"><svg viewBox="0 0 1000 597" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 40H1000"/><path class="g" d="M0 80H1000"/><path class="g" d="M0 120H1000"/><path class="g" d="M0 160H1000"/><path class="g" d="M0 200H1000"/><path class="g" d="M0 240H1000"/><path class="g" d="M0 280H1000"/><path class="g" d="M0 320H1000"/><path class="g" d="M0 360H1000"/><path class="g" d="M0 400H1000"/><path class="g" d="M0 440H1000"/><path class="g" d="M0 480H1000"/><path class="g" d="M0 520H1000"/><path class="g" d="M0 560H1000"/><path class="g" d="M70 0V597"/><path class="g" d="M160 0V597"/><path class="g" d="M250 0V597"/><path class="g" d="M340 0V597"/><path class="g" d="M430 0V597"/><path class="g" d="M520 0V597"/><path class="g" d="M610 0V597"/><path class="g" d="M700 0V597"/><path class="g" d="M790 0V597"/><path class="g" d="M880 0V597"/><path class="g" d="M970 0V597"/><rect class="n" x="70" y="240" width="176" height="40" rx="5"/><text class="b" x="82" y="269" font-size="30">bó</text><rect class="n" x="250" y="200" width="96" height="40" rx="5"/><text class="b" x="262" y="229" font-size="30">ra</text><rect class="n" x="350" y="160" width="146" height="40" rx="5"/><text class="b" x="362" y="189" font-size="30">kan</text><rect class="n" x="500" y="120" width="136" height="40" rx="5"/><text class="b" x="512" y="149" font-size="30">ta</text><rect class="n" x="640" y="190" width="286" height="40" rx="5"/><text class="b" x="652" y="219" font-size="30">gu</text></svg><figcaption><strong data-en="Lyrics">Letra</strong><span data-en="You write the syllable on the note.">Você escreve a sílaba na nota.</span></figcaption></figure><figure class="folha" data-k="1"><svg viewBox="0 0 1000 597" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 40H1000"/><path class="g" d="M0 80H1000"/><path class="g" d="M0 120H1000"/><path class="g" d="M0 160H1000"/><path class="g" d="M0 200H1000"/><path class="g" d="M0 240H1000"/><path class="g" d="M0 280H1000"/><path class="g" d="M0 320H1000"/><path class="g" d="M0 360H1000"/><path class="g" d="M0 400H1000"/><path class="g" d="M0 440H1000"/><path class="g" d="M0 480H1000"/><path class="g" d="M0 520H1000"/><path class="g" d="M0 560H1000"/><path class="g" d="M70 0V597"/><path class="g" d="M160 0V597"/><path class="g" d="M250 0V597"/><path class="g" d="M340 0V597"/><path class="g" d="M430 0V597"/><path class="g" d="M520 0V597"/><path class="g" d="M610 0V597"/><path class="g" d="M700 0V597"/><path class="g" d="M790 0V597"/><path class="g" d="M880 0V597"/><path class="g" d="M970 0V597"/><path class="env e0" d="M30 330L70 280H210L250 330"/><path class="env e1" d="M210 330L250 280H310L350 330"/><path class="env e0" d="M310 330L350 280H460L500 330"/><path class="env e1" d="M460 330L500 280H600L640 330"/><path class="env e0" d="M600 330L640 280H890L930 330"/><rect class="f1" x="40" y="420" width="60" height="70"/><text class="m" x="70.0" y="466" font-size="30">b</text><rect class="f0" x="100" y="420" width="150" height="70"/><text class="m" x="175.0" y="466" font-size="30">oh</text><rect class="f1" x="250" y="420" width="40" height="70"/><text class="m" x="270.0" y="466" font-size="30">r</text><rect class="f0" x="290" y="420" width="60" height="70"/><text class="m" x="320.0" y="466" font-size="30">a</text><rect class="f1" x="350" y="420" width="50" height="70"/><text class="m" x="375.0" y="466" font-size="30">k</text><rect class="f0" x="400" y="420" width="100" height="70"/><text class="m" x="450.0" y="466" font-size="30">an</text><rect class="f1" x="500" y="420" width="45" height="70"/><text class="m" x="522.5" y="466" font-size="30">t</text><rect class="f0" x="545" y="420" width="95" height="70"/><text class="m" x="592.5" y="466" font-size="30">a</text><rect class="f1" x="640" y="420" width="45" height="70"/><text class="m" x="662.5" y="466" font-size="30">g</text><rect class="f0" x="685" y="420" width="245" height="70"/><text class="m" x="807.5" y="466" font-size="30">u</text></svg><figcaption><strong data-en="Phonemes">Fonemas</strong><span data-en="The phonemizer picks the recordings and crosses the envelopes.">O fonemizador escolhe as gravações e cruza os envelopes.</span></figcaption></figure><figure class="folha" data-k="2"><svg viewBox="0 0 1000 597" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 40H1000"/><path class="g" d="M0 80H1000"/><path class="g" d="M0 120H1000"/><path class="g" d="M0 160H1000"/><path class="g" d="M0 200H1000"/><path class="g" d="M0 240H1000"/><path class="g" d="M0 280H1000"/><path class="g" d="M0 320H1000"/><path class="g" d="M0 360H1000"/><path class="g" d="M0 400H1000"/><path class="g" d="M0 440H1000"/><path class="g" d="M0 480H1000"/><path class="g" d="M0 520H1000"/><path class="g" d="M0 560H1000"/><path class="g" d="M70 0V597"/><path class="g" d="M160 0V597"/><path class="g" d="M250 0V597"/><path class="g" d="M340 0V597"/><path class="g" d="M430 0V597"/><path class="g" d="M520 0V597"/><path class="g" d="M610 0V597"/><path class="g" d="M700 0V597"/><path class="g" d="M790 0V597"/><path class="g" d="M880 0V597"/><path class="g" d="M970 0V597"/><rect class="fantasma" x="70" y="240" width="176" height="40" rx="5"/><rect class="fantasma" x="250" y="200" width="96" height="40" rx="5"/><rect class="fantasma" x="350" y="160" width="146" height="40" rx="5"/><rect class="fantasma" x="500" y="120" width="136" height="40" rx="5"/><rect class="fantasma" x="640" y="190" width="286" height="40" rx="5"/><path class="p" d="M70 262H225C255 262 245 221 272 221H325C355 221 345 180 372 180H475C505 180 495 140 522 140H615C650 140 640 210 672 210H760c18 0 18-30 36-30s18 60 36 60 18-60 36-60 18 30 36 30H930"/><circle class="pt" cx="72" cy="261" r="8"/><circle class="pt" cx="272" cy="221" r="8"/><circle class="pt" cx="372" cy="181" r="8"/><circle class="pt" cx="522" cy="141" r="8"/><circle class="pt" cx="672" cy="211" r="8"/></svg><figcaption><strong data-en="Pitch">Pitch</strong><span data-en="The curve links the notes, by hand or by points.">A curva liga as notas, à mão ou por pontos.</span></figcaption></figure><figure class="folha" data-k="3"><svg viewBox="0 0 1000 597" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 40H1000"/><path class="g" d="M0 80H1000"/><path class="g" d="M0 120H1000"/><path class="g" d="M0 160H1000"/><path class="g" d="M0 200H1000"/><path class="g" d="M0 240H1000"/><path class="g" d="M0 280H1000"/><path class="g" d="M0 320H1000"/><path class="g" d="M0 360H1000"/><path class="g" d="M0 400H1000"/><path class="g" d="M0 440H1000"/><path class="g" d="M0 480H1000"/><path class="g" d="M0 520H1000"/><path class="g" d="M0 560H1000"/><path class="g" d="M70 0V597"/><path class="g" d="M160 0V597"/><path class="g" d="M250 0V597"/><path class="g" d="M340 0V597"/><path class="g" d="M430 0V597"/><path class="g" d="M520 0V597"/><path class="g" d="M610 0V597"/><path class="g" d="M700 0V597"/><path class="g" d="M790 0V597"/><path class="g" d="M880 0V597"/><path class="g" d="M970 0V597"/><polygon class="o" points="60,288 68,245 76,207 84,176 92,156 100,148 108,153 116,170 124,195 132,227 140,261 148,283 156,255 164,235 172,223 180,220 188,225 196,236 204,250 212,265 220,278 228,286 236,288 244,284 252,276 260,263 268,249 276,237 284,229 292,228 300,235 308,251 316,274 324,273 332,241 340,209 348,182 356,162 364,153 372,155 380,170 388,197 396,232 404,274 412,259 420,218 428,184 436,159 444,147 452,147 460,159 468,182 476,213 484,248 492,282 500,262 508,237 516,220 524,213 532,214 540,223 548,237 556,253 564,269 572,281 580,288 588,287 596,284 604,275 612,262 620,250 628,240 636,236 644,238 652,249 660,267 668,283 676,254 684,223 692,195 700,172 708,159 716,157 724,167 732,189 740,221 748,260 756,274 764,231 772,194 780,165 788,148 796,143 804,151 812,170 820,199 828,234 836,270 844,271 852,242 860,220 868,208 876,205 884,211 892,223 900,240 908,258 916,274 924,285 932,285 932,315 924,315 916,326 908,342 900,360 892,377 884,389 876,395 868,392 860,380 852,358 844,329 836,330 828,366 820,401 812,430 804,449 796,457 788,452 780,435 772,406 764,369 756,326 748,340 740,379 732,411 724,433 716,443 708,441 700,428 692,405 684,377 676,346 668,317 660,333 652,351 644,362 636,364 628,360 620,350 612,338 604,325 596,316 588,313 580,312 572,319 564,331 556,347 548,363 540,377 532,386 524,387 516,380 508,363 500,338 492,318 484,352 476,387 468,418 460,441 452,453 444,453 436,441 428,416 420,382 412,341 404,326 396,368 388,403 380,430 372,445 364,447 356,438 348,418 340,391 332,359 324,327 316,326 308,349 300,365 292,372 284,371 276,363 268,351 260,337 252,324 244,316 236,312 228,314 220,322 212,335 204,350 196,364 188,375 180,380 172,377 164,365 156,345 148,317 140,339 132,373 124,405 116,430 108,447 100,452 92,444 84,424 76,393 68,355 60,312"/><image href="img/tainah-parada.webp" x="780" y="40" width="170" height="170"/></svg><figcaption><strong data-en="Tainah">Tainah</strong><span data-en="The engine turns it all into voice.">A engine transforma tudo em voz.</span></figcaption></figure><figure class="folha" data-k="4"><svg viewBox="0 0 1000 597" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 40H1000"/><path class="g" d="M0 80H1000"/><path class="g" d="M0 120H1000"/><path class="g" d="M0 160H1000"/><path class="g" d="M0 200H1000"/><path class="g" d="M0 240H1000"/><path class="g" d="M0 280H1000"/><path class="g" d="M0 320H1000"/><path class="g" d="M0 360H1000"/><path class="g" d="M0 400H1000"/><path class="g" d="M0 440H1000"/><path class="g" d="M0 480H1000"/><path class="g" d="M0 520H1000"/><path class="g" d="M0 560H1000"/><path class="g" d="M70 0V597"/><path class="g" d="M160 0V597"/><path class="g" d="M250 0V597"/><path class="g" d="M340 0V597"/><path class="g" d="M430 0V597"/><path class="g" d="M520 0V597"/><path class="g" d="M610 0V597"/><path class="g" d="M700 0V597"/><path class="g" d="M790 0V597"/><path class="g" d="M880 0V597"/><path class="g" d="M970 0V597"/><path class="eqb" d="M80 130V470"/><circle class="pt" cx="80" cy="300" r="7"/><path class="eqb" d="M108 130V470"/><circle class="pt" cx="108" cy="271" r="7"/><path class="eqb" d="M136 130V470"/><circle class="pt" cx="136" cy="245" r="7"/><path class="eqb" d="M164 130V470"/><circle class="pt" cx="164" cy="225" r="7"/><path class="eqb" d="M192 130V470"/><circle class="pt" cx="192" cy="213" r="7"/><path class="eqb" d="M220 130V470"/><circle class="pt" cx="220" cy="210" r="7"/><path class="eqb" d="M248 130V470"/><circle class="pt" cx="248" cy="217" r="7"/><path class="eqb" d="M276 130V470"/><circle class="pt" cx="276" cy="233" r="7"/><path class="eqb" d="M304 130V470"/><circle class="pt" cx="304" cy="257" r="7"/><path class="eqb" d="M332 130V470"/><circle class="pt" cx="332" cy="285" r="7"/><path class="eqb" d="M360 130V470"/><circle class="pt" cx="360" cy="314" r="7"/><path class="eqb" d="M388 130V470"/><circle class="pt" cx="388" cy="342" r="7"/><path class="eqb" d="M416 130V470"/><circle class="pt" cx="416" cy="366" r="7"/><path class="eqb" d="M444 130V470"/><circle class="pt" cx="444" cy="382" r="7"/><path class="eqb" d="M472 130V470"/><circle class="pt" cx="472" cy="390" r="7"/><path class="eqb" d="M500 130V470"/><circle class="pt" cx="500" cy="387" r="7"/><path class="eqb" d="M528 130V470"/><circle class="pt" cx="528" cy="376" r="7"/><path class="eqb" d="M556 130V470"/><circle class="pt" cx="556" cy="356" r="7"/><path class="eqb" d="M584 130V470"/><circle class="pt" cx="584" cy="330" r="7"/><path class="eqb" d="M612 130V470"/><circle class="pt" cx="612" cy="301" r="7"/><path class="eqb" d="M640 130V470"/><circle class="pt" cx="640" cy="272" r="7"/><path class="eqb" d="M668 130V470"/><circle class="pt" cx="668" cy="246" r="7"/><path class="eqb" d="M696 130V470"/><circle class="pt" cx="696" cy="225" r="7"/><path class="eqb" d="M724 130V470"/><circle class="pt" cx="724" cy="213" r="7"/><path class="eqb" d="M752 130V470"/><circle class="pt" cx="752" cy="210" r="7"/><path class="eqb" d="M780 130V470"/><circle class="pt" cx="780" cy="217" r="7"/><path class="eqb" d="M808 130V470"/><circle class="pt" cx="808" cy="233" r="7"/><path class="eqb" d="M836 130V470"/><circle class="pt" cx="836" cy="256" r="7"/><path class="eqb" d="M864 130V470"/><circle class="pt" cx="864" cy="283" r="7"/><path class="eqb" d="M892 130V470"/><circle class="pt" cx="892" cy="313" r="7"/><path class="eqb" d="M920 130V470"/><circle class="pt" cx="920" cy="341" r="7"/><path class="p" d="M80 300 L108 271 L136 245 L164 225 L192 213 L220 210 L248 217 L276 233 L304 257 L332 285 L360 314 L388 342 L416 366 L444 382 L472 390 L500 387 L528 376 L556 356 L584 330 L612 301 L640 272 L668 246 L696 225 L724 213 L752 210 L780 217 L808 233 L836 256 L864 283 L892 313 L920 341"/></svg><figcaption><strong data-en="Effects">Efeitos</strong><span data-en="EQ, reverb, compressor and VST3 on every voice layer.">EQ, reverb, compressor e VST3 em cada camada de voz.</span></figcaption></figure><figure class="folha tela" data-k="5"><img src="img/pt/inicio-janela.webp" data-en-src="img/en/inicio-janela.webp" alt="A janela do UTAU FLOSS com piano roll, letra e curva de pitch" data-en-alt="The UTAU FLOSS window with piano roll, lyrics and pitch curve" loading="lazy"><figcaption><strong data-en="The screen">A tela</strong><span data-en="All of it together, in the program.">Tudo junto, no programa.</span></figcaption></figure></div>
+    <div class="legenda"><button type="button" data-k="0" data-en="Lyrics">Letra</button><button type="button" data-k="1" data-en="Phonemes">Fonemas</button><button type="button" data-k="2" data-en="Pitch">Pitch</button><button type="button" data-k="3" data-en="Tainah">Tainah</button><button type="button" data-k="4" data-en="Effects">Efeitos</button><button type="button" data-k="5" data-en="The screen">A tela</button></div>
+  </div>
+</div>
+</section>
+
+<div class="esteira" aria-hidden="true"><div><span>Windows</span><span>macOS</span><span>Linux</span><span>Android</span><span>AppImage</span><span>.deb</span><span>.rpm</span><span>Flatpak</span><span>Arch</span><span>.ust</span><span>.ustx</span><span>VST3</span><span>Windows</span><span>macOS</span><span>Linux</span><span>Android</span><span>AppImage</span><span>.deb</span><span>.rpm</span><span>Flatpak</span><span>Arch</span><span>.ust</span><span>.ustx</span><span>VST3</span></div></div>
+
+<section id="por-dentro" class="bloco">
+  <header class="topo revela"><p class="olho" data-en="Layer by layer">Camada por camada</p><h2 data-en="How the sound is &lt;em&gt;born&lt;/em&gt;.">Como o som <em>nasce</em>.</h2><p class="sub" data-en="From syllable to screen, with the actual code of version 0.1.1-rc.5.">Da sílaba à tela, com o código de verdade da versão 0.1.1-rc.5.</p></header>
+  <article id="c-letra" class="parte revela">
+  <div class="conta"><i>01</i><h3 data-en="Lyrics">Letra</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="The text on each note: a syllable, a word, or the sounds written out, like “k oh z”.">O texto de cada nota: uma sílaba, uma palavra ou os sons escritos direto, como “k oh z”.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="The phonemizer reads the lyric and splits the sounds into syllables: the consonants before, the vowel and those after. With more than one vowel, it spreads over the “+” notes that follow.">O fonemizador lê a letra e separa os sons em sílabas: as consoantes de antes, a vogal e as de depois. Se houver mais de uma vogal, ela se espalha pelas notas “+” seguintes.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/ui/pianoroll/PianoRollLyricEdit.cpp">ui/pianoroll/PianoRollLyricEdit.cpp</a><span data-en="where you type on the note">onde você digita na nota</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/engine/SynthSchedule.cpp">audio/engine/SynthSchedule.cpp</a><span data-en="asks for each note to be read">pede a leitura de cada nota</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/lyrics/Phonemizer.cpp">core/lyrics/Phonemizer.cpp</a><span data-en="Phonemizer::read splits the sounds">Phonemizer::read separa os sons</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/lyrics/Phonemizer.cpp#L596-L613">core/lyrics/Phonemizer.cpp:596</a></figcaption>
+    <pre><code>std::vector&lt;Syllable&gt; out{whole};
+Strings waiting; <span>// consonants that belong to the next vowel, if there is one</span>
+for (size_t i = 0; i &lt; sounds.size(); ++i) {
+    <span>// A sound in both lists ("n" in Japanese) is a consonant before a vowel.</span>
+    const bool vowel = m_vowels.count(sounds[i]) &amp;&amp; !(m_consonants.count(sounds[i]) &amp;&amp; i + 1 &lt; sounds.size() &amp;&amp;
+                                                     m_vowels.count(sounds[i + 1]) &amp;&amp; !m_consonants.count(sounds[i + 1]));
+    if (!vowel) {
+        waiting.push_back(sounds[i]);
+        continue;
+    }
+    if (literal &amp;&amp; !out.back().vowel.empty()) waiting = out.back().start; <span>// one alias: its first and last sounds count</span>
+    else if (!out.back().vowel.empty()) out.push_back(whole);
+    out.back().start = std::move(waiting);
+    out.back().vowel = sounds[i];
+    waiting.clear();
+}
+(out.back().vowel.empty() ? out.back().start : out.back().finals) = std::move(waiting);
+for (Syllable&amp; s : out) s.endsInVowel = !s.vowel.empty() &amp;&amp; s.finals.empty();</code></pre><p data-en="Each vowel closes a syllable. Consonants wait until the vowel they belong to shows up.">Cada vogal fecha uma sílaba. As consoantes ficam esperando até aparecer a vogal a que pertencem.</p></figure>
+</article>
+<article id="c-fonemas" class="parte revela">
+  <div class="conta"><i>02</i><h3 data-en="Phonemes">Fonemas</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="The names of the voicebank recordings (the oto.ini aliases) that will sing each note.">Os nomes das gravações do voicebank (os aliases da oto.ini) que vão cantar cada nota.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="It looks at the previous, current and next note, fills variables such as consonant, vowel and previous vowel, and tries the formulas of the method. The first one whose aliases exist in the bank wins.">Ele olha a nota anterior, a atual e a seguinte, preenche variáveis como consoante, vogal e vogal anterior, e testa as fórmulas do método. Vale a primeira cujos aliases existem no banco.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/resources/phonemizers/pt-BR/PT-BR VCCV.txt">resources/phonemizers/pt-BR/PT-BR VCCV.txt</a><span data-en="the formulas, in plain text">as fórmulas, em texto simples</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/lyrics/Phonemizer.cpp">core/lyrics/Phonemizer.cpp</a><span data-en="Phonemizer::sing applies the formulas">Phonemizer::sing aplica as fórmulas</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/model/PitchCurve.cpp">core/model/PitchCurve.cpp</a><span data-en="computes the envelope of each note">calcula o envelope de cada nota</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/lyrics/Phonemizer.cpp#L713-L731">core/lyrics/Phonemizer.cpp:713</a></figcaption>
+    <pre><code>fill("c", cur.start);
+fill("ci", cur.start.empty() ? Strings{} : Strings(cur.start.begin(), cur.start.end() - 1));
+fill("f", cur.finals);
+v["v"] = cur.vowel;
+v["cv"] = v["c"] + cur.vowel;
+v["lyric"] = cur.lyric;
+const bool kana = !cur.part &amp;&amp; !cur.lyric.empty() &amp;&amp; static_cast&lt;unsigned char&gt;(cur.lyric.front()) &gt;= 0xE3;
+v["hira"] = kana ? cur.lyric : romajiToHiragana(v["cv"]);
+if (prev) {
+    v["p"] = prev-&gt;last();
+    v[prev-&gt;endsInVowel ? "pv" : "pc"] = prev-&gt;last();
+}
+if (next) {
+    v["n"] = next-&gt;start.empty() ? next-&gt;vowel : next-&gt;start.front();
+    v[next-&gt;start.empty() ? "nv" : "nc"] = v["n"];
+}
+const auto note = apply(m_note, v, first, last, exists);
+r.hold = note &amp;&amp; note-&gt;empty();
+r.note = note.value_or(std::vector&lt;Sound&gt;{});</code></pre><p data-en="p is the previous sound, pv only exists when it is a vowel, and c1, c2 are the consonants one by one. apply() tries the formulas with those values.">p é o som anterior, pv só existe quando ele é vogal, e c1, c2 são as consoantes uma a uma. apply() testa as fórmulas com esses valores.</p></figure>
+</article>
+<article id="c-pitch" class="parte revela">
+  <div class="conta"><i>03</i><h3 data-en="Pitch">Pitch</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="The pitch of the voice at each instant: the written note, the glide between notes, vibrato and whatever you draw.">A altura da voz a cada instante: a nota escrita, o deslize entre notas, o vibrato e o que você desenhar.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="The Mode2 curve only links the two notes. Whatever the previous one was still doing there (drawing, points, vibrato) carries into the new one and fades during the first glide, so the line stays unbroken.">A curva do Mode2 liga só as duas notas. O que a anterior ainda fazia ali (desenho, pontos, vibrato) passa para a nova e vai sumindo durante o primeiro deslize, para a linha não quebrar.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/model/PitchCurve.cpp">core/model/PitchCurve.cpp</a><span data-en="builds the curve, point by point">monta a curva, ponto a ponto</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/engines/tainah/pitch_curve.cpp">engines/tainah/pitch_curve.cpp</a><span data-en="the engine reads the curve">a engine lê a curva</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/core/model/PitchCurve.cpp#L241-L257">core/model/PitchCurve.cpp:241</a></figcaption>
+    <pre><code>double weight = 1.0;
+for (; arePitchNeighbors(notes, idx, tempo); --idx) {
+    const Note&amp; note = notes[idx];
+    const Note&amp; prev = notes[idx - 1];
+    const double t0 = takeoverMs(notes, idx, tempo);
+    weight *= joinGain(note, localMs - t0);
+    if (weight == 0.0) break;
+    <span>// A PBS explicitly moved off the previous note is a deliberate jump.</span>
+    const double startPitch = note.noteNum + mode2OffsetAt(notes, idx, t0, tempo);
+    if (std::abs(startPitch - prev.noteNum) &gt;= 0.01) break;
+
+    const double absMs = noteStartMs(note, tempo) + t0;
+    localMs = absMs - noteStartMs(prev, tempo);
+    out.bendCents += weight * (bendAt(prev, localMs) - bendAt(note, t0) +
+                               mode2OffsetAt(notes, idx - 1, localMs, tempo) * 100.0);
+    out.vibratoCents += weight * vibratoCentsAtTime(prev, absMs / 1000.0, tempo);
+}</code></pre><p data-en="The weight starts at 1 and is multiplied for each note going backwards. Once it reaches zero, the past no longer matters.">O peso começa em 1 e é multiplicado a cada nota voltando para trás. Quando chega a zero, o passado não importa mais.</p></figure>
+</article>
+<article id="c-tainah" class="parte revela">
+  <div class="conta"><i>04</i><h3 data-en="Tainah">Tainah</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="Our own engine, based on WORLD: it takes the recording and makes it sing at the requested pitch and length.">A engine própria, baseada no WORLD: pega a gravação e a faz cantar na altura e na duração pedidas.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="Each sample is analysed once into three parts: fundamental frequency, spectral envelope (the timbre) and aperiodicity (the breath). For every frame it changes the pitch, adjusts timbre and breath, and synthesizes the sound again.">Cada amostra é analisada uma vez em três partes: a frequência fundamental, o envelope do espectro (o timbre) e a aperiodicidade (o sopro). A cada quadro ela muda a altura, ajusta o timbre e o sopro, e sintetiza o som de novo.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/resamplers/Resampler.cpp">audio/resamplers/Resampler.cpp</a><span data-en="calls lt_render">chama lt_render</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/engines/tainah/analysis_cache.cpp">engines/tainah/analysis_cache.cpp</a><span data-en="analyses and caches the sample">analisa e guarda a amostra</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/engines/tainah/render.cpp">engines/tainah/render.cpp</a><span data-en="shapes each frame">molda cada quadro</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/engines/tainah/world_model.cpp">engines/tainah/world_model.cpp</a><span data-en="Synthesis() generates the audio">Synthesis() gera o áudio</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/engines/tainah/render.cpp#L451-L460">engines/tainah/render.cpp:451</a></figcaption>
+    <pre><code>const BinSource &amp;s = bin_map[bin];
+const double spectrum_left = env_l[s.left] * (1.0 - s.fraction) + env_l[s.right] * s.fraction;
+const double spectrum_right = env_r[s.left] * (1.0 - s.fraction) + env_r[s.right] * s.fraction;
+const double spectrum = spectrum_left * (1.0 - f) + spectrum_right * f;
+const double hz = double(bin) * o-&gt;sample_rate / fft_size;
+const double deess_mult = in_sibilance_band(hz) ? deess : 1.0;
+envelope[bin] = std::max(0.0, spectrum * eq_gain[bin] * shaping.filter[bin] * frame_gain * deess_mult);
+const double ap = ap_source[bin];
+const double combined_breath = std::clamp(breath + shaping.air_weight[bin] + growl.breath, 0.0, 0.98);
+aperiodicity[bin] = std::clamp(ap + combined_breath * (1.0 - ap), 0.0, 1.0);</code></pre><p data-en="For each frequency bin it blends the two neighbouring frames of the recording and applies EQ, gain and de-esser. Extra breath goes in through the aperiodicity.">Para cada faixa de frequência, mistura os dois quadros vizinhos da gravação e aplica EQ, ganho e de-esser. O sopro extra entra pela aperiodicidade.</p></figure>
+</article>
+<article id="c-efeitos" class="parte revela">
+  <div class="conta"><i>05</i><h3 data-en="Effects">Efeitos</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="The chain of each voice layer: EQ, compressor, reverb, delay, tuning and VST3 plugins.">A cadeia de cada camada de voz: EQ, compressor, reverb, delay, afinação e plugins VST3.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="The layer is rendered dry and goes through the effects in series, in blocks. A bypassed effect is skipped, and the tails (what is left of reverb and delay) add up so the ending is not cut.">A camada é renderizada seca e passa pelos efeitos em série, em blocos. Efeito desligado é pulado, e as caudas (o resto do reverb, do delay) se somam para o fim não ser cortado.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/engine/SynthEngine.cpp">audio/engine/SynthEngine.cpp</a><span data-en="renders and mixes the layers">renderiza e mistura as camadas</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/fx/EffectChain.cpp">audio/fx/EffectChain.cpp</a><span data-en="runs the audio through the chain">passa o áudio pela cadeia</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/fx/BuiltinEffects.cpp">audio/fx/BuiltinEffects.cpp</a><span data-en="the built-in effects">os efeitos do programa</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/fx/Vst3Host.cpp">audio/fx/Vst3Host.cpp</a><span data-en="the VST3 plugins">os plugins VST3</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/audio/fx/EffectChain.cpp#L87-L105">audio/fx/EffectChain.cpp:87</a></figcaption>
+    <pre><code>void EffectChain::process(float* left, float* right, size_t frames) {
+    const size_t block = static_cast&lt;size_t&gt;(m_context.maxBlock);
+    for (size_t at = 0; at &lt; frames; at += block) {
+        if (m_dirty.load(std::memory_order_acquire)) applyPending();
+        const int n = static_cast&lt;int&gt;(std::min(block, frames - at));
+        for (auto&amp; s : m_slots) {
+            if (!s.bypass &amp;&amp; s.effect) s.effect-&gt;process(left + at, right + at, n);
+        }
+    }
+}
+
+double EffectChain::tailSeconds() const {
+    <span>// In series: each one's tail goes through the ones after it, so the tails add up.</span>
+    double tail = 0.0;
+    for (const auto&amp; s : m_slots) {
+        if (!s.bypass &amp;&amp; s.effect) tail += s.effect-&gt;tailSeconds();
+    }
+    return std::min(tail, 20.0);
+}</code></pre><p data-en="applyPending() swaps in the new settings between blocks, so you can turn a knob while the song plays.">applyPending() troca os ajustes entre um bloco e outro, então dá para mexer num botão com a música tocando.</p></figure>
+</article>
+<article id="c-tela" class="parte revela">
+  <div class="conta"><i>06</i><h3 data-en="The screen">A tela</h3>
+    <h4 data-en="What it is">O que é</h4><p data-en="The piano roll where all of it shows together, built with Qt and drawn with OpenGL.">O piano roll onde tudo isso aparece junto, feito em Qt e desenhado com OpenGL.</p>
+    <h4 data-en="How it works">Como funciona</h4><p data-en="When stopped it draws the scene. While playing it keeps a picture of it and only puts it back or slides it, drawing the playhead on top, instead of redrawing everything every frame.">Parado, ele desenha a cena. Tocando, guarda uma foto dela e só a repõe ou desliza, desenhando o cursor por cima, em vez de redesenhar tudo a cada quadro.</p>
+    <h4 data-en="Files involved">Arquivos chamados</h4><ul><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/ui/pianoroll/PianoRollWidget.cpp">ui/pianoroll/PianoRollWidget.cpp</a><span data-en="the piano roll widget">o componente do piano roll</span></li><li><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/ui/pianoroll/PianoRollPaint.cpp">ui/pianoroll/PianoRollPaint.cpp</a><span data-en="the drawing of each frame">o desenho de cada quadro</span></li></ul></div>
+  <figure class="codigo"><figcaption><a href="https://github.com/dorayakito/utau-floss/blob/v0.1.1-rc.5/src/ui/pianoroll/PianoRollPaint.cpp#L122-L135">ui/pianoroll/PianoRollPaint.cpp:122</a></figcaption>
+    <pre><code>if (!onScreen) {
+    drawScene(p, gridArea, rulerArea);
+} else if (m_playbackActive &amp;&amp; !m_sceneChanged &amp;&amp; sceneUsable() &amp;&amp; m_scrollX == m_sceneScrollX) {
+    restoreScene(p);
+} else if (m_playbackActive &amp;&amp; !m_sceneChanged &amp;&amp; sceneUsable() &amp;&amp; sceneMovable()) {
+    moveScene(p);
+} else {
+    m_sceneChanged = false; <span>// before drawing: what asks for another frame meanwhile gets it</span>
+    m_sounding = soundingNotes();
+    m_centeredText = false;
+    drawScene(p, gridArea, rulerArea);
+    if (m_playbackActive) keepScene(p);
+    else m_scene.reset();
+}</code></pre><p data-en="Three paths: put the kept scene back, slide it when the view scrolls, or draw again when something changed.">Três caminhos: repor a cena guardada, deslizá-la quando a tela rola, ou desenhar de novo quando algo mudou.</p></figure>
+</article>
+
+</section>
+
+<section id="programa" class="bloco">
+  <div class="cabecalho"><header class="topo revela"><p class="olho" data-en="Real screenshots">Capturas reais</p><h2 data-en="Inside the &lt;em&gt;program&lt;/em&gt;.">Por dentro do <em>programa</em>.</h2></header>
+    <div class="abas" role="group" aria-label="Capturas"><button type="button" aria-pressed="true" data-i="0" data-en="Pitch">Pitch</button><button type="button" aria-pressed="false" data-i="1" data-en="Crossfade">Crossfade</button><button type="button" aria-pressed="false" data-i="2" data-en="Layers">Camadas</button><button type="button" aria-pressed="false" data-i="3" data-en="Voicebank">Banco de voz</button><button type="button" aria-pressed="false" data-i="4" data-en="Search">Busca</button></div></div>
+  <div class="baralho revela">
+    <button type="button" class="giro antes" aria-label="Anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="cartas"><img src="img/pt/cheia-pitch.svg" data-en-src="img/en/cheia-pitch.svg" alt="A janela do programa no modo Pitch" data-en-alt="The program window in Pitch mode" loading="lazy" data-i="0"><img src="img/pt/cheia-transicoes.svg" data-en-src="img/en/cheia-transicoes.svg" alt="A janela do programa no modo Transições, com fonemas e crossfade" data-en-alt="The program window in Transitions mode, with phonemes and crossfade" loading="lazy" data-i="1"><img src="img/pt/cheia-camadas.svg" data-en-src="img/en/cheia-camadas.svg" alt="Projeto com duas camadas de voz" data-en-alt="Project with two voice layers" loading="lazy" data-i="2"><img src="img/pt/cheia-voicebank.svg" data-en-src="img/en/cheia-voicebank.svg" alt="Editor de oto.ini com a forma de onda" data-en-alt="oto.ini editor with the waveform" loading="lazy" data-i="3"><img src="img/pt/cheia-busca.svg" data-en-src="img/en/cheia-busca.svg" alt="Busca de comandos aberta sobre o programa" data-en-alt="Command search open over the program" loading="lazy" data-i="4"></div>
+    <button type="button" class="giro depois" aria-label="Próxima"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <p class="credito" data-en="Version 0.1.1-rc.5 (pre-release). On screen: EDDIE PRIZMA V3 voicebank, by qkir0n.">Versão 0.1.1-rc.5 (pré-lançamento). Na tela: voicebank EDDIE PRIZMA V3, de qkir0n.</p>
+</section>
+
+<section id="fonemizador" class="bloco fio">
+  <header class="topo revela"><p class="olho" data-en="Phonemizer">Fonemizador</p><h2 data-en="Write the syllable. It finds the &lt;em&gt;sound&lt;/em&gt;.">Escreva a sílaba. Ele acha o <em>som</em>.</h2></header>
+  <div class="barra-fono">
+    <div class="abas metodos" role="group" aria-label="Método" hidden><button type="button" data-m="cv" aria-pressed="false">CV</button><button type="button" data-m="vcv" aria-pressed="true">VCV</button><button type="button" data-m="cvvc" aria-pressed="false">CVVC</button><i>PT-BR</i><button type="button" data-m="vccv" aria-pressed="false">VCCV</button><button type="button" data-m="cvc" aria-pressed="false">CVC</button></div>
+    <div class="explica" aria-live="polite">
+      <p data-m="cv" hidden data-en="CV: one recording per syllable. The consonant starts before the note and the join is short.">CV: uma gravação por sílaba. A consoante começa antes da nota e a emenda é curta.</p>
+      <p data-m="vcv" data-en="VCV: the “za” recording already carries the previous “a”, and the long overlap links the two vowels.">VCV: a gravação de “za” já traz o “a” anterior, e o overlap longo liga as duas vogais.</p>
+      <p data-m="cvvc" hidden data-en="CVVC: an “a z” transition goes between the two syllables.">CVVC: uma transição “a z” entra entre as duas sílabas.</p>
+      <p data-m="vccv" hidden data-en="Portuguese VCCV (BRAPA): “cosmos” is “k oh z” and “m u s”. The cluster has its own recording, “z m”, and “u s-” closes the word.">VCCV em português (BRAPA): “cosmos” é “k oh z” e “m u s”. O encontro tem a sua própria gravação, o “z m”, e o “u s-” fecha a palavra.</p>
+      <p data-m="cvc" hidden data-en="Portuguese CVC (BRAPA): “cosmos” is “k oh z” and “m u s”. “oh z” closes the first note, “m u” comes straight in and “u s” closes the word.">CVC em português (BRAPA): “cosmos” é “k oh z” e “m u s”. O “oh z” fecha a primeira nota, o “m u” entra direto e o “u s” fecha a palavra.</p>
     </div>
-  </header>
+  </div>
+  <div class="rolagem revela"><svg id="rolo-fono" viewBox="0 0 1000 380" role="img" aria-label="Duas notas com envelopes, preutterance, overlap e fonemas"></svg></div>
+  <p class="credito" data-en="Illustration. The phonemizer picks the aliases; the timings come from the voicebank oto.ini.">Ilustração. O fonemizador escolhe os aliases; os tempos vêm do oto.ini do voicebank.</p>
+</section>
 
-  <main>
-    <section class="largura">
-      <figure class="figura"><img class="tela" src="img/pt/janela.svg" data-en-src="img/en/janela.svg" alt="A janela do UTAU FLOSS" data-en-alt="The UTAU FLOSS window" width="1440" height="860" loading="lazy">
-        <ol class="legenda">
-          <li data-en="Toolbar: playback, tempo, tools, modes and export">Barra de ferramentas: tocar, tempo, ferramentas, modos e exportar</li>
-          <li data-en="Minimap of the whole song">Minimapa da música inteira</li>
-          <li data-en="Piano roll with notes, lyrics, pitch and the waveform of each sample">Piano roll com notas, letra, pitch e onda de cada amostra</li>
-          <li data-en="Side panel: note, vibrato, layers, voicebank and junctions">Painel lateral: nota, vibrato, camadas, voicebank e emendas</li>
-          <li data-en="Lane bar: pick what to edit below the piano roll">Barra de lanes: escolha o que editar embaixo do piano roll</li>
-        </ol>
-      </figure>
-    </section>
+<section class="bloco fio tainah">
+  <div><header class="topo revela"><p class="olho" data-en="Our own engine">Engine própria</p><h2 data-en="297 seconds of music, &lt;em&gt;ready&lt;/em&gt; in 13.">297 segundos de música, <em>prontos</em> em 13.</h2></header>
+    <div class="duracao revela"><div class="barra longa"><span data-en="The song: 297 s, 651 notes">A música: 297 s, 651 notas</span></div><div class="linha-curta"><div class="barra curta"></div><span data-en="The render: 13 s">O render: 13 s</span></div></div></div>
+  <div class="cartao-tainah revela"><picture><source media="(prefers-reduced-motion: reduce)" srcset="img/tainah-parada.webp"><img src="img/tainah.svg" alt="Ícone da Tainah" data-en-alt="The Tainah icon" width="150" height="150"></picture>
+    <h3 data-en="Tainah">Tainah</h3><p data-en="Based on WORLD and built into the program. Made by Studio Pomar, with art by mori-p. About 23 times real time on a MacBook Pro M1 (2020) with Fedora Linux (Asahi), 8 cores; it varies with the computer.">Baseada no WORLD e embutida no programa. Feita pelo Studio Pomar, com arte de mori-p. Cerca de 23 vezes o tempo real em um MacBook Pro M1 (2020) com Fedora Linux (Asahi), 8 núcleos; varia com o computador.</p></div>
+</section>
 
-    <section id="comecar" class="largura">
-      <h2 data-en="Where to start">Por onde começar</h2>
-      <div class="grade">
-        <a class="card passo" href="primeiros-passos.html"><span class="numero" aria-hidden="true">1</span><h3 data-en="First steps">Primeiros passos</h3><p data-en="Install the program, add a voicebank and export your first song.">Instale o programa, coloque um voicebank e exporte a primeira música.</p></a>
-        <a class="card passo" href="tudo.html"><span class="numero" aria-hidden="true">2</span><h3 data-en="Learn everything">Saiba tudo</h3><p data-en="Every function explained, with pictures of the program and the shortcuts.">Cada função explicada, com capturas do programa e os atalhos.</p></a>
-        <a class="card passo" href="fonemizadores.html"><span class="numero" aria-hidden="true">3</span><h3 data-en="Phonemizers">Fonemizadores</h3><p data-en="Use the ready ones or make your own for any method and language.">Use os que vêm prontos ou crie o seu para qualquer método e idioma.</p></a>
-      </div>
-    </section>
+<section class="bloco fio">
+  <header class="topo revela"><p class="olho" data-en="From draft to video">Do rascunho ao vídeo</p><h2 data-en="Five things, one &lt;em&gt;program&lt;/em&gt;.">Cinco coisas, um <em>programa</em> só.</h2></header>
+  <div class="salas"><div><button type="button" class="sala" data-i="0" aria-pressed="true"><i>01</i><strong data-en="Effects">Efeitos</strong><span data-en="Reverb, delay, vocal tuning, 31-band EQ, compressors and VST3 plugins on every layer.">Reverb, delay, afinação vocal, EQ de 31 bandas, compressores e plugins VST3 em cada camada.</span></button><button type="button" class="sala" data-i="1" aria-pressed="false"><i>02</i><strong data-en="Showcase mode">Modo Showcase</strong><span data-en="The song becomes a vertical, horizontal or square video, MP4 up to 4K at 60 fps, with FFmpeg.">A música vira vídeo vertical, horizontal ou quadrado, em MP4 de até 4K e 60 fps, com o FFmpeg.</span></button><button type="button" class="sala" data-i="2" aria-pressed="false"><i>03</i><strong data-en="Your own phonemizer">Fonemizador próprio</strong><span data-en="Make your own with buttons, no programming.">Crie o seu com botões, sem programar.</span></button><button type="button" class="sala" data-i="3" aria-pressed="false"><i>04</i><strong data-en="Other resamplers">Outros resamplers</strong><span data-en="world4utau, macres, TD-PSOLA and external ones.">world4utau, macres, TD-PSOLA e externos.</span></button><button type="button" class="sala" data-i="4" aria-pressed="false"><i>05</i><strong data-en="Your files">Seus arquivos</strong><span data-en="UTAU voicebanks, .ust and .ustx. Exports WAV, plus FLAC, OGG and M4A with FFmpeg.">Voicebanks UTAU, .ust e .ustx. Exporta WAV, e FLAC, OGG e M4A com o FFmpeg.</span></button></div><div class="previa revela"><img src="img/pt/efeitos.svg" data-en-src="img/en/efeitos.svg" alt="Efeitos" data-en-alt="Effects" loading="lazy" data-i="0"><img src="img/pt/showcase.svg" data-en-src="img/en/showcase.svg" alt="Modo Showcase" data-en-alt="Showcase mode" loading="lazy" data-i="1" hidden><img src="img/pt/fonemizador.svg" data-en-src="img/en/fonemizador.svg" alt="Fonemizador próprio" data-en-alt="Your own phonemizer" loading="lazy" data-i="2" hidden><img src="img/pt/resamplers.svg" data-en-src="img/en/resamplers.svg" alt="Outros resamplers" data-en-alt="Other resamplers" loading="lazy" data-i="3" hidden><img src="img/pt/exportar.svg" data-en-src="img/en/exportar.svg" alt="Seus arquivos" data-en-alt="Your files" loading="lazy" data-i="4" hidden></div></div>
+</section>
 
-    <section id="recursos" class="largura">
-      <h2 data-en="Features">Recursos</h2>
-      <div class="destaques">
-      <article class="card destaque">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2M7 7v10M11 3v18M15 8v8M19 10v4M22 12h0"/></svg>
-        <h3 data-en="Tainah: UTAU FLOSS&#x27;s own engine">Tainah: a engine própria do UTAU FLOSS</h3>
-        <p data-en="A new WORLD-based resampler built into the program, with nothing to install. It renders notes in parallel and evens out the volume between samples. Made by Studio Pomar.">Uma engine nova, baseada no WORLD e embutida no programa: não há nada para instalar. Ela renderiza as notas em paralelo e nivela o volume entre as amostras. Desenvolvida pelo Studio Pomar.</p>
-      </article>
-      <article class="card destaque">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h5c5 0 5 12 10 12h5M2 18h5c5 0 5-12 10-12h5"/></svg>
-        <h3 data-en="Classic UTAU crossfade">Crossfade do UTAU clássico</h3>
-        <p data-en="The buttons you already know: &lt;code&gt;ACPT&lt;/code&gt; writes preutterance, overlap and STP into the notes; &lt;code&gt;P2P3&lt;/code&gt; and &lt;code&gt;P1P4&lt;/code&gt; make crossfades; &lt;code&gt;OPT&lt;/code&gt; fits them to the note lengths; &lt;code&gt;RESET&lt;/code&gt; goes back to automatic. You can also lengthen, shorten or fix the length, and pick the envelope shape.">Os botões que você já conhece: <code>ACPT</code> grava o preutterance, o overlap e o STP nas notas; <code>P2P3</code> e <code>P1P4</code> fazem o crossfade; <code>OPT</code> ajusta ao tamanho das notas; <code>RESET</code> volta ao automático. Dá ainda para alongar, encurtar, fixar o tamanho e escolher o formato do envelope.</p>
-      </article>
-      </div>
-      <div class="grade quatro">
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 14h0M12 11v6M15 13v2"/></svg>
-        <h3 data-en="UTAU voicebanks and projects">Voicebanks e projetos UTAU</h3>
-        <p data-en="Opens voicebanks and &lt;code&gt;.ust&lt;/code&gt; files, and imports OpenUtau &lt;code&gt;.ustx&lt;/code&gt;.">Abre voicebanks, arquivos <code>.ust</code> e importa <code>.ustx</code> do OpenUtau.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 4-10 8-10 3 0 2 6 4 6s1.5-4 3-4 1.5 3 3 3"/><circle cx="3" cy="17" r="1.5"/><circle cx="11" cy="7" r="1.5"/></svg>
-        <h3 data-en="Pitch and vibrato">Pitch e vibrato</h3>
-        <p data-en="Freehand pitch (Mode1) or control points (Mode2), with the OpenUtau vibrato controls.">Pitch à mão livre (Mode1) ou por pontos (Mode2), com os controles de vibrato do OpenUtau.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 14l3-7 3 7M10 12h4"/></svg>
-        <h3 data-en="Easy phonemizers">Fonemizadores fáceis</h3>
-        <p data-en="Build your own with buttons and test it right away, no programming. Japanese, Portuguese (BRAPA) and English (Arpasing) are included.">Monte o seu com botões e teste na hora, sem programar. Japonês, português (BRAPA) e inglês (Arpasing) já vêm incluídos.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 18l10 5 10-5"/></svg>
-        <h3 data-en="Layers">Camadas</h3>
-        <p data-en="Several voices in one project, with volume, pan, mute and solo.">Várias vozes no mesmo projeto, com volume, pan, mute e solo.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h13l-3-3M21 16H8l3 3"/></svg>
-        <h3>Resamplers</h3>
-        <p data-en="Besides Tainah: world4utau, macres and TD-PSOLA built in, plus external resamplers.">Além da Tainah: world4utau, macres e TD-PSOLA embutidos, e resamplers externos.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v11M18 18v3"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="16" r="2"/></svg>
-        <h3 data-en="Built-in effects">Efeitos nativos</h3>
-        <p data-en="On each layer: reverb, delay, vocal tuning, 31-band EQ, compressor, multiband compressor, saturation, vinyl and stereo widener.">Em cada camada: reverb, delay, afinação vocal, EQ de 31 bandas, compressor, compressor multibanda, saturação, vinil e abertura estéreo.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>
-        <h3 data-en="VST3 support">Suporte a VST3</h3>
-        <p data-en="Run your VST3 effect plugins on each layer&#x27;s voice, alongside the built-in ones.">Use seus plugins de efeito VST3 na voz de cada camada, junto dos efeitos nativos.</p>
-      </article>
-      <article class="card">
-        <svg class="icone-recurso" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-        <h3 data-en="Export">Exportação</h3>
-        <p data-en="WAV built in; FLAC, OGG and M4A with FFmpeg.">WAV direto do programa; FLAC, OGG e M4A com o FFmpeg.</p>
-      </article>
-      </div>
-    </section>
+<section class="bloco fio">
+  <header class="topo revela"><p class="olho" data-en="Safe and stable">Seguro e estável</p><h2 data-en="Built so nothing gets &lt;em&gt;lost&lt;/em&gt;.">Feito para não <em>perder</em> nada.</h2></header>
+  <div class="colunas"><article class="revela"><span class="selo s0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m-3-7 8 3v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg></span><h3 data-en="Nothing runs without you">Nada roda sem você</h3><p data-en="UTAU plugins only run after you confirm, and no tool is downloaded unless you ask.">Plugins do UTAU só rodam depois que você confirma, e nenhuma ferramenta é baixada sem você pedir.</p></article><article class="revela"><span class="selo s1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM8 4v5h6V4M8 20v-6h8v6"/></svg></span><h3 data-en="Your project stays">Seu projeto fica</h3><p data-en="The old file is only replaced once the new one is complete. A damaged project shows an error instead of closing the program.">O arquivo antigo só sai quando o novo está completo. Um projeto danificado mostra um erro, sem fechar o programa.</p></article><article class="revela"><span class="selo s2"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L15 9V3M8 3h8M7 15h10"/></svg></span><h3 data-en="Tested">Testado</h3><p data-en="26 automated test suites. An oto.ini cannot leave the voicebank folder.">26 conjuntos de testes automatizados. Uma oto.ini não consegue sair da pasta do voicebank.</p></article></div>
+  <p class="credito" data-en="These are still pre-releases. Plugins run with your permissions: only use those you trust.">Ainda são pré-lançamentos. Plugins rodam com as suas permissões: use só os de quem você confia.</p>
+</section>
 
-    <section id="confianca" class="largura">
-      <h2 data-en="Safe, stable and fast">Seguro, estável e rápido</h2>
-      <div class="grade">
-        <article class="card">
-          <h3 data-en="Safe">Seguro</h3>
-          <ul>
-            <li data-en="Open source: anyone can check what the program does.">Código aberto: qualquer pessoa pode conferir o que o programa faz.</li>
-            <li data-en="UTAU plugins only run after you confirm, and are never loaded from a voicebank.">Plugins do UTAU só rodam depois que você confirma, e nunca são carregados de dentro de um voicebank.</li>
-            <li data-en="An &lt;code&gt;oto.ini&lt;/code&gt; cannot point outside the voicebank folder, and &lt;code&gt;.frq&lt;/code&gt; and &lt;code&gt;.ustx&lt;/code&gt; files are size-checked before parsing.">A <code>oto.ini</code> não consegue apontar para fora da pasta do voicebank, e arquivos <code>.frq</code> e <code>.ustx</code> têm o tamanho conferido antes da leitura.</li>
-            <li data-en="Optional tools are only downloaded when you ask, with their SHA-256 checked.">Ferramentas opcionais só são baixadas se você pedir, com o SHA-256 conferido.</li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3 data-en="Stable">Estável</h3>
-          <ul>
-            <li data-en="26 automated test suites, run on Linux on every push and on each desktop system before a release.">26 conjuntos de testes automatizados, rodados no Linux a cada envio de código e em cada sistema de computador antes de publicar.</li>
-            <li data-en="&lt;code&gt;.ust&lt;/code&gt; and &lt;code&gt;oto.ini&lt;/code&gt; files only replace the old ones once completely written.">Os arquivos <code>.ust</code> e <code>oto.ini</code> só substituem os anteriores depois de gravados por inteiro.</li>
-            <li data-en="A damaged project shows an error instead of closing the program. Autosave can be turned on in Settings.">Um projeto danificado mostra um erro, sem fechar o programa. O salvamento automático pode ser ligado nas Configurações.</li>
-            <li data-en="VST3 plugins are scanned in a separate process: one that crashes there does not take the program down.">A busca por plugins VST3 roda em um processo separado: um plugin que trava nela não leva o programa junto.</li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3 data-en="Fast">Rápido</h3>
-          <ul>
-            <li data-en="Written in C++20 and Qt 6, with an OpenGL piano roll.">Escrito em C++20 e Qt 6, com o piano roll em OpenGL.</li>
-            <li data-en="Notes render in parallel and are cached, so only what changed is rendered again.">Notas renderizadas em paralelo e guardadas em cache, então só o que mudou é refeito.</li>
-            <li data-en="Measured: 297 s of music (651 notes) rendered in 13 s with Tainah, about 23 times real time.">Medido: 297 s de música (651 notas) renderizados em 13 s com a Tainah, cerca de 23 vezes o tempo real.</li>
-            <li data-en="When idle, processor use stays close to zero.">Com o programa parado, o uso de processador fica perto de zero.</li>
-          </ul>
-        </article>
-      </div>
-      <p data-en="Tested on a MacBook Pro M1 (2020) dual-booting Fedora Linux ARM64 (Asahi Linux) and macOS Golden Gate. The timing was measured on Linux, with 8 cores, and varies with the computer. Current releases are still pre-releases. Plugins run with your permissions: only use those you trust.">Testado em um MacBook Pro M1 (2020) com dual boot de Fedora Linux ARM64 (Asahi Linux) e macOS Golden Gate. A medição de tempo foi feita no Linux, com 8 núcleos, e varia com o computador. As versões atuais ainda são pré-lançamentos. Plugins rodam com as suas permissões: use só os de quem você confia.</p>
-    </section>
+<section class="bloco fio">
+  <header class="topo revela"><p class="olho" data-en="Four shortcuts to remember">Quatro atalhos para guardar</p><h2 data-en="More time &lt;em&gt;singing&lt;/em&gt;.">Mais tempo <em>cantando</em>.</h2><p class="sub" data-en="On macOS, Ctrl is ⌘ and Alt is ⌥.">No macOS, Ctrl é ⌘ e Alt é ⌥.</p></header>
+  <div class="teclas"><article class="revela"><p><kbd>F1</kbd></p><h3 data-en="Shortcuts">Atalhos</h3><p data-en="The full list, inside the program.">A lista completa, dentro do programa.</p></article><article class="revela"><p><kbd>Ctrl</kbd><b>+</b><kbd>E</kbd></p><h3 data-en="Export audio">Exportar áudio</h3><p data-en="The finished song in a file.">A música pronta em um arquivo.</p></article><article class="revela"><p><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>F</kbd></p><h3 data-en="Layer effects">Efeitos da camada</h3><p data-en="The voice effect chain.">A cadeia de efeitos da voz.</p></article><article class="revela"><p><kbd>Alt</kbd><b>+</b><kbd>↑ ↓</kbd></p><h3 data-en="Switch layer">Trocar de camada</h3><p data-en="Moves to the voice above or below.">Vai para a voz de cima ou de baixo.</p></article></div>
+</section>
 
-    <section id="baixar" class="largura">
-      <h2 data-en="Download">Baixar</h2>
-      <p class="centro"><span data-en="Version 0.1.1-rc.5 (pre-release)">Versão 0.1.1-rc.5 (pré-lançamento)</span> · <a href="https://github.com/dorayakito/utau-floss/releases" data-en="all releases">todas as versões</a></p>
-      <p class="centro"><a href="primeiros-passos.html" data-en="How to install and make your first song">Como instalar e fazer a primeira música</a></p>
-      <div class="grade baixar">
-      <article class="card">
-        <h3>Windows</h3>
-        <p data-en="Windows 10 (1809 or later) and 11, 64-bit">Windows 10 (1809 ou mais novo) e 11, 64 bits</p>
-        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-windows-x64-setup.exe" data-en=".exe installer">Instalador .exe</a></div>
-      </article>
-      <article class="card">
-        <h3>macOS</h3>
-        <p data-en="macOS 14 Sonoma or later">macOS 14 Sonoma ou mais novo</p>
-        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-arm64.dmg">Apple Silicon</a><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-x86_64.dmg">Intel</a></div>
-      </article>
-      <article class="card">
-        <h3>Linux x86_64</h3>
-        <p data-en="glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40)">glibc 2.39 ou mais nova (Ubuntu 24.04, Debian 13, Fedora 40)</p>
-        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.AppImage">AppImage</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.deb">.deb</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.rpm">.rpm</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.tar.xz">.tar.xz</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-x86_64.flatpak">Flatpak</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.pkg.tar.zst">Arch</a></div>
-      </article>
-      <article class="card">
-        <h3>Linux ARM64</h3>
-        <p data-en="Computers with a 64-bit ARM processor">Computadores com processador ARM de 64 bits</p>
-        <div class="botoes"><a class="btn principal" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.AppImage">AppImage</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.deb">.deb</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.rpm">.rpm</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.tar.xz">.tar.xz</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-aarch64.flatpak">Flatpak</a></div>
-      </article>
-      <article class="card">
-        <h3>Android (experimental)</h3>
-        <p data-en="The interface is still the desktop one and has not been tested on phones">A interface ainda é a de computador e não foi testada em celular</p>
-        <div class="botoes"><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-arm64-v8a-experimental.apk" data-en="64-bit APK">APK 64 bits</a><a class="btn" href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-armeabi-v7a-experimental.apk" data-en="32-bit APK">APK 32 bits</a></div>
-      </article>
-      </div>
-    </section>
-  </main>
-
-  <footer class="largura">
-    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
-  </footer>
-  <script src="sistema.js"></script>
-  <script src="pagina.js"></script>
-  <script src="lado.js"></script>
+<section id="baixar" class="bloco">
+  <div class="chamado revela">
+    <h2 data-en="Ready to give your &lt;em&gt;music&lt;/em&gt; a voice?">Pronto para dar voz à sua <em>música</em>?</h2>
+    <p class="sub" data-en="At no cost, with the source on GitHub.">De graça, com o código aberto no GitHub.</p>
+    <div class="downloads"><div class="linha" data-ua="Windows"><div><h3>Windows</h3><p data-en="Windows 10 (1809 or later) and 11, 64-bit">Windows 10 (1809 ou mais novo) e 11, 64 bits</p></div><div class="clipes"><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-windows-x64-setup.exe">.exe</a></div></div><div class="linha" data-ua="Macintosh"><div><h3>macOS</h3><p data-en="macOS 14 Sonoma or later">macOS 14 Sonoma ou mais novo</p></div><div class="clipes"><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-arm64.dmg">Apple Silicon</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-x86_64.dmg">Intel</a></div></div><div class="linha" data-ua="Linux x86"><div><h3>Linux x86_64</h3><p data-en="glibc 2.39 or later">glibc 2.39 ou mais nova</p></div><div class="clipes"><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.AppImage">AppImage</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.deb">.deb</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.rpm">.rpm</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.tar.xz">.tar.xz</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.pkg.tar.zst">Arch</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-x86_64.flatpak">Flatpak</a></div></div><div class="linha" data-ua="Linux aarch64"><div><h3>Linux ARM64</h3><p data-en="64-bit ARM computers">Computadores ARM de 64 bits</p></div><div class="clipes"><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.AppImage">AppImage</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.deb">.deb</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.rpm">.rpm</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.tar.xz">.tar.xz</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-aarch64.flatpak">Flatpak</a></div></div><div class="linha" data-ua="Android"><div><h3>Android (experimental)</h3><p data-en="The interface is still the desktop one">A interface ainda é a de computador</p></div><div class="clipes"><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-arm64-v8a-experimental.apk">APK 64 bits</a><a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-armeabi-v7a-experimental.apk">APK 32 bits</a></div></div></div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="colunas-rodape">
+    <div><p class="marca"><img src="img/icone.svg" alt="" width="24" height="24">UTAU FLOSS</p><p data-en="A free and open source singing voice synthesizer.">Sintetizador de voz cantada livre e de código aberto.</p></div>
+    <nav><h4 data-en="Explore">Explorar</h4><a href="#programa" data-en="Program">Programa</a><a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a><a href="#baixar" data-en="Download">Baixar</a></nav>
+    <nav><h4 data-en="Learn">Aprender</h4><a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a><a href="tudo.html" data-en="Learn everything">Saiba tudo</a><a href="avancado.html" data-en="Advanced">Avançado</a></nav>
+    <nav><h4 data-en="Community">Comunidade</h4><a href="https://discord.gg/qChvCfWFBG" data-en="Discord">Discord</a><a href="https://github.com/dorayakito/utau-floss" data-en="GitHub">GitHub</a><a href="creditos.html" data-en="Credits">Créditos</a></nav>
+  </div>
+  <p class="licenca" data-en="Free software under the GPL version 3.">Software livre sob a GPL versão 3.</p>
+</footer>
+<script src="inicio.js"></script>
 </body>
 </html>

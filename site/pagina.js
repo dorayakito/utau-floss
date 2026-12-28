@@ -17,6 +17,24 @@ function mostrarIdioma(en) {
 }
 
 iniciarTema();
+
+// On a phone the list of pages opens with a button.
+const menu = document.getElementById('menu'), paginas = document.getElementById('paginas');
+menu.addEventListener('click', () => {
+  menu.setAttribute('aria-expanded', paginas.classList.toggle('aberto'));
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || !paginas.classList.contains('aberto')) return;
+  paginas.classList.remove('aberto');
+  menu.setAttribute('aria-expanded', false);
+  menu.focus();
+});
+
+// The line under the bar shows only when there is page behind it (estilo.css).
+const marcarRolagem = () => document.documentElement.classList.toggle('rolou', scrollY > 4);
+addEventListener('scroll', marcarRolagem, { passive: true });
+marcarRolagem();
+
 if (botao.dataset.outra) {
   // Published site: each language has its own URL (scripts/build_site.py).
   botao.addEventListener('click', () => location.assign(botao.dataset.outra + location.hash));
