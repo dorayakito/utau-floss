@@ -27,7 +27,6 @@
 #include <QTimer>
 #include <QStatusBar>
 #include <QMenu>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
@@ -49,25 +48,8 @@ class LayerListWidget final : public QListWidget {
 public:
     using QListWidget::QListWidget;
     std::function<void()> onOrderChanged;
-    std::function<void(int row)> onSwatchClicked; ///< Left click on an item's color square
 
 protected:
-    void mousePressEvent(QMouseEvent* event) override {
-        // The color square opens the picker directly instead of selecting or dragging the row.
-        if (event->button() == Qt::LeftButton && onSwatchClicked) {
-            if (QListWidgetItem* it = itemAt(event->pos())) {
-                const QRect r = visualItemRect(it);
-                const int swatchEdge = r.left() + std::max(iconSize().width(), 12) + 10;
-                if (event->pos().x() <= swatchEdge) {
-                    onSwatchClicked(row(it));
-                    event->accept();
-                    return;
-                }
-            }
-        }
-        QListWidget::mousePressEvent(event);
-    }
-
     void dropEvent(QDropEvent* event) override {
         const QSignalBlocker blocker(this);
         QListWidget::dropEvent(event);
@@ -76,19 +58,6 @@ protected:
         }
     }
 };
-
-QIcon makeLayerSwatchIcon(const std::string& hexColor, double opacity) {
-    QPixmap pm(12, 12);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    QColor col(QString::fromStdString(hexColor));
-    if (!col.isValid()) col = QColor(0, 165, 225);
-    col.setAlphaF(static_cast<float>(std::clamp(opacity, 0.1, 1.0)));
-    p.setBrush(col);
-    p.setPen(QPen(QColor(80, 90, 105), 1.0));
-    p.drawRect(0, 0, 11, 11);
-    return QIcon(pm);
-}
 
 QString formatPanLabel(int panPct) {
     if (panPct == 0) return T("Pan: Center");
@@ -565,7 +534,7 @@ void MainWindow::refreshLayersList() {
     m_layersList->setPalette(colors);
     for (size_t i = 0; i < m_project.tracks.size(); ++i) {
         const auto& t = m_project.tracks[i];
-        auto* item = new QListWidgetItem(makeLayerSwatchIcon(t.color, t.opacity), QString());
+        auto* item = new QListWidgetItem();
         item->setToolTip(QString::fromStdString(t.name));
         item->setData(Qt::UserRole, static_cast<int>(i));
         m_layersList->addItem(item);
@@ -573,7 +542,6 @@ void MainWindow::refreshLayersList() {
         item->setSizeHint(QSize(0, row->sizeHint().height()));
         m_layersList->setItemWidget(item, row);
     }
-    m_layersList->setIconSize(QSize(0, 0)); // the row draws its own color
     if (m_project.activeTrackIndex >= 0 && m_project.activeTrackIndex < m_layersList->count()) {
         m_layersList->setCurrentRow(m_project.activeTrackIndex);
     }

@@ -118,7 +118,12 @@ namespace {
 /// Menus whose icons are the voicebanks' pictures, large enough to tell the singers apart.
 class SingerMenuStyle : public QProxyStyle {
 public:
-    using QProxyStyle::QProxyStyle;
+    // Fusion, as the rest of the program: with no base Qt takes the system's style, and the one of
+    // Windows 11 turns the menu into a translucent window with a shadow effect.
+    SingerMenuStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+    int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* data) const override {
+        return hint == SH_UnderlineShortcut ? 0 : QProxyStyle::styleHint(hint, option, widget, data);
+    }
     int pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const override {
         if (metric == PM_SmallIconSize) return 32;
         return QProxyStyle::pixelMetric(metric, option, widget);
