@@ -12,47 +12,47 @@
   <tr>
     <td><b>Windows</b></td>
     <td>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows_x64_.exe-0078D4?style=for-the-badge" alt="Windows x64 .exe" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows_x64_.exe-0078D4?style=for-the-badge" alt="Windows x64 .exe" /></a>
     </td>
   </tr>
   <tr>
     <td><b>macOS</b></td>
     <td>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-arm64.dmg"><img src="https://img.shields.io/badge/Apple_Silicon_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Apple Silicon .dmg" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-macos-x86_64.dmg"><img src="https://img.shields.io/badge/Intel_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Intel .dmg" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-arm64.dmg"><img src="https://img.shields.io/badge/Apple_Silicon_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Apple Silicon .dmg" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-x86_64.dmg"><img src="https://img.shields.io/badge/Intel_.dmg-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Intel .dmg" /></a>
     </td>
   </tr>
   <tr>
     <td><b>Linux x86_64</b></td>
     <td>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/AppImage_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage x64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz x64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.deb"><img src="https://img.shields.io/badge/deb_x64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb x64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.rpm"><img src="https://img.shields.io/badge/rpm_x64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm x64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-x86_64.pkg.tar.zst"><img src="https://img.shields.io/badge/Arch_x64-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Arch x64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-x86_64.flatpak"><img src="https://img.shields.io/badge/Flatpak_x64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/AppImage_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_x64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.deb"><img src="https://img.shields.io/badge/deb_x64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.rpm"><img src="https://img.shields.io/badge/rpm_x64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.pkg.tar.zst"><img src="https://img.shields.io/badge/Arch_x64-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Arch x64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-x86_64.flatpak"><img src="https://img.shields.io/badge/Flatpak_x64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak x64" /></a>
     </td>
   </tr>
   <tr>
     <td><b>Linux aarch64</b></td>
     <td>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.AppImage"><img src="https://img.shields.io/badge/AppImage_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage ARM64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz ARM64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.deb"><img src="https://img.shields.io/badge/deb_ARM64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb ARM64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-linux-aarch64.rpm"><img src="https://img.shields.io/badge/rpm_ARM64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm ARM64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-0.1.1-rc.3-flatpak-aarch64.flatpak"><img src="https://img.shields.io/badge/Flatpak_ARM64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.AppImage"><img src="https://img.shields.io/badge/AppImage_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.tar.xz"><img src="https://img.shields.io/badge/tar.xz_ARM64-E5A50A?style=for-the-badge&logo=linux&logoColor=white" alt="tar.xz ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.deb"><img src="https://img.shields.io/badge/deb_ARM64-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="deb ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.rpm"><img src="https://img.shields.io/badge/rpm_ARM64-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="rpm ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-aarch64.flatpak"><img src="https://img.shields.io/badge/Flatpak_ARM64-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Flatpak ARM64" /></a>
     </td>
   </tr>
   <tr>
     <td><b>Android (experimental)</b></td>
     <td>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-arm64-v8a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM64" /></a>
-      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.3/utau-floss-android-armeabi-v7a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM_32--bit-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM 32-bit" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-arm64-v8a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM64-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM64" /></a>
+      <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-armeabi-v7a-experimental.apk"><img src="https://img.shields.io/badge/APK_ARM_32--bit-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="APK ARM 32-bit" /></a>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>Version v0.1.1-rc.3 · <a href="https://github.com/dorayakito/utau-floss/releases">All releases</a></sub></p>
+<p align="center"><sub>Version v0.1.1-rc.5 · <a href="https://github.com/dorayakito/utau-floss/releases">All releases</a></sub></p>
 
 <p align="center">
   <a href="https://github.com/dorayakito/utau-floss/stargazers"><img src="https://img.shields.io/github/stars/dorayakito/utau-floss?style=flat-square&label=stars" alt="GitHub stars"></a>
