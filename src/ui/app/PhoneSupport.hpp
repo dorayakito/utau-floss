@@ -10,6 +10,7 @@
 class QAbstractScrollArea;
 class QApplication;
 class QDialog;
+class QObject;
 class QWidget;
 
 namespace utau::ui {

@@ -185,8 +185,7 @@ void phonemizerBuilder() {
     if (!ok || !status || !name || !tabs) return;
 
     // No name: not ready to save.
-    wait(250);
-    check(!ok->isEnabled(), "builder: OK is enabled without a name");
+    check(waitFor([ok]() { return !ok->isEnabled(); }), "builder: OK is enabled without a name");
     name->setText("Test CV");
     check(waitFor([ok]() { return ok->isEnabled(); }), "builder: OK stays off once the file is named; status: " +
                                                              status->text().toStdString());
@@ -1798,19 +1797,26 @@ void portraitTransitions() {
         return image;
     };
     const QPoint inside(590, 390); // the pictures sit at the bottom right
+    // The transition takes 260 ms; a loaded machine may draw its last step well after that.
+    const auto settles = [&](QColor c) {
+        QElapsedTimer t;
+        t.start();
+        wait(300);
+        while (painted().pixelColor(inside) != c && t.elapsed() < 5000) wait(20);
+        wait(50); // and stays there
+        return painted().pixelColor(inside) == c;
+    };
     for (int t = 0; t <= 4; ++t) {
         const std::string which = "transition " + std::to_string(t);
         roll.setPortraitTransition(static_cast<ui::PianoRollWidget::PortraitTransition>(t));
         roll.setPortrait(solid(Qt::red), 1.0);
-        wait(400);
-        check(painted().pixelColor(inside) == QColor(Qt::red), which + " starts");
+        check(settles(Qt::red), which + " starts");
         roll.setPortrait(solid(Qt::blue), 1.0);
         wait(120);
         const QColor half = painted().pixelColor(inside);
         check(t == 0 ? half == QColor(Qt::blue) : half != QColor(Qt::black), which + " is never empty");
         roll.setPortrait(solid(Qt::green), 1.0); // in the middle of the other one
-        wait(400);
-        check(painted().pixelColor(inside) == QColor(Qt::green), which + " ends on the new picture");
+        check(settles(Qt::green), which + " ends on the new picture");
     }
 }
 

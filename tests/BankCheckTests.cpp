@@ -79,6 +79,16 @@ void otoKeepsItsEncoding() {
 /// The CP932 of Android, which has no iconv for it, against the one the other systems use.
 void cp932WithoutIconv() {
     int characters = 0, decoded = 0, encoded = 0;
+    std::string apart; // the first ones, in hexadecimal
+    const auto note = [&apart](const std::string& raw, const std::string& ours, const std::string& iconvs) {
+        if (apart.size() > 400) return;
+        const auto hex = [](const std::string& s) {
+            std::string out;
+            for (const unsigned char c : s) (out += "0123456789ABCDEF"[c >> 4]) += "0123456789ABCDEF"[c & 15];
+            return out;
+        };
+        apart += " " + hex(raw) + "=" + hex(ours) + "/" + hex(iconvs);
+    };
     for (int lead = 0x81; lead <= 0xFC; ++lead) {
         if (lead >= 0xA0 && lead <= 0xDF) continue;
         for (int trail = 0x40; trail <= 0xFC; ++trail) {
@@ -86,17 +96,23 @@ void cp932WithoutIconv() {
             std::string ours, back, theirs;
             const bool known = cp932ToUtf8(raw, ours);
             if (!isShiftJisText(raw)) {
-                decoded += known && !(lead >= 0xF0 && lead <= 0xF9); // some iconv leave the user's own characters out
+                if (known && !(lead >= 0xF0 && lead <= 0xF9)) { // some iconv leave the user's own characters out
+                    ++decoded;
+                    note(raw, ours, {});
+                }
                 continue;
             }
             ++characters;
-            decoded += !known || ours != toUtf8(raw);
+            if (!known || ours != toUtf8(raw)) {
+                ++decoded;
+                note(raw, ours, toUtf8(raw));
+            }
             // A character with two places may go to the other one, never to another character.
             std::string again;
             encoded += !utf8ToCp932(ours, back) || !cp932ToUtf8(back, again) || again != ours;
         }
     }
-    check(characters > 7000 && decoded == 0, "CP932 decoded apart from iconv: " + std::to_string(decoded) + " of " + std::to_string(characters));
+    check(characters > 7000 && decoded == 0, "CP932 decoded apart from iconv: " + std::to_string(decoded) + " of " + std::to_string(characters) + ":" + apart);
     check(encoded == 0, "CP932 written as another character: " + std::to_string(encoded));
     std::string out = "kept";
     check(cp932ToUtf8("- \x82\xC5\x82\xA1 \xB1", out) && out == "- でぃ ｱ", "CP932 text with half-width katakana");

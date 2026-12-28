@@ -93,6 +93,12 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network OpenGL OpenGLWidgets)
+if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+    # Qt 6.8 always asks for the AGL framework, which nothing here uses and the macOS 26 SDK no longer has.
+    get_target_property(opengl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+    list(FILTER opengl_libs EXCLUDE REGEX "AGL")
+    set_property(TARGET WrapOpenGL::WrapOpenGL PROPERTY INTERFACE_LINK_LIBRARIES "${opengl_libs}")
+endif()
 include(GNUInstallDirs)
 
 find_package(Threads REQUIRED)

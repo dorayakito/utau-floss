@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/formats/Encoding.hpp"
 
-#ifdef __ANDROID__
+// Android's iconv knows only ASCII and Unicode, and the one built for Windows reads six symbols (the ～ of file
+// names among them) apart from Windows itself: there the table of the program is used.
+#if defined(__ANDROID__) || defined(_WIN32)
+#define UTAU_OWN_CP932
 #include "core/formats/Cp932.hpp"
 #endif
 
@@ -55,8 +58,8 @@ bool tryIconvToUtf8(const std::string& raw, const char* fromCharset, std::string
 
 /// CP932 handles the Windows extensions of Shift-JIS, common in legacy UTAU voicebanks.
 bool tryShiftJisToUtf8(const std::string& raw, std::string& out) {
-#ifdef __ANDROID__
-    return cp932ToUtf8(raw, out); // its iconv knows only ASCII and Unicode
+#ifdef UTAU_OWN_CP932
+    return cp932ToUtf8(raw, out);
 #else
     return tryIconvToUtf8(raw, "CP932", out) || tryIconvToUtf8(raw, "SHIFT-JIS", out);
 #endif
@@ -123,7 +126,7 @@ bool isShiftJisText(const std::string& raw) {
 }
 
 bool utf8ToShiftJis(const std::string& utf8, std::string& out) {
-#ifdef __ANDROID__
+#ifdef UTAU_OWN_CP932
     return utf8ToCp932(utf8, out);
 #else
     return tryIconv(utf8, "CP932", "UTF-8", out);

@@ -219,7 +219,7 @@ void files() {
     } cleanup{dir};
     const std::string file = (dir / "song.ufloss").string();
     Project p = fullProject();
-    p.backings = {{(dir / "mix.wav").string(), 0, 0, false}};
+    p.backings = {{(dir / "mix.wav").generic_string(), 0, 0, false}}; // read back with "/" on Windows too
     check(saveUflossFile(file, {.project = p}), "saved");
     ProjectImport imported;
     std::string error;

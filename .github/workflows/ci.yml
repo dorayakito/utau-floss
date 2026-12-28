@@ -90,6 +90,9 @@ jobs:
     name: macOS arm64
     if: github.event_name != 'push'
     runs-on: macos-15
+    env:
+      # Built with the runner's default, Xcode 16.4, the program crashes on a .ufloss with a showcase (UflossTests).
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
 
@@ -146,4 +149,6 @@ jobs:
 
       - name: Test
         shell: pwsh
+        env:
+          QT_QPA_FONTDIR: 'C:\Windows\Fonts' # without fonts every text is drawn wider than it is
         run: ctest --test-dir build --output-on-failure -C Release

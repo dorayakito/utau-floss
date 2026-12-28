@@ -1084,7 +1084,9 @@ bool PianoRollWidget::event(QEvent* event) {
     case QEvent::LayoutDirectionChange:
     case QEvent::Resize:
     case QEvent::Show:
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
     case QEvent::DevicePixelRatioChange:
+#endif
         m_sceneChanged = true;
         break;
     default:
