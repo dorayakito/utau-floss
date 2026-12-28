@@ -358,7 +358,7 @@ A primeira camada é gravada como uma trilha comum, e por isso o UTAU clássico 
 
 ## Licença
 
-**Site e manual:** [dorayakito.github.io/utau-floss](https://dorayakito.github.io/utau-floss/)
+**Site e manual:** [utaufloss.site](https://utaufloss.site/)
 
 O UTAU FLOSS é software livre: seu código próprio está sob a **GNU General Public License, versão 3 ou (a seu critério) qualquer versão posterior** (`GPL-3.0-or-later`). O texto completo está em [`LICENSE`](LICENSE). Ele não oferece absolutamente nenhuma garantia.
 

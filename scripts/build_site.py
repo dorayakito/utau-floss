@@ -13,7 +13,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-URL = "https://dorayakito.github.io/utau-floss/"
+URL = "https://utaufloss.site/"
 SITE = Path(__file__).resolve().parent.parent / "site"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # data-en-X translates the attribute X; a bare data-en translates what is inside the element.

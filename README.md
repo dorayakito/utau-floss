@@ -64,7 +64,7 @@
   <img src="docs/languages.svg?v=2026-12-24" alt="Lines of code per language: C++ 58,062 (98.1%), CMake 858 (1.5%), Shell 195 (0.3%), other 42 (0.1%)" width="640">
 </p>
 
-**Website and manual:** [dorayakito.github.io/utau-floss](https://dorayakito.github.io/utau-floss/en/)
+**Website and manual:** [utaufloss.site](https://utaufloss.site/en/)
 
 **Discord server:** [discord.gg/qChvCfWFBG](https://discord.gg/qChvCfWFBG)
 

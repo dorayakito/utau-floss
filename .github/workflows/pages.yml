@@ -41,9 +41,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request
-          site = "https://dorayakito.github.io/utau-floss/"
+          site = "https://utaufloss.site/"
           urls = re.findall(r"<loc>([^<]+)</loc>", open("_site/sitemap.xml").read())
-          body = {"host": "dorayakito.github.io", "key": os.environ["KEY"],
+          body = {"host": "utaufloss.site", "key": os.environ["KEY"],
                   "keyLocation": site + os.environ["KEY"] + ".txt", "urlList": urls}
           request = urllib.request.Request("https://api.indexnow.org/indexnow", json.dumps(body).encode(),
                                            {"Content-Type": "application/json; charset=utf-8"})
