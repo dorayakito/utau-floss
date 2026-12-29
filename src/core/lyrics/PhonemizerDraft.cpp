@@ -281,7 +281,7 @@ PhonemizerMethod phonemizerMethod(const std::string& id) {
     if (id == "CVVC") return {{"first => (- {c}) > - {cv} | {cv}", "({pv} {c}) > {cv}"}, {"{v} {f1}", "last => {v} - | {v} R"}};
     if (id == "CVC") return {{"first => - {cv} | {cv}", "{cv}"}, {"{v}{f1} > ({f1} {f2})", "{v} {f1} > ({f1} {f2})"}};
     if (id == "VCCV") {
-        return {{"({p} {c1}) > ({c1} {c2}) > _{c2}{v} | {c2}{v}", "({p} {c1}) > {c1}{v}", "first => - {v}", "{p} {v}", "{v}"},
+        return {{"({p} {c1}) > ({c1} {c2}) > _{c2}{v} | {c2}{v}", "({p} {c1}) > {cl}{v}", "first => - {v}", "{p} {v}", "{v}"},
                 {"{v} {f1} > ({f1} {f2})", "last => {v} -"}};
     }
     if (id == "VCV+CVVC") return {{"first => - {cv}", "{pv} {cv}", "({pv} {c}) > {cv}"}, {"{v} {f1}", "last => {v} - | {v} R"}};
