@@ -212,7 +212,7 @@ void ResamplersDialog::onAction(const QString& id) {
         return;
     }
     QString text = T("UTAU FLOSS will download and install:") +
-                   QStringLiteral("<br><br>• <b>%1 %2</b> — %3, %4<br>&nbsp;&nbsp;%5<br><br>")
+                   QStringLiteral("<br><br>• <b>%1 %2</b>: %3, %4<br>&nbsp;&nbsp;%5<br><br>")
                        .arg(f->name.toHtmlEscaped(), f->version.toHtmlEscaped(), f->author.toHtmlEscaped(),
                             T("License: %1").arg(T(f->license.toUtf8().constData()).toHtmlEscaped()), f->url.toHtmlEscaped()) +
                    T("Total: %1").arg(sizeText(f->size)) + QStringLiteral("<br><br>") +

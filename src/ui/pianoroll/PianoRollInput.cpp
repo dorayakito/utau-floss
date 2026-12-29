@@ -1119,7 +1119,7 @@ bool PianoRollWidget::event(QEvent* event) {
             JunctionCluster cluster;
             if (hitTestJunctionCluster(help->pos(), &cluster) >= 0) {
                 QToolTip::showText(help->globalPos(),
-                                   T("%1 junctions — click to zoom in").arg(cluster.noteIds.size()), this);
+                                   T("%1 junctions: click to zoom in").arg(cluster.noteIds.size()), this);
                 return true;
             }
             const int hitId = hitTestNote(help->pos());

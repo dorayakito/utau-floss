@@ -2,16 +2,16 @@
 
 **English** | [Português (Brasil)](phonemizers.pt-BR.md)
 
-A phonemizer decides **which samples of the voicebank sing each note**. You write `ka` in the note and it picks `- ka`, `a ka`, `a k` + `ka`...
+A phonemizer decides which samples of the voicebank sing each note. You write `ka` in the note and it picks `- ka`, `a ka`, `a k` + `ka`...
 
-In UTAU FLOSS it is a **text file**. There is nothing to program or compile: edit it in Notepad, TextEdit or any text editor, save, and the program sings with the changes.
+In UTAU FLOSS it is a text file. There is nothing to program or compile: edit it in Notepad, TextEdit or any text editor, save, and the program sings with the changes.
 
 ## Start in 1 minute
 
 1. Load your voicebank.
 2. Open `Voice → Phonemizer → New Phonemizer...`. The **Phonemizer Builder** opens, with the sounds of your voicebank already filled in.
 3. Give it a name, check the vowels and consonants (`2. Sounds`), and pick how the voicebank was recorded (`3. Method`).
-4. Try some lyrics in `5. Test` and press `OK`. The chosen aliases appear **under each note** in the piano roll.
+4. Try some lyrics in `5. Test` and press `OK`. The chosen aliases appear under each note in the piano roll.
 
 The builder writes the same text file this guide explains: the `Text` tab shows it, and `4. Rules` shows each formula with what it does in words. To edit the file in your own text editor instead, use `Edit This Phonemizer as Text`.
 
@@ -54,12 +54,12 @@ b d f g k l m n p r s t
 ```
 
 - `[vowels]` and `[consonants]` say which sounds exist.
-- `[note]` holds the **formulas**. In `ka`, `{c}` is `k`, `{v}` is `a`, and `{c}{v}` becomes the alias `ka`.
+- `[note]` holds the formulas. In `ka`, `{c}` is `k`, `{v}` is `a`, and `{c}{v}` becomes the alias `ka`.
 - The note `a` has no consonant, so the first formula does not fit and the second is used.
 
 ## The golden rule
 
-> Formulas are tried from top to bottom. The **first** one whose aliases all **exist in the voicebank** is used.
+> Formulas are tried from top to bottom. The first one whose aliases all exist in the voicebank is used.
 
 This is what lets you mix methods: put your favourite on top and the alternatives below. If a piece of the formula is empty (such as `{pv}` at the start of the song, where there is no previous vowel), that formula is skipped.
 
@@ -73,7 +73,7 @@ This is what lets you mix methods: put your favourite on top and the alternative
 
 Spaces count: `{c}{v}` is `ka`, `{c} {v}` is `k a`. Copy the way your voicebank's `oto.ini` does it. Any other text goes into the alias as it is: `- {v}`, `_{c}{v}`, `{v} R`.
 
-In `[note]`, the **last** sample is the one that holds the vowel, and it lands on the beat. The ones before it are fitted into the end of the previous note. That is why the last one cannot be in `( )`.
+In `[note]`, the last sample is the one that holds the vowel, and it lands on the beat. The ones before it are fitted into the end of the previous note. That is why the last one cannot be in `( )`.
 
 ## The pieces
 
@@ -102,7 +102,7 @@ The pieces of the previous and next notes are empty when there is a rest in betw
 
 ## Sounds after the vowel: `[end]`
 
-The formulas in `[end]` work the same way but play **after** the held vowel. They are for final consonants, diphthongs and breaths:
+The formulas in `[end]` work the same way but play after the held vowel. They are for final consonants, diphthongs and breaths:
 
 ```
 [end]
@@ -153,7 +153,7 @@ A formula that is only `+` sings no new sample: the previous note goes on, as if
 
 ## Writing lyrics the normal way
 
-Sounds **separated by spaces** are read as they are: `ch a` is the sound `ch` and the sound `a`. Letters written **together** are spelling, and go through `[letters]`:
+Sounds separated by spaces are read as they are: `ch a` is the sound `ch` and the sound `a`. Letters written together are spelling, and go through `[letters]`:
 
 ```
 [letters]
@@ -220,7 +220,7 @@ A `*` in `[consonants]` accepts any other sound separated by spaces as a consona
 
 ## Groups and maps
 
-A **group** names several sounds, to use in conditions:
+A group names several sounds, to use in conditions:
 
 ```
 [groups]
@@ -230,7 +230,7 @@ stops = p t k b d g
 c1 = stops => - {c}{v}
 ```
 
-A **map** changes the name of a sound only inside the alias. Use it when the voicebank writes the same sound in two ways. Here `{pv.short}` becomes `a` when the previous vowel is `an`, and stays the same for the others:
+A map changes the name of a sound only inside the alias. Use it when the voicebank writes the same sound in two ways. Here `{pv.short}` becomes `a` when the previous vowel is `an`, and stays the same for the others:
 
 ```
 [map short]

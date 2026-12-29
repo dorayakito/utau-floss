@@ -2,16 +2,16 @@
 
 [English](phonemizers.md) | **Português (Brasil)**
 
-Um fonemizador decide **quais amostras do voicebank cantam cada nota**. Você escreve `ka` na nota e ele escolhe entre `- ka`, `a ka`, `a k` + `ka`...
+Um fonemizador decide quais amostras do voicebank cantam cada nota. Você escreve `ka` na nota e ele escolhe entre `- ka`, `a ka`, `a k` + `ka`...
 
-No UTAU FLOSS ele é um **arquivo de texto**. Não precisa programar nem compilar: edite no Bloco de Notas, TextEdit ou qualquer editor de texto, salve, e o programa já canta com as mudanças.
+No UTAU FLOSS ele é um arquivo de texto. Não precisa programar nem compilar: edite no Bloco de Notas, TextEdit ou qualquer editor de texto, salve, e o programa já canta com as mudanças.
 
 ## Comece em 1 minuto
 
 1. Carregue o seu voicebank.
 2. Abra `Voz → Fonemizador → Novo fonemizador...`. Abre o **Criador de fonemizadores**, já com os sons do seu voicebank.
 3. Dê um nome, confira as vogais e consoantes (`2. Sons`) e escolha como o voicebank foi gravado (`3. Método`).
-4. Teste uma letra em `5. Teste` e aperte `OK`. Os aliases escolhidos aparecem **embaixo de cada nota** no piano roll.
+4. Teste uma letra em `5. Teste` e aperte `OK`. Os aliases escolhidos aparecem embaixo de cada nota no piano roll.
 
 O criador escreve o mesmo arquivo de texto que este guia explica: a aba `Texto` mostra o arquivo, e `4. Regras` mostra cada fórmula com o que ela faz em palavras. Para editar o arquivo no seu editor de texto, use `Editar este fonemizador como texto`.
 
@@ -54,12 +54,12 @@ b d f g k l m n p r s t
 ```
 
 - `[vogais]` e `[consoantes]` dizem quais sons existem.
-- `[nota]` tem as **fórmulas**. Em `ka`, `{c}` é `k`, `{v}` é `a`, e `{c}{v}` vira o alias `ka`.
+- `[nota]` tem as fórmulas. Em `ka`, `{c}` é `k`, `{v}` é `a`, e `{c}{v}` vira o alias `ka`.
 - A nota `a` não tem consoante, então a primeira fórmula não serve e vale a segunda.
 
 ## A regra de ouro
 
-> As fórmulas são testadas de cima para baixo. Vale a **primeira** em que todos os aliases **existem no voicebank**.
+> As fórmulas são testadas de cima para baixo. Vale a primeira em que todos os aliases existem no voicebank.
 
 É isso que permite misturar métodos: coloque a sua preferida em cima e as alternativas embaixo. Se uma peça da fórmula estiver vazia (por exemplo, `{pv}` no começo da música, onde não há vogal anterior), essa fórmula é pulada.
 
@@ -73,7 +73,7 @@ b d f g k l m n p r s t
 
 Espaços contam: `{c}{v}` é `ka`, `{c} {v}` é `k a`. Copie o jeito que está na `oto.ini` do seu voicebank. O resto do texto vai para o alias como está: `- {v}`, `_{c}{v}`, `{v} R`.
 
-Em `[nota]`, a **última** amostra é a que segura a vogal, e ela cai no tempo da nota. As anteriores são encaixadas antes, no fim da nota anterior. Por isso a última não pode ficar entre `( )`.
+Em `[nota]`, a última amostra é a que segura a vogal, e ela cai no tempo da nota. As anteriores são encaixadas antes, no fim da nota anterior. Por isso a última não pode ficar entre `( )`.
 
 ## As peças
 
@@ -102,7 +102,7 @@ As peças da nota anterior e da próxima ficam vazias quando há uma pausa no me
 
 ## Sons depois da vogal: `[fim]`
 
-As fórmulas de `[fim]` funcionam igual, mas tocam **depois** da vogal sustentada. Servem para consoante final, ditongo e respiração:
+As fórmulas de `[fim]` funcionam igual, mas tocam depois da vogal sustentada. Servem para consoante final, ditongo e respiração:
 
 ```
 [fim]
@@ -155,7 +155,7 @@ Uma fórmula que é só `+` não canta amostra nova: a nota anterior continua, c
 
 ## Escrever a letra do jeito normal
 
-Sons **separados por espaço** são lidos como estão: `ch a` é o som `ch` e o som `a`. Letras **juntas** são escrita e passam por `[letras]`:
+Sons separados por espaço são lidos como estão: `ch a` é o som `ch` e o som `a`. Letras juntas são escrita e passam por `[letras]`:
 
 ```
 [letras]
@@ -222,7 +222,7 @@ Um `*` em `[consoantes]` aceita como consoante qualquer outro som separado por e
 
 ## Grupos e trocas
 
-Um **grupo** dá nome a vários sons, para usar nas condições:
+Um grupo dá nome a vários sons, para usar nas condições:
 
 ```
 [grupos]
@@ -232,7 +232,7 @@ explosivas = p t k b d g
 c1 = explosivas => - {c}{v}
 ```
 
-Uma **troca** muda o nome de um som só dentro do alias. Use quando o voicebank escreve o mesmo som de dois jeitos. Neste exemplo, `{pv.curta}` vira `a` quando a vogal anterior é `an`, e fica igual quando é outra:
+Uma troca muda o nome de um som só dentro do alias. Use quando o voicebank escreve o mesmo som de dois jeitos. Neste exemplo, `{pv.curta}` vira `a` quando a vogal anterior é `an`, e fica igual quando é outra:
 
 ```
 [troca curta]

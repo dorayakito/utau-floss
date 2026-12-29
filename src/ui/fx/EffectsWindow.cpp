@@ -300,7 +300,7 @@ void EffectsWindow::showTrack(int trackIndex, const core::Track& track, std::sha
     m_errors = errors;
     m_chain = std::move(chain);
     m_title->setText(T("Effects") + "  ·  " + m_trackName);
-    setWindowTitle(T("Effects") + " — " + m_trackName);
+    setWindowTitle(T("Effects") + " - " + m_trackName);
     const int keep = sameTrack ? std::min(m_selected, static_cast<int>(m_slots.size()) - 1) : (m_slots.empty() ? -1 : 0);
     m_selected = -2; // forces the editor to be made again
     rebuildList();
@@ -485,7 +485,7 @@ void EffectsWindow::buildAddMenu() {
     if (!failures.isEmpty()) {
         QMenu* failed = menu.addMenu(T("Could Not Open (%1)").arg(failures.size()));
         for (auto it = failures.begin(); it != failures.end(); ++it) {
-            QAction* a = failed->addAction(QFileInfo(it.key()).completeBaseName().replace('&', "&&") + " — " + it.value());
+            QAction* a = failed->addAction(QFileInfo(it.key()).completeBaseName().replace('&', "&&") + " - " + it.value());
             a->setEnabled(false);
         }
     }
@@ -526,7 +526,7 @@ void EffectsWindow::openPluginWindow(int index) {
             return;
         }
     }
-    auto* w = Vst3Window::open(plugin, slotTitle(m_slots[static_cast<size_t>(index)]) + " — " + m_trackName, this);
+    auto* w = Vst3Window::open(plugin, slotTitle(m_slots[static_cast<size_t>(index)]) + " - " + m_trackName, this);
     if (w) m_pluginWindows.emplace_back(w);
     else m_editorSubtitle->setText(T("This plugin has no window of its own here; use the values below."));
 }

@@ -327,7 +327,7 @@ void FeaturesDialog::onAction(const QString& id) {
         const FeatureInfo* s = m_manager->find(step);
         if (!s) continue;
         total += s->size;
-        lines << QString("• <b>%1 %2</b> — %3, %4<br>&nbsp;&nbsp;%5")
+        lines << QString("• <b>%1 %2</b>: %3, %4<br>&nbsp;&nbsp;%5")
                      .arg(s->name.toHtmlEscaped(), s->version.toHtmlEscaped(), s->author.toHtmlEscaped(),
                           T("License: %1").arg(s->license.toHtmlEscaped()), s->url.toHtmlEscaped());
     }

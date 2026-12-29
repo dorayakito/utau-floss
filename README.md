@@ -362,9 +362,9 @@ The first layer is written as an ordinary track, so classic UTAU can still open 
 
 ## License
 
-UTAU FLOSS is free software: its own code is under the **GNU General Public License, version 3 or (at your option) any later version** (`GPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE). It comes with absolutely no warranty.
+UTAU FLOSS is free software: its own code is under the GNU General Public License, version 3 or (at your option) any later version (`GPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE). It comes with absolutely no warranty.
 
-The program as a whole is distributed under the **GPL, version 3**, because it includes world4utau and macres. Third-party parts keep their own licenses, listed below; each source file names its license in an SPDX line or in its own header.
+The program as a whole is distributed under the GPL, version 3, because it includes world4utau and macres. Third-party parts keep their own licenses, listed below; each source file names its license in an SPDX line or in its own header.
 
 ### Voicebanks and works made with UTAU FLOSS
 
