@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -19,60 +19,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://utaufloss.site/img/preview.png">
   <link rel="icon" href="img/icone.svg" type="image/svg+xml">
-  <script src="tema.js"></script>
   <link rel="stylesheet" href="estilo.css">
-  <link rel="stylesheet" href="vidro.css">
 </head>
 <body>
-  <header class="curto">
-    <nav class="largura">
-      <a class="marca" href="index.html"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU FLOSS</a>
-      <div class="paginas" id="paginas">
-        <a href="primeiros-passos.html" data-en="First steps">Primeiros passos</a>
-        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
-        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
-        <a href="avancado.html" aria-current="page" data-en="Advanced">Avançado</a>
-      </div>
-      <div class="acoes">
-        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
-        <a class="controle destacado" href="index.html#baixar" data-en="Download">Baixar</a>
-        <button type="button" class="controle quadrado" id="menu" aria-label="Abrir o menu" aria-expanded="false" aria-controls="paginas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-      </div>
-    </nav>
-    <div class="apresentacao largura">
-      <p class="olho">UTAU FLOSS</p>
-      <h1 data-en="&lt;em&gt;Advanced&lt;/em&gt;"><em>Avançado</em></h1>
-      <p data-en="Inside the code: figures, specifications, layers and every file.">O código por dentro: números, especificações, camadas e cada arquivo.</p>
-    </div>
-  </header>
-
-  <div class="com-sumario">
-    <details class="sumario" open>
-      <summary><span data-en="Contents">Sumário</span><span class="atual"></span></summary>
-      <nav class="indice" aria-label="Assuntos">
-        <div><h2 data-en="Overview">Visão geral</h2><ul>
-          <li><a href="#numeros" data-en="Lines of code">Linhas de código</a></li>
-          <li><a href="#especificacoes" data-en="Specifications">Especificações</a></li>
-        </ul></div>
-        <div><h2 data-en="Architecture">Arquitetura</h2><ul>
-          <li><a href="#camadas" data-en="Code layers">Camadas do código</a></li>
-          <li><a href="#render" data-en="From note to sound">Da nota ao som</a></li>
-          <li><a href="#ust" data-en="Layers in the .ust">Camadas na .ust</a></li>
-          <li><a href="#discord" data-en="Discord Rich Presence">Discord Rich Presence</a></li>
-        </ul></div>
-        <div><h2 data-en="Files">Arquivos</h2><ul>
-          <li><a href="#mapa" data-en="Code map">Mapa do código</a></li>
-          <li><a href="#terceiros" data-en="Libraries">Bibliotecas</a></li>
-        </ul></div>
-        <div><h2 data-en="Development">Desenvolvimento</h2><ul>
-          <li><a href="#compilar" data-en="Build and test">Compilar e testar</a></li>
-          <li><a href="#ci" data-en="CI and packages">CI e pacotes</a></li>
-          <li><a href="#roadmap" data-en="Roadmap and releases">Roadmap e versões</a></li>
-        </ul></div>
-      </nav>
-    </details>
-  <main>
+<p><a href="index.html">UTAU FLOSS</a> · <a id="idioma" lang="en" aria-label="Switch to English">EN</a></p>
+<h1 data-en="&lt;em&gt;Advanced&lt;/em&gt;"><em>Avançado</em></h1>
+<p data-en="Inside the code: figures, specifications, layers and every file.">O código por dentro: números, especificações, camadas e cada arquivo.</p>
+<main>
     <section id="numeros" class="largura guia">
       <h2 data-en="The project in lines">O projeto em linhas</h2>
       <ul class="resumo">
@@ -83,17 +36,8 @@
       </ul>
       <p data-en="More than half of the lines are the pronunciation dictionaries of the phonemizers.">Mais da metade das linhas são os dicionários de pronúncia dos fonemizadores.</p>
       <div class="pizza">
-        <div class="pizza-botoes" role="group" aria-label="Gráfico">
-          <button type="button" class="controle" data-grafico="todo" aria-pressed="true" data-en="Whole repository">Repositório todo</button>
-          <button type="button" class="controle" data-grafico="codigo" aria-pressed="false" data-en="Program code only">Só o código do programa</button>
-        </div>
-        <div class="pizza-corpo">
-          <svg viewBox="-110 -110 220 220" role="img" aria-label="Gráfico de pizza das linhas"></svg>
-          <ul class="pizza-legenda"></ul>
-        </div>
-        <p class="pizza-leitura" aria-live="polite"></p>
-        <script type="application/json" class="pizza-dados">{"todo": [["Dicionários de fonemas", "Phoneme dictionaries", 315738], ["Bibliotecas de terceiros", "Third-party libraries", 181390], ["Código do programa (src)", "Program code (src)", 60805], ["Testes", "Tests", 4870], ["Todo o resto", "Everything else", 9253]], "codigo": [["Interface (ui)", "Interface (ui)", 32410], ["Núcleo (core)", "Core (core)", 14699], ["Áudio (audio)", "Audio (audio)", 8930], ["Motores (engines)", "Engines (engines)", 4316], ["Testes", "Tests", 4870], ["main.cpp e atualizador", "main.cpp and updater", 450]]}</script>
-        <noscript><table><tr><td data-en="Phoneme dictionaries">Dicionários de fonemas</td><td data-en="315,738">315.738</td></tr><tr><td data-en="Third-party libraries">Bibliotecas de terceiros</td><td data-en="181,390">181.390</td></tr><tr><td data-en="Program code (src)">Código do programa (src)</td><td data-en="60,805">60.805</td></tr><tr><td data-en="Tests">Testes</td><td data-en="4,870">4.870</td></tr><tr><td data-en="Everything else">Todo o resto</td><td data-en="9,253">9.253</td></tr></table></noscript>
+        
+        <table><tr><td data-en="Phoneme dictionaries">Dicionários de fonemas</td><td data-en="315,738">315.738</td></tr><tr><td data-en="Third-party libraries">Bibliotecas de terceiros</td><td data-en="181,390">181.390</td></tr><tr><td data-en="Program code (src)">Código do programa (src)</td><td data-en="60,805">60.805</td></tr><tr><td data-en="Tests">Testes</td><td data-en="4,870">4.870</td></tr><tr><td data-en="Everything else">Todo o resto</td><td data-en="9,253">9.253</td></tr></table>
       </div>
       <p data-en="The count includes blank lines and comments, and only files tracked by Git. Left out are 8 binary files, this website and the interface screenshots. This page is generated from the repository, so the numbers are those of the day it was generated.">A contagem inclui linhas em branco e comentários, e só os arquivos versionados no Git. Ficam de fora 8 arquivos binários, este site e as capturas de tela da interface. Esta página é gerada a partir do repositório, então os números são os da data em que ela foi gerada.</p>
     </section>
@@ -213,8 +157,8 @@ Visible=…
     </section>
     <section id="mapa" class="largura guia">
       <h2 data-en="Code map">Mapa do código</h2>
-      <p data-en="Open a folder to see what each file does, or search by name or subject. The names lead to the file on GitHub.">Abra uma pasta para ver o que cada arquivo faz, ou busque por nome ou assunto. Os nomes levam ao arquivo no GitHub.</p>
-      <div class="busca"><input type="search" id="busca" aria-label="Buscar arquivo" placeholder="vibrato, oto, export…"><button type="button" class="controle" id="abrir" data-en="Open all">Abrir tudo</button><button type="button" class="controle" id="fechar" data-en="Close all">Fechar tudo</button></div>
+      <p data-en="Open a folder to see what each file does. The names lead to the file on GitHub.">Abra uma pasta para ver o que cada arquivo faz. Os nomes levam ao arquivo no GitHub.</p>
+      <div class="busca"></div>
       <p class="busca-conta" aria-live="polite"></p>
       <div class="grupo">
       <h3 data-en="Entry">Entrada</h3>
@@ -572,7 +516,7 @@ Visible=…
         <tr><td><a href="https://github.com/dorayakito/utau-floss/tree/main/third_party/wavtool-yawu">wavtool-yawu</a></td><td data-en="basis of the built-in wavtool">base do wavtool nativo</td><td>LGPL-3.0</td><td>174</td></tr>
         <tr><td><a href="https://github.com/dorayakito/utau-floss/tree/main/third_party/utauv">UtauV / OpenUtau</a></td><td data-en="license of the ported code (harmonies and AutoPitch)">licença do código portado (harmonias e AutoPitch)</td><td>MIT</td><td>21</td></tr>
       </table></div>
-      <p data-en="Tainah is by Studio Pomar (LGPL-3.0-or-later); world4utau and macres (GPL-3.0) live in &lt;code&gt;src/engines/classic&lt;/code&gt;. Full credits are on the &lt;a href=&quot;creditos.html&quot;&gt;Credits&lt;/a&gt; page and in the &lt;a href=&quot;https://github.com/dorayakito/utau-floss/blob/main/README.md&quot;&gt;README&lt;/a&gt;.">A Tainah é do Studio Pomar (LGPL-3.0-or-later); world4utau e macres (GPL-3.0) ficam em <code>src/engines/classic</code>. Os créditos completos estão na página <a href="creditos.html">Créditos</a> e no <a href="https://github.com/dorayakito/utau-floss/blob/main/README.pt-BR.md">README</a>.</p>
+      <p data-en="Tainah is by Studio Pomar (LGPL-3.0-or-later); world4utau and macres (GPL-3.0) live in &lt;code&gt;src/engines/classic&lt;/code&gt;. Full credits are on the &lt;a href=&quot;creditos.html&quot;&gt;Credits&lt;/a&gt; page.">A Tainah é do Studio Pomar (LGPL-3.0-or-later); world4utau e macres (GPL-3.0) ficam em <code>src/engines/classic</code>. Os créditos completos estão na página <a href="creditos.html">Créditos</a>.</p>
     </section>
     <section id="compilar" class="largura guia">
       <h2 data-en="Build and test">Compilar e testar</h2>
@@ -627,16 +571,6 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       </table></div>
       <p data-en="The full history, 155 commits, is in &lt;a href=&quot;https://github.com/dorayakito/utau-floss/commits/main&quot;&gt;commits&lt;/a&gt;. Suggestions and problems go to the &lt;a href=&quot;https://github.com/dorayakito/utau-floss/issues&quot;&gt;issues&lt;/a&gt;.">O histórico completo, com 155 commits, está em <a href="https://github.com/dorayakito/utau-floss/commits/main">commits</a>. Sugestões e problemas vão para as <a href="https://github.com/dorayakito/utau-floss/issues">issues</a>.</p>
     </section>
-  </main>
-  </div>
-
-  <footer class="largura">
-    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
-    <p class="atalhos-rodape"><a href="https://discord.gg/qChvCfWFBG">Discord</a> <a href="https://github.com/dorayakito/utau-floss" data-en="Source on GitHub">Código no GitHub</a> <a href="creditos.html" data-en="Credits">Créditos</a></p>
-  </footer>
-  <script src="pagina.js"></script>
-  <script src="sumario.js"></script>
-  <script src="pizza.js"></script>
-  <script src="mapa.js"></script>
+</main>
 </body>
 </html>

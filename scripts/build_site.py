@@ -18,20 +18,6 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # data-en-X translates the attribute X; a bare data-en translates what is inside the element.
 TRANSLATED = {"data-en-alt": "alt", "data-en-src": "src", "data-en-content": "content"}
-LABELS = {
-    "Assuntos": "Contents",
-    "Gráfico": "Chart",
-    "Gráfico de pizza das linhas": "Pie chart of the lines",
-    "Buscar arquivo": "Search files",
-    "Anterior": "Previous",
-    "Próxima": "Next",
-    "Capturas": "Screenshots",
-    "Método": "Method",
-    "Tema claro ou escuro": "Light or dark theme",
-    "Duas notas com envelopes, preutterance, overlap e fonemas": "Two notes with envelopes, preutterance, overlap and phonemes",
-}
-
-
 class Translator(HTMLParser):
     """Collects the edits (start, end, new text) that turn a page into its English version."""
 
@@ -62,7 +48,6 @@ class Translator(HTMLParser):
                 value = html.escape(attrs[data])
                 new = re.sub(rf'(\s{name}=")[^"]*(")', lambda m: m[1] + value + m[2], new)
                 new = re.sub(rf'\s{data}="[^"]*"', "", new)
-        new = re.sub(r'(\saria-label=")([^"]*)(")', lambda m: m[1] + LABELS.get(m[2], m[2]) + m[3], new)
         new = re.sub(r'\sdata-en="[^"]*"', "", new)
         if new != raw:
             self.edits.append((start, start + len(raw), new))
@@ -138,12 +123,12 @@ def publish(source, name, en):
         head.append(structured_data(page, en))
     page = page.replace("</head>", "".join(f"  {line}\n" for line in head) + "</head>", 1)
     page = re.sub(r'(<meta property="og:url" content=")[^"]*', rf"\g<1>{address(name, en)}", page)
-    # On the published site the language button goes to the other URL (pagina.js).
+    # The language link goes to the same page in the other language.
     other = f"../{name}" if en else f"en/{name}"
-    button = f'id="idioma" data-outra="{other}" lang="{"pt-BR" if en else "en"}" ' \
-             f'aria-label="{"Mudar para português" if en else "Switch to English"}">{"PT" if en else "EN"}<'
-    page, found = re.subn(r'id="idioma" lang="en" aria-label="Switch to English">EN<', button, page)
-    assert found == 1, f"{name}: language button not found"
+    link = f'id="idioma" href="{other}" lang="{"pt-BR" if en else "en"}" ' \
+           f'aria-label="{"Mudar para português" if en else "Switch to English"}">{"PT" if en else "EN"}<'
+    page, found = re.subn(r'id="idioma" lang="en" aria-label="Switch to English">EN<', link, page)
+    assert found == 1, f"{name}: language link not found"
     return page
 
 

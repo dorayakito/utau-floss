@@ -17,5 +17,3 @@ Useful things to include:
 You should get an answer within a week. Once a fix is released, the report can be made public, with credit to you if you want it.
 
 ## What the app already guards against
-
-The precautions taken with voicebanks, projects and plugins from other people are listed in the [Security section of the README](../README.md#security).

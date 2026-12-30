@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -19,56 +19,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://utaufloss.site/img/preview.png">
   <link rel="icon" href="img/icone.svg" type="image/svg+xml">
-  <script src="tema.js"></script>
   <link rel="stylesheet" href="estilo.css">
-  <link rel="stylesheet" href="vidro.css">
 </head>
 <body>
-  <header class="curto">
-    <nav class="largura">
-      <a class="marca" href="index.html"><img src="img/icone.svg" alt="" width="32" height="32"> UTAU FLOSS</a>
-      <div class="paginas" id="paginas">
-        <a href="primeiros-passos.html" aria-current="page" data-en="First steps">Primeiros passos</a>
-        <a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
-        <a href="fonemizadores.html" data-en="Phonemizers">Fonemizadores</a>
-        <a href="avancado.html" data-en="Advanced">Avançado</a>
-      </div>
-      <div class="acoes">
-        <button type="button" class="controle quadrado" id="tema" aria-label="Mudar para o tema escuro"><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <button type="button" class="controle quadrado" id="idioma" lang="en" aria-label="Switch to English">EN</button>
-        <a class="controle destacado" href="index.html#baixar" data-en="Download">Baixar</a>
-        <button type="button" class="controle quadrado" id="menu" aria-label="Abrir o menu" aria-expanded="false" aria-controls="paginas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-      </div>
-    </nav>
-    <div class="apresentacao largura">
-      <p class="olho">UTAU FLOSS</p>
-      <h1 data-en="First &lt;em&gt;steps&lt;/em&gt;">Primeiros <em>passos</em></h1>
-      <p data-en="From the download to your first exported song.">Do download à primeira música exportada.</p>
-    </div>
-  </header>
-
-  <div class="com-sumario">
-    <details class="sumario" open>
-      <summary><span data-en="Contents">Sumário</span><span class="atual"></span></summary>
-      <nav class="indice" aria-label="Assuntos">
-        <div><h2 data-en="Set up">Preparar</h2><ul>
-          <li><a href="#antes" data-en="What you need">O que você precisa</a></li>
-          <li><a href="#requisitos" data-en="Requirements">Requisitos</a></li>
-          <li><a href="#instalar" data-en="Install the program">Instalar o programa</a></li>
-        </ul></div>
-        <div><h2 data-en="First song">Primeira música</h2><ul>
-          <li><a href="#voicebank" data-en="Add a voicebank">Colocar um voicebank</a></li>
-          <li><a href="#notas" data-en="Write the notes">Escrever as notas</a></li>
-          <li><a href="#ouvir" data-en="Listen and adjust">Ouvir e ajustar</a></li>
-          <li><a href="#salvar" data-en="Save and export">Salvar e exportar</a></li>
-        </ul></div>
-        <div><h2 data-en="Look up">Consulta</h2><ul>
-          <li><a href="#pastas" data-en="Where the folders are">Onde ficam as pastas</a></li>
-          <li><a href="#perguntas" data-en="Common questions">Perguntas frequentes</a></li>
-        </ul></div>
-      </nav>
-    </details>
-  <main>
+<p><a href="index.html">UTAU FLOSS</a> · <a id="idioma" lang="en" aria-label="Switch to English">EN</a></p>
+<h1 data-en="First &lt;em&gt;steps&lt;/em&gt;">Primeiros <em>passos</em></h1>
+<p data-en="From the download to your first exported song.">Do download à primeira música exportada.</p>
+<main>
     <section id="antes" class="largura guia">
       <h2 data-en="What you need">O que você precisa</h2>
       <p data-en="UTAU FLOSS and a voicebank, which is the voice: a folder of recordings with its &lt;code&gt;oto.ini&lt;/code&gt;. The program ships with none. Download one from the page of whoever recorded it and read the terms of use.">O UTAU FLOSS e um voicebank, que é a voz: uma pasta de gravações com a <code>oto.ini</code>. O programa não vem com nenhum. Baixe o seu da página de quem gravou e leia os termos de uso.</p>
@@ -197,15 +154,6 @@ tar -xf utau-floss-*.tar.xz
       <h3 data-en="I found a bug">Achei um erro</h3>
       <p data-en="Open an &lt;a href=&quot;https://github.com/dorayakito/utau-floss/issues&quot;&gt;issue on GitHub&lt;/a&gt; with your system, the version, the package you installed and the steps that lead to the error. Only attach a voicebank if its terms allow it.">Abra uma <a href="https://github.com/dorayakito/utau-floss/issues">issue no GitHub</a> com o sistema, a versão, o pacote que você instalou e os passos que levam ao erro. Só anexe um voicebank se os termos dele permitirem.</p>
     </section>
-  </main>
-  </div>
-
-  <footer class="largura">
-    <p><span data-en="Free software under the">Software livre sob a</span> <a href="https://github.com/dorayakito/utau-floss/blob/main/LICENSE" data-en="GPL version 3">GPL versão 3</a>.</p>
-    <p class="atalhos-rodape"><a href="https://discord.gg/qChvCfWFBG">Discord</a> <a href="https://github.com/dorayakito/utau-floss" data-en="Source on GitHub">Código no GitHub</a> <a href="creditos.html" data-en="Credits">Créditos</a></p>
-  </footer>
-  <script src="pagina.js"></script>
-  <script src="sumario.js"></script>
-  <script src="lado.js"></script>
+</main>
 </body>
 </html>
