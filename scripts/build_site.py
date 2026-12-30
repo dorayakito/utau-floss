@@ -3,7 +3,7 @@
 
 The pages in site/ are written in Portuguese, with the English of each text in data-en attributes. Search engines
 only read what a URL serves, so each page is published twice: in Portuguese, and in English under en/. Canonical and
-language links, structured data and sitemap.xml are added here, so they are never written by hand.
+language links, structured data, the side map and sitemap.xml are added here, so they are never written by hand.
 """
 import html
 import json
@@ -17,7 +17,8 @@ URL = "https://utaufloss.site/"
 SITE = Path(__file__).resolve().parent.parent / "site"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # data-en-X translates the attribute X; a bare data-en translates what is inside the element.
-TRANSLATED = {"data-en-alt": "alt", "data-en-src": "src", "data-en-content": "content"}
+TRANSLATED = {"data-en-alt": "alt", "data-en-src": "src", "data-en-content": "content",
+              "data-en-placeholder": "placeholder", "data-en-aria-label": "aria-label"}
 class Translator(HTMLParser):
     """Collects the edits (start, end, new text) that turn a page into its English version."""
 
@@ -110,8 +111,26 @@ def structured_data(page, en):
     return f'<script type="application/ld+json">{text}</script>'
 
 
-def publish(source, name, en):
+def site_map(index, name, en):
+    """The side map of the inner pages: the tree of the home page, with only the current page opened."""
+    tree = re.search(r'<ul class="arvore">\n(.*?)\n</ul>\n<p', index, re.S)[1]
+    download = "Download" if en else "Baixar"
+    tree, found = re.subn(r'<li id="baixar">.*?\n  </li>', f'<li><a href="index.html#baixar">{download}</a></li>', tree,
+                          flags=re.S)
+    assert found == 1, "download section not found in the home page tree"
+    # The current page keeps its sections and is marked; the others show only their name.
+    tree = re.sub(r'(<a href="([^"#]+)"[^>]*>[^<]*</a>)\n    <ul>.*?\n    </ul>\n  ',
+                  lambda m: m[0] if m[2] == name else m[1], tree, flags=re.S)
+    tree = tree.replace(f'<a href="{name}"', f'<a aria-current="page" href="{name}"')
+    title, home = ("Site map", "Home") if en else ("Mapa do site", "Início")
+    return (f'<nav class="mapa" aria-label="{title}">\n<ul class="arvore">\n'
+            f'  <li><a href="index.html">{home}</a></li>\n{tree}\n</ul>\n</nav>\n')
+
+
+def publish(source, name, en, index):
     page = english(source) if en else source
+    if name != "index.html":
+        page = page.replace("<body>", '<body class="com-mapa">\n' + site_map(english(index) if en else index, name, en), 1)
     head = [
         f'<link rel="canonical" href="{address(name, en)}">',
         f'<link rel="alternate" hreflang="pt-BR" href="{address(name, False)}">',
@@ -149,10 +168,11 @@ def main(out):
     pages = sorted(SITE.glob("*.html"), key=lambda p: (p.name != "index.html", p.name))
     # Search engine verification files are plain .html files without a <head>: published as they are.
     pages = [p for p in pages if "</head>" in p.read_text(encoding="utf-8")]
+    index = (SITE / "index.html").read_text(encoding="utf-8")
     for page in pages:
         source = page.read_text(encoding="utf-8")
-        (out / page.name).write_text(publish(source, page.name, False), encoding="utf-8")
-        (out / "en" / page.name).write_text(publish(source, page.name, True), encoding="utf-8")
+        (out / page.name).write_text(publish(source, page.name, False, index), encoding="utf-8")
+        (out / "en" / page.name).write_text(publish(source, page.name, True, index), encoding="utf-8")
     (out / "sitemap.xml").write_text(sitemap([p.name for p in pages]), encoding="utf-8")
 
 

@@ -25,6 +25,8 @@
 <h1>UTAU FLOSS</h1>
 <p data-en="A free and open source singing voice synthesizer, the classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada livre e de código aberto, no jeito do UTAU clássico, para Windows, macOS e Linux.</p>
 <p><a id="idioma" lang="en" aria-label="Switch to English">EN</a></p>
+<p><input type="search" id="busca" placeholder="Pesquisar" data-en-placeholder="Search" aria-label="Pesquisar" data-en-aria-label="Search"></p>
+<ul id="achados" aria-live="polite" hidden></ul>
 <ul class="arvore">
   <li id="baixar"><span data-en="Download">Baixar</span>
     <ul>
@@ -105,5 +107,77 @@
   <li><a href="https://discord.gg/qChvCfWFBG">Discord</a></li>
 </ul>
 <p data-en="Free software under the GPL version 3.">Software livre sob a GPL versão 3.</p>
+<script>
+// Busca no site inteiro: lê as outras páginas na primeira pesquisa e mostra as seções que têm todas as palavras.
+const busca = document.getElementById("busca");
+const achados = document.getElementById("achados");
+const arvore = document.querySelector(".arvore");
+const ingles = document.documentElement.lang === "en";
+// Sem acento e em minúsculas, mantendo o tamanho, para o trecho sair no lugar certo.
+const simples = t => t.replace(/./gu, c => c.normalize("NFD")[0].toLowerCase());
+const limpo = t => t.replace(/\s+/g, " ").trim();
+
+function secoes(doc, url) {
+  const pagina = limpo(doc.querySelector("h1").textContent);
+  const lista = [{ url, titulo: pagina, texto: "" }];
+  const ler = no => {
+    if (no.nodeType === Node.TEXT_NODE) { lista.at(-1).texto += no.textContent; return; }
+    if (no.nodeType !== Node.ELEMENT_NODE || no.matches("script")) return;
+    if (no.matches("h2")) {
+      const id = no.id || no.closest("section[id]")?.id;
+      lista.push({ url: id ? url + "#" + id : url, titulo: pagina + " › " + limpo(no.textContent), texto: "" });
+    }
+    lista.at(-1).texto += " ";
+    no.childNodes.forEach(ler);
+  };
+  ler(doc.querySelector("main"));
+  return lista;
+}
+
+let indice;
+function carregar() {
+  const paginas = [...new Set([...arvore.querySelectorAll('a[href*=".html"]')].map(a => a.getAttribute("href").split("#")[0]))];
+  const downloads = { url: "#baixar", titulo: ingles ? "Download" : "Baixar", texto: document.getElementById("baixar").textContent };
+  return indice ??= Promise.all(paginas.map(async url => {
+    const resposta = await fetch(url);
+    if (!resposta.ok) throw new Error(url);
+    return secoes(new DOMParser().parseFromString(await resposta.text(), "text/html"), url);
+  })).then(l => [downloads, ...l.flat()]).catch(erro => { indice = undefined; throw erro; });
+}
+
+function item(secao, palavras) {
+  const texto = limpo(secao.texto);
+  const onde = Math.max(0, simples(texto).indexOf(palavras[0]) - 60);
+  const li = document.createElement("li");
+  const a = li.appendChild(document.createElement("a"));
+  a.href = secao.url;
+  a.textContent = secao.titulo;
+  li.append(document.createElement("br"), (onde ? "…" : "") + texto.slice(onde, onde + 160) + (onde + 160 < texto.length ? "…" : ""));
+  return li;
+}
+
+async function pesquisar() {
+  const pedido = busca.value;
+  const palavras = simples(pedido).split(/\s+/).filter(Boolean);
+  arvore.hidden = palavras.length > 0;
+  achados.hidden = !arvore.hidden;
+  if (!arvore.hidden) return;
+  let itens;
+  try {
+    const todas = await carregar();
+    const tem = (texto, p) => simples(texto).includes(p);
+    itens = todas.filter(s => palavras.every(p => tem(s.titulo + " " + s.texto, p)))
+      // As que têm a palavra no título vêm primeiro.
+      .sort((a, b) => palavras.some(p => tem(b.titulo, p)) - palavras.some(p => tem(a.titulo, p)))
+      .map(s => item(s, palavras));
+    if (!itens.length) itens = [ingles ? "Nothing found." : "Nada encontrado."];
+  } catch {
+    itens = [ingles ? "Could not load the pages." : "Não deu para carregar as páginas."];
+  }
+  if (pedido === busca.value) achados.replaceChildren(...itens);
+}
+busca.addEventListener("input", pesquisar);
+pesquisar();
+</script>
 </body>
 </html>

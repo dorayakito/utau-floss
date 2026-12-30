@@ -8,3 +8,12 @@ span.n { margin-left: 0.5rem; }
 .arvore, .arvore ul { list-style: none; padding-left: 1.2rem; border-left: 1px solid #999; }
 h1 em, h2 em { font-style: normal; }
 .resumo strong { margin-right: 0.4rem; }
+
+/* Mapa lateral, gerado por scripts/build_site.py. Em tela estreita, fica no topo. */
+.mapa { font-size: 0.875rem; max-height: 12rem; overflow-y: auto; border-bottom: 1px solid #999; }
+.mapa .arvore { padding-left: 0; border-left: 0; }
+.mapa [aria-current] { font-weight: bold; }
+@media (min-width: 64rem) {
+  body.com-mapa { max-width: 68rem; padding-left: 18rem; }
+  .mapa { position: fixed; top: 0; bottom: 0; left: 0; width: 15rem; max-height: none; padding: 0 1rem; border-bottom: 0; border-right: 1px solid #999; }
+}
