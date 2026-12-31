@@ -44,7 +44,12 @@ int main(int argc, char* argv[]) {
     // Size of the interface and antialiasing are settings that only take effect at startup.
     const QSettings early("utau-rt", "utau-rt");
     const int scalePercent = early.value("ui/scalePercent", 0).toInt();
-    if (scalePercent >= 50 && scalePercent <= 300 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    constexpr int kMinScale = 100; // below it, Qt on Linux repaints only parts of the window
+#else
+    constexpr int kMinScale = 50;
+#endif
+    if (scalePercent >= kMinScale && scalePercent <= 300 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
         qputenv("QT_SCALE_FACTOR", QByteArray::number(scalePercent / 100.0, 'f', 2));
     }
     const int samples = early.value("ui/antialiasing", 4).toInt();

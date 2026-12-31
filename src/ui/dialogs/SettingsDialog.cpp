@@ -99,6 +99,9 @@ AppSettings AppSettings::load() {
     }
     s.language = qs.value("ui/language").toString();
     s.uiScalePercent = qs.value("ui/scalePercent", 0).toInt();
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    if (s.uiScalePercent < 100) s.uiScalePercent = 0; // no longer offered: back to the system's
+#endif
     s.antialiasing = qs.value("ui/antialiasing", 4).toInt();
     s.discordPresence = qs.value("discord/presence", false).toBool();
     s.discordShowProject = qs.value("discord/showProject", true).toBool();
@@ -265,7 +268,10 @@ QWidget* SettingsDialog::buildAppearanceTab(const AppSettings& current) {
     auto* uiForm = new QFormLayout(uiGroup);
     m_scaleCombo = new QComboBox(uiGroup);
     m_scaleCombo->addItem(T("Automatic (system)"), 0);
-    for (const int percent : {75, 90, 100, 110, 125, 150, 175, 200}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
+#if !(defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    for (const int percent : {75, 90}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
+#endif
+    for (const int percent : {100, 110, 125, 150, 175, 200}) m_scaleCombo->addItem(QString("%1%").arg(percent), percent);
     if (m_scaleCombo->findData(current.uiScalePercent) < 0) m_scaleCombo->addItem(QString("%1%").arg(current.uiScalePercent), current.uiScalePercent);
     m_scaleCombo->setCurrentIndex(std::max(0, m_scaleCombo->findData(current.uiScalePercent)));
     m_scaleCombo->setToolTip(T("Size of the whole interface. Lower it on a small screen, raise it on a large one or a high-resolution display."));
