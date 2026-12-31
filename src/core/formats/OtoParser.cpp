@@ -111,8 +111,11 @@ bool saveOtoIniFile(const std::string& filePath, const std::vector<OtoEntry>& en
         buffer << old.rdbuf();
         previous = buffer.str();
     }
+    const std::string bytes = otoBytesLike(serializeOtoIni(entries), previous);
+    // What is about to be replaced is kept beside it; unchanged files leave the older copy alone.
+    if (!previous.empty() && previous != bytes && !writeFileAtomically(filePath + ".bak", previous)) return false;
     // Atomically: a failed write (a full disk, a removed drive) leaves the old oto.ini whole.
-    return writeFileAtomically(filePath, otoBytesLike(serializeOtoIni(entries), previous));
+    return writeFileAtomically(filePath, bytes);
 }
 
 } // namespace utau::core

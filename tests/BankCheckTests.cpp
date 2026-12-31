@@ -51,8 +51,12 @@ void otoKeepsItsEncoding() {
     std::ofstream(oto, std::ios::binary) << sjisA << ".wav=- " << sjisA << ",10,20,-30,40,5\r\n";
     auto entries = loadOtoIniFile(oto.string());
     check(entries.size() == 1 && entries[0].alias == "- \xE3\x81\x82", "Shift-JIS read as UTF-8");
+    const std::string original = bytesOf(oto);
     check(saveOtoIniFile(oto.string(), entries), "save");
     const std::string saved = bytesOf(oto);
+    const fs::path bak = dir / "oto.ini.bak";
+    check(bytesOf(bak) == original, "the replaced oto.ini is kept as .bak");
+    check(saveOtoIniFile(oto.string(), entries) && bytesOf(bak) == original, "saving the same keeps the older copy");
     check(saved.rfind(sjisA + ".wav=- " + sjisA + ",10.00,", 0) == 0, "saved back in Shift-JIS");
     check(saved.find("\r\n") != std::string::npos && saved.find("\n") == saved.find("\r\n") + 1, "CRLF kept");
 

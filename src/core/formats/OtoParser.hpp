@@ -24,6 +24,7 @@ std::string otoBytesLike(const std::string& text, const std::string& previous);
 
 /// Saves OtoEntry records to an oto.ini file on disk, atomically, in the encoding and line ends the
 /// file already had (see otoBytesLike).
+/// A file whose content changes is first copied to `filePath` + ".bak".
 bool saveOtoIniFile(const std::string& filePath, const std::vector<OtoEntry>& entries);
 
 } // namespace utau::core
