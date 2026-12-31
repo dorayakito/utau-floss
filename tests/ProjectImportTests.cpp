@@ -259,6 +259,27 @@ void testSvp() {
     }
 }
 
+// A group used twice, moved and trimmed by its references, with Synthesizer V's own pitch curve.
+void testSvpRepeatedGroups() {
+    const std::string text = R"({"time":{"tempo":[{"position":0,"bpm":120}]},
+      "library":[{"uuid":"g1","notes":[{"onset":0,"duration":705600000,"lyrics":"la","pitch":60},
+                                       {"onset":705600000,"duration":705600000,"lyrics":"lo","pitch":62}]}],
+      "tracks":[{"name":"Lead","groups":[
+        {"groupID":"g1","blickOffset":1411200000,"blickAbsoluteBegin":1411200000,"blickAbsoluteEnd":-1,
+         "systemPitchDelta":{"mode":"cubic","points":[0,50,1411200000,50]}},
+        {"groupID":"g1","blickOffset":5644800000,"blickAbsoluteBegin":6350400000,"blickAbsoluteEnd":-1,"pitchOffset":12}]}]})";
+    ProjectImport out;
+    std::string error;
+    check(importSvp(writeFile("repeat.svp", text), out, error), "svp repeat: reads " + error);
+    if (out.project.tracks.empty()) return;
+    const auto& notes = out.project.tracks[0].notes;
+    check(notes.size() == 3, "svp repeat: the trimmed note is left out");
+    if (notes.size() != 3) return;
+    check(notes[0].startTick == 960 && notes[1].startTick == 1440, "svp repeat: placed at blickOffset");
+    check(!notes[0].pitchBend.empty() && std::abs(notes[0].pitchBend.front() - 50.0) < 0.01, "svp repeat: system pitch");
+    check(notes[2].startTick == 4320 && notes[2].noteNum == 74, "svp repeat: second reference, transposed");
+}
+
 void testSvpOldFormatWithMainGroup() {
     // Older files keep the notes in the track's own main group, with no library.
     const std::string text = R"({"version":113,"time":{"tempo":[{"position":0,"bpm":100.0}]},
@@ -440,6 +461,7 @@ int main() {
     testLyricFiles();
     testDamagedNewFormats();
     testSvp();
+    testSvpRepeatedGroups();
     testSvpOldFormatWithMainGroup();
     testMusicXml();
     testUnknownFormat();

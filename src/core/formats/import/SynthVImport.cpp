@@ -30,43 +30,44 @@ constexpr double kSynthVBlicksPerTick = 705600000.0 / kTicksPerBeat; ///< Synthe
 
 namespace {
 
-/// The pitch curve of an SVP group (pitchDelta: flat [time, cents, time, cents, ...], time in blicks
-/// on the group's timeline), moved to the project timeline in seconds. `begin`/`offset` are the
-/// group's placement, as for its notes.
-std::vector<std::pair<double, double>> svpPitchCurve(const json::Value& group, double begin, double offset, const TempoMap& timeline) {
+/// An SVP curve (flat [time, cents, ...], time in blicks on the group's timeline), moved to the project
+/// timeline in seconds. `offset` is where the group reference puts it, as for its notes.
+std::vector<std::pair<double, double>> svpCurve(const json::Value& points, double offset, const TempoMap& timeline) {
     std::vector<std::pair<double, double>> curve;
-    const auto& points = group["parameters"]["pitchDelta"]["points"].array;
-    for (size_t k = 0; k + 1 < points.size(); k += 2) {
-        const double blick = points[k].numberOr(0.0) + begin - offset;
-        curve.emplace_back(timeline.secondsAt(blick / kSynthVBlicksPerTick), points[k + 1].numberOr(0.0));
+    for (size_t k = 0; k + 1 < points.array.size(); k += 2) {
+        const double blick = points.array[k].numberOr(0.0) + offset;
+        curve.emplace_back(timeline.secondsAt(blick / kSynthVBlicksPerTick), points.array[k + 1].numberOr(0.0));
     }
     std::stable_sort(curve.begin(), curve.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     return curve;
 }
 
-/// The curve sampled every 5 ms from `startSec` to `endSec`, as the note's own pitch bend (cents).
-/// Empty when the curve is flat there, so the note keeps no bend at all.
-std::vector<double> sampleSvpBend(const std::vector<std::pair<double, double>>& curve, double startSec, double endSec) {
+/// The curve's value at `t`, held flat past its ends. `at` remembers the segment between calls with rising `t`.
+double curveAt(const std::vector<std::pair<double, double>>& curve, double t, size_t& at) {
+    if (curve.empty()) return 0.0;
+    while (at + 1 < curve.size() && curve[at + 1].first <= t) ++at;
+    if (t <= curve.front().first) return curve.front().second;
+    if (t >= curve.back().first) return curve.back().second;
+    const auto& a = curve[at];
+    const auto& b = curve[at + 1];
+    const double span = b.first - a.first;
+    return span > 1e-12 ? a.second + (b.second - a.second) * (t - a.first) / span : b.second;
+}
+
+/// The drawn curve plus Synthesizer V's own (the transitions and vibrato it generated), sampled every
+/// 5 ms from `startSec` to `endSec` as the note's pitch bend (cents). Empty when flat there.
+std::vector<double> sampleSvpBend(const std::vector<std::pair<double, double>>& drawn,
+                                  const std::vector<std::pair<double, double>>& system, double startSec, double endSec) {
     std::vector<double> bend;
-    if (curve.empty() || endSec <= startSec) return bend;
+    if ((drawn.empty() && system.empty()) || endSec <= startSec) return bend;
     const size_t steps = static_cast<size_t>(std::max(1.0, std::ceil((endSec - startSec) * 1000.0 / 5.0)));
     bend.resize(steps + 1, 0.0);
     bool any = false;
-    size_t at = 0;
+    size_t atDrawn = 0, atSystem = 0;
     for (size_t i = 0; i <= steps; ++i) {
         const double t = startSec + static_cast<double>(i) * 0.005;
-        while (at + 1 < curve.size() && curve[at + 1].first <= t) ++at;
-        double cents = 0.0;
-        if (t <= curve.front().first) cents = curve.front().second;
-        else if (t >= curve.back().first) cents = curve.back().second;
-        else {
-            const auto& a = curve[at];
-            const auto& b = curve[at + 1];
-            const double span = b.first - a.first;
-            cents = span > 1e-12 ? a.second + (b.second - a.second) * (t - a.first) / span : b.second;
-        }
-        bend[i] = cents;
-        any = any || std::abs(cents) > 1e-9;
+        bend[i] = curveAt(drawn, t, atDrawn) + curveAt(system, t, atSystem);
+        any = any || std::abs(bend[i]) > 1e-9;
     }
     if (!any) bend.clear();
     return bend;
@@ -117,27 +118,34 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
     for (const json::Value& trackNode : doc["tracks"].array) {
         Track track;
         track.name = trackNode["name"].stringOr("Layer");
-        // Where the notes are: the library groups the track refers to, and in older files the
-        // track's own groups. The main group of an old file holds its notes directly.
-        struct Source { const json::Value* group; double begin; double offset; };
+        // Where the notes are: the track's own main group, and the library groups it refers to (older
+        // files keep the group inline). A reference puts its group at blickOffset and shows only what
+        // falls between blickAbsoluteBegin and blickAbsoluteEnd (-1: to the end).
+        struct Source { const json::Value* group; const json::Value* ref; };
         std::vector<Source> sources;
-        if (!trackNode["mainGroup"]["notes"].array.empty()) sources.push_back({&trackNode["mainGroup"], 0.0, 0.0});
+        if (!trackNode["mainGroup"]["notes"].array.empty()) sources.push_back({&trackNode["mainGroup"], &trackNode["mainRef"]});
         for (const json::Value& ref : trackNode["groups"].array) {
             auto it = groupByUuid.find(ref["groupID"].stringOr(""));
             const json::Value* group = it != groupByUuid.end() ? it->second : &ref;
-            sources.push_back({group, ref["blickAbsoluteBegin"].numberOr(0.0), ref["blickOffset"].numberOr(0.0)});
+            sources.push_back({group, &ref});
         }
         for (const Source& src : sources) {
             const json::Value& group = *src.group;
-            const double begin = src.begin;
-            const double offset = src.offset;
-            const auto curve = svpPitchCurve(group, begin, offset, timeline);
+            const json::Value& ref = *src.ref;
+            const double offset = ref["blickOffset"].numberOr(0.0);
+            const double from = std::max(0.0, ref["blickAbsoluteBegin"].numberOr(0.0));
+            const double until = ref["blickAbsoluteEnd"].numberOr(-1.0);
+            const double transpose = ref["pitchOffset"].numberOr(0.0);
+            const auto drawn = svpCurve(group["parameters"]["pitchDelta"]["points"], offset, timeline);
+            const auto system = svpCurve(ref["systemPitchDelta"]["points"], offset, timeline);
             for (const json::Value& sn : group["notes"].array) {
                 // Sung notes, singing and rap; other kinds are not voice.
                 const std::string type = sn["musicalType"].stringOr("singing");
                 if (type != "singing" && type != "rap") continue;
-                // The onset is inside the group: shift it to the project and to the group's start.
-                const double onsetTick = (sn["onset"].numberOr(0.0) + begin - offset) / kSynthVBlicksPerTick;
+                // The onset is inside the group: shift it to the project.
+                const double start = sn["onset"].numberOr(0.0) + offset;
+                if (start < from || (until >= 0.0 && start >= until)) continue;
+                const double onsetTick = start / kSynthVBlicksPerTick;
                 const double endTickExact = onsetTick + sn["duration"].numberOr(0.0) / kSynthVBlicksPerTick;
                 const double onsetSec = timeline.secondsAt(onsetTick);
                 const double endSec = timeline.secondsAt(endTickExact);
@@ -149,8 +157,8 @@ bool importSvp(const std::string& filePath, ProjectImport& out, std::string& err
                 // SVP's pitch is the curve alone: no automatic portamento between the notes.
                 n.portamentoMs = 0.0;
                 n.pbStartMs = 0.0;
-                n.pitchBend = sampleSvpBend(curve, onsetSec, endSec);
-                n.noteNum = keyOf(sn["pitch"].numberOr(60.0));
+                n.pitchBend = sampleSvpBend(drawn, system, onsetSec, endSec);
+                n.noteNum = keyOf(sn["pitch"].numberOr(60.0) + transpose);
                 n.lyric = sn["lyrics"].stringOr("");
                 if (n.lyric.empty()) n.lyric = "a";
                 if (!sn["phonemes"].stringOr("").empty()) ++phonemesGiven;
