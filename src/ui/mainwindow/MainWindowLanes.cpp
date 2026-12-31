@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
+#include <QStatusBar>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
@@ -299,6 +300,7 @@ void MainWindow::showLanes() {
     });
     // Few fit in a phone's width: those of the mode come first.
     if (phone) std::stable_partition(tabs.begin(), tabs.end(), [&](const auto& l) { return shown.contains(l.tag); });
+    if (!phone) tabs.clear(); // on a desktop the favorites are in the button's menu
     for (const auto& l : tabs) {
         auto* chip = new QPushButton(l.label, m_laneBar);
         chip->setObjectName("toggle");
@@ -358,25 +360,34 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
     auto* menu = new QMenu(add);
     connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
         menu->clear();
+        const auto catalog = laneCatalog();
+        const auto add = [&](const PianoRollWidget::Lane& l) {
+            auto* act = menu->addAction(QString(l.label).replace('&', "&&"), this, [this, tag = l.tag]() { toggleLane(tag); });
+            act->setCheckable(true);
+            act->setChecked(m_modeLanes[static_cast<size_t>(m_editMode)].contains(l.tag));
+        };
+        // The favorites first (the star beside a lane's name), then the others.
+        bool favorites = false;
+        for (const auto& l : catalog) {
+            if (!m_favoriteLanes.contains(l.tag)) continue;
+            add(l);
+            favorites = true;
+        }
+        if (favorites) menu->addSeparator();
         bool flags = false;
-        for (const auto& l : laneCatalog()) {
+        for (const auto& l : catalog) {
+            if (m_favoriteLanes.contains(l.tag)) continue;
             if (!flags && l.mode == PianoRollWidget::ParamMode::Flag) {
                 menu->addSeparator();
                 flags = true;
             }
-            auto* act = menu->addAction(QString(l.label).replace('&', "&&"), this, [this, tag = l.tag]() { toggleLane(tag); });
-            act->setCheckable(true);
-            act->setChecked(m_modeLanes[static_cast<size_t>(m_editMode)].contains(l.tag));
+            add(l);
         }
     });
     add->setMenu(menu);
     row->addWidget(add);
-    row->addSpacing(10);
-    auto* favorites = new QLabel(T("Favorites"), m_laneBar);
-    favorites->setObjectName("dim");
-    favorites->setFixedWidth(std::max(60, favorites->sizeHint().width()));
-    row->addWidget(favorites);
     row->addStretch(1);
+    m_addLaneBtn = add;
 
     if (phoneLayout()) { // a finger's height, and the words give their place to the tabs
         add->setText(QStringLiteral("+"));
@@ -386,7 +397,8 @@ QWidget* MainWindow::buildLaneBar(QWidget* parent) {
         connect(add, &QPushButton::clicked, this, [this, menu]() {
             new PhoneMenu(menu, T("Lanes"), this, PhoneMenu::Side::Bottom); // deletes itself
         });
-        favorites->hide();
+    } else { // no bar of its own: its height goes to the piano roll
+        statusBar()->addPermanentWidget(add);
     }
 
     connect(m_pianoRoll, &PianoRollWidget::laneClosed, this, [this](const QString& tag) {

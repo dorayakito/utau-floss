@@ -313,7 +313,7 @@ QJsonObject DiscordPresence::buildActivity(const PresenceInfo& info, const Prese
         // Two at most: Discord refuses more.
         activity["buttons"] = QJsonArray{
             QJsonObject{{"label", text("Website", "Site do UTAU FLOSS")},
-                        {"url", "https://dorayakito.github.io/utau-floss/"}},
+                        {"url", "https://utaufloss.site/"}},
             QJsonObject{{"label", text("Get UTAU FLOSS", "Baixar o UTAU FLOSS")},
                         {"url", "https://github.com/dorayakito/utau-floss/releases"}}};
     }

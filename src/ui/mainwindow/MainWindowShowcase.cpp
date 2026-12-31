@@ -113,14 +113,19 @@ void MainWindow::onShowcase() {
     const size_t srcCh = static_cast<size_t>(std::max(1, rendered.channels));
     size_t frames = rendered.samples.size() / srcCh;
     frames = std::max(frames, static_cast<size_t>(std::llround((tempo.secondsAt(lastEnd) + 1.5) * rate)));
-    struct Mixed { const core::BackingTrack* track; std::shared_ptr<const audio::BackingAudio> audio; };
+    struct Mixed { const core::BackingTrack* track; std::shared_ptr<const std::vector<float>> stereo; };
     std::vector<Mixed> backings;
     if (rate == audio::BackingAudio::kRate) {
-        for (const core::BackingTrack& b : m_project.backings) {
+        for (size_t i = 0; i < m_project.backings.size(); ++i) {
+            const core::BackingTrack& b = m_project.backings[i];
             const auto decoded = m_backings.find(b.path);
-            if (b.muted || !decoded || !decoded->stereo) continue;
-            backings.push_back({&b, decoded});
-            const double end = b.offsetMs / 1000.0 + static_cast<double>(decoded->stereo->size() / 2) / rate;
+            if (b.muted || m_project.anySolo() || !decoded || !decoded->stereo) continue;
+            auto stereo = decoded->stereo;
+            if (const auto chain = backingChain(static_cast<int>(i))) {
+                stereo = std::make_shared<const std::vector<float>>(audio::withEffects(*stereo, *chain));
+            }
+            backings.push_back({&b, stereo});
+            const double end = b.offsetMs / 1000.0 + static_cast<double>(stereo->size() / 2) / rate;
             frames = std::max(frames, static_cast<size_t>(std::llround(std::max(0.0, end) * rate)));
         }
     }
@@ -133,7 +138,7 @@ void MainWindow::onShowcase() {
     }
     for (const Mixed& b : backings) {
         const long long first = std::llround(-b.track->offsetMs / 1000.0 * rate);
-        audio::mixBacking(source->stereo.data(), frames, *b.audio->stereo, first,
+        audio::mixBacking(source->stereo.data(), frames, *b.stereo, first,
                           static_cast<float>(std::pow(10.0, b.track->gainDb / 20.0)));
     }
     // A safety limit, not a normalizer: the sum of voices and instrumental can pass full scale.

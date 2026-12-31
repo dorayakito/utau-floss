@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "core/model/CurveStroke.hpp"
 #include "core/model/PitchCurve.hpp"
 #include "core/model/Vibrato.hpp"
 #include "core/tools/AutoPitch.hpp"
@@ -208,9 +209,27 @@ void testAutoPitchTake() {
     check(first.cents != second.cents && first.cents != plain.cents, 1.0, "versions differ");
 }
 
+void testCurveStroke() {
+    std::vector<ValuePoint> curve;
+    // On an empty curve only the drawn stretch changes: the ends keep the note's value.
+    strokeCurve(curve, 100.0, 200.0, 150.0, 300.0, 50.0);
+    check(curve.front().value, 100.0, "before the stroke");
+    check(curve.back().value, 100.0, "after the stroke");
+    check(static_cast<double>(curve.size()), 4.0, "points of a stroke");
+    // Drawing back over it replaces what was there, leaving no old points inside.
+    strokeCurve(curve, 100.0, 350.0, 120.0, 150.0, 120.0);
+    for (const auto& p : curve) {
+        if (p.offsetMs >= 150.0 && p.offsetMs <= 350.0) check(p.value, 120.0, "redrawn stretch");
+    }
+    const auto natural = [](double) { return 100.0; };
+    eraseCurve(curve, natural, 100.0, 400.0);
+    check(static_cast<double>(curve.size()), 0.0, "erasing all that was drawn empties the curve");
+}
+
 } // namespace
 
 int main() {
+    testCurveStroke();
     testAutoPitchTake();
     testFlags();
     testTakeover();

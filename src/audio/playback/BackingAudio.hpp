@@ -9,6 +9,10 @@
 
 namespace utau::audio {
 
+namespace fx {
+class EffectChain;
+}
+
 /// An instrumental (backing track) ready to play and to draw: stereo at the playback rate, with the
 /// peaks of every block of frames, so that a long song can be drawn at any zoom without a scan.
 struct BackingAudio {
@@ -32,6 +36,10 @@ struct BackingAudio {
 void mixBacking(float* out, size_t frames, const std::vector<float>& stereo, long long first, float gain);
 /// The same, with the gain going from `from` to `to` along the frames.
 void mixBacking(float* out, size_t frames, const std::vector<float>& stereo, long long first, float from, float to);
+
+/// The whole of `stereo` through `chain`, with the effects' tail after it. Takes the chain for as long as
+/// it runs.
+std::vector<float> withEffects(const std::vector<float>& stereo, fx::EffectChain& chain);
 
 /// File types that can be loaded: wav, mp3 and ogg (by extension).
 bool isBackingFile(const std::string& path);

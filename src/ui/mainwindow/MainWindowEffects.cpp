@@ -8,6 +8,7 @@
 #include "ui/fx/EffectsWindow.hpp"
 #include "ui/fx/Vst3Catalog.hpp"
 
+#include <QFileInfo>
 #include <QStatusBar>
 #include <QTimer>
 
@@ -33,26 +34,66 @@ bool shapesMatch(const std::shared_ptr<audio::fx::EffectChain>& chain, const std
 
 } // namespace
 
+namespace {
+/// One chain to keep: a layer's or an instrumental's.
+struct Wanted {
+    int key;
+    int target; ///< As openEffects takes it
+    std::string name;
+    const std::vector<core::EffectSlot>& effects;
+};
+
+std::vector<Wanted> wantedChains(const core::Project& project, int backingTarget) {
+    std::vector<Wanted> out;
+    for (size_t i = 0; i < project.tracks.size(); ++i) {
+        const core::Track& t = project.tracks[i];
+        out.push_back({t.id, static_cast<int>(i), t.name, t.effects});
+    }
+    for (size_t i = 0; i < project.backings.size(); ++i) {
+        const core::BackingTrack& b = project.backings[i];
+        const int n = static_cast<int>(i);
+        out.push_back({-1 - n, backingTarget + n, QFileInfo(QString::fromStdString(b.path)).fileName().toStdString(), b.effects});
+    }
+    return out;
+}
+} // namespace
+
+std::vector<core::EffectSlot>* MainWindow::effectsOf(int target) {
+    if (target >= kBackingFx) {
+        const auto i = static_cast<size_t>(target - kBackingFx);
+        return i < m_project.backings.size() ? &m_project.backings[i].effects : nullptr;
+    }
+    return target >= 0 && static_cast<size_t>(target) < m_project.tracks.size()
+        ? &m_project.tracks[static_cast<size_t>(target)].effects : nullptr;
+}
+
+std::shared_ptr<audio::fx::EffectChain> MainWindow::backingChain(int index) const {
+    const auto it = m_trackFx.find(-1 - index);
+    return it == m_trackFx.end() || !it->second.chain || it->second.chain->empty() ? nullptr : it->second.chain;
+}
+
 bool MainWindow::effectsNeedRebuild() const {
-    for (const auto& track : m_project.tracks) {
-        const auto it = m_trackFx.find(track.id);
-        if (track.effects.empty()) {
+    size_t made = 0;
+    for (const Wanted& w : wantedChains(m_project, kBackingFx)) {
+        const auto it = m_trackFx.find(w.key);
+        if (w.effects.empty()) {
             if (it != m_trackFx.end()) return true;
             continue;
         }
-        if (it == m_trackFx.end() || !shapesMatch(it->second.chain, track.effects)) return true;
+        ++made;
+        if (it == m_trackFx.end() || !shapesMatch(it->second.chain, w.effects)) return true;
     }
-    return false;
+    return made != m_trackFx.size(); // a chain whose layer or instrumental is gone
 }
 
 void MainWindow::syncTrackEffects(bool renderStopped) {
     const audio::fx::Context context = renderContext(m_project);
     std::set<int> alive;
     bool rebuiltShown = false;
-    for (const auto& track : m_project.tracks) {
+    for (const Wanted& track : wantedChains(m_project, kBackingFx)) {
         if (track.effects.empty()) continue;
-        alive.insert(track.id);
-        TrackFx& rec = m_trackFx[track.id];
+        alive.insert(track.key);
+        TrackFx& rec = m_trackFx[track.key];
         if (shapesMatch(rec.chain, track.effects)) {
             // Same effects, same order: only values. Built-in values and bypass go through the chain's
             // queue; a VST3 whose saved state differs from what it holds (undo, a loaded project) gets
@@ -71,9 +112,7 @@ void MainWindow::syncTrackEffects(bool renderStopped) {
         if (!renderStopped) continue; // made at the next play, when no render holds the chain
         // Another set of effects: a new chain, reusing the plugins already loaded (a VST3 takes a
         // while to start, and its window and state stay as they were).
-        if (m_effectsWindow && m_effectsWindow->trackIndex() >= 0 &&
-            static_cast<size_t>(m_effectsWindow->trackIndex()) < m_project.tracks.size() &&
-            m_project.tracks[static_cast<size_t>(m_effectsWindow->trackIndex())].id == track.id) {
+        if (m_effectsWindow && m_effectsWindow->trackIndex() == track.target) {
             m_effectsWindow->closePluginWindows();
             rebuiltShown = true;
         }
@@ -150,8 +189,8 @@ audio::fx::EffectsForTrack MainWindow::effectsForRender() const {
     };
 }
 
-void MainWindow::openEffects(int trackIndex) {
-    if (trackIndex < 0 || static_cast<size_t>(trackIndex) >= m_project.tracks.size()) return;
+void MainWindow::openEffects(int target) {
+    if (!effectsOf(target)) return;
     auto& catalog = Vst3Catalog::instance();
     catalog.setFolders(m_settings.vst3Folders, m_settings.vst3SystemFolders);
     if (!m_effectsWindow) {
@@ -163,22 +202,22 @@ void MainWindow::openEffects(int trackIndex) {
 
         connect(m_effectsWindow, &fx::EffectsWindow::slotsChanged, this,
                 [this](int t, const std::vector<core::EffectSlot>& effects, bool structural) {
-                    if (t < 0 || static_cast<size_t>(t) >= m_project.tracks.size()) return;
+                    if (!effectsOf(t)) return;
                     const bool wasPlaying = m_playing;
                     if (structural && wasPlaying) onPause();
-                    m_project.tracks[static_cast<size_t>(t)].effects = effects;
+                    *effectsOf(t) = effects;
                     syncTrackEffects(!m_playing);
+                    pushBackingToPlayer(); // its chain may be another
                     pushUndoSnapshot();
                     refreshEffectsWindow();
                     refreshLayersList();
                     if (structural && wasPlaying) onPlayToggle();
                 });
         connect(m_effectsWindow, &fx::EffectsWindow::paramChanged, this, [this](int t, int slot, const QString& id, double v) {
-            if (t < 0 || static_cast<size_t>(t) >= m_project.tracks.size()) return;
-            auto& track = m_project.tracks[static_cast<size_t>(t)];
-            if (slot < 0 || static_cast<size_t>(slot) >= track.effects.size()) return;
-            track.effects[static_cast<size_t>(slot)].setParam(id.toStdString(), v);
-            if (const auto it = m_trackFx.find(track.id); it != m_trackFx.end() && it->second.chain) {
+            auto* effects = effectsOf(t);
+            if (!effects || slot < 0 || static_cast<size_t>(slot) >= effects->size()) return;
+            (*effects)[static_cast<size_t>(slot)].setParam(id.toStdString(), v);
+            if (const auto it = m_trackFx.find(fxKey(t)); it != m_trackFx.end() && it->second.chain) {
                 it->second.chain->queueParam(static_cast<size_t>(slot), id.toStdString(), v);
             }
             setDirty(true);
@@ -198,7 +237,8 @@ void MainWindow::openEffects(int trackIndex) {
     } else {
         syncTrackEffects(!m_playing);
     }
-    m_effectsTrack = trackIndex;
+    m_effectsTrack = target;
+    pushBackingToPlayer();
     refreshEffectsWindow();
     m_effectsWindow->show();
     m_effectsWindow->raise();
@@ -253,17 +293,24 @@ void MainWindow::updateLayerMix() {
 void MainWindow::refreshEffectsWindow() {
     if (!m_effectsWindow) return;
     int t = m_effectsWindow->isVisible() || m_effectsTrack >= 0 ? m_effectsTrack : -1;
-    if (t < 0 || static_cast<size_t>(t) >= m_project.tracks.size()) t = m_project.activeTrackIndex;
-    if (t < 0 || static_cast<size_t>(t) >= m_project.tracks.size()) return;
+    if (!effectsOf(t)) t = m_project.activeTrackIndex;
+    if (!effectsOf(t)) return;
     m_effectsTrack = t;
-    const auto& track = m_project.tracks[static_cast<size_t>(t)];
+    core::Track shown; // the window shows a name, a color and effects: an instrumental has them too
+    if (t >= kBackingFx) {
+        const core::BackingTrack& b = m_project.backings[static_cast<size_t>(t - kBackingFx)];
+        shown.name = QFileInfo(QString::fromStdString(b.path)).fileName().toStdString();
+        shown.effects = b.effects;
+    } else {
+        shown = m_project.tracks[static_cast<size_t>(t)];
+    }
     std::shared_ptr<audio::fx::EffectChain> chain;
     std::vector<QString> errors;
-    if (const auto it = m_trackFx.find(track.id); it != m_trackFx.end() && shapesMatch(it->second.chain, track.effects)) {
+    if (const auto it = m_trackFx.find(fxKey(t)); it != m_trackFx.end() && shapesMatch(it->second.chain, shown.effects)) {
         chain = it->second.chain;
         errors = it->second.errors;
     }
-    m_effectsWindow->showTrack(t, track, chain, errors);
+    m_effectsWindow->showTrack(t, shown, chain, errors);
 }
 
 void MainWindow::effectsFollowProject() {
@@ -283,15 +330,15 @@ void MainWindow::saveEditedPluginStates() {
     // A VST3's values live in the plugin: its state is copied into the project, once the editing stops.
     bool changed = false;
     for (const auto& [t, slot] : m_fxEditedPlugins) {
-        if (t < 0 || static_cast<size_t>(t) >= m_project.tracks.size()) continue;
-        auto& track = m_project.tracks[static_cast<size_t>(t)];
-        const auto it = m_trackFx.find(track.id);
-        if (it == m_trackFx.end() || !it->second.chain || static_cast<size_t>(slot) >= track.effects.size()) continue;
+        auto* effects = effectsOf(t);
+        if (!effects) continue;
+        const auto it = m_trackFx.find(fxKey(t));
+        if (it == m_trackFx.end() || !it->second.chain || static_cast<size_t>(slot) >= effects->size()) continue;
         auto* plugin = dynamic_cast<audio::vst3::Plugin*>(it->second.chain->effect(static_cast<size_t>(slot)));
         if (!plugin) continue;
         const std::string state = plugin->saveState();
-        if (state == track.effects[static_cast<size_t>(slot)].state) continue;
-        track.effects[static_cast<size_t>(slot)].state = state;
+        if (state == (*effects)[static_cast<size_t>(slot)].state) continue;
+        (*effects)[static_cast<size_t>(slot)].state = state;
         if (it->second.states.size() > static_cast<size_t>(slot)) it->second.states[static_cast<size_t>(slot)] = state;
         changed = true;
     }

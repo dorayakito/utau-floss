@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/playback/BackingAudio.hpp"
+#include "audio/fx/EffectChain.hpp"
 
 #include "audio/resamplers/RateConverter.hpp"
 
@@ -78,6 +79,24 @@ bool decode(const std::string& ext, const std::vector<unsigned char>& bytes, Raw
 }
 
 } // namespace
+
+std::vector<float> withEffects(const std::vector<float>& stereo, fx::EffectChain& chain) {
+    const std::lock_guard own(chain.renderMutex());
+    chain.reset();
+    const size_t tail = static_cast<size_t>(std::max(0.0, chain.tailSeconds()) * BackingAudio::kRate);
+    const size_t frames = stereo.size() / 2 + tail;
+    std::vector<float> left(frames, 0.0f), right(frames, 0.0f), out(frames * 2);
+    for (size_t i = 0; i < stereo.size() / 2; ++i) {
+        left[i] = stereo[i * 2];
+        right[i] = stereo[i * 2 + 1];
+    }
+    chain.process(left.data(), right.data(), frames);
+    for (size_t i = 0; i < frames; ++i) {
+        out[i * 2] = std::isfinite(left[i]) ? left[i] : 0.0f;
+        out[i * 2 + 1] = std::isfinite(right[i]) ? right[i] : 0.0f;
+    }
+    return out;
+}
 
 bool isBackingFile(const std::string& path) {
     const std::string ext = extensionOf(path);

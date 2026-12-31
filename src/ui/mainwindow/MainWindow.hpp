@@ -5,6 +5,7 @@
 #include <unordered_set>
 #include <unordered_map>
 #include "core/system/ThreadGroup.hpp"
+#include "core/tools/Phrases.hpp"
 #include "audio/engine/CrossfadeTools.hpp"
 #include "audio/playback/AudioPlayer.hpp"
 #include "audio/playback/BackingLibrary.hpp"
@@ -284,6 +285,8 @@ private:
     void toggleLayer(int index, bool core::Track::* flag); ///< Mute or solo
     void createArrangement(QWidget* parent);
     void syncArrangement();
+    /// Shows a project whose blocks were moved, pasted or deleted, and records the undo step.
+    void applyBlockEdit(const std::vector<core::NoteGroup>& blocks);
     bool chooseLayerColor(int idx); ///< Opens the color picker; true if the color changed
 
     // Instrumentals: audio files played along with the project, each shown as a band under the ruler.
@@ -323,6 +326,7 @@ private:
     void showDocument(core::UflossDocument doc, const QString& path);
     void forgetShowcase();
     bool maybeSaveChanges();
+    bool maybeSaveOto(); ///< Asks about unsaved oto.ini values; false = stay
     void setDirty(bool dirty);
     void updateWindowTitle();
     void placeFileLabel();
@@ -430,7 +434,13 @@ private:
     void addLayerActions(QMenu* menu, int idx);
 
     // Effects of the layers (MainWindowEffects.cpp)
-    void openEffects(int trackIndex);
+    /// `target`: a layer's index, or kBackingFx + an instrumental's.
+    static constexpr int kBackingFx = 1 << 20;
+    void openEffects(int target);
+    std::vector<core::EffectSlot>* effectsOf(int target); ///< Null: there is no such layer or instrumental
+    /// The key of its chain in m_trackFx: the layer's id; below zero, an instrumental.
+    int fxKey(int target) const { return target >= kBackingFx ? -1 - (target - kBackingFx) : m_project.tracks[static_cast<size_t>(target)].id; }
+    std::shared_ptr<audio::fx::EffectChain> backingChain(int index) const; ///< Null: it has no effects
     void openSettingsAt(const QString& tab);
     void takeSettings(const AppSettings& chosen); ///< Saves and applies the settings from the dialog (OK or Apply)
     /// Makes each layer's chain match its effects. Changing which effects there are, or loading a
@@ -611,7 +621,8 @@ private:
     CommandPalette* m_palette = nullptr; ///< The command search (Ctrl+K)
     PianoRollWidget* m_pianoRoll = nullptr;
     MinimapWidget* m_minimap = nullptr;
-    ArrangementWidget* m_arrangement = nullptr; ///< Takes the place of the minimap with more than one layer
+    ArrangementWidget* m_arrangement = nullptr; ///< Takes the place of the minimap
+    std::vector<std::vector<core::Note>> m_blockClip; ///< Blocks copied there, one row per layer
     OtoEditorWidget* m_otoEditor = nullptr;
     QTimer* m_playTimer = nullptr;
     DiscordPresence* m_discord = nullptr;
@@ -745,7 +756,8 @@ private:
     QLabel* m_statusLabel = nullptr;
     QTimer* m_statusTimer = nullptr;
     SidePanel* m_sidePanel = nullptr;
-    QWidget* m_laneBar = nullptr;
+    QWidget* m_laneBar = nullptr; ///< The lane tabs of a phone
+    QWidget* m_addLaneBtn = nullptr; ///< In the status bar on a desktop
     std::vector<QWidget*> m_laneChips;
     QStringList m_favoriteLanes;
     QStackedWidget* m_pages = nullptr;

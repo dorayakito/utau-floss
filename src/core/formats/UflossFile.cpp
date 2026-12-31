@@ -273,6 +273,24 @@ PitchCurveType shapeOf(const std::string& name) {
 }
 
 /// The fields of a note other than its time.
+std::vector<EffectSlot> readEffects(const json::Value& v) {
+    std::vector<EffectSlot> out;
+    for (const json::Value& f : v.array) {
+        EffectSlot fx;
+        fx.kind = line(f["kind"]);
+        if (fx.kind.empty() || out.size() >= 64) continue;
+        fx.name = line(f["name"]);
+        fx.bypass = f["bypassed"].boolOr(false);
+        for (const json::Value& param : f["params"].array) {
+            std::string id = line(param["id"]);
+            if (!id.empty()) fx.params.emplace_back(std::move(id), finite(param["value"], 0.0));
+        }
+        fx.state = line(f["state"]);
+        out.push_back(std::move(fx));
+    }
+    return out;
+}
+
 Note readNote(const json::Value& v) {
     Note n;
     n.noteNum = whole(v["key"], n.noteNum, 0, 127);
@@ -440,6 +458,7 @@ std::string serializeUfloss(const UflossDocument& doc, const std::string& folder
             backing.number("offsetMs", b.offsetMs, 0.0);
             backing.number("gainDb", b.gainDb, 0.0);
             backing.flag("muted", b.muted, false);
+            if (!b.effects.empty()) backing.raw("effects", arrayText(b.effects, effectText));
             return backing.braced();
         }));
     }
@@ -544,19 +563,7 @@ bool parseUfloss(const std::string& text, const std::string& folder, UflossDocum
         t.muted = v["muted"].boolOr(false);
         t.solo = v["solo"].boolOr(false);
         t.visible = v["visible"].boolOr(true);
-        for (const json::Value& f : v["effects"].array) {
-            EffectSlot fx;
-            fx.kind = line(f["kind"]);
-            if (fx.kind.empty() || t.effects.size() >= 64) continue;
-            fx.name = line(f["name"]);
-            fx.bypass = f["bypassed"].boolOr(false);
-            for (const json::Value& param : f["params"].array) {
-                std::string id = line(param["id"]);
-                if (!id.empty()) fx.params.emplace_back(std::move(id), finite(param["value"], 0.0));
-            }
-            fx.state = line(f["state"]);
-            t.effects.push_back(std::move(fx));
-        }
+        t.effects = readEffects(v["effects"]);
         for (const json::Value& note : v["notes"].array) {
             Note n = readNote(note);
             if (isRest(n.lyric)) continue;
@@ -591,6 +598,7 @@ bool parseUfloss(const std::string& text, const std::string& folder, UflossDocum
         b.offsetMs = std::isfinite(offset) ? std::clamp(offset, -3600000.0, 3600000.0) : 0.0;
         b.gainDb = within(v["gainDb"], 0.0, -60.0, 12.0);
         b.muted = v["muted"].boolOr(false);
+        b.effects = readEffects(v["effects"]);
         project.backings.push_back(std::move(b));
     }
     if (badNotes > 0) doc.warnings.push_back("Notes with a time or length that is not valid were left out.");

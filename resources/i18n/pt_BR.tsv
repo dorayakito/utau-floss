@@ -1220,6 +1220,8 @@ Built-in (TD-PSOLA)	Embutido (TD-PSOLA)
 Delete %1 alias(es)	Excluir %1 alias(es)
 Delete %1 aliases from oto.ini? (The WAV files stay.)	Excluir %1 aliases da oto.ini? (Os arquivos WAV continuam.)
 Delete Aliases	Excluir aliases
+Delete the alias %1 from oto.ini? (The WAV file stays.)	Excluir o alias %1 da oto.ini? (O arquivo WAV continua.)
+The voicebank's oto.ini has unsaved changes. Save before continuing?	A oto.ini do banco de voz tem alterações não salvas. Salvar antes de continuar?
 Drag over the waveform to draw the pitch; right drag marks frames as unvoiced. Ctrl+Z undoes a stroke.	Arraste sobre a onda para desenhar a altura; arrastar com o botão direito marca os quadros como sem voz. Ctrl+Z desfaz um traço.
 Fix Jumps	Corrigir saltos
 From the .frq file	Do arquivo .frq
@@ -1503,6 +1505,7 @@ Portuguese (Brazil)	Português (Brasil)
 Portuguese	Português
 French	Francês
 Russian	Russo
+Polish	Polonês
 Chinese	Chinês
 Arabic	Árabe
 Spanish	Espanhol
@@ -2140,6 +2143,7 @@ Save as .ust	Salvar como .ust
 Save as .ufloss...	Salvar como .ufloss...
 Continue in .ust	Continuar em .ust
 A .ust file does not keep the showcase of this project: title, range, pictures and look.	Um arquivo .ust não guarda o Showcase deste projeto: título, trecho, imagens e visual.
+A .ust file does not keep the effects of the instrumentals.	Um arquivo .ust não guarda os efeitos dos instrumentais.
 The .ufloss format keeps the whole project. A .ust opens in UTAU and other programs.	O formato .ufloss guarda o projeto inteiro. A .ust abre no UTAU e em outros programas.
 The project's singer is not on this computer: %1	O cantor do projeto não está neste computador: %1
 This project was saved by a newer version of the program. Update UTAU FLOSS to open it.	Este projeto foi salvo por uma versão mais nova do programa. Atualize o UTAU FLOSS para abri-lo.
@@ -2200,3 +2204,13 @@ Drag across the bands to draw the curve. Tap a band twice to reset it; hold for 
 Starting points	Pontos de partida
 Pitch point	Ponto de pitch
 Add a reverb, an EQ or a compressor. Effects run in order, on this layer's voice only.	Adicione um reverb, um EQ ou um compressor. Os efeitos rodam em ordem, só na voz desta camada.
+Blocks copied	Blocos copiados
+No room to paste at the playhead	Não há espaço para colar na agulha
+L	E
+R	D
+Click to move the playhead, Shift-drag to loop, Ctrl+wheel to zoom	Clique move a agulha, Shift+arrastar marca o loop, Ctrl+roda dá zoom
+Volume: drag sideways (Shift: finer). Double-click: default	Volume: arraste para os lados (Shift: mais fino). Duplo clique: padrão
+Pan: drag sideways (Shift: finer). Double-click: center	Pan: arraste para os lados (Shift: mais fino). Duplo clique: centro
+Drag to move the instrumental in time (Shift: finer)	Arraste para mover o instrumental no tempo (Shift: mais fino)
+Drag a block to move it (Alt: copy, Shift: by bar)	Arraste um bloco para mover (Alt: copiar, Shift: por compasso)
+Double-click to edit this layer	Duplo clique para editar esta camada

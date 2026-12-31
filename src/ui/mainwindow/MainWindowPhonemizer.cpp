@@ -130,6 +130,7 @@ void MainWindow::setupPhonemizers() {
     m_phonemizerLabel = new QLabel(this);
     m_phonemizerLabel->setTextFormat(Qt::PlainText);
     m_phonemizerLabel->setMaximumWidth(520);
+    m_phonemizerLabel->setContentsMargins(0, 0, 10, 0); // clear of the window's rounded corner
     statusBar()->addPermanentWidget(m_phonemizerLabel);
     m_phonemizerLabel->hide();
 
@@ -178,6 +179,7 @@ std::shared_ptr<const core::PhonemizerDictionary> MainWindow::loadDictionary(con
 
 bool MainWindow::loadPhonemizer() {
     const QString name = QString::fromStdString(m_project.phonemizer);
+    updatePhonemizerLabel(); // another project, or an undo, may bring another one
     const QString path = name.isEmpty() ? QString() : phonemizerPath(name);
     const QString stamp = phonemizerStamp(); // before reading: a later save is seen as a change
     const bool layersChanged = syncLayerVoices();

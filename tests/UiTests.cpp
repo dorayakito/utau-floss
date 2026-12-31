@@ -29,6 +29,7 @@
 #include "ui/dialogs/PhonemizerBuilder.hpp"
 #include "ui/fx/EffectWidgets.hpp"
 #include "ui/fx/EffectsWindow.hpp"
+#include "ui/pianoroll/ArrangementWidget.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
 #include "ui/showcase/ShowcaseDialog.hpp"
 #include "ui/showcase/ShowcaseFile.hpp"
@@ -324,6 +325,58 @@ void playheadCamera() {
           }, 4000),
           "camera: after a jump the playhead never comes into view");
     roll.setPlaybackActive(false);
+}
+
+// ---- Arrangement ---------------------------------------------------------------------------------
+
+void arrangementBlocks() {
+    ui::PianoRollWidget roll;
+    roll.resize(1000, 400);
+    core::Note a;
+    a.id = 1;
+    a.startTick = 0;
+    a.lengthTicks = 1920;
+    a.lyric = "a";
+    roll.setNotes({a});
+    ui::ArrangementWidget arrangement(&roll);
+    arrangement.resize(1000, 100);
+    ui::ArrangementWidget::Layer first{}, second{};
+    first.name = "Lead";
+    first.singer = "Singer";
+    first.phonemizer = "Automatic";
+    second = first;
+    second.name = "Harmony";
+    second.notes = {{7680, 960, 60, 1}};
+    arrangement.setLayers({first, second}, 0);
+    arrangement.resize(1000, arrangement.height());
+    std::vector<core::NoteGroup> moved;
+    int ticks = -1, layers = -1;
+    QObject::connect(&arrangement, &ui::ArrangementWidget::blocksMoved, &arrangement,
+                     [&](const std::vector<core::NoteGroup>& blocks, int t, int l, bool) { moved = blocks, ticks = t, layers = l; });
+    const auto mouse = [&arrangement](QEvent::Type type, QPoint at) {
+        const bool move = type == QEvent::MouseMove;
+        QMouseEvent e(type, QPointF(at), QPointF(at), move ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&arrangement, &e);
+    };
+    // The first block begins where the notes do, right of the header; the second row is under the first.
+    const QPoint from(303, 18 + 14);
+    int picked = 0;
+    QObject::connect(&arrangement, &ui::ArrangementWidget::layerPicked, &arrangement, [&](int) { ++picked; });
+    // The block is in what the piano roll shows: a first click selects it, then it can be dragged.
+    mouse(QEvent::MouseButtonPress, from);
+    mouse(QEvent::MouseButtonRelease, from);
+    mouse(QEvent::MouseButtonPress, from + QPoint(0, 28));
+    mouse(QEvent::MouseButtonRelease, from + QPoint(0, 28));
+    check(picked == 0, "arrangement: a click in the notes of a row changed the layer");
+    mouse(QEvent::MouseButtonPress, from);
+    mouse(QEvent::MouseButtonRelease, from);
+    mouse(QEvent::MouseButtonPress, from);
+    mouse(QEvent::MouseMove, from + QPoint(0, 28));
+    mouse(QEvent::MouseButtonRelease, from + QPoint(0, 28));
+    check(layers == 1 && ticks == 0 && moved.size() == 1 && moved[0].layer == 0 && moved[0].ids == std::vector<int>{1},
+          "arrangement: a block dragged to the other row did not ask to move there");
+    if (const QString shot = qEnvironmentVariable("UTAU_ARRANGEMENT_SHOT"); !shot.isEmpty()) arrangement.grab().save(shot);
 }
 
 // ---- Vibrato lane --------------------------------------------------------------------------------
@@ -874,7 +927,7 @@ void discordFrames() {
     check(a["state"].toString() == QString::fromUtf8("Tainah · 128 notes · 2 layers · 120 BPM"), "Discord: state " + a["state"].toString().toStdString());
     check(a["timestamps"].toObject()["start"].toInteger() == 1000, "Discord: the timer since the program started");
     check(a["buttons"].toArray().size() == 2 &&
-          a["buttons"].toArray()[0].toObject()["url"].toString() == "https://dorayakito.github.io/utau-floss/",
+          a["buttons"].toArray()[0].toObject()["url"].toString() == "https://utaufloss.site/",
           "Discord: the website and download buttons");
     options.showProject = false;
     options.showSinger = false;
@@ -1845,6 +1898,7 @@ int main(int argc, char** argv) {
     playheadCamera();
     midiKeyboard();
     vibratoStroke();
+    arrangementBlocks();
     loopMarking();
     clickWhileScrolling();
     playheadBrush();

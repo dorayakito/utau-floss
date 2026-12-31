@@ -126,8 +126,10 @@ void MainWindow::setupCentralUi() {
     leftLayout->addWidget(m_tabs, 1);
     QWidget* laneBar = thinHorizontalScroll(buildLaneBar(leftColumn), leftColumn);
     leftLayout->addWidget(laneBar);
+    laneBar->setVisible(phoneLayout());
     connect(m_tabs, &QTabWidget::currentChanged, this, [this, laneBar](int idx) {
-        laneBar->setVisible(idx == 0); // the voice bank page has no lanes
+        laneBar->setVisible(idx == 0 && phoneLayout()); // the voice bank page has no lanes
+        if (!phoneLayout()) m_addLaneBtn->setVisible(idx == 0);
         m_modeGroup->button(idx == 0 ? m_editMode : 3)->setChecked(true);
         m_pageRollBtn->setChecked(idx == 0);
         m_pageBankBtn->setChecked(idx == 1);
@@ -154,6 +156,12 @@ void MainWindow::setupCentralUi() {
     m_pages->addWidget(m_editorPage);
     setCentralWidget(m_pages);
     m_pages->setCurrentIndex(0);
+    if (!phoneLayout()) { // the start page has no lanes to add
+        m_addLaneBtn->hide();
+        connect(m_pages, &QStackedWidget::currentChanged, this, [this]() {
+            m_addLaneBtn->setVisible(m_pages->currentWidget() == m_editorPage && m_tabs->currentIndex() == 0);
+        });
+    }
     statusBar()->setFixedHeight(34);
     statusBar()->setSizeGripEnabled(false);
 }

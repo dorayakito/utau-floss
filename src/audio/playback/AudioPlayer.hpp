@@ -49,6 +49,7 @@ public:
         long long originFrame = 0;
         float gain = 1.0f; ///< 0: silent, and it does not keep the playback going
         float heard = -1.0f; ///< The gain on its way to `gain`; the player's own
+        std::shared_ptr<fx::EffectChain> chain; ///< Its effects, before the gain (null: none)
     };
     /// The instrumentals to mix in (empty: none). They keep playing after the stream's own audio ends,
     /// until the last of them ends too.
@@ -100,6 +101,9 @@ private:
     /// The device took the frames from..to (counted on through a loop); `next` is read next.
     void advance(size_t from, size_t to, size_t next);
     void addClicks(float* out, size_t frames, size_t at, size_t ch) const;
+    /// Adds an instrumental that has effects, its gain going from `heard` to `to`. m_mutex is held.
+    void mixWithEffects(const BackingSource& b, float* out, size_t frames, long long first, float to);
+    std::vector<float> m_fxLeft, m_fxRight, m_fxStereo; ///< For mixWithEffects
 
     struct Layer;
     /// Frames of the stream from `at`, all layers together. m_mutex is held.

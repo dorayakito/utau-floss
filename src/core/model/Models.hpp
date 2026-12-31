@@ -246,6 +246,7 @@ struct BackingTrack {
     double offsetMs = 0.0;  ///< Positive: the audio starts later than the project's start
     double gainDb = 0.0; ///< The controls go from kMinBackingGainDb to kMaxBackingGainDb
     bool muted = false;
+    std::vector<EffectSlot> effects; ///< Applied in order to the audio, before its volume
 
     bool operator==(const BackingTrack&) const = default;
 };
@@ -293,6 +294,12 @@ struct Project {
         const int idx = (activeTrackIndex >= 0 && activeTrackIndex < static_cast<int>(tracks.size()))
             ? activeTrackIndex : 0;
         return tracks[static_cast<size_t>(idx)];
+    }
+
+    /// Some layer is soloed: only the soloed layers are heard, and no instrumental.
+    bool anySolo() const {
+        for (const Track& t : tracks) if (t.solo) return true;
+        return false;
     }
 
     bool operator==(const Project&) const = default;

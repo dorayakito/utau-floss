@@ -3,6 +3,7 @@
 // The instrumentals: audio files (MP3, WAV, OGG) placed on the project's timeline, played with the
 // singing and drawn as bands under the ruler, where dragging one lines it up with the notes.
 #include "ui/mainwindow/MainWindow.hpp"
+#include "ui/fx/EffectsWindow.hpp"
 #include "ui/widgets/ButtonWidth.hpp"
 #include "ui/app/PhoneSupport.hpp"
 #include "ui/app/Translator.hpp"
@@ -196,6 +197,11 @@ void MainWindow::startBackingLoad(const std::string& path, int replaceIndex, boo
 void MainWindow::removeBacking(int index) {
     if (index < 0 || index >= static_cast<int>(m_project.backings.size())) return;
     if (m_playing) onPause();
+    if (m_effectsWindow && m_effectsTrack >= kBackingFx) { // the ones after it change places
+        m_effectsWindow->closePluginWindows();
+        m_effectsWindow->hide();
+        m_effectsTrack = -1;
+    }
     m_project.backings.erase(m_project.backings.begin() + index);
     applyBacking();
     pushUndoSnapshot();
@@ -231,6 +237,9 @@ void MainWindow::showBackingMenu(int index, const QPoint& globalPos) {
         applyBacking();
         pushUndoSnapshot();
     });
+    const auto fxCount = std::count_if(b.effects.begin(), b.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; });
+    menu.addAction(fxCount > 0 ? T("Effects (%1)...").arg(fxCount) : T("Effects..."), this,
+                   [this, index]() { openEffects(kBackingFx + index); });
     menu.addAction(T("Locate..."), this, [this, index]() { locateBacking(index); });
     menu.addSeparator();
     menu.addAction(T("Remove from project"), this, [this, index]() { removeBacking(index); });
@@ -254,6 +263,7 @@ void MainWindow::applyBacking() {
         band.offsetMs = b.offsetMs;
         band.gainDb = b.gainDb;
         band.muted = b.muted;
+        band.effects = static_cast<int>(std::count_if(b.effects.begin(), b.effects.end(), [](const core::EffectSlot& e) { return !e.bypass; }));
         if (!band.audio) band.status = m_backings.loading(b.path) ? T("Loading...")
             : phoneUi() ? T("File not found: hold here to locate it") : T("File not found: right-click to locate it");
         bands.push_back(std::move(band));
@@ -267,13 +277,16 @@ void MainWindow::pushBackingToPlayer() {
     // Stream frame 0 is the project's time at the tick where playback started.
     const double startSec = core::tempoMapOf(m_project).secondsAt(m_playStartTick);
     std::vector<audio::AudioPlayer::BackingSource> sources;
-    for (const core::BackingTrack& b : m_project.backings) {
+    const bool soloed = m_project.anySolo(); // only the soloed layers are heard then
+    for (size_t i = 0; i < m_project.backings.size(); ++i) {
+        const core::BackingTrack& b = m_project.backings[i];
         const auto decoded = m_backings.find(b.path);
         if (!decoded) continue;
         audio::AudioPlayer::BackingSource s;
         s.stereo = decoded->stereo;
         s.originFrame = std::llround((startSec - b.offsetMs / 1000.0) * audio::BackingAudio::kRate);
-        s.gain = b.muted ? 0.0f : static_cast<float>(std::pow(10.0, b.gainDb / 20.0));
+        if (!b.effects.empty()) s.chain = backingChain(static_cast<int>(i));
+        s.gain = b.muted || soloed ? 0.0f : static_cast<float>(std::pow(10.0, b.gainDb / 20.0));
         sources.push_back(std::move(s));
     }
     m_player.setBackings(std::move(sources));

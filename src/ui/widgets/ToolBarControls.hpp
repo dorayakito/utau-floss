@@ -79,7 +79,7 @@ private:
 class SidePanel : public QWidget {
     Q_OBJECT
 public:
-    static constexpr int kWidth = 340, kMinWidth = 300, kTabHeight = 36;
+    static constexpr int kWidth = 340, kMinWidth = 320, kTabHeight = 36;
 
     explicit SidePanel(QWidget* parent);
     int addPage(QWidget* page, const QString& title);

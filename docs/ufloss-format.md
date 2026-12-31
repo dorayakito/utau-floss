@@ -186,6 +186,7 @@ A curve is a list of pairs `[milliseconds from the start of the note, value]`, i
 | `offsetMs` | number | `0` | Above 0, the audio starts after the song; below, before. At most an hour. |
 | `gainDb` | number | `0` | -60 to 12. |
 | `muted` | boolean | `false` | No sound. |
+| `effects` | list | empty | [Effects](#effect), applied to the audio before its volume. |
 
 ## Showcase
 

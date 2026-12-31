@@ -186,6 +186,7 @@ Uma curva é uma lista de pares `[milissegundos desde o início da nota, valor]`
 | `offsetMs` | número | `0` | Acima de 0, o áudio começa depois da música; abaixo, antes. No máximo uma hora. |
 | `gainDb` | número | `0` | De -60 a 12. |
 | `muted` | booleano | `false` | Sem som. |
+| `effects` | lista | vazio | [Efeitos](#efeito), aplicados ao áudio antes do volume. |
 
 ## Showcase
 

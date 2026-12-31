@@ -47,8 +47,11 @@ QRect PianoRollWidget::laneRect(int index) const {
     if (index < 0 || index >= static_cast<int>(m_lanes.size())) {
         return QRect(kKeyWidth, viewportHeight(), viewportWidth() - kKeyWidth, 0);
     }
-    // In a short window the lanes shrink together, so that some of the grid always remains.
-    const double scale = std::min(1.0, std::max(1, viewportHeight() - headerHeight() - kMinGridHeight) / static_cast<double>(total));
+    // The lanes shrink together so that the notes keep half of the room. Lanes whose edge was dragged take
+    // what was asked, down to the least a grid can be.
+    const int room = viewportHeight() - headerHeight();
+    const int grid = m_lanesByHand ? kMinGridHeight : std::max(kMinGridHeight, room / 2);
+    const double scale = std::min(1.0, std::max(1, room - grid) / static_cast<double>(total));
     int above = 0;
     for (int i = 0; i < index; ++i) above += m_lanes[static_cast<size_t>(i)].height;
     const int bottom = viewportHeight();
@@ -113,8 +116,9 @@ void PianoRollWidget::drawLaneHeader(QPainter& p, int index) {
     p.fillRect(QRect(0, r.top(), kKeyWidth, r.height()), m_palette.panel);
     p.setPen(m_palette.laneText);
     p.setFont(uiFont(11, true));
-    // A name that does not fit goes on two lines, broken at a space ("Phonemes" / "(VC)"), before it is cut.
-    const int room = kKeyWidth + 4;
+    // A name that does not fit goes on two lines, broken at a space ("Phonemes" / "(VC)"); a long word is
+    // written smaller before it is cut.
+    const int room = kKeyWidth - 10;
     QString first = lane.label, second;
     if (p.fontMetrics().horizontalAdvance(first) > room) {
         for (qsizetype at = first.lastIndexOf(' '); at > 0; at = first.lastIndexOf(' ', at - 1)) {
@@ -128,6 +132,9 @@ void PianoRollWidget::drawLaneHeader(QPainter& p, int index) {
     if (r.height() < 64) { // no room for a second line: cut it as before
         first = lane.label;
         second.clear();
+    }
+    for (double size = 10.5; size >= 8.5 && p.fontMetrics().horizontalAdvance(first) > room; size -= 0.5) {
+        p.setFont(uiFont(size, true));
     }
     p.drawText(QPointF(8, r.top() + 18), p.fontMetrics().elidedText(first, Qt::ElideRight, room));
     if (!second.isEmpty()) p.drawText(QPointF(8, r.top() + 31), p.fontMetrics().elidedText(second, Qt::ElideRight, room));
@@ -199,6 +206,36 @@ void PianoRollWidget::drawLanes(QPainter& p) {
     p.restore();
     m_laneIdx = -1;
     useLane(inUse);
+    if (m_dragMode == DragMode::ParamEdit && !m_eraseStroke) drawStrokeValue(p);
+}
+
+void PianoRollWidget::drawStrokeValue(QPainter& p) {
+    const QRect lane = paramLaneRect();
+    double value = 0.0;
+    if (m_paramMode == ParamMode::PitchBend) { // cents, on the scale the stroke is drawn with
+        const int midY = lane.top() + lane.height() / 2;
+        value = std::clamp((midY - m_strokePos.y()) / (lane.height() * 0.44), -4.0, 4.0) * kPitchBendCentsPerHalfLane;
+    } else if (m_paramMode == ParamMode::Flag) {
+        value = laneYToValue(m_strokePos.y(), m_flagMin, m_flagMax);
+    } else {
+        value = laneYToValue(m_strokePos.y(), 0.0, m_paramMode == ParamMode::Vibrato ? 100.0 : 200.0);
+    }
+    const QString text = QString::number(static_cast<int>(std::lround(value)));
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setFont(uiFont(11, true));
+    const double w = p.fontMetrics().horizontalAdvance(text) + 12.0, h = p.fontMetrics().height() + 4.0;
+    // Beside the pointer, on its other side at the right edge, and never out of the lane.
+    double x = m_strokePos.x() + 14.0;
+    if (x + w > lane.right()) x = m_strokePos.x() - 14.0 - w;
+    const double y = std::clamp(m_strokePos.y() - h - 4.0, lane.top() + 2.0, std::max(lane.top() + 2.0, lane.bottom() - h - 2.0));
+    const QRectF box(x, y, w, h);
+    p.setPen(QPen(look().edge, 1.0));
+    p.setBrush(look().field);
+    p.drawRoundedRect(box, 4, 4);
+    p.setPen(look().ink);
+    p.drawText(box, Qt::AlignCenter, text);
+    p.restore();
 }
 
 void PianoRollWidget::setWaveform(std::vector<float> peaks, double perSec, std::unordered_map<int, WaveReach> reach) {
@@ -227,7 +264,7 @@ void PianoRollWidget::drawWaves(QPainter& p, const QRect& area) {
     for (const auto& note : m_notes) {
         if (note.lyric == "R" || note.lyric == "r") continue;
         const double x1 = tickToXF(note.startTick), x2 = tickToXF(note.startTick + note.lengthTicks);
-        if (x2 - x1 < kLodNearPx) continue;
+        // Narrow notes too: each wave ends where the next note's sound begins, so a note left out is a hole.
         const double bottom = noteToY(note.noteNum) + m_rowHeight;
         const auto found = m_waveReach.find(note.id);
         const WaveReach reach = found != m_waveReach.end() ? found->second : WaveReach{};

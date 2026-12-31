@@ -177,6 +177,18 @@ void layers() {
     player.setBackings({{music, 0, 0.0f}});
     stereo(200);
     check(!player.isPlaying(), "a muted instrumental does not keep it playing");
+
+    // An instrumental with effects goes through them, and its volume comes after.
+    utau::core::EffectSlot down;
+    down.kind = "eq31";
+    down.params = {{"output", -12}};
+    const auto backingFx = fx::EffectChain::build({down}, {44100, 512, 120, false});
+    player.setBackings({});
+    player.beginStream(kRate, 2, {});
+    player.setBackings({{music, 0, 1.0f, -1.0f, backingFx}});
+    player.pushStreamSamples(std::vector<float>(2000, 0.0f));
+    player.finishStream();
+    check(stereo(1000)[1998] < 0.25f, "the instrumental goes through its effects");
 }
 
 } // namespace

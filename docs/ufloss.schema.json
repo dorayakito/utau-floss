@@ -629,7 +629,8 @@
         "muted": {
           "type": "boolean",
           "default": false
-        }
+        },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }
       },
       "required": [
         "path"

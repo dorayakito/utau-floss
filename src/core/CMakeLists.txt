@@ -76,6 +76,7 @@ add_library(utau_core STATIC
     lyrics/PhonemizerDraft.hpp
     lyrics/ReferenceNotes.cpp
     lyrics/ReferenceNotes.hpp
+    model/CurveStroke.hpp
     model/LayerColors.hpp
     model/Models.hpp
     model/PitchCurve.cpp
@@ -111,6 +112,8 @@ add_library(utau_core STATIC
     tools/HarmonyGenerator.hpp
     tools/OnnxModel.cpp
     tools/OnnxModel.hpp
+    tools/Phrases.cpp
+    tools/Phrases.hpp
     tools/Showcase.cpp
     tools/Showcase.hpp
 )

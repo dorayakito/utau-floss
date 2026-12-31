@@ -28,4 +28,7 @@ if ! cmake --build "$BUILD" >>"$LOG" 2>&1; then
     fi
 fi
 
-cd "$REPO" && exec "$BUILD/utau-rt" "$@"
+# On macOS the program is inside the bundle; a plain build/utau-rt there is left from an old build.
+BIN="$BUILD/utau-rt"
+[[ "$(uname)" == Darwin ]] && BIN="$BUILD/utau-rt.app/Contents/MacOS/utau-rt"
+cd "$REPO" && exec "$BIN" "$@"

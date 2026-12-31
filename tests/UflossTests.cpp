@@ -33,6 +33,7 @@ Project fullProject() {
     p.mode2 = false;
     p.phonemizer = "Meu método (VCV + CVVC)";
     p.backings = {{"/songs/mix.wav", -12.345, -3.3, true}, {"/other/guide.mp3", 3000000.5, 0, false}};
+    p.backings[0].effects = {{"reverb", "Reverb", false, {{"z", 0.3}}, ""}};
     Track t;
     t.id = 2;
     t.name = "Coro";

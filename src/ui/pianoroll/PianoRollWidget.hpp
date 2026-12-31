@@ -258,6 +258,25 @@ public:
         m_loopOn = on;
         update();
     }
+    int loopFrom() const { return m_loopFrom; }
+    int loopTo() const { return m_loopTo; }
+    bool loopOn() const { return m_loopOn; }
+    // For the arrangement, whose ruler and instrumental rows act as these do here.
+    int snapped(int tick) const { return snapTick(tick); }
+    void seekTo(int tick) {
+        m_playheadTick = tick;
+        emit playheadMoved(tick);
+        update();
+    }
+    void markLoop(int fromTick, int toTick) { emit loopMarked(fromTick, toTick); }
+    double msOfTick(double tick) const { return timeMs(tick); }
+    void dragBacking(int index, double offsetMs) {
+        setBackingOffsetMs(index, offsetMs);
+        emit backingOffsetChanged(index, offsetMs);
+    }
+    void commitBacking(int index) { emit backingOffsetCommitted(index); }
+    void changeBackingGain(int index, double db) { moveBackingFader(index, db); }
+    void askBackingMenu(int index, const QPoint& globalPos) { emit backingMenuRequested(index, globalPos); }
     void setPortraitTransition(PortraitTransition transition) { m_portraitTransition = transition; }
     /// Only the picture, as a repaint would draw it in `area`: the tests have no OpenGL to repaint with.
     void paintPortrait(QPainter& p, const QRect& area) {
@@ -281,10 +300,12 @@ public:
         double offsetMs = 0.0;
         double gainDb = 0.0;
         bool muted = false;
+        int effects = 0;    ///< Effects switched on
         QString status; ///< Shown instead of the wave when there is no audio ("loading...", "not found")
     };
     /// Only the bands, for the tests: they have no OpenGL to repaint with.
     QImage backingPicture();
+    const std::vector<BackingBand>& backings() const { return m_backings; }
     /// One band per instrumental, in the project's order (empty: none).
     void setBackings(std::vector<BackingBand> bands);
     void setBackingOffsetMs(int index, double offsetMs);
@@ -402,8 +423,8 @@ private:
     static constexpr int kMaxNote = 127; // G9
     // Level-of-detail thresholds by note width on screen (px):
     // < kLodMediumPx: Far (color, pitch, marks only)
-    // kLodMediumPx .. < kLodNearPx: Medium (lyric; alias & wave in hover balloon)
-    // >= kLodNearPx: Near (lyric, wave, alias, good-junction dot directly on the note)
+    // kLodMediumPx .. < kLodNearPx: Medium (lyric; alias in hover balloon)
+    // >= kLodNearPx: Near (lyric, alias, good-junction dot directly on the note). Waves are drawn at any width.
     static constexpr double kLodMediumPx = 14.0;
     static constexpr double kLodNearPx = 44.0;
     static constexpr double kClusterGapPx = 22.0;
@@ -498,6 +519,7 @@ private:
     void updateHoverCursor(const QPoint& pos);
     void dragRubberBand(const QPoint& pos);
     void dragParamLane(const QPoint& pos);
+    void strokeLane(const QPoint& pos); ///< From the last sample of the stroke to `pos`
     void dragFreePitch(const QPoint& pos);
     void dragNote(const QPoint& pos, Qt::KeyboardModifiers modifiers);
 
@@ -521,6 +543,8 @@ private:
     void drawPitchBendLane(QPainter& p, const QRect& area);
     void drawFlagLane(QPainter& p, const QRect& area);
     void drawAutomationLane(QPainter& p, const QRect& area);
+    void drawStrokeValue(QPainter& p); ///< The value under the pointer, while a lane is drawn
+    void drawCurveLane(QPainter& p, const QRect& area); ///< Intensity, modulation and vibrato depth
     void drawEnvelopeLines(QPainter& p, const QRect& area);
     void drawGhosts(QPainter& p, const QRect& area);
     void drawNoteLabels(QPainter& p, const QRect& area);
@@ -621,6 +645,7 @@ private:
     int m_hoverPitchNoteId = -1; ///< Mode2 point under the pointer: its note and index (balloon)
     int m_hoverPitchIdx = -1;
     int m_dragLaneBottom = 0;
+    bool m_lanesByHand = false; ///< A lane's edge was dragged: the lanes may take more than half
     std::vector<Junction> m_junctions;
     int m_selectedJunction = -1; ///< Note id
     std::vector<float> m_wave;
@@ -772,6 +797,11 @@ private:
     int m_dragOrigNoteNum = 60;
     int m_lastAuditionedPitch = -1;
     int m_lastParamTick = -1;      ///< Last tick of the current lane stroke
+    bool m_eraseStroke = false;  ///< The lane stroke undoes what was drawn (right button)
+    bool m_lineStroke = false;   ///< The lane stroke is a straight line (Shift)
+    QPoint m_strokePos;          ///< Where the pointer draws: the value is written beside it
+    QPoint m_strokeAnchor;       ///< Where the straight line starts
+    std::vector<core::Note> m_strokeNotes; ///< The notes before the straight line
     double m_lastParamVal = 0.0;   ///< Value at that tick (0..200, or cents in the PitchBend lane)
     core::PitchStroke m_pitchStroke; ///< Pitch stroke in progress (free draw or PitchBend lane)
     double m_lastPitchTick = -1.0; ///< Last tick written by the free pitch draw (-1 = none)

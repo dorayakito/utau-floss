@@ -315,6 +315,11 @@ void MainWindow::onImportUstx() {
 }
 
 void MainWindow::openImportedPath(const QString& path) {
+    // "Import Project" offers our own format too: that one is opened, the importer does not read it.
+    if (QFileInfo(path).suffix().compare(QLatin1String("ufloss"), Qt::CaseInsensitive) == 0) {
+        openProjectPath(path);
+        return;
+    }
     core::ProjectImport imported;
     std::string error;
     if (!core::importProjectFile(path.toStdString(), imported, error)) {
@@ -432,7 +437,7 @@ void MainWindow::showDocument(core::UflossDocument doc, const QString& path) {
         if (audio::isUtauVoicebank(m_project.voiceDir)) {
             loadVoicebankDirectory(dir);
             const QSignalBlocker blocker(m_singerCombo);
-            m_singerCombo->setCurrentIndex(std::max(0, m_singerCombo->findData(dir)));
+            m_singerCombo->setCurrentIndex(std::max(0, m_singerCombo->findData(m_settings.lastVoicebankDir)));
         } else {
             const auto name = doc.singerNames.find(m_project.voiceDir);
             m_missingSinger = m_project.voiceDir;
@@ -611,9 +616,13 @@ void MainWindow::saveProjectAs(bool asUfloss) {
 bool MainWindow::saveProjectTo(const QString& path) {
     syncActiveTrackFromRoll();
     const bool ust = path.endsWith(QLatin1String(".ust"), Qt::CaseInsensitive);
-    if (ust && m_showcaseOwn && !m_ustNoticeShown) {
-        QMessageBox box(QMessageBox::Information, T("Save as .ust"),
-                        T("A .ust file does not keep the showcase of this project: title, range, pictures and look."),
+    const bool backingFx = std::any_of(m_project.backings.begin(), m_project.backings.end(),
+                                       [](const core::BackingTrack& b) { return !b.effects.empty(); });
+    if (ust && (m_showcaseOwn || backingFx) && !m_ustNoticeShown) {
+        QStringList lost;
+        if (m_showcaseOwn) lost << T("A .ust file does not keep the showcase of this project: title, range, pictures and look.");
+        if (backingFx) lost << T("A .ust file does not keep the effects of the instrumentals.");
+        QMessageBox box(QMessageBox::Information, T("Save as .ust"), lost.join(QLatin1Char('\n')),
                         QMessageBox::NoButton, this);
         box.setInformativeText(T("The .ufloss format keeps the whole project. A .ust opens in UTAU and other programs."));
         QPushButton* whole = box.addButton(T("Save as .ufloss..."), QMessageBox::AcceptRole);
@@ -648,7 +657,7 @@ namespace {
 
 /// An instrumental that goes into the mix.
 struct ExportBacking {
-    std::shared_ptr<const audio::BackingAudio> audio;
+    std::shared_ptr<const std::vector<float>> stereo; ///< With its effects
     double offsetSec = 0.0;
     float gain = 1.0f;
 };
@@ -670,7 +679,7 @@ std::vector<float> finishExport(const audio::RenderResult& rendered, double star
     }
     if (!backings.empty() && rate == audio::BackingAudio::kRate) {
         for (const ExportBacking& b : backings) {
-            audio::mixBacking(out.data(), want, *b.audio->stereo, std::llround((startSec - b.offsetSec) * rate), b.gain);
+            audio::mixBacking(out.data(), want, *b.stereo, std::llround((startSec - b.offsetSec) * rate), b.gain);
         }
         // A safety limit, not a normalizer: the sum of voices and instrumental can pass full scale.
         float peak = 0.0f;
@@ -773,27 +782,6 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             for (auto& t : project.tracks) { t.muted = false; t.solo = false; }
         }
     };
-    // The instrumentals belong to the mix; a stem is one layer alone.
-    std::vector<ExportBacking> backings;
-    int missingBackings = 0;
-    if (req.scope == ExportRequest::Scope::Mix) {
-        for (const core::BackingTrack& b : m_project.backings) {
-            if (b.muted && req.respectMuteSolo) continue;
-            auto decoded = m_backings.find(b.path);
-            if (!decoded || !decoded->stereo) {
-                ++missingBackings;
-                continue;
-            }
-            backings.push_back({std::move(decoded), b.offsetMs / 1000.0, static_cast<float>(std::pow(10.0, b.gainDb / 20.0))});
-        }
-    }
-    if (missingBackings > 0 &&
-        QMessageBox::warning(this, T("Export"),
-                             T("%1 instrumental(s) are missing or still loading and will be left out of the mix. Export anyway?")
-                                 .arg(missingBackings),
-                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
-        return;
-    }
     const QString folder = req.folder;
     QDir().mkpath(folder);
     const QString ext = exportExtension(req.format);
@@ -854,6 +842,32 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     syncTrackEffects(true); // playback was stopped above: no render holds a chain
     // Off in the export window: the dry voices, each layer without its effects.
     const audio::fx::EffectsForTrack effects = req.layerEffects ? effectsForRender() : audio::fx::EffectsForTrack{};
+    // The instrumentals belong to the mix; a stem is one layer alone.
+    std::vector<ExportBacking> backings;
+    int missingBackings = 0;
+    if (req.scope == ExportRequest::Scope::Mix) {
+        for (size_t i = 0; i < m_project.backings.size(); ++i) {
+            const core::BackingTrack& b = m_project.backings[i];
+            if (req.respectMuteSolo && (b.muted || m_project.anySolo())) continue;
+            auto decoded = m_backings.find(b.path);
+            if (!decoded || !decoded->stereo) {
+                ++missingBackings;
+                continue;
+            }
+            auto stereo = decoded->stereo;
+            if (const auto chain = backingChain(static_cast<int>(i))) {
+                stereo = std::make_shared<const std::vector<float>>(audio::withEffects(*stereo, *chain));
+            }
+            backings.push_back({std::move(stereo), b.offsetMs / 1000.0, static_cast<float>(std::pow(10.0, b.gainDb / 20.0))});
+        }
+    }
+    if (missingBackings > 0 &&
+        QMessageBox::warning(this, T("Export"),
+                             T("%1 instrumental(s) are missing or still loading and will be left out of the mix. Export anyway?")
+                                 .arg(missingBackings),
+                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
     m_exporting = true;
     updateDiscord();
     ExportProgress progress;

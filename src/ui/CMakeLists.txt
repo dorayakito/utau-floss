@@ -33,6 +33,8 @@ set(UTAU_RT_SOURCES
     dialogs/ColorThemeEditor.cpp
     dialogs/ColorThemeEditor.hpp
     dialogs/PhonemizerBuilder.cpp
+    dialogs/PhonemizerBuilderText.hpp
+    dialogs/PhonemizerBuilderRules.cpp
     dialogs/PhonemizerBuilder.hpp
     dialogs/CommandPalette.cpp
     dialogs/CommandPalette.hpp
@@ -68,6 +70,9 @@ set(UTAU_RT_SOURCES
     mainwindow/MainWindow.hpp
     mainwindow/MainWindowBacking.cpp
     mainwindow/MainWindowDrop.cpp
+    mainwindow/MainWindowEnvelopes.cpp
+    mainwindow/MainWindowPlayback.cpp
+    mainwindow/MainWindowOtoEdit.cpp
     mainwindow/MainWindowEffects.cpp
     mainwindow/MainWindowFeatures.cpp
     mainwindow/MainWindowInspector.cpp
@@ -89,6 +94,10 @@ set(UTAU_RT_SOURCES
     mainwindow/MainWindowToolBar.cpp
     mainwindow/MainWindowTranscribe.cpp
     mainwindow/MainWindowVoicebank.cpp
+    mainwindow/MainWindowArrangement.cpp
+    pianoroll/ArrangementInput.cpp
+    pianoroll/ArrangementMetrics.hpp
+    pianoroll/ArrangementPaint.cpp
     pianoroll/ArrangementWidget.cpp
     pianoroll/ArrangementWidget.hpp
     pianoroll/JunctionMarks.hpp
@@ -97,11 +106,16 @@ set(UTAU_RT_SOURCES
     pianoroll/PianoRollBrushes.cpp
     pianoroll/PianoRollEnvelope.cpp
     pianoroll/PianoRollInput.cpp
+    pianoroll/PianoRollDrag.cpp
+    pianoroll/PianoRollNavigation.cpp
     pianoroll/PianoRollLanes.cpp
     pianoroll/PianoRollTouch.cpp
     pianoroll/PianoRollLyricEdit.cpp
     pianoroll/PianoRollNoteEdit.cpp
     pianoroll/PianoRollPaint.cpp
+    pianoroll/PianoRollPaintShared.hpp
+    pianoroll/PianoRollPaintPitch.cpp
+    pianoroll/PianoRollPaintLanes.cpp
     pianoroll/PianoRollPhonemes.cpp
     pianoroll/PianoRollPitchPoints.cpp
     pianoroll/PianoRollWidget.cpp
@@ -111,6 +125,11 @@ set(UTAU_RT_SOURCES
     pianoroll/SidePreviews.cpp
     pianoroll/SidePreviews.hpp
     showcase/ShowcaseDialog.cpp
+    showcase/ShowcaseDialogShared.hpp
+    showcase/ShowcaseDialogControls.cpp
+    showcase/ShowcaseDialogExport.cpp
+    showcase/ShowcaseWidgets.cpp
+    showcase/ShowcaseStyle.cpp
     showcase/ShowcaseDialog.hpp
     showcase/ShowcaseFile.cpp
     showcase/ShowcaseFile.hpp

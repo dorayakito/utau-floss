@@ -347,6 +347,31 @@ void AudioPlayer::mixLayers(float* out, size_t frames, size_t at) {
     for (size_t i = 0; i < frames * 2; ++i) out[i] = std::clamp(out[i], -0.98f, 0.98f); // as an export limits them
 }
 
+void AudioPlayer::mixWithEffects(const BackingSource& b, float* out, size_t frames, long long first, float to) {
+    if (!b.stereo || (b.heard <= 0.0f && to <= 0.0f)) return;
+    std::unique_lock own(b.chain->renderMutex(), std::try_to_lock); // an export may have it
+    if (!own.owns_lock()) return;
+    const size_t block = std::min(m_fxLeft.size(), static_cast<size_t>(std::max(1, b.chain->maxBlock())));
+    const float step = (to - b.heard) / static_cast<float>(frames);
+    for (size_t done = 0; done < frames;) {
+        const size_t n = std::min(block, frames - done);
+        // Past either end of the file this is silence, which lets the effects ring out.
+        std::fill_n(m_fxStereo.begin(), n * 2, 0.0f);
+        mixBacking(m_fxStereo.data(), n, *b.stereo, first + static_cast<long long>(done), 1.0f);
+        for (size_t i = 0; i < n; ++i) {
+            m_fxLeft[i] = m_fxStereo[i * 2];
+            m_fxRight[i] = m_fxStereo[i * 2 + 1];
+        }
+        b.chain->process(m_fxLeft.data(), m_fxRight.data(), n);
+        for (size_t i = 0; i < n; ++i) {
+            const float gain = b.heard + step * static_cast<float>(done + i + 1);
+            if (std::isfinite(m_fxLeft[i])) out[(done + i) * 2] += m_fxLeft[i] * gain;
+            if (std::isfinite(m_fxRight[i])) out[(done + i) * 2 + 1] += m_fxRight[i] * gain;
+        }
+        done += n;
+    }
+}
+
 void AudioPlayer::readStream(float* out, size_t frames) {
     const size_t ch = static_cast<size_t>(std::clamp(m_channels, 1, 2));
     std::memset(out, 0, frames * ch * sizeof(float));
@@ -386,7 +411,9 @@ void AudioPlayer::readStream(float* out, size_t frames) {
         if (backing) {
             for (auto& b : m_backings) {
                 const float next = approach(b.heard, b.gain, count, m_sampleRate);
-                if (b.stereo) mixBacking(out + done * ch, count, *b.stereo, b.originFrame + static_cast<long long>(cursor), b.heard, next);
+                const long long first = b.originFrame + static_cast<long long>(cursor);
+                if (b.chain) mixWithEffects(b, out + done * ch, count, first, next);
+                else if (b.stereo) mixBacking(out + done * ch, count, *b.stereo, first, b.heard, next);
                 b.heard = next;
             }
         }
@@ -421,7 +448,8 @@ void AudioPlayer::readStream(float* out, size_t frames) {
         } else {
             // Stream finished: the instrumental may still have its ending to play.
             const bool more = backing && std::any_of(m_backings.begin(), m_backings.end(), [&](const BackingSource& b) {
-                return b.stereo && b.gain > 0.0f && b.originFrame + static_cast<long long>(cursor) < static_cast<long long>(b.stereo->size() / 2);
+                const long long tail = b.chain ? std::llround(b.chain->tailSeconds() * m_sampleRate) : 0;
+                return b.stereo && b.gain > 0.0f && b.originFrame + static_cast<long long>(cursor) < static_cast<long long>(b.stereo->size() / 2) + tail;
             });
             if (more) {
                 const size_t n = frames - done;
@@ -473,6 +501,11 @@ void AudioPlayer::beginStream(int sampleRate, int channels, const StreamSetup& s
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_streamBuffer.clear();
+        for (const BackingSource& b : m_backings) {
+            if (!b.chain) continue;
+            std::lock_guard own(b.chain->renderMutex());
+            b.chain->reset();
+        }
         m_countInBeat = setup.countInBeat;
         m_countInTotal = m_countInLeft = setup.countInBeat * static_cast<size_t>(std::max(0, setup.countInBeats));
     }
@@ -505,7 +538,18 @@ bool AudioPlayer::startStream(int sampleRate, int channels, const StreamSetup& s
 
 void AudioPlayer::setBackings(std::vector<BackingSource> sources) {
     std::erase_if(sources, [](const BackingSource& b) { return !b.stereo; });
+    for (BackingSource& b : sources) {
+        if (b.chain && b.chain->empty()) b.chain = nullptr;
+    }
     std::lock_guard<std::mutex> lock(m_mutex);
+    for (const BackingSource& b : sources) { // room for the effects, made here and not by the device
+        const size_t block = b.chain ? static_cast<size_t>(std::max(1, b.chain->maxBlock())) : 0;
+        if (block > m_fxLeft.size()) {
+            m_fxLeft.resize(block);
+            m_fxRight.resize(block);
+            m_fxStereo.resize(block * 2);
+        }
+    }
     for (BackingSource& b : sources) { // one that is playing goes on from the gain it has
         const auto now = std::find_if(m_backings.begin(), m_backings.end(), [&](const BackingSource& old) { return old.stereo == b.stereo; });
         b.heard = now != m_backings.end() && m_playing.load() ? now->heard : b.gain;
