@@ -6,9 +6,11 @@
 #include "core/formats/PortraitMap.hpp"
 #include "core/formats/UstParser.hpp"
 #include "core/formats/UstWriter.hpp"
+#include "audio/engine/VoicebankCache.hpp"
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 
 using namespace utau;
@@ -48,10 +50,30 @@ void portraitMap() {
     std::filesystem::remove(file);
     check(!core::parsePortraitMap("[1, 2", back) && back.empty(), "a broken file is ignored");
 }
+
+#if !defined(_WIN32)
+// A folder the system does not let in (as Windows does with some of its own) must not end the program.
+void lockedFolder() {
+    namespace fs = std::filesystem;
+    const fs::path bank = fs::temp_directory_path() / "utau-locked-bank";
+    fs::create_directories(bank / "locked");
+    std::ofstream(bank / "oto.ini") << "a.wav=a,0,0,0,0,0\n";
+    fs::permissions(bank / "locked", fs::perms::none);
+    audio::VoicebankCache cache;
+    core::Voicebank vb;
+    const bool loaded = cache.loadDirectory(bank.string(), vb);
+    fs::permissions(bank / "locked", fs::perms::owner_all);
+    fs::remove_all(bank);
+    check(loaded && vb.entries.size() == 1, "a bank with a locked folder inside is read");
+}
+#endif
 } // namespace
 
 int main() {
     portraitMap();
+#if !defined(_WIN32)
+    lockedFolder();
+#endif
     core::Project project;
     project.tracks.resize(2);
     project.tracks[0].name = "Lead";

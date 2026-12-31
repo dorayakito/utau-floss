@@ -58,11 +58,11 @@ std::filesystem::path findFileCaseInsensitive(const std::filesystem::path& dir, 
     const auto direct = dir / lowerFilename;
     std::error_code ec;
     if (std::filesystem::is_regular_file(direct, ec)) return direct;
-    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+    std::filesystem::directory_iterator it(dir, ec);
+    for (const std::filesystem::directory_iterator end; !ec && it != end; it.increment(ec)) {
         std::error_code typeEc;
-        if (!entry.is_regular_file(typeEc)) continue;
-        if (toLowerAscii(entry.path().filename().string()) == lowerFilename) {
-            return entry.path();
+        if (it->is_regular_file(typeEc) && toLowerAscii(it->path().filename().string()) == lowerFilename) {
+            return it->path();
         }
     }
     return {};
@@ -70,10 +70,12 @@ std::filesystem::path findFileCaseInsensitive(const std::filesystem::path& dir, 
 
 void loadReadmeTxt(const std::filesystem::path& dir, core::Voicebank& vb) {
     std::error_code ec;
-    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-        if (!entry.is_regular_file()) continue;
-        if (toLowerAscii(entry.path().filename().string()) == "readme.txt") {
-            std::ifstream file(entry.path(), std::ios::binary);
+    std::filesystem::directory_iterator it(dir, ec);
+    for (const std::filesystem::directory_iterator end; !ec && it != end; it.increment(ec)) {
+        std::error_code typeEc;
+        if (!it->is_regular_file(typeEc)) continue;
+        if (toLowerAscii(it->path().filename().string()) == "readme.txt") {
+            std::ifstream file(it->path(), std::ios::binary);
             if (!file) return;
             std::ostringstream buf;
             buf << file.rdbuf();
@@ -260,7 +262,8 @@ std::vector<std::string> findUtauSingers(const std::string& rootDir) {
 
 bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& outVb) {
     namespace fs = std::filesystem;
-    if (!fs::exists(dirPath) || !fs::is_directory(dirPath)) {
+    std::error_code ec;
+    if (!fs::is_directory(dirPath, ec)) {
         return false;
     }
 
@@ -290,12 +293,15 @@ bool VoicebankCache::loadDirectory(const std::string& dirPath, core::Voicebank& 
     }
     loadReadmeTxt(dirPath, outVb);
 
-    for (const auto& it : fs::recursive_directory_iterator(dirPath)) {
-        if (!it.is_regular_file()) continue;
-        if (toLowerAscii(it.path().filename().string()) == "oto.ini") {
-            const fs::path relDir = fs::relative(it.path().parent_path(), dirPath);
-            auto entries = core::loadOtoIniFile(it.path().string());
-            outVb.otoFiles.push_back(it.path().string());
+    // A folder that cannot be opened is left out: the iterator's plain ++ would throw.
+    fs::recursive_directory_iterator it(dirPath, fs::directory_options::skip_permission_denied, ec);
+    for (const fs::recursive_directory_iterator end; !ec && it != end; it.increment(ec)) {
+        std::error_code typeEc;
+        if (!it->is_regular_file(typeEc)) continue;
+        if (toLowerAscii(it->path().filename().string()) == "oto.ini") {
+            const fs::path relDir = fs::relative(it->path().parent_path(), dirPath, typeEc);
+            auto entries = core::loadOtoIniFile(it->path().string());
+            outVb.otoFiles.push_back(it->path().string());
             for (auto& e : entries) {
                 if (relDir != ".") {
                     e.wavFile = (relDir / e.wavFile).generic_string();
@@ -526,17 +532,17 @@ std::string VoicebankCache::resolveWavPath(const std::string& relativeWavPath) c
     }
 
     const fs::path direct = fs::path(m_rootDir) / requested;
-    if (fs::exists(direct)) {
+    std::error_code ec;
+    if (fs::exists(direct, ec)) {
         return direct.string();
     }
 
     const fs::path parent = direct.parent_path();
     const std::string targetName = toLowerAscii(direct.filename().string());
-    if (fs::exists(parent) && fs::is_directory(parent)) {
-        for (const auto& entry : fs::directory_iterator(parent)) {
-            if (toLowerAscii(entry.path().filename().string()) == targetName) {
-                return entry.path().string();
-            }
+    fs::directory_iterator it(parent, ec);
+    for (const fs::directory_iterator end; !ec && it != end; it.increment(ec)) {
+        if (toLowerAscii(it->path().filename().string()) == targetName) {
+            return it->path().string();
         }
     }
     return direct.string();
