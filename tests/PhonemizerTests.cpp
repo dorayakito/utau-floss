@@ -160,6 +160,16 @@ void mistakes() {
     load("\xEF\xBB\xBF[vowels]\r\na\r\n[note]\r\n{v}\r\n", "byte order mark and CRLF");
 }
 
+void polish(const fs::path& dir) {
+    const auto pl = load(readFile(dir / "pl" / "PL VCCV.txt"), "PL VCCV");
+    const std::set<std::string> bank{"-ta", "a k", "ko", "o-", "a-", "-zu", "u-"};
+    expect(sing(*pl, {"ta", "ko"}, bank), "-ta / a k > ko > o-");
+    // A cluster with no blend in the bank: "ot", not the transition "o t".
+    expect(sing(*pl, {"o", "tpo"}, {"o", "o t", "ot", "po", "o-"}), "o / ot > po > o-");
+    // Spelling, a capital with a dot included.
+    expect(sing(*pl, {"Żu"}, {"-Zu", "u-"}), "-Zu > u-");
+}
+
 void shipped() {
     const fs::path dir = fs::path(UTAU_SOURCE_DIR) / "resources/phonemizers";
     // Each one sits in the folder of the language its heading names, which groups it in the menus.
@@ -173,6 +183,7 @@ void shipped() {
         }
     }
     check(shippedCount >= 10, "the shipped phonemizers are found");
+    polish(dir);
     check(core::Phonemizer::languageOf("nome = X\nidioma = pt-BR\n[vogais]\na\n") == "pt-BR", "idioma, in Portuguese");
     check(core::Phonemizer::languageOf("# language = en\nname = X\n").empty(), "a comment is not the language");
     check(core::Phonemizer::languageOf("[vowels]\na\nlanguage = en\n").empty(), "only the heading is read");

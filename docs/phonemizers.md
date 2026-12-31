@@ -32,6 +32,7 @@ The menu groups the phonemizers by language. Those that come with the program:
 | | `FR CVVC` | French CVVC voicebanks, with a dictionary |
 | Russian | `RU VCCV` | Russian VCCV voicebanks, lyrics in Cyrillic |
 | | `RU CVC` | Russian CVC voicebanks, lyrics in Cyrillic |
+| Polish | `PL VCCV` | Polish VCCV voicebanks, lyrics in Polish spelling |
 | Chinese | `ZH CVVC + VCV` | Chinese CVVC and VCV voicebanks, in pinyin or characters |
 | Arabic | `AR CVC + VCCV` | Arabic CVC+, VCCV and C+V voicebanks, in Arabizi or vowelled script |
 

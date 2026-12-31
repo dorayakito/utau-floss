@@ -32,6 +32,7 @@ O menu agrupa os fonemizadores por idioma. Os que já vêm com o programa:
 | | `FR CVVC` | voicebanks franceses CVVC, com dicionário |
 | Russo | `RU VCCV` | voicebanks russos VCCV, letras em cirílico |
 | | `RU CVC` | voicebanks russos CVC, letras em cirílico |
+| Polonês | `PL VCCV` | voicebanks poloneses VCCV, letras na grafia polonesa |
 | Chinês | `ZH CVVC + VCV` | voicebanks chineses CVVC e VCV, em pinyin ou ideogramas |
 | Árabe | `AR CVC + VCCV` | voicebanks árabes CVC+, VCCV e C+V, em arabizi ou escrita com vogais |
 

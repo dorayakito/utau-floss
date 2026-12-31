@@ -62,7 +62,7 @@ std::vector<std::string> words(const std::string& s) {
     return out;
 }
 
-/// Lower case for ASCII, the accented Latin letters (À to Þ), Œ and Cyrillic. The length stays the same.
+/// Lower case for ASCII, the accented Latin letters (À to Þ), Polish, Œ and Cyrillic. The length stays the same.
 std::string lower(std::string s) {
     s = toLowerAscii(std::move(s));
     for (size_t i = 0; i + 1 < s.size(); ++i) {
@@ -71,6 +71,10 @@ std::string lower(std::string s) {
             s[i + 1] = static_cast<char>(next + 0x20);
         } else if (static_cast<unsigned char>(s[i]) == 0xC5 && next == 0x92) {
             s[i + 1] = static_cast<char>(0x93);
+        } else if ((static_cast<unsigned char>(s[i]) == 0xC4 && (next == 0x84 || next == 0x86 || next == 0x98)) || // Ą Ć Ę
+                   (static_cast<unsigned char>(s[i]) == 0xC5 && (next == 0x81 || next == 0x83 || next == 0x9A || // Ł Ń Ś
+                                                                  next == 0xB9 || next == 0xBB))) {            // Ź Ż
+            s[i + 1] = static_cast<char>(next + 1);
         } else if (static_cast<unsigned char>(s[i]) == 0xD0 && next >= 0x90 && next <= 0x9F) { // А to П
             s[i + 1] = static_cast<char>(next + 0x20);
         } else if (static_cast<unsigned char>(s[i]) == 0xD0 && next >= 0xA0 && next <= 0xAF) { // Р to Я

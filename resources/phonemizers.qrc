@@ -10,6 +10,7 @@
         <file alias="RU VCCV.txt">phonemizers/ru/RU VCCV.txt</file>
         <file alias="RU CVC.txt">phonemizers/ru/RU CVC.txt</file>
         <file alias="ZH CVVC + VCV.txt">phonemizers/zh/ZH CVVC + VCV.txt</file>
+        <file alias="PL VCCV.txt">phonemizers/pl/PL VCCV.txt</file>
         <file alias="AR CVC + VCCV.txt">phonemizers/ar/AR CVC + VCCV.txt</file>
         <file alias="dictionaries/french.txt">phonemizers/dictionaries/french.txt</file>
         <file alias="dictionaries/russian.txt">phonemizers/dictionaries/russian.txt</file>
