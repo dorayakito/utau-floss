@@ -23,15 +23,24 @@
 </head>
 <body>
 <h1>UTAU FLOSS</h1>
-<p data-en="A free and open source singing voice synthesizer, the classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada livre e de código aberto, no jeito do UTAU clássico, para Windows, macOS e Linux.</p>
 <p><a id="idioma" lang="en" aria-label="Switch to English">EN</a></p>
+<p data-en="A free and open source singing voice synthesizer, the classic UTAU way, for Windows, macOS and Linux.">Sintetizador de voz cantada livre e de código aberto, no jeito do UTAU clássico, para Windows, macOS e Linux.</p>
+<p id="botao" hidden><a></a></p>
+<p data-en="Version 0.1.1-rc.5, 2026-12-27. &lt;a href=&quot;novidades.html#v0-1-1-rc-5&quot;&gt;What changed&lt;/a&gt;">Versão 0.1.1-rc.5, de 27/12/2026. <a href="novidades.html#v0-1-1-rc-5">O que mudou</a></p>
+<p id="aviso" hidden></p>
+<p><img src="img/pt/inicio-janela.webp" data-en-src="img/en/inicio-janela.webp" alt="A janela do programa, com as notas de uma música no piano roll" data-en-alt="The program window, with the notes of a song in the piano roll" width="2880" height="1720"></p>
+<div id="contador" hidden>
+<p><strong></strong> downloads<span id="visitas" hidden> · <strong></strong> <span data-en="visits">visitas</span></span></p>
+<div class="faixa" aria-hidden="true"></div>
+<p class="legenda"></p>
+</div>
 <p><input type="search" id="busca" placeholder="Pesquisar" data-en-placeholder="Search" aria-label="Pesquisar" data-en-aria-label="Search"></p>
 <ul id="achados" aria-live="polite" hidden></ul>
 <ul class="arvore">
   <li id="baixar"><span data-en="Download">Baixar</span>
     <ul>
       <li>Windows (<span data-en="Windows 10 (1809 or later) and 11, 64-bit">Windows 10 (1809 ou mais novo) e 11, 64 bits</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-windows-x64-setup.exe">.exe</a></li>
-      <li>macOS (<span data-en="macOS 14 Sonoma or later">macOS 14 Sonoma ou mais novo</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-arm64.dmg">Apple Silicon</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-x86_64.dmg">Intel</a></li>
+      <li>macOS (<span data-en="macOS 14 Sonoma or later">macOS 14 Sonoma ou mais novo</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-arm64.dmg"><span data-en="Apple Silicon and MacBook Neo">Apple Silicon e MacBook Neo</span></a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-macos-x86_64.dmg"><span data-en="Intel Macs">Macs Intel</span></a></li>
       <li>Linux x86_64 (<span data-en="glibc 2.39 or later">glibc 2.39 ou mais nova</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.AppImage">AppImage</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.deb">.deb</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.rpm">.rpm</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.tar.xz">.tar.xz</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-x86_64.pkg.tar.zst">Arch</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-x86_64.flatpak">Flatpak</a></li>
       <li>Linux ARM64 (<span data-en="64-bit ARM computers">Computadores ARM de 64 bits</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.AppImage">AppImage</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.deb">.deb</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.rpm">.rpm</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-linux-aarch64.tar.xz">.tar.xz</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-0.1.1-rc.5-flatpak-aarch64.flatpak">Flatpak</a></li>
       <li>Android (experimental) (<span data-en="The interface is still the desktop one">A interface ainda é a de computador</span>): <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-arm64-v8a-experimental.apk">APK 64 bits</a> · <a href="https://github.com/dorayakito/utau-floss/releases/download/v0.1.1-rc.5/utau-floss-android-armeabi-v7a-experimental.apk">APK 32 bits</a></li>
@@ -50,6 +59,8 @@
       <li><a href="primeiros-passos.html#perguntas" data-en="Common questions">Perguntas frequentes</a></li>
     </ul>
   </li>
+  <li><a href="vindo-do-utau.html" data-en="Coming from UTAU or OpenUtau">Vindo do UTAU ou do OpenUtau</a></li>
+  <li><a href="voicebanks.html" data-en="Voicebanks to try">Voicebanks para testar</a></li>
   <li><a href="tudo.html" data-en="Learn everything">Saiba tudo</a>
     <ul>
       <li><a href="tudo.html#notas" data-en="Notes and lyrics">Notas e letra</a></li>
@@ -102,6 +113,7 @@
       <li><a href="avancado.html#roadmap" data-en="Roadmap and release history">Roadmap e histórico de versões</a></li>
     </ul>
   </li>
+  <li><a href="novidades.html" data-en="What’s new">Novidades</a></li>
   <li><a href="creditos.html" data-en="Credits">Créditos</a></li>
   <li><a href="https://github.com/dorayakito/utau-floss" data-en="Source code">Código-fonte</a></li>
   <li><a href="https://discord.gg/qChvCfWFBG">Discord</a></li>
@@ -178,6 +190,84 @@ async function pesquisar() {
 }
 busca.addEventListener("input", pesquisar);
 pesquisar();
+
+// Contador do topo: soma os downloads de todas as versões no GitHub, sem o arquivo de somas, divididos por sistema.
+// Se a API não responder (limite de 60 pedidos por hora por IP), o contador continua escondido.
+// O sistema sai do nome do arquivo; o que não for dos três primeiros é pacote de Linux.
+const sistema = nome => ["Android", "Windows", "macOS"].find(s => nome.toLowerCase().includes(s.toLowerCase())) ?? "Linux";
+
+fetch("https://api.github.com/repos/dorayakito/utau-floss/releases?per_page=100")
+  .then(resposta => resposta.ok ? resposta.json() : Promise.reject())
+  .then(versoes => {
+    const somas = {};
+    for (const a of versoes.flatMap(v => v.assets)) {
+      if (a.name !== "SHA256SUMS.txt") somas[sistema(a.name)] = (somas[sistema(a.name)] ?? 0) + a.download_count;
+    }
+    const partes = Object.entries(somas).sort((a, b) => b[1] - a[1]);
+    const total = partes.reduce((soma, p) => soma + p[1], 0);
+    if (!total) return;
+    const numero = n => n.toLocaleString(document.documentElement.lang);
+    const contador = document.getElementById("contador");
+    contador.querySelector("strong").textContent = numero(total);
+    partes.forEach(([nome, n], i) => {
+      const trecho = contador.querySelector(".faixa").appendChild(document.createElement("span"));
+      trecho.className = "cor" + i;
+      trecho.style.width = n / total * 100 + "%";
+      const item = contador.querySelector(".legenda").appendChild(document.createElement("span"));
+      item.appendChild(document.createElement("i")).className = "cor" + i;
+      item.append(nome + " " + numero(n));
+    });
+    contador.hidden = false;
+  })
+  .catch(() => {});
+
+// Botão de download para o sistema de quem visita. O endereço sai da lista "Baixar", que continua sendo
+// o único lugar a mudar a cada versão. Sem sistema reconhecido (iPhone, por exemplo), o botão não aparece.
+const agente = navigator.userAgent;
+const arm = /aarch64|arm64|armv8/i.test(agente + " " + navigator.platform);
+const alvo = /Android/.test(agente) ? ["Android", "arm64-v8a-experimental.apk"]
+  : /iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1) ? null
+  : /Windows/.test(agente) ? ["Windows", "windows-x64-setup.exe"]
+  : /Macintosh/.test(agente) ? ["macOS (Apple Silicon)", "macos-arm64.dmg"]
+  : /Linux/.test(agente) ? ["Linux (AppImage)", "linux-" + (arm ? "aarch64" : "x86_64") + ".AppImage"]
+  : null;
+const arquivo = alvo && document.querySelector('#baixar a[href$="' + alvo[1] + '"]');
+if (arquivo) {
+  const botao = document.getElementById("botao");
+  const link = botao.querySelector("a");
+  link.href = arquivo.href;
+  link.textContent = (ingles ? "Download for " : "Baixar para ") + alvo[0];
+  const outros = botao.appendChild(document.createElement("a"));
+  outros.href = "#baixar";
+  outros.textContent = ingles ? "Other systems" : "Outros sistemas";
+  botao.hidden = false;
+
+  // O aviso que o sistema mostra ao instalar, para ninguém desistir nele.
+  const avisos = {
+    "windows-x64-setup.exe": ["O Windows pode mostrar o aviso do SmartScreen.", "Windows may show the SmartScreen warning."],
+    "macos-arm64.dmg": ["O macOS bloqueia a primeira abertura.", "macOS blocks the first launch."],
+    "arm64-v8a-experimental.apk": ["O Android pede para permitir a instalação de fontes desconhecidas.", "Android asks you to allow installing from unknown sources."],
+  }[alvo[1]];
+  if (avisos) {
+    const aviso = document.getElementById("aviso");
+    const como = document.createElement("a");
+    como.href = "primeiros-passos.html#instalar";
+    como.textContent = ingles ? "How to install" : "Como instalar";
+    aviso.append(avisos[ingles ? 1 : 0] + " ", como);
+    aviso.hidden = false;
+  }
+}
+
+// Total de visitas do site, do GoatCounter (o script que conta é posto em todas as páginas por scripts/build_site.py).
+// Precisa da opção "Allow adding visitor counts on your website"; o número pode atrasar até quatro horas.
+fetch("https://utaufloss.goatcounter.com/counter/TOTAL.json")
+  .then(resposta => resposta.ok ? resposta.json() : Promise.reject())
+  .then(dados => {
+    const visitas = document.getElementById("visitas");
+    visitas.querySelector("strong").textContent = dados.count;
+    visitas.hidden = false;
+  })
+  .catch(() => {});
 </script>
 </body>
 </html>

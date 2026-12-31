@@ -3,7 +3,7 @@
 
 The pages in site/ are written in Portuguese, with the English of each text in data-en attributes. Search engines
 only read what a URL serves, so each page is published twice: in Portuguese, and in English under en/. Canonical and
-language links, structured data, the side map and sitemap.xml are added here, so they are never written by hand.
+language links, structured data, the side map, the visit counter and sitemap.xml are added here, so they are never written by hand.
 """
 import html
 import json
@@ -15,6 +15,9 @@ from pathlib import Path
 
 URL = "https://utaufloss.site/"
 SITE = Path(__file__).resolve().parent.parent / "site"
+# Counts the visits, without cookies. It ignores localhost, so local previews are not counted.
+COUNTER = ('<script data-goatcounter="https://utaufloss.goatcounter.com/count" '
+           'async src="https://gc.zgo.at/count.js"></script>')
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # data-en-X translates the attribute X; a bare data-en translates what is inside the element.
 TRANSLATED = {"data-en-alt": "alt", "data-en-src": "src", "data-en-content": "content",
@@ -142,6 +145,7 @@ def publish(source, name, en, index):
         head.append(structured_data(page, en))
     page = page.replace("</head>", "".join(f"  {line}\n" for line in head) + "</head>", 1)
     page = re.sub(r'(<meta property="og:url" content=")[^"]*', rf"\g<1>{address(name, en)}", page)
+    page = page.replace("</body>", COUNTER + "\n</body>", 1)
     # The language link goes to the same page in the other language.
     other = f"../{name}" if en else f"en/{name}"
     link = f'id="idioma" href="{other}" lang="{"pt-BR" if en else "en"}" ' \
@@ -167,7 +171,8 @@ def main(out):
     (out / "en").mkdir(exist_ok=True)
     pages = sorted(SITE.glob("*.html"), key=lambda p: (p.name != "index.html", p.name))
     # Search engine verification files are plain .html files without a <head>: published as they are.
-    pages = [p for p in pages if "</head>" in p.read_text(encoding="utf-8")]
+    # 404.html is bilingual and served at any address, so it is published as it is too.
+    pages = [p for p in pages if p.name != "404.html" and "</head>" in p.read_text(encoding="utf-8")]
     index = (SITE / "index.html").read_text(encoding="utf-8")
     for page in pages:
         source = page.read_text(encoding="utf-8")
