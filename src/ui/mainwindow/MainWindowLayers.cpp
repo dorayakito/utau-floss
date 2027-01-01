@@ -249,7 +249,10 @@ QGroupBox* MainWindow::createLayersPanel(QWidget* parent) {
         }
     });
     connect(m_layersList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& p) {
-        if (auto* item = m_layersList->itemAt(p)) showLayerMenu(m_layersList->row(item), m_layersList->viewport()->mapToGlobal(p));
+        const auto* item = m_layersList->itemAt(p);
+        if (!item) return;
+        // After the click is done: the menu rebuilds the row that was clicked.
+        QTimer::singleShot(0, this, [this, index = m_layersList->row(item), at = m_layersList->viewport()->mapToGlobal(p)]() { showLayerMenu(index, at); });
     });
     connect(m_layersList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         if (item) renameLayer(m_layersList->row(item));
