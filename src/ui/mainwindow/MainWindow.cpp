@@ -69,6 +69,9 @@ MainWindow::MainWindow(QWidget* parent)
     m_playTimer->setTimerType(Qt::PreciseTimer);
     m_playTimer->setInterval(16);
     connect(m_playTimer, &QTimer::timeout, this, &MainWindow::onPlaybackTick);
+    audio::setWineProblemHandler([this](audio::WineProblem) {
+        QMetaObject::invokeMethod(this, [this]() { if (!m_exporting) showWineProblem(); }, Qt::QueuedConnection);
+    });
 
     loadLanes();
     setupMenuBar();
@@ -174,6 +177,7 @@ void MainWindow::updateRenderProgress() {
 
 MainWindow::~MainWindow() {
     stopRenderThread();
+    audio::setWineProblemHandler({});
     m_player.stop();
     // The plugins' windows go before the plugins (m_trackFx), which go before the child widgets would.
     delete m_effectsWindow;
@@ -184,6 +188,7 @@ void MainWindow::stopRenderThread() {
     waitAudition();
     stopWork();
     m_renderCancel.store(true, std::memory_order_release);
+    audio::cancelWineStart();
     if (m_renderThread.joinable()) {
         m_renderThread.join();
     }
@@ -301,6 +306,7 @@ bool MainWindow::neuralResamplerReady() const {
 void MainWindow::installResampler(int mode) {
     waitAudition(); // it may be singing with the one being replaced
     m_installedResampler = mode;
+    audio::retryWine();
     // Kept while it is the choice: its server takes seconds to load the models.
     // Started again when the video card choice changes: the server reads it when it starts.
     const audio::HifisamplerResampler::Device device{m_settings.useGpu, m_settings.gpuIndex};

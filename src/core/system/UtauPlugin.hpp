@@ -47,6 +47,10 @@ bool applyPluginTempUst(const std::string& filePath,
 /// opened from the Finder does not get the PATH of the terminal.
 std::string findWine();
 
+/// The start of a command that runs a .exe through `wine`. Without the window Wine opens when a program
+/// fails: nothing goes on until it is closed, and a resampler would open one per note.
+std::vector<std::string> wineCommand(const std::string& wine);
+
 /// Executes a plugin binary/script (or .exe via wine on Linux) with `tempUstPath`.
 bool executeUtauPlugin(const UtauPluginInfo& plugin,
                        const std::string& tempUstPath,

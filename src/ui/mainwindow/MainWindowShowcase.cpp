@@ -83,6 +83,7 @@ void MainWindow::onShowcase() {
     syncTrackEffects(true);
     const audio::fx::EffectsForTrack effects = effectsForRender();
     m_exporting = true;
+    audio::retryWine();
     ExportProgress progress;
     ExportProgressDialog dialog(progress, {T("Showcase")}, this);
     dialog.show();
@@ -105,6 +106,10 @@ void MainWindow::onShowcase() {
     updateRenderProgress();
     if (progress.cancel.load()) {
         statusBar()->showMessage(T("Showcase cancelled."));
+        return;
+    }
+    if (audio::wineProblem() != audio::WineProblem::None) {
+        showWineProblem();
         return;
     }
 

@@ -4,6 +4,7 @@
 
 #include "core/model/Models.hpp"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -64,7 +65,23 @@ private:
     std::string m_executablePath;
 };
 
-/// Shared POSIX process runner (automatically prepends "wine" for .exe binaries).
+/// Shared POSIX process runner (automatically prepends "wine" for .exe binaries). Once Wine has a
+/// problem, no .exe is started until retryWine(): the system may show an error for each attempt.
 bool runExternalTool(const std::string& executablePath, const std::vector<std::string>& args);
+
+enum class WineProblem {
+    None,
+    Missing,
+    Blocked, ///< The system killed it, as macOS does with a program that is not signed
+    Failed,  ///< It opened, but could not run even its own programs
+};
+WineProblem wineProblem();
+void retryWine();
+/// True while the first .exe waits for Wine to open. It takes a minute when Wine prepares its folder.
+bool wineStarting();
+/// Gives up that wait, before joining a thread that may be in it.
+void cancelWineStart();
+/// Called once per problem, on the thread that was rendering.
+void setWineProblemHandler(std::function<void(WineProblem)> handler);
 
 } // namespace utau::audio

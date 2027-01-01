@@ -56,6 +56,10 @@ std::string findWine() {
 #endif
 }
 
+std::vector<std::string> wineCommand(const std::string& wine) {
+    const char* own = std::getenv("WINEDLLOVERRIDES");
+    return {"env", "WINEDLLOVERRIDES=" + (own && *own ? std::string(own) + ";" : std::string()) + "winedbg.exe=d", wine};
+}
 
 namespace {
 
@@ -337,7 +341,8 @@ bool executeUtauPlugin(const UtauPluginInfo& plugin,
     }
 #else
     if (ext == ".exe") {
-        argv = {findWine(), exePath.string(), tempUstPath};
+        argv = wineCommand(findWine());
+        argv.insert(argv.end(), {exePath.string(), tempUstPath});
     } else if (ext == ".py") {
         argv = {"python3", exePath.string(), tempUstPath};
     } else {

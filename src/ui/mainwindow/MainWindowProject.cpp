@@ -869,6 +869,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
         return;
     }
     m_exporting = true;
+    audio::retryWine();
     updateDiscord();
     ExportProgress progress;
     QStringList names;
@@ -888,7 +889,7 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
             const audio::RenderResult rendered =
                 m_synth.renderProject(job.project, m_vbCache, startTick, &progress.render, &progress.cancel,
                                       [this](const core::Track& track) -> audio::VoicebankCache& { return cacheForTrack(track); }, effects);
-            if (progress.cancel.load()) break;
+            if (progress.cancel.load() || audio::wineProblem() != audio::WineProblem::None) break; // no silent file
             progress.stage.store(static_cast<int>(ExportProgress::Stage::Finishing));
             const std::vector<float> samples = finishExport(rendered, startSec, endSec, req, backings);
             jobs[i].frames = samples.size() / static_cast<size_t>(outCh);
@@ -934,6 +935,11 @@ void MainWindow::runExport(const ExportRequest& req, const ExportInfo& info) {
     resumeWork();
     updateRenderProgress();
 
+    if (audio::wineProblem() != audio::WineProblem::None) {
+        statusBar()->showMessage(T("Export cancelled."));
+        showWineProblem();
+        return;
+    }
     if (!error.empty()) {
         QMessageBox::warning(this, T("WAV Export Error"), TCore(error));
         return;

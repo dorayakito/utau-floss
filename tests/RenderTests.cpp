@@ -12,6 +12,7 @@
 #include "tainah.h"
 
 #include <atomic>
+#include <chrono>
 #include <clocale>
 #include <cmath>
 #include <cstdlib>
@@ -23,6 +24,7 @@
 #include <numbers>
 #include <optional>
 #include <set>
+#include <thread>
 
 using namespace utau;
 using namespace utau::audio;
@@ -788,6 +790,48 @@ void externalProtocol(const char* self) {
     check(core::encodeUtauPitchBend({0, 0, 0, 1}) == "AA#2#AB", "repeat count excludes the first point");
 }
 
+/// A Wine the system kills is started once, not once per note, and again only when asked to.
+void blockedWine() {
+#ifndef _WIN32
+    const fs::path dir = core::uniqueTempPath("wine-", "");
+    fs::create_directory(dir);
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); unsetenv("UTAU_WINE"); retryWine(); setWineProblemHandler({}); } } cleanup{dir};
+    const fs::path wine = dir / "wine", calls = dir / "calls";
+    const auto script = [&](const char* end) {
+        std::ofstream(wine) << "#!/bin/sh\necho x >> '" << calls.string() << "'\n" << end << "\n";
+        fs::permissions(wine, fs::perms::owner_all);
+    };
+    const auto started = [&] { std::error_code ec; const auto n = fs::file_size(calls, ec); return ec ? 0 : static_cast<int>(n / 2); };
+    setenv("UTAU_WINE", wine.c_str(), 1);
+    std::vector<WineProblem> told;
+    setWineProblemHandler([&](WineProblem p) { told.push_back(p); });
+    const auto run = [] { return runExternalTool("tool.exe", {}); };
+
+    script("kill -9 $$");
+    for (int i = 0; i < 3; ++i) check(!run(), "blocked Wine fails");
+    check(started() == 1 && told == std::vector{WineProblem::Blocked}, "blocked Wine is tried and told once");
+
+    retryWine();
+    script("exit 53");
+    for (int i = 0; i < 3; ++i) check(!run(), "broken Wine fails");
+    check(started() == 2 && told.back() == WineProblem::Failed && told.size() == 2, "broken Wine is tried and told once");
+
+    retryWine();
+    script("exec sleep 30");
+    const auto before = std::chrono::steady_clock::now();
+    std::thread stop([] { std::this_thread::sleep_for(std::chrono::milliseconds(200)); cancelWineStart(); });
+    check(!run() && !wineStarting() && wineProblem() == WineProblem::None, "a stop while Wine opens is not a problem of Wine");
+    stop.join();
+    check(std::chrono::steady_clock::now() - before < std::chrono::seconds(10), "a stop does not wait for Wine");
+
+    // Works, without the error window; a tool that fails is the tool's problem.
+    script("case \"$WINEDLLOVERRIDES\" in *winedbg.exe=d*) ;; *) exit 9;; esac\n[ \"$1\" = cmd ] || exit 1");
+    check(!run() && wineProblem() == WineProblem::None && started() == 5, "a tool that fails is not a Wine problem");
+    script("[ \"$1\" = tool.exe ]");
+    check(run() && started() == 6 && told.size() == 2, "Wine is checked only once");
+#endif
+}
+
 /// Tension tilts the spectrum: brighter when pressed, darker when lax, at about the same volume.
 void tension() {
     const std::string name = core::uniqueTempPath("tension-", "").string();
@@ -882,6 +926,7 @@ int main(int argc, char** argv) {
     layerMix(bank);
     layerEffects(bank);
     externalProtocol(argv[0]);
+    blockedWine();
     aliasSounds();
     phonemeLengths();
     phonemeSchedule();

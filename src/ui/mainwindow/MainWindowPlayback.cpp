@@ -16,6 +16,7 @@
 #include "tainah.h"
 #include "ui/dialogs/ColorThemeEditor.hpp"
 #include "core/system/StringUtils.hpp"
+#include "core/system/UtauPlugin.hpp"
 #include "ui/pianoroll/ArrangementWidget.hpp"
 #include "ui/pianoroll/MinimapWidget.hpp"
 #include "ui/pianoroll/PianoRollWidget.hpp"
@@ -23,8 +24,10 @@
 #include "ui/widgets/MetalToolBar.hpp"
 #include "ui/widgets/ToolBarControls.hpp"
 
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QScreen>
 #include <QTimer>
 
@@ -59,6 +62,7 @@ void MainWindow::onPlayToggle() {
     }
 
     stopRenderThread();
+    audio::retryWine(); // it may have been allowed since
     syncLayerVoices(); // the singers and phonemizers the layers name, before the render reads them
     syncTrackEffects(true);
     // A loop is rendered from its start, and played from the playhead when that is inside it.
@@ -111,6 +115,38 @@ void MainWindow::onPlayToggle() {
     statusBar()->showMessage(T("Playing (%1)...").arg(QString::fromStdString(m_synth.resamplerName())));
 }
 
+/// Why the .exe tool does not sing, and what to do. The song stops: it would play in silence.
+void MainWindow::showWineProblem() {
+    const audio::WineProblem problem = audio::wineProblem();
+    if (problem == audio::WineProblem::None) return;
+    if (m_playing) onPause();
+    QString text = T("Wine was not found. It is needed to run .exe resamplers and wavtools.");
+    if (problem == audio::WineProblem::Blocked) {
+        text = T("The system did not let Wine open, so the .exe resampler or wavtool could not run.");
+#ifdef Q_OS_MACOS
+        QString path = QFileInfo(QString::fromStdString(core::findWine())).canonicalFilePath();
+        if (const int app = path.indexOf(".app/"); app >= 0) path.truncate(app + 4);
+        text += "\n\n" + T("macOS blocks it because it is not signed. If you trust your copy of Wine, run this in the Terminal and press Play again:") +
+                "\n\nxattr -dr com.apple.quarantine \"" + path + "\"";
+#endif
+    }
+    if (problem == audio::WineProblem::Failed) {
+        text = T("Wine opened but does not work, so the .exe resampler or wavtool could not run.");
+#ifdef Q_OS_MACOS
+        // Seen with Wine 11.0: it cannot prepare its folder when the system gives no name for the computer.
+        if (const QString host = QSysInfo::machineHostName(); !QHostAddress(host).isNull()) {
+            text += "\n\n" + T("The network name of this computer is a number (%1), and Wine may fail with that. Give it a name in the Terminal and press Play again:").arg(host) +
+                    "\n\nsudo scutil --set HostName Mac";
+        }
+#endif
+    }
+    text += "\n\n" + T("Tainah and the other built-in resamplers work without Wine.");
+    auto* box = new QMessageBox(QMessageBox::Warning, T("Wine"), text, QMessageBox::Ok, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setTextInteractionFlags(Qt::TextSelectableByMouse); // to copy the command
+    box->open();
+}
+
 int MainWindow::currentPlaybackTick() const {
     const double elapsedSec = m_player.currentFrame() / std::max(1, m_player.sampleRate());
     const core::TempoMap tempo = core::tempoMapOf(m_project);
@@ -161,6 +197,7 @@ void MainWindow::onPlaybackTick() {
     updateLayerMix(); // whatever changed it: a knob, a button, undo
     pushBackingToPlayer(); // a solo silences the instrumentals
     updateRenderProgress();
+    if (audio::wineStarting()) statusBar()->showMessage(T("Opening Wine. The first time can take a minute..."), 1000);
     const int tick = currentPlaybackTick();
     m_pianoRoll->setPlayheadTick(tick);
     // Back at the loop's start the view has to jump there, not only follow on.
@@ -264,6 +301,7 @@ void MainWindow::waitAudition() {
         std::lock_guard lock(m_auditionMutex);
         m_auditionPending.reset();
     }
+    audio::cancelWineStart();
     if (m_auditionThread.joinable()) m_auditionThread.join();
     ++m_auditionGeneration; // what it posted is not played
 }

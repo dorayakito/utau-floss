@@ -153,6 +153,7 @@ long long currentProcessId() { return static_cast<long long>(GetCurrentProcessId
 
 struct ChildProcess::Impl {
     pid_t pid = -1;
+    int exitCode = -1; ///< Once it has ended
 };
 
 ChildProcess::ChildProcess() : m_impl(std::make_unique<Impl>()) {}
@@ -195,11 +196,12 @@ bool ChildProcess::running() {
     const pid_t done = ::waitpid(m_impl->pid, &status, WNOHANG);
     if (done == 0) return true;
     m_impl->pid = -1;
+    if (done > 0 && WIFEXITED(status)) m_impl->exitCode = WEXITSTATUS(status);
     return false;
 }
 
 int ChildProcess::wait() {
-    if (m_impl->pid <= 0) return -1;
+    if (m_impl->pid <= 0) return m_impl->exitCode;
     int status = 0;
     while (::waitpid(m_impl->pid, &status, 0) < 0) {
         if (errno != EINTR) {

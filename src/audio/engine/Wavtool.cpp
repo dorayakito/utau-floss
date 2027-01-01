@@ -15,13 +15,18 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <charconv>
+#include <chrono>
 #include <limits>
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <mutex>
+#include <thread>
+#include <utility>
 
 namespace utau::audio {
 
@@ -41,7 +46,62 @@ bool endsWithIgnoreCase(const std::string& s, const std::string& suffix) {
     return true;
 }
 
+std::atomic<WineProblem> g_wineProblem{WineProblem::None};
+std::mutex g_wineHandlerMutex;
+std::function<void(WineProblem)> g_wineHandler;
+
+[[maybe_unused]] void reportWine(WineProblem problem) {
+    if (g_wineProblem.exchange(problem) != WineProblem::None) return; // already told
+    std::lock_guard lock(g_wineHandlerMutex);
+    if (g_wineHandler) g_wineHandler(problem);
+}
+
+std::mutex g_wineStartMutex;
+bool g_wineWorks = false; ///< It has run a program since this one was opened
+std::atomic<bool> g_wineStarting{false};
+std::atomic<unsigned> g_wineCancels{0};
+
+/// Runs a program of Wine's own once: a Wine that is broken may hang, and a tool may take long for good
+/// reasons, so only this has a time limit.
+[[maybe_unused]] bool wineWorks(const std::string& wine) {
+    using namespace std::chrono;
+    const unsigned cancels = g_wineCancels.load();
+    std::lock_guard lock(g_wineStartMutex);
+    if (g_wineWorks) return true;
+    if (cancels != g_wineCancels.load() || wineProblem() != WineProblem::None) return false;
+    g_wineStarting.store(true);
+    std::vector<std::string> command = core::wineCommand(wine);
+    command.insert(command.end(), {"cmd", "/c", "exit", "0"});
+    core::ChildProcess child;
+    bool late = !child.start(command, {}, true), cancelled = false;
+    for (const auto start = steady_clock::now(); !late && !cancelled && child.running();) {
+        std::this_thread::sleep_for(milliseconds(10));
+        late = steady_clock::now() - start > minutes(3);
+        cancelled = cancels != g_wineCancels.load();
+    }
+    if (late || cancelled) child.terminate();
+    g_wineStarting.store(false);
+    if (cancelled) return false;
+    const int status = child.wait();
+    g_wineWorks = !late && status == 0;
+    if (!g_wineWorks) reportWine(!late && status < 0 ? WineProblem::Blocked : WineProblem::Failed);
+    return g_wineWorks;
+}
+
 } // namespace
+
+WineProblem wineProblem() { return g_wineProblem.load(); }
+
+bool wineStarting() { return g_wineStarting.load(); }
+
+void cancelWineStart() { ++g_wineCancels; }
+
+void retryWine() { g_wineProblem.store(WineProblem::None); }
+
+void setWineProblemHandler(std::function<void(WineProblem)> handler) {
+    std::lock_guard lock(g_wineHandlerMutex);
+    g_wineHandler = std::move(handler);
+}
 
 bool runExternalTool(const std::string& executablePath, const std::vector<std::string>& args) {
     if (executablePath.empty()) return false;
@@ -49,9 +109,20 @@ bool runExternalTool(const std::string& executablePath, const std::vector<std::s
     std::vector<std::string> fullArgs;
 #if !defined(_WIN32)
     if (endsWithIgnoreCase(executablePath, ".exe")) {
+        if (wineProblem() != WineProblem::None) return false;
         const std::string wine = core::findWine();
-        if (wine.empty()) return false;
-        fullArgs.push_back(wine);
+        if (wine.empty()) {
+            reportWine(WineProblem::Missing);
+            return false;
+        }
+        if (!wineWorks(wine)) return false;
+        fullArgs = core::wineCommand(wine);
+        fullArgs.push_back(executablePath);
+        fullArgs.insert(fullArgs.end(), args.begin(), args.end());
+        // A program that fails inside Wine still gives an exit code.
+        const int status = core::runProcess(fullArgs);
+        if (status < 0) reportWine(WineProblem::Blocked);
+        return status == 0;
     }
 #endif
     fullArgs.push_back(executablePath);

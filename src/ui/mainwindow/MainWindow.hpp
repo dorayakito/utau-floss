@@ -535,6 +535,7 @@ private:
     void showPhonemizerGuide();
     void stopRenderThread();
     void haltPlayback();
+    void showWineProblem();
     int currentPlaybackTick() const;
     void setupRenderProgressBar();
     void updateRenderProgress();
