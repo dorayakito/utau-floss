@@ -12,6 +12,7 @@
 #include "tainah.h"
 
 #include <atomic>
+#include <clocale>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -754,6 +755,7 @@ int mockResampler(char** argv) {
     const auto bend = core::decodeUtauPitchBend(argv[13]);
     // At 150 BPM five ticks last 4.1667 ms, so 100 ms need 24 points.
     if (std::string(argv[12]) != "!150" || bend.size() != 24 || bend.front() != 0) return 1;
+    if (std::string(argv[6]) != "12.500000" || std::string(argv[8]) != "40.250000" || std::string(argv[9]) != "-300.750000") return 1;
     for (size_t i = 0; i < bend.size(); ++i) {
         if (std::abs(bend[i] - i * 25.0 / 6.0) > 1.0) return 1;
     }
@@ -766,11 +768,25 @@ void externalProtocol(const char* self) {
     req.durationMs = 100;
     req.tempo = 150;
     for (int i = 0; i <= 20; ++i) req.pitchCurveCents.push_back(5 * i); // 1 cent per ms, 5 ms steps
-    const auto out = ExternalResampler(self).resample(req);
-    check(out.size() == 4410 && std::abs(out[0] - 0.25f) < 1e-3f, "external resampler clock");
+    req.oto.offsetMs = 12.5;
+    req.oto.consonantMs = 40.25;
+    req.oto.cutoffMs = -300.75;
+    const auto works = [&] {
+        const auto out = ExternalResampler(self).resample(req);
+        return out.size() == 4410 && std::abs(out[0] - 0.25f) < 1e-3f;
+    };
+    check(works(), "external resampler clock");
+
+    // The same numbers where the decimal separator is a comma.
+    const std::string before = std::setlocale(LC_ALL, nullptr);
+    if (std::setlocale(LC_ALL, "pt_BR.UTF-8") || std::setlocale(LC_ALL, "de_DE.UTF-8")) {
+        check(works(), "external resampler in a language with a decimal comma");
+        std::setlocale(LC_ALL, before.c_str());
+    } else {
+        std::cout << "no locale with a decimal comma here: not checked\n";
+    }
     check(core::encodeUtauPitchBend({0, 0, 0, 1}) == "AA#2#AB", "repeat count excludes the first point");
 }
-
 
 /// Tension tilts the spectrum: brighter when pressed, darker when lax, at about the same volume.
 void tension() {

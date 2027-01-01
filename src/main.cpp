@@ -21,6 +21,7 @@
 #include <QSurfaceFormat>
 #include <QVector>
 
+#include <clocale>
 #include <string_view>
 
 namespace {
@@ -60,6 +61,9 @@ int main(int argc, char* argv[]) {
     QSurfaceFormat::setDefaultFormat(fmt);
 
     QApplication app(argc, argv);
+    // Qt on Linux takes the system's language for the C functions too, and std::to_string and strtod would
+    // then use a decimal comma. Files and external programs always want a point.
+    std::setlocale(LC_NUMERIC, "C");
     app.setApplicationName("utau-rt");
     app.setApplicationVersion(UTAU_VERSION);
     // Matches utau-rt.desktop so the taskbar groups the window under its launcher/icon

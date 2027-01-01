@@ -482,6 +482,13 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
         velocity = static_cast<int>(std::lround(100.0 * (1.0 - std::log2(fixed.outMs() / fixed.sourceMs))));
         velocity = std::clamp(velocity, 0, 200);
     }
+    // Always a decimal point: std::to_string follows the system's language, and with "540,59" the tools
+    // refuse the call or read another number.
+    const auto number = [](double value) {
+        char buf[64];
+        const auto r = std::to_chars(buf, buf + sizeof buf, value, std::chars_format::fixed, 6);
+        return std::string(buf, r.ptr);
+    };
     std::vector<std::string> args = m_leadingArgs;
     args.insert(args.end(), {
         req.wavPath,
@@ -489,10 +496,10 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
         pitchStr,
         std::to_string(velocity),
         flagsStr,
-        std::to_string(eff.effOffsetMs),
+        number(eff.effOffsetMs),
         std::to_string(reqLenMs),
-        std::to_string(eff.effConsonantMs),
-        std::to_string(eff.effCutoffMs),
+        number(eff.effConsonantMs),
+        number(eff.effCutoffMs),
         std::to_string(req.intensity),
         std::to_string(req.modulation),
         tempoStr,
