@@ -560,6 +560,8 @@ The system did not let Wine open, so the .exe resampler or wavtool could not run
 macOS blocks it because it is not signed. If you trust your copy of Wine, run this in the Terminal and press Play again:	O macOS bloqueia o Wine porque ele não é assinado. Se você confia na sua cópia do Wine, rode isto no Terminal e aperte Play de novo:
 Wine opened but does not work, so the .exe resampler or wavtool could not run.	O Wine abriu, mas não funciona, então o resampler ou wavtool .exe não pôde rodar.
 The network name of this computer is a number (%1), and Wine may fail with that. Give it a name in the Terminal and press Play again:	O nome deste computador na rede é um número (%1), e o Wine pode falhar por isso. Dê um nome a ele no Terminal e aperte Play de novo:
+Opening Wine...	Abrindo o Wine...
+The first time can take a minute	Na primeira vez pode levar um minuto
 Opening Wine. The first time can take a minute...	Abrindo o Wine. Na primeira vez pode levar um minuto...
 Tainah and the other built-in resamplers work without Wine.	O Tainah e os outros resamplers embutidos funcionam sem o Wine.
 Color:	Cor:

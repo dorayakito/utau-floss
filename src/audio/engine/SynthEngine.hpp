@@ -174,14 +174,16 @@ public:
     /// Renders a short preview of a single note for interactive Piano Roll auditioning. It lasts the
     /// note's length, between `minDurationMs` and `maxDurationMs`.
     RenderResult renderNotePreview(const core::Note& note, const core::Project& project,
-                                   VoicebankCache& cache, double maxDurationMs = 280.0, double minDurationMs = 0.0) const;
+                                   VoicebankCache& cache, double maxDurationMs = 280.0, double minDurationMs = 0.0,
+                                   const std::atomic<bool>* cancel = nullptr) const;
 
     /// Renders a single oto.ini slice for auditioning in the Oto Editor.
     /// `resampler` null: Tainah. `frq` null: computed from the recording.
     RenderResult renderOtoPreview(const core::OtoEntry& oto, const core::WavData& wav,
                                   int targetNoteNum = 60, double durationMs = 650.0,
                                   const IResampler* resampler = nullptr,
-                                  std::shared_ptr<const core::FrqData> frq = nullptr, const std::string& wavPath = {}) const;
+                                  std::shared_ptr<const core::FrqData> frq = nullptr, const std::string& wavPath = {},
+                                  const std::atomic<bool>* cancel = nullptr) const;
     std::shared_ptr<IResampler> resampler() const { return m_resampler; }
 
 private:

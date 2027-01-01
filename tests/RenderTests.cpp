@@ -795,7 +795,7 @@ void blockedWine() {
 #ifndef _WIN32
     const fs::path dir = core::uniqueTempPath("wine-", "");
     fs::create_directory(dir);
-    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); unsetenv("UTAU_WINE"); retryWine(); setWineProblemHandler({}); } } cleanup{dir};
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); unsetenv("UTAU_WINE"); retryWine(); setWineHandler({}); } } cleanup{dir};
     const fs::path wine = dir / "wine", calls = dir / "calls";
     const auto script = [&](const char* end) {
         std::ofstream(wine) << "#!/bin/sh\necho x >> '" << calls.string() << "'\n" << end << "\n";
@@ -804,8 +804,9 @@ void blockedWine() {
     const auto started = [&] { std::error_code ec; const auto n = fs::file_size(calls, ec); return ec ? 0 : static_cast<int>(n / 2); };
     setenv("UTAU_WINE", wine.c_str(), 1);
     std::vector<WineProblem> told;
-    setWineProblemHandler([&](WineProblem p) { told.push_back(p); });
-    const auto run = [] { return runExternalTool("tool.exe", {}); };
+    setWineHandler([&] { if (wineProblem() != WineProblem::None) told.push_back(wineProblem()); });
+    std::atomic<bool> cancel{false};
+    const auto run = [&] { return runExternalTool("tool.exe", {}, &cancel); };
 
     script("kill -9 $$");
     for (int i = 0; i < 3; ++i) check(!run(), "blocked Wine fails");
@@ -819,16 +820,61 @@ void blockedWine() {
     retryWine();
     script("exec sleep 30");
     const auto before = std::chrono::steady_clock::now();
-    std::thread stop([] { std::this_thread::sleep_for(std::chrono::milliseconds(200)); cancelWineStart(); });
+    std::thread stop([&] { std::this_thread::sleep_for(std::chrono::milliseconds(200)); cancel = true; });
     check(!run() && !wineStarting() && wineProblem() == WineProblem::None, "a stop while Wine opens is not a problem of Wine");
     stop.join();
     check(std::chrono::steady_clock::now() - before < std::chrono::seconds(10), "a stop does not wait for Wine");
+    cancel = false;
 
     // Works, without the error window; a tool that fails is the tool's problem.
     script("case \"$WINEDLLOVERRIDES\" in *winedbg.exe=d*) ;; *) exit 9;; esac\n[ \"$1\" = cmd ] || exit 1");
     check(!run() && wineProblem() == WineProblem::None && started() == 5, "a tool that fails is not a Wine problem");
     script("[ \"$1\" = tool.exe ]");
     check(run() && started() == 6 && told.size() == 2, "Wine is checked only once");
+#endif
+}
+
+/// Programs of the user's run side by side, but never two on one recording: each writes files next to it.
+void externalTurns() {
+#ifndef _WIN32
+    const fs::path dir = core::uniqueTempPath("turns-", "");
+    fs::create_directory(dir);
+    struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
+    check(core::saveWavFile16((dir / "note.wav").string(), 44100, std::vector<float>(4410, 0.25f)), "sample");
+    const fs::path tool = dir / "tool";
+    std::ofstream(tool) << "#!/bin/sh\nmkdir \"$1.busy\" || exit 1\nsleep 0.2\ncp '" << (dir / "note.wav").string() << "' \"$2\"\nrmdir \"$1.busy\"\n";
+    fs::permissions(tool, fs::perms::owner_all);
+    const ExternalResampler resampler(tool.string());
+    check(resampler.supportsParallel() && !ExternalResampler("/x/Moresampler.exe").supportsParallel(), "which programs run side by side");
+    std::atomic<int> sung{0};
+    std::vector<std::thread> threads;
+    const auto before = std::chrono::steady_clock::now();
+    for (int i = 0; i < 12; ++i) {
+        threads.emplace_back([&, i] {
+            ResampleRequest req;
+            req.wavPath = (dir / ("rec" + std::to_string(i % 6) + ".wav")).string();
+            req.durationMs = 100;
+            sung += !resampler.resample(req).empty();
+        });
+    }
+    for (auto& t : threads) t.join();
+    check(sung == 12, "notes of one recording take turns");
+    check(std::chrono::steady_clock::now() - before < std::chrono::milliseconds(1800), "notes of different recordings do not wait");
+
+    // Given up, a note returns at once; the program ends by itself, and only then is its recording free.
+    std::ofstream(tool) << "#!/bin/sh\nmkdir \"$1.busy\" || exit 1\nsleep 1\ncp '" << (dir / "note.wav").string() << "' \"$2\"\nrmdir \"$1.busy\"\n";
+    std::atomic<bool> cancel{false};
+    ResampleRequest req;
+    req.wavPath = (dir / "rec0.wav").string();
+    req.durationMs = 100;
+    req.cancel = &cancel;
+    std::thread stop([&] { std::this_thread::sleep_for(std::chrono::milliseconds(300)); cancel = true; });
+    const auto start = std::chrono::steady_clock::now();
+    check(resampler.resample(req).empty() && std::chrono::steady_clock::now() - start < std::chrono::milliseconds(800), "a stop does not wait for the program");
+    stop.join();
+    check(fs::exists(req.wavPath + ".busy"), "the program goes on");
+    cancel = false;
+    check(!resampler.resample(req).empty(), "the next note of the recording waits for it");
 #endif
 }
 
@@ -927,6 +973,7 @@ int main(int argc, char** argv) {
     layerEffects(bank);
     externalProtocol(argv[0]);
     blockedWine();
+    externalTurns();
     aliasSounds();
     phonemeLengths();
     phonemeSchedule();

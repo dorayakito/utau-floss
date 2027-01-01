@@ -6,11 +6,15 @@ add_library(utau_audio STATIC
     analysis/FrqAnalysis.hpp
     analysis/JunctionAnalysis.cpp
     analysis/JunctionAnalysis.hpp
+    analysis/TipsMarks.cpp
+    analysis/TipsMarks.hpp
     analysis/VocalTranscriber.cpp
     analysis/VocalTranscriber.hpp
     engine/CrossfadeTools.cpp
     engine/CrossfadeTools.hpp
     engine/DspUtils.hpp
+    engine/ExternalTool.cpp
+    engine/ExternalTool.hpp
     engine/NoteRenderQueue.cpp
     engine/NoteRenderQueue.hpp
     engine/SynthEngine.cpp

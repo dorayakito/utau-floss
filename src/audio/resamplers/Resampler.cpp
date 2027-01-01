@@ -1,5 +1,6 @@
 // Copyright (c) 2026 VictorSviartkliff <victortakko@proton.me>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio/analysis/TipsMarks.hpp"
 #include "audio/engine/DspUtils.hpp"
 #include "core/system/TempFiles.hpp"
 #include "audio/resamplers/RateConverter.hpp"
@@ -10,6 +11,11 @@
 #include "core/model/UtauPitchCodec.hpp"
 #include "tainah.h"
 
+#include <cctype>
+#include <condition_variable>
+#include <mutex>
+#include <chrono>
+#include <set>
 #include <span>
 #include <charconv>
 #include <numbers>
@@ -422,7 +428,7 @@ std::vector<float> BuiltinResampler::resample(const ResampleRequest& req) const 
 }
 
 ExternalResampler::ExternalResampler(std::string executablePath)
-    : m_executablePath(std::move(executablePath)) {}
+    : m_executablePath(std::move(executablePath)), m_takesTurns(true) {}
 
 ExternalResampler::ExternalResampler(std::string executablePath, std::vector<std::string> leadingArgs)
     : m_executablePath(std::move(executablePath)), m_leadingArgs(std::move(leadingArgs)) {}
@@ -431,12 +437,79 @@ std::string ExternalResampler::name() const {
     return std::filesystem::path(m_executablePath).filename().string();
 }
 
+namespace fs = std::filesystem;
+
+namespace {
+
+/// What one note of an external program holds until the program ends, which may be after the render gave up
+/// on it: the file it writes, and the turn of its recording.
+class ToolNote {
+public:
+    ToolNote(fs::path output, std::string recording) : m_output(std::move(output)), m_recording(std::move(recording)) {}
+    ~ToolNote() {
+        std::error_code ec;
+        fs::remove(m_output, ec);
+        if (!m_hasTurn) return;
+        {
+            std::lock_guard lock(turns().mutex);
+            turns().inUse.erase(m_recording);
+        }
+        turns().freed.notify_all();
+    }
+    ToolNote(const ToolNote&) = delete;
+    ToolNote& operator=(const ToolNote&) = delete;
+
+    /// Waits until no other note uses the recording. False if `cancel` came first.
+    bool takeTurn(const std::atomic<bool>* cancel) {
+        std::unique_lock lock(turns().mutex);
+        while (!turns().inUse.insert(m_recording).second) {
+            if (cancel && cancel->load()) return false;
+            turns().freed.wait_for(lock, std::chrono::milliseconds(20));
+        }
+        return m_hasTurn = true;
+    }
+
+private:
+    struct Turns {
+        std::mutex mutex;
+        std::condition_variable freed;
+        std::set<std::string> inUse;
+    };
+    /// Never destroyed: a program left behind may end while this one is closing.
+    static Turns& turns() {
+        static Turns& all = *new Turns;
+        return all;
+    }
+
+    const fs::path m_output;
+    const std::string m_recording;
+    bool m_hasTurn = false;
+};
+
+std::string lowerName(const std::string& path) {
+    std::string name = std::filesystem::path(path).filename().string();
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return name;
+}
+
+} // namespace
+
+bool ExternalResampler::supportsParallel() const {
+    // moresampler keeps the pitch of all the recordings of a folder in one file.
+    return lowerName(m_executablePath).find("moresampler") == std::string::npos;
+}
+
 std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const {
     if (m_executablePath.empty() || req.wavPath.empty()) return {};
 
-    namespace fs = std::filesystem;
     const fs::path tempOut = core::uniqueTempPath("resamp_", ".wav");
     if (tempOut.empty()) return {};
+    const auto held = std::make_shared<ToolNote>(tempOut, req.wavPath);
+    if (m_takesTurns && !held->takeTurn(req.cancel)) return {};
+#if defined(__APPLE__) && defined(__arm64__)
+    // Its own analysis takes about a minute per recording here.
+    if (req.wav && lowerName(m_executablePath) == "tips.exe") ensureTipsMarks(req.wavPath, *req.wav);
+#endif
 
     EffectiveOtoParams eff{};
     if (req.wav && !req.wav->samples.empty() && req.wav->sampleRate > 0) {
@@ -508,15 +581,13 @@ std::vector<float> ExternalResampler::resample(const ResampleRequest& req) const
 
     std::vector<float> result;
     core::WavData outWav;
-    if (runExternalTool(m_executablePath, args) && fs::exists(tempOut) &&
+    if (runExternalTool(m_executablePath, args, req.cancel, held) && fs::exists(tempOut) &&
         core::loadWavFile(tempOut.string(), outWav)) {
         // Classic tools write at the voicebank's rate.
         result = outWav.sampleRate == req.outSampleRate || outWav.sampleRate <= 0 || outWav.samples.empty()
             ? std::move(outWav.samples)
             : convertRate(std::span<const float>(outWav.samples), outWav.sampleRate, req.outSampleRate);
     }
-    std::error_code ec;
-    fs::remove(tempOut, ec);
     return result;
 }
 

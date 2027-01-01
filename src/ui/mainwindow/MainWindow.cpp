@@ -69,9 +69,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_playTimer->setTimerType(Qt::PreciseTimer);
     m_playTimer->setInterval(16);
     connect(m_playTimer, &QTimer::timeout, this, &MainWindow::onPlaybackTick);
-    audio::setWineProblemHandler([this](audio::WineProblem) {
-        QMetaObject::invokeMethod(this, [this]() { if (!m_exporting) showWineProblem(); }, Qt::QueuedConnection);
-    });
+    audio::setWineHandler([this]() { QMetaObject::invokeMethod(this, &MainWindow::onWineChanged, Qt::QueuedConnection); });
 
     loadLanes();
     setupMenuBar();
@@ -158,6 +156,15 @@ void MainWindow::setupRenderProgressBar() {
 
 void MainWindow::updateRenderProgress() {
     if (!m_renderOverlay) return;
+    const bool waiting = audio::wineStarting();
+    m_renderOverlay->setWaiting(waiting);
+    if (waiting) {
+        m_renderBarHideTimer->stop();
+        m_renderOverlay->placeAtTopCenter(m_pianoRoll, m_pianoRoll->rect());
+        m_renderOverlay->show();
+        m_renderOverlay->raise();
+        return;
+    }
     const int total = m_renderProgress.total.load(std::memory_order_relaxed);
     if (total <= 0) {
         if (!m_renderBarHideTimer->isActive()) m_renderOverlay->hide();
@@ -177,7 +184,7 @@ void MainWindow::updateRenderProgress() {
 
 MainWindow::~MainWindow() {
     stopRenderThread();
-    audio::setWineProblemHandler({});
+    audio::setWineHandler({});
     m_player.stop();
     // The plugins' windows go before the plugins (m_trackFx), which go before the child widgets would.
     delete m_effectsWindow;
@@ -185,10 +192,10 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::stopRenderThread() {
+    m_renderCancel.store(true, std::memory_order_release);
+    m_workCancel.store(true);
     waitAudition();
     stopWork();
-    m_renderCancel.store(true, std::memory_order_release);
-    audio::cancelWineStart();
     if (m_renderThread.joinable()) {
         m_renderThread.join();
     }

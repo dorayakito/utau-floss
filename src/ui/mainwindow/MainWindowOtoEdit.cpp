@@ -313,9 +313,14 @@ void MainWindow::onOtoAuditionRequested(const core::OtoEntry& entry, int playMod
     case OtoEditorWidget::PlayMacres: chosen = std::make_shared<audio::MacresResampler>(); break;
     default: break; // Tainah
     }
-    const auto rendered = m_synth.renderOtoPreview(entry, *wav, noteNum, 650.0, chosen.get(), m_vbCache.getFrq(entry.wavFile, *wav),
-                                                   m_vbCache.resolveWavPath(entry.wavFile));
-    m_player.playBuffer(rendered.samples, rendered.sampleRate);
+    // Not here: an external resampler may take long.
+    AuditionJob job;
+    job.cache = &m_vbCache;
+    job.generation = ++m_auditionGeneration;
+    job.render = [this, entry, wav, noteNum, chosen, frq = m_vbCache.getFrq(entry.wavFile, *wav), path = m_vbCache.resolveWavPath(entry.wavFile)]() {
+        return m_synth.renderOtoPreview(entry, *wav, noteNum, 650.0, chosen.get(), frq, path, &m_auditionCancel);
+    };
+    requestAudition(std::move(job));
 }
 
 bool MainWindow::maybeSaveOto() {

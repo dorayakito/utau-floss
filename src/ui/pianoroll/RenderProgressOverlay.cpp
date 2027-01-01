@@ -71,6 +71,14 @@ void RenderProgressOverlay::setProgress(const QString& alias, int done, int tota
     update();
 }
 
+void RenderProgressOverlay::setWaiting(bool waiting) {
+    if (waiting == m_waiting) return;
+    m_waiting = waiting;
+    if (m_waiting && isVisible()) m_sheen.start();
+    m_clock.invalidate(); // the time left counts the notes alone
+    update();
+}
+
 void RenderProgressOverlay::placeAtTopCenter(QWidget* host, const QRect& area) {
     const QPoint topLeft = host->mapTo(parentWidget(), area.topLeft());
     move(topLeft.x() + (area.width() - width()) / 2, topLeft.y() + 10);
@@ -104,15 +112,15 @@ void RenderProgressOverlay::paintEvent(QPaintEvent* /*event*/) {
     p.setPen(QPen(QColor(255, 255, 255, lk.dark ? 30 : 110), 1));
     p.drawLine(QPointF(plate.left() + 6, plate.top() + 1), QPointF(plate.right() - 6, plate.top() + 1));
 
-    const bool working = m_done < m_total;
+    const bool working = m_waiting || m_done < m_total;
     const double share = m_total > 0 ? std::clamp(double(m_done) / m_total, 0.0, 1.0) : 0.0;
 
     // Top line: what is happening, and the share done.
     p.setFont(uiFont(12, true));
     p.setPen(lk.ink);
     const QRect head(kPad, 5, width() - 2 * kPad - 22, 18);
-    p.drawText(head, Qt::AlignLeft | Qt::AlignVCenter, working ? T("Rendering...") : T("Ready"));
-    p.drawText(head, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("%1%").arg(qRound(share * 100)));
+    p.drawText(head, Qt::AlignLeft | Qt::AlignVCenter, m_waiting ? T("Opening Wine...") : working ? T("Rendering...") : T("Ready"));
+    if (!m_waiting) p.drawText(head, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("%1%").arg(qRound(share * 100)));
 
     // Close mark.
     const QRect cr = closeRect();
@@ -141,10 +149,12 @@ void RenderProgressOverlay::paintEvent(QPaintEvent* /*event*/) {
     p.drawLine(QPointF(groove.left() + 6, groove.bottom() + 1), QPointF(groove.right() - 6, groove.bottom() + 1));
 
     // The bar: polished accent, a gloss over its top half and a shine running along it.
-    if (share > 0.0) {
+    if (m_waiting || share > 0.0) {
         const QRectF fill = groove.adjusted(1.5, 1.5, -1.5, -1.5);
-        const double w = std::max(fill.height(), fill.width() * share);
-        const QRectF bar(fill.left(), fill.top(), w, fill.height());
+        const double w = m_waiting ? fill.width() * 0.35 : std::max(fill.height(), fill.width() * share);
+        // Waiting, it goes from side to side.
+        const double at = m_waiting ? 0.5 - 0.5 * std::cos((m_sheenAt + 0.6) / 2.2 * 2.0 * 3.14159265358979) : 0.0;
+        const QRectF bar(fill.left() + at * (fill.width() - w), fill.top(), w, fill.height());
         QPainterPath barPath;
         barPath.addRoundedRect(bar, bar.height() / 2.0, bar.height() / 2.0);
         QLinearGradient polish(bar.topLeft(), bar.bottomLeft());
@@ -177,6 +187,10 @@ void RenderProgressOverlay::paintEvent(QPaintEvent* /*event*/) {
     p.setFont(uiFont(11));
     p.setPen(lk.toolbarInk);
     const QRect foot(kPad, kBarTop + kBarHeight + 4, width() - 2 * kPad, 18);
+    if (m_waiting) {
+        p.drawText(foot, Qt::AlignLeft | Qt::AlignVCenter, T("The first time can take a minute"));
+        return;
+    }
     QString right = T("%1 of %2 notes").arg(m_done).arg(m_total);
     if (working) {
         if (const QString left = remainingText(); !left.isEmpty()) right += QStringLiteral(" \u00B7 ") + left;
@@ -212,7 +226,7 @@ void RenderProgressOverlay::leaveEvent(QEvent* /*event*/) {
 }
 
 void RenderProgressOverlay::showEvent(QShowEvent* /*event*/) {
-    if (m_done < m_total) m_sheen.start();
+    if (m_waiting || m_done < m_total) m_sheen.start();
 }
 
 void RenderProgressOverlay::hideEvent(QHideEvent* /*event*/) {

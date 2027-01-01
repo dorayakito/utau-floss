@@ -71,6 +71,11 @@ void ExportProgressDialog::refresh() {
     }
 
     // Rendering moves the bar; the short steps after it, and the encoder, show a busy bar.
+    if (stage == ExportProgress::Stage::Rendering && audio::wineStarting()) {
+        m_detail->setText(T("Opening Wine. The first time can take a minute..."));
+        m_bar->setRange(0, 0);
+        return;
+    }
     if (stage == ExportProgress::Stage::Rendering) {
         const int total = m_progress.render.total.load();
         const int done = std::clamp(m_progress.render.done.load(), 0, std::max(0, total));

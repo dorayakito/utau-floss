@@ -123,7 +123,6 @@ static std::unordered_map<int, PianoRollWidget::WaveReach> waveReach(const std::
 
 void MainWindow::stopWork() {
     m_workCancel.store(true);
-    audio::cancelWineStart();
     if (m_workThread.joinable()) m_workThread.join();
     ++m_workId; // what it may have posted is ignored
 }

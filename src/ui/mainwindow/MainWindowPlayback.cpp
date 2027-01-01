@@ -115,6 +115,12 @@ void MainWindow::onPlayToggle() {
     statusBar()->showMessage(T("Playing (%1)...").arg(QString::fromStdString(m_synth.resamplerName())));
 }
 
+void MainWindow::onWineChanged() {
+    if (m_exporting) return; // the export's dialog tells it
+    updateRenderProgress();
+    showWineProblem();
+}
+
 /// Why the .exe tool does not sing, and what to do. The song stops: it would play in silence.
 void MainWindow::showWineProblem() {
     const audio::WineProblem problem = audio::wineProblem();
@@ -197,7 +203,6 @@ void MainWindow::onPlaybackTick() {
     updateLayerMix(); // whatever changed it: a knob, a button, undo
     pushBackingToPlayer(); // a solo silences the instrumentals
     updateRenderProgress();
-    if (audio::wineStarting()) statusBar()->showMessage(T("Opening Wine. The first time can take a minute..."), 1000);
     const int tick = currentPlaybackTick();
     m_pianoRoll->setPlayheadTick(tick);
     // Back at the loop's start the view has to jump there, not only follow on.
@@ -279,7 +284,8 @@ void MainWindow::requestAudition(AuditionJob job) {
                 next = std::move(*m_auditionPending);
                 m_auditionPending.reset();
             }
-            auto rendered = m_synth.renderNotePreview(next.note, next.project, *next.cache, next.maxMs, next.minMs);
+            auto rendered = next.render ? next.render()
+                                        : m_synth.renderNotePreview(next.note, next.project, *next.cache, next.maxMs, next.minMs, &m_auditionCancel);
             QMetaObject::invokeMethod(this, [this, gen = next.generation, held = next.held,
                                              samples = std::move(rendered.samples), rate = rendered.sampleRate]() mutable {
                 if (m_settings.resamplerMode == 2) resumeWork();
@@ -301,8 +307,9 @@ void MainWindow::waitAudition() {
         std::lock_guard lock(m_auditionMutex);
         m_auditionPending.reset();
     }
-    audio::cancelWineStart();
+    m_auditionCancel.store(true);
     if (m_auditionThread.joinable()) m_auditionThread.join();
+    m_auditionCancel.store(false);
     ++m_auditionGeneration; // what it posted is not played
 }
 

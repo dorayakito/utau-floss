@@ -535,6 +535,7 @@ private:
     void showPhonemizerGuide();
     void stopRenderThread();
     void haltPlayback();
+    void onWineChanged(); ///< It is opening, it opened or it has a problem
     void showWineProblem();
     int currentPlaybackTick() const;
     void setupRenderProgressBar();
@@ -811,12 +812,14 @@ private:
         double maxMs = 0.0, minMs = 0.0;
         bool held = false;
         int generation = 0;
+        std::function<audio::RenderResult()> render = {}; ///< Instead of the note, when set
     };
     void requestAudition(AuditionJob job);
     void waitAudition(); ///< Before the resampler or a voicebank changes, and on closing
     std::mutex m_auditionMutex;
     std::optional<AuditionJob> m_auditionPending; ///< The newest one wins: a drag across keys sings the last
     bool m_auditionRunning = false;
+    std::atomic<bool> m_auditionCancel{false};
     std::thread m_auditionThread;
     bool m_holdingAudition = false; ///< A note or key preview sounds until the mouse button is let go
     int m_auditionGeneration = 0;

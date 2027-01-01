@@ -3,10 +3,14 @@
 #define _USE_MATH_DEFINES // M_PI on MSVC
 
 #include "audio/analysis/FrqAnalysis.hpp"
+#include "audio/analysis/TipsMarks.hpp"
 #include "core/system/TempFiles.hpp"
 
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -71,8 +75,43 @@ void ids() {
 
 } // namespace
 
+/// The .pmk of TIPS: one mark per period, at the same point of each, and steps of 49 samples in silence.
+void tipsMarks() {
+    const double hz = 210.0, period = 44100.0 / hz;
+    const core::WavData wav = tone(hz);
+    const auto marks = audio::tipsMarks(wav, audio::analyzeFrq(wav, audio::FrqMethod::Pyin));
+    size_t voiced = 0, steady = 0;
+    for (size_t i = 1; i < marks.size(); ++i) {
+        const double step = static_cast<double>(marks[i].position) - marks[i - 1].position;
+        check(step > 0.0, "pmk: marks go forward");
+        if (marks[i].period == audio::kTipsUnvoiced) continue;
+        ++voiced;
+        if (std::abs(step - period) <= 1.0 && std::abs(marks[i].period - period) <= 1.0) ++steady;
+    }
+    check(voiced > 195 && voiced < 220 && steady + 3 >= voiced, "pmk: one mark per period of the voice");
+    check(marks.front().position == 49 && marks.back().position + 100 > wav.samples.size(), "pmk: covers the recording");
+
+    namespace fs = std::filesystem;
+    const std::string path = core::uniqueTempPath("marks-", ".wav").string(), made = audio::tipsMarksPath(path);
+    check(made == path.substr(0, path.size() - 4) + "_wav.pmk", "pmk: name");
+    check(audio::ensureTipsMarks(path, wav) && fs::file_size(made) == 14 + 8 * marks.size(), "pmk: size of the file");
+    std::ifstream in(made, std::ios::binary);
+    char head[14];
+    in.read(head, sizeof head);
+    std::uint16_t version = 0;
+    double mean = 0.0;
+    std::memcpy(&version, head, 2);
+    std::memcpy(&mean, head + 2, 8);
+    check(version == 19 && std::abs(mean - period) < 0.5, "pmk: version and mean period");
+    in.close();
+    std::ofstream(made) << "of the user";
+    check(audio::ensureTipsMarks(path, wav) && fs::file_size(made) == 11, "pmk: one that exists is kept");
+    fs::remove(made);
+}
+
 int main() {
     try {
+        tipsMarks();
         ids();
         for (double hz : {110.0, 262.0, 523.0}) {
             method(audio::FrqMethod::Autocorrelation, hz);

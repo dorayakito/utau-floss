@@ -7,6 +7,7 @@
 #include "core/lyrics/Phonemes.hpp"
 #include "core/formats/WavFile.hpp"
 
+#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
@@ -47,6 +48,7 @@ struct ResampleRequest {
     /// Largest stretch the PSOLA resampler may apply to a vowel (1.5 = 1.5x slower than recorded).
     /// Beyond it, BuiltinResampler delegates to Tainah. 0 = no limit.
     double maxStretch = 0.0;
+    const std::atomic<bool>* cancel = nullptr; ///< An external program is not waited for once it is true
     bool levelVoice = true; ///< Tainah: even out the volume between samples (P flag)
 };
 
@@ -109,17 +111,22 @@ private:
 /// Invokes any classic 13-argument UTAU external resampler (native ELF or .exe via Wine).
 class ExternalResampler final : public IResampler {
 public:
+    /// A program of the user's. Notes of different recordings render at once; those of the same one take
+    /// turns, since such programs write a file of analysis next to it.
     explicit ExternalResampler(std::string executablePath);
-    /// `leadingArgs` go before the 13 classic ones, e.g. {"--config", "file.yaml"}.
+    /// The client of a resampler that takes any number of notes at once. `leadingArgs` go before the 13
+    /// classic ones, e.g. {"--config", "file.yaml"}.
     ExternalResampler(std::string executablePath, std::vector<std::string> leadingArgs);
 
     std::string name() const override;
     const std::string& executablePath() const { return m_executablePath; }
     std::vector<float> resample(const ResampleRequest& req) const override;
+    bool supportsParallel() const override;
 
 private:
     std::string m_executablePath;
     std::vector<std::string> m_leadingArgs;
+    bool m_takesTurns = false;
 };
 
 } // namespace utau::audio

@@ -561,6 +561,7 @@ RenderResult SynthEngine::renderTrack(
         const double noteStartSec = tempo.secondsAt(note.startTick) - originSec;
         const double neededDurSec = std::max(0.01, s.actualEndSec - s.actualStartSec);
         ResampleRequest req;
+        req.cancel = cancelFlag;
         req.wavPath = cache.resolveWavPath(s.oto->wavFile);
         req.wav = cache.getWav(s.oto->wavFile); // only for the notes of the window, not for the whole song
         if (req.wav) {
@@ -713,6 +714,7 @@ RenderResult SynthEngine::renderTrack(
             tempo, project.mode2);
 
         WavtoolSegment seg;
+        seg.cancel = cancelFlag;
         if (s.actualStartSec < 0.0) {
             const size_t skipSamples = static_cast<size_t>(std::llround(-s.actualStartSec * res.sampleRate));
             if (skipSamples >= noteAudio.size()) {
@@ -880,7 +882,8 @@ std::vector<core::Note> SynthEngine::withOptimizedCrossfades(const core::Project
 }
 
 RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::Project& project,
-                                            VoicebankCache& cache, double maxDurationMs, double minDurationMs) const {
+                                            VoicebankCache& cache, double maxDurationMs, double minDurationMs,
+                                            const std::atomic<bool>* cancel) const {
     RenderResult res;
     res.sampleRate = kDefaultSampleRate;
 
@@ -905,6 +908,7 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
     if (oto) {
         if (const auto wav = cache.getWav(oto->wavFile)) {
             ResampleRequest req;
+            req.cancel = cancel;
             req.wavPath = cache.resolveWavPath(oto->wavFile);
             req.wav = wav;
             req.frq = cache.getFrq(oto->wavFile, *wav);
@@ -939,11 +943,13 @@ RenderResult SynthEngine::renderNotePreview(const core::Note& note, const core::
 
 RenderResult SynthEngine::renderOtoPreview(const core::OtoEntry& oto, const core::WavData& wav,
                                            int targetNoteNum, double durationMs, const IResampler* resampler,
-                                           std::shared_ptr<const core::FrqData> frq, const std::string& wavPath) const {
+                                           std::shared_ptr<const core::FrqData> frq, const std::string& wavPath,
+                                           const std::atomic<bool>* cancel) const {
     RenderResult res;
     res.sampleRate = kDefaultSampleRate;
 
     ResampleRequest req;
+    req.cancel = cancel;
     req.wav = std::make_shared<core::WavData>(wav);
     req.wavPath = wavPath;
     req.frq = frq ? std::move(frq) : std::make_shared<core::FrqData>(core::generateFrq(wav));

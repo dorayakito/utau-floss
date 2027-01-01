@@ -83,7 +83,7 @@ Dentro de `src/ui`: `mainwindow/` (a janela principal, um arquivo por assunto, t
 | Gravações em memória, índice do voicebank | `audio/engine/RecordingPool.*`, `VoicebankCache.*` |
 | Wavtool (wavtool-yawu) | `audio/engine/Wavtool.*` |
 | Interface dos resamplers, TD-PSOLA e externos | `audio/resamplers/Resampler.*` |
-| Ferramentas `.exe` pelo Wine, aviso quando ele não abre | `runExternalTool` em `audio/engine/Wavtool.cpp`, `showWineProblem` em `ui/mainwindow/MainWindowPlayback.cpp` |
+| Ferramentas `.exe` pelo Wine, aviso quando ele não abre | `audio/engine/ExternalTool.*`, `showWineProblem` em `ui/mainwindow/MainWindowPlayback.cpp` |
 | world4utau e macres embutidos | `audio/resamplers/ClassicResamplers.cpp`, `engines/classic/` |
 | Tainah (motor próprio, baseado no WORLD) | `engines/tainah/` |
 | hifisampler e neural-resampler (opcionais) | `audio/resamplers/Hifisampler.*`, `NeuralResampler.*` |
@@ -117,6 +117,7 @@ Dentro de `src/ui`: `mainwindow/` (a janela principal, um arquivo por assunto, t
 | Planilha de aliases | `ui/widgets/OtoSheet.*` |
 | Leitura da oto.ini, prefix.map, `.frq` | `core/formats/OtoParser.*`, `PrefixMap.*`, `FrqFile.*` |
 | Estimadores de F0 | `audio/analysis/FrqAnalysis.*` |
+| Arquivos `.pmk` do TIPS (gerados aqui nos Macs com chip Apple, onde o TIPS leva um minuto por gravação) | `audio/analysis/TipsMarks.*` |
 | Verificação de problemas do banco | `core/tools/BankCheck.*` |
 | Instalar banco de `.zip`/`.tar.gz` (entrada não confiável) | `core/formats/Archive.*`, `ui/dialogs/VoicebankDialogs.*` |
 | Retratos do cantor | `core/formats/PortraitMap.*`, `ui/mainwindow/MainWindowPortraits.cpp`, `ui/dialogs/PortraitMapDialog.*`; formato em `docs/portraits.md` |

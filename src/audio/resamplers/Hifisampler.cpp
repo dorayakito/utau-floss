@@ -65,7 +65,7 @@ void chooseCard(const HifisamplerResampler::Device& device) {
 } // namespace
 
 struct HifisamplerResampler::Impl {
-    Impl(const fs::path& dir, Device chosen) : folder(dir), device(chosen), client((dir / "melos").string()) {}
+    Impl(const fs::path& dir, Device chosen) : folder(dir), device(chosen), client((dir / "melos").string(), std::vector<std::string>{}) {}
 
     /// The melos-server executable, with the extension Windows needs.
     fs::path serverProgram() const {

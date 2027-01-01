@@ -16,6 +16,8 @@ public:
     explicit RenderProgressOverlay(QWidget* parent);
 
     void setProgress(const QString& alias, int done, int total);
+    /// Instead of the notes: that Wine is opening, with a bar that only moves.
+    void setWaiting(bool waiting);
     /// Places the panel at the top centre of `host` (in `host`'s coordinates).
     void placeAtTopCenter(QWidget* host, const QRect& area);
 
@@ -38,5 +40,6 @@ private:
     QElapsedTimer m_clock;   ///< Since this render began, for the time left
     QTimer m_sheen;          ///< Moves the shine along the bar while notes are left
     double m_sheenAt = 0.0;  ///< 0..1, where the shine is
+    bool m_waiting = false;
     bool m_closeHover = false;
 };
