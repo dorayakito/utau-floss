@@ -1210,6 +1210,7 @@ void iconFade() {
     check(at(1.0, 5, 5) == QColor(Qt::blue) && at(1.0, 106, 106) == QColor(Qt::blue), "icon: the old face stays");
     now.fill(Qt::transparent);
     check(at(1.0, 50, 50).alpha() == 0, "icon: the old face stays behind a see-through one");
+    check(ui::fadePicture(old, QPixmap(), 0.5).isNull(), "icon: a picture that did not load is painted on");
 }
 
 /// Fingers on the piano roll, sent as the system sends them (through the window, not to the widget).

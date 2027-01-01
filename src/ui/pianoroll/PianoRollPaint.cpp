@@ -98,6 +98,7 @@ void PianoRollWidget::paintEvent(QPaintEvent* event) {
     const FrameStats stats(event->rect(), size());
     m_dirtyRect = rect();
     QPainter p(this);
+    if (!p.isActive()) return; // no working OpenGL
     p.setRenderHint(QPainter::Antialiasing, false);
 
     const int vw = viewportWidth();

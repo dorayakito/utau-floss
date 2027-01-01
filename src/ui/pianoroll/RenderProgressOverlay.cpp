@@ -91,6 +91,7 @@ QString RenderProgressOverlay::remainingText() const {
 void RenderProgressOverlay::paintEvent(QPaintEvent* /*event*/) {
     const auto& lk = look();
     QPainter p(this);
+    if (!p.isActive()) return;
     p.setRenderHint(QPainter::Antialiasing);
 
     // The plate: brushed metal, a dark rim and a light line along the top edge.

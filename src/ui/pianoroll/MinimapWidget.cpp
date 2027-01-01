@@ -150,6 +150,7 @@ void MinimapWidget::paintEvent(QPaintEvent* /*event*/) {
 
     const auto style = m_roll->overviewStyle();
     QPainter p(this);
+    if (!p.isActive()) return;
     p.drawPixmap(0, 0, m_content);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF box = viewBox(s);

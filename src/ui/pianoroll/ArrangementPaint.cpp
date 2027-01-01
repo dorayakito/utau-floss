@@ -294,6 +294,7 @@ void ArrangementWidget::paintEvent(QPaintEvent* /*event*/) {
     }
     m_look = now;
     QPainter p(this);
+    if (!p.isActive()) return;
     p.drawPixmap(0, 0, m_content);
     p.setRenderHint(QPainter::Antialiasing);
     // What the piano roll shows

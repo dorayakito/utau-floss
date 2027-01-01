@@ -42,6 +42,7 @@ QImage cutBackground(const QImage& picture) {
 
 QPixmap fadePicture(const QPixmap& old, const QPixmap& now, double amount) {
     if (amount >= 1.0) return now; // nothing of the old one stays, not even behind a see-through part
+    if (now.isNull()) return now; // a picture that did not load: nothing to paint on
     QPixmap mixed(now.size());
     mixed.setDevicePixelRatio(now.devicePixelRatio());
     mixed.fill(Qt::transparent);
